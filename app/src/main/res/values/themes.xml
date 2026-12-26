@@ -1,9 +1,6 @@
 <resources>
 
-    <style name="Theme.Selkie" parent="Theme.Material3.DayNight.NoActionBar">
-        <item name="android:statusBarColor">@android:color/transparent</item>
-        <item name="android:navigationBarColor">@android:color/transparent</item>
-    </style>
+    <style name="Theme.Selkie" parent="Theme.Material3.DayNight.NoActionBar" />
 
     <style name="Theme.Selkie.Dialog" parent="Theme.Material3.DayNight.NoActionBar">
         <item name="windowNoTitle">true</item>
