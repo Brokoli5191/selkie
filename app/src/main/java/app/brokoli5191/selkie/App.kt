@@ -16,7 +16,6 @@ import android.os.IBinder
 import androidx.core.content.getSystemService
 import app.brokoli5191.selkie.download.DownloaderV2
 import app.brokoli5191.selkie.download.DownloaderV2Impl
-import app.brokoli5191.selkie.ui.page.download.HomePageViewModel
 import app.brokoli5191.selkie.ui.page.downloadv2.configure.DownloadDialogViewModel
 import app.brokoli5191.selkie.ui.page.settings.directory.Directory
 import app.brokoli5191.selkie.ui.page.settings.network.CookiesViewModel
@@ -66,20 +65,18 @@ class App : Application() {
                 module {
                     single<DownloaderV2> { DownloaderV2Impl(androidContext()) }
                     viewModel { DownloadDialogViewModel(downloader = get()) }
-                    viewModel { HomePageViewModel() }
                     viewModel { CookiesViewModel() }
                     viewModel { VideoListViewModel() }
-                }
+                },
             )
         }
 
         context = applicationContext
-        packageInfo =
-            packageManager.run {
-                if (Build.VERSION.SDK_INT >= 33)
-                    getPackageInfo(packageName, PackageManager.PackageInfoFlags.of(0))
-                else getPackageInfo(packageName, 0)
-            }
+        packageInfo = packageManager.run {
+            if (Build.VERSION.SDK_INT >= 33)
+                getPackageInfo(packageName, PackageManager.PackageInfoFlags.of(0))
+            else getPackageInfo(packageName, 0)
+        }
         applicationScope = CoroutineScope(SupervisorJob())
         DynamicColors.applyToActivitiesIfAvailable(this)
 
@@ -119,7 +116,7 @@ class App : Application() {
                 .apply {
                     flags = Intent.FLAG_ACTIVITY_NEW_TASK
                     putExtra("error_report", getVersionReport() + "\n" + th.stackTraceToString())
-                }
+                },
         )
     }
 
