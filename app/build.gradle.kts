@@ -20,10 +20,7 @@ val splitApks = !project.hasProperty("noSplits")
 
 val abiFilterList = (properties["ABI_FILTERS"] as String).split(';')
 
-val abiCodes = mapOf("armeabi-v7a" to 1, "arm64-v8a" to 2, "x86" to 3, "x86_64" to 4)
-
-val baseVersionName = currentVersion.name
-val currentVersionCode = currentVersion.code.toInt()
+val selkieVersion = SelkieVersion(providers.gradleProperty("selkie.version").get())
 
 android {
     compileSdk = 35
@@ -47,10 +44,8 @@ android {
         applicationId = "app.brokoli5191.selkie"
         minSdk = 24
         targetSdk = 35
-        versionCode = 200_000_150
-        check(versionCode == currentVersionCode)
-
-        versionName = baseVersionName
+        versionCode = selkieVersion.code
+        versionName = selkieVersion.name
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         vectorDrawables { useSupportLibrary = true }
 
@@ -74,7 +69,7 @@ android {
     androidComponents {
         onVariants { variant ->
             variant.outputs.forEach { output ->
-                val name =
+                val abi =
                     if (splitApks) {
                         output.filters
                             .find { it.filterType == FilterConfiguration.FilterType.ABI }
@@ -83,11 +78,7 @@ android {
                         abiFilterList.firstOrNull()
                     }
 
-                val baseAbiCode = abiCodes[name]
-
-                if (baseAbiCode != null) {
-                    output.versionCode.set(baseAbiCode + (output.versionCode.get() ?: 0))
-                }
+                output.versionCode.set(selkieVersion.codeFor(abi))
             }
         }
     }
@@ -126,11 +117,6 @@ android {
             dimension = "publishChannel"
             applicationIdSuffix = ".preview"
             resValue("string", "app_name", "Selkie Preview")
-        }
-
-        create("fdroid") {
-            dimension = "publishChannel"
-            versionName = "$baseVersionName-(F-Droid)"
         }
     }
 
@@ -187,6 +173,7 @@ dependencies {
     implementation(libs.mmkv)
 
     testImplementation(libs.junit4)
+    testImplementation(libs.okhttp.mockwebserver)
     androidTestImplementation(libs.androidx.test.ext)
     androidTestImplementation(libs.androidx.test.espresso.core)
     implementation(libs.androidx.compose.ui.tooling)

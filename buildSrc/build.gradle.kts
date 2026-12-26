@@ -1,13 +1,9 @@
 plugins { `kotlin-dsl` }
 
-repositories {
-    mavenCentral()
-    google()
-}
+repositories { mavenCentral() }
 
-dependencies {
-    implementation(gradleApi())
-    implementation(localGroovy())
-}
+dependencies { testImplementation(kotlin("test")) }
+
+tasks.test { useJUnitPlatform() }
 
 kotlin { jvmToolchain(21) }
