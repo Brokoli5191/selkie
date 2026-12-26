@@ -34,7 +34,6 @@ import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
-import app.brokoli5191.selkie.App
 import app.brokoli5191.selkie.R
 import app.brokoli5191.selkie.ui.common.intState
 import app.brokoli5191.selkie.ui.component.BackButton
@@ -43,18 +42,17 @@ import app.brokoli5191.selkie.ui.component.PreferenceSingleChoiceItem
 import app.brokoli5191.selkie.ui.component.PreferenceSubtitle
 import app.brokoli5191.selkie.ui.component.PreferenceSwitchWithContainer
 import app.brokoli5191.selkie.ui.page.UpdateDialog
+import app.brokoli5191.selkie.update.AppUpdates
+import app.brokoli5191.selkie.update.AvailableUpdate
 import app.brokoli5191.selkie.util.AUTO_UPDATE
 import app.brokoli5191.selkie.util.PRE_RELEASE
 import app.brokoli5191.selkie.util.PreferenceUtil
 import app.brokoli5191.selkie.util.PreferenceUtil.updateBoolean
 import app.brokoli5191.selkie.util.PreferenceUtil.updateInt
 import app.brokoli5191.selkie.util.STABLE
-import app.brokoli5191.selkie.util.ToastUtil
 import app.brokoli5191.selkie.util.UPDATE_CHANNEL
-import app.brokoli5191.selkie.util.UpdateUtil
-import kotlinx.coroutines.Dispatchers
+import app.brokoli5191.selkie.util.makeToast
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -69,9 +67,7 @@ fun UpdatePage(onNavigateBack: () -> Unit) {
     val scope = rememberCoroutineScope()
     val context = LocalContext.current
 
-    var release by remember { mutableStateOf(UpdateUtil.Release()) }
-    var showUpdateDialog by remember { mutableStateOf(false) }
-    var showUnavailableDialog by remember { mutableStateOf(App.isFDroidBuild()) }
+    var update by remember { mutableStateOf<AvailableUpdate?>(null) }
 
     Scaffold(
         modifier = Modifier.fillMaxSize().nestedScroll(scrollBehavior.nestedScrollConnection),
@@ -140,26 +136,19 @@ fun UpdatePage(onNavigateBack: () -> Unit) {
                         ) {
                             if (!isLoading)
                                 scope.launch {
-                                    runCatching {
-                                            isLoading = true
-                                            withContext(Dispatchers.IO) {
-                                                UpdateUtil.checkForUpdate()?.let {
-                                                    release = it
-                                                    showUpdateDialog = true
-                                                }
-                                                    ?: ToastUtil.makeToastSuspend(
-                                                        context.getString(R.string.app_up_to_date)
-                                                    )
+                                    isLoading = true
+                                    runCatching { AppUpdates.check() }
+                                        .onSuccess {
+                                            update = it
+                                            if (it == null) {
+                                                context.makeToast(R.string.app_up_to_date)
                                             }
-                                            isLoading = false
                                         }
                                         .onFailure {
                                             it.printStackTrace()
-                                            ToastUtil.makeToastSuspend(
-                                                context.getString(R.string.app_update_failed)
-                                            )
-                                            isLoading = false
+                                            context.makeToast(R.string.app_update_failed)
                                         }
+                                    isLoading = false
                                 }
                         }
                     }
@@ -174,15 +163,7 @@ fun UpdatePage(onNavigateBack: () -> Unit) {
             }
         },
     )
-    if (showUpdateDialog)
-        UpdateDialog(onDismissRequest = { showUpdateDialog = false }, release = release)
-
-    if (showUnavailableDialog) {
-        AutoUpdateUnavailableDialog {
-            showUnavailableDialog = false
-            onNavigateBack()
-        }
-    }
+    update?.let { UpdateDialog(update = it, onDismissRequest = { update = null }) }
 }
 
 @Composable

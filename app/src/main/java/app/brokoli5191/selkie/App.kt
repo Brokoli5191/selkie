@@ -14,7 +14,6 @@ import android.net.Uri
 import android.os.Build
 import android.os.IBinder
 import androidx.core.content.getSystemService
-import com.google.android.material.color.DynamicColors
 import app.brokoli5191.selkie.download.DownloaderV2
 import app.brokoli5191.selkie.download.DownloaderV2Impl
 import app.brokoli5191.selkie.ui.page.download.HomePageViewModel
@@ -22,6 +21,7 @@ import app.brokoli5191.selkie.ui.page.downloadv2.configure.DownloadDialogViewMod
 import app.brokoli5191.selkie.ui.page.settings.directory.Directory
 import app.brokoli5191.selkie.ui.page.settings.network.CookiesViewModel
 import app.brokoli5191.selkie.ui.page.videolist.VideoListViewModel
+import app.brokoli5191.selkie.update.AppUpdates
 import app.brokoli5191.selkie.util.AUDIO_DIRECTORY
 import app.brokoli5191.selkie.util.COMMAND_DIRECTORY
 import app.brokoli5191.selkie.util.DownloadUtil
@@ -35,9 +35,9 @@ import app.brokoli5191.selkie.util.PreferenceUtil
 import app.brokoli5191.selkie.util.PreferenceUtil.getString
 import app.brokoli5191.selkie.util.PreferenceUtil.updateString
 import app.brokoli5191.selkie.util.SDCARD_URI
-import app.brokoli5191.selkie.util.UpdateUtil
 import app.brokoli5191.selkie.util.VIDEO_DIRECTORY
 import app.brokoli5191.selkie.util.YT_DLP_VERSION
+import com.google.android.material.color.DynamicColors
 import com.tencent.mmkv.MMKV
 import com.yausername.aria2c.Aria2c
 import com.yausername.ffmpeg.FFmpeg
@@ -94,7 +94,7 @@ class App : Application() {
                 DownloadUtil.getCookiesContentFromDatabase().getOrNull()?.let {
                     FileUtil.writeContentToFile(it, getCookiesFile())
                 }
-                UpdateUtil.deleteOutdatedApk()
+                AppUpdates.deleteOutdatedApk(this@App)
             } catch (th: Throwable) {
                 withContext(Dispatchers.Main) { startCrashReportActivity(th) }
             }
@@ -218,8 +218,6 @@ class App : Application() {
                 .append("Yt-dlp version: ${YT_DLP_VERSION.getString()}\n")
                 .toString()
         }
-
-        fun isFDroidBuild(): Boolean = BuildConfig.FLAVOR == "fdroid"
 
         fun isDebugBuild(): Boolean = BuildConfig.DEBUG
 

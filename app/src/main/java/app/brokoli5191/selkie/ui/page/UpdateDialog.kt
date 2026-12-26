@@ -1,6 +1,11 @@
 package app.brokoli5191.selkie.ui.page
 
+import android.content.Context
+import android.content.Intent
 import android.os.Build
+import android.provider.Settings
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.rememberScrollState
@@ -13,7 +18,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -23,75 +27,79 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.core.net.toUri
 import app.brokoli5191.selkie.R
-import app.brokoli5191.selkie.util.ToastUtil
-import app.brokoli5191.selkie.util.UpdateUtil
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.delay
-import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.update
+import app.brokoli5191.selkie.update.ApkDownload
+import app.brokoli5191.selkie.update.AppUpdates
+import app.brokoli5191.selkie.update.AvailableUpdate
+import app.brokoli5191.selkie.util.makeToast
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 
 @Composable
-fun UpdateDialog(onDismissRequest: () -> Unit, release: UpdateUtil.Release) {
-    var currentDownloadStatus by remember {
-        mutableStateOf(UpdateUtil.DownloadStatus.NotYet as UpdateUtil.DownloadStatus)
-    }
+fun UpdateDialog(update: AvailableUpdate, onDismissRequest: () -> Unit) {
     val context = LocalContext.current
-
     val scope = rememberCoroutineScope()
+    var progress by remember { mutableStateOf<Int?>(null) }
+
+    // Coming back from the system settings: the installer itself explains a missing permission.
+    val installPermission =
+        rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) {
+            AppUpdates.install(context)
+        }
+
     UpdateDialogImpl(
-        onDismissRequest = onDismissRequest,
-        title = release.name.toString(),
+        title = "Selkie ${update.version}",
+        releaseNote = update.release.body.orEmpty(),
+        progress = progress,
         onConfirmUpdate = {
-            scope.launch(Dispatchers.IO) {
-                runCatching {
-                        UpdateUtil.downloadApk(release = release).collect { downloadStatus ->
-                            currentDownloadStatus = downloadStatus
-                            if (downloadStatus is UpdateUtil.DownloadStatus.Finished) {
-                                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
-                                    UpdateUtil.installLatestApk()
-                                }
-                            }
+            scope.launch {
+                progress = 0
+                try {
+                    AppUpdates.download(context, update).collect { state ->
+                        when (state) {
+                            is ApkDownload.Progress -> progress = state.percent
+                            is ApkDownload.Finished ->
+                                if (context.canInstallPackages()) AppUpdates.install(context)
+                                else installPermission.launch(context.installPermissionIntent())
                         }
                     }
-                    .onFailure {
-                        it.printStackTrace()
-                        currentDownloadStatus = UpdateUtil.DownloadStatus.NotYet
-                        ToastUtil.makeToastSuspend(context.getString(R.string.app_update_failed))
-                        return@launch
-                    }
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (e: Exception) {
+                    e.printStackTrace()
+                    context.makeToast(R.string.app_update_failed)
+                } finally {
+                    progress = null
+                }
             }
         },
-        releaseNote = release.body.toString(),
-        downloadStatus = currentDownloadStatus,
+        onDismissRequest = onDismissRequest,
     )
 }
 
+private fun Context.canInstallPackages() =
+    Build.VERSION.SDK_INT < Build.VERSION_CODES.O || packageManager.canRequestPackageInstalls()
+
+private fun Context.installPermissionIntent() =
+    Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, "package:$packageName".toUri())
+
 @Composable
 fun UpdateDialogImpl(
-    onDismissRequest: () -> Unit,
     title: String,
-    onConfirmUpdate: () -> Unit,
     releaseNote: String,
-    downloadStatus: UpdateUtil.DownloadStatus,
+    progress: Int?,
+    onConfirmUpdate: () -> Unit,
+    onDismissRequest: () -> Unit,
 ) {
     AlertDialog(
         onDismissRequest = {},
         title = { Text(title) },
         icon = { Icon(Icons.Outlined.NewReleases, null) },
         confirmButton = {
-            Button(
-                onClick = {
-                    if (downloadStatus !is UpdateUtil.DownloadStatus.Progress) onConfirmUpdate()
-                }
-            ) {
+            Button(onClick = { if (progress == null) onConfirmUpdate() }) {
                 Text(
-                    when (downloadStatus) {
-                        is UpdateUtil.DownloadStatus.Progress -> "${downloadStatus.percent} %"
-                        else -> stringResource(R.string.update)
-                    },
+                    text = progress?.let { "$it %" } ?: stringResource(R.string.update),
                     modifier = Modifier.animateContentSize(),
                 )
             }
@@ -107,30 +115,12 @@ fun UpdateDialogImpl(
 
 @Preview
 @Composable
-private fun Preview() {
-    var b by remember { mutableStateOf(false) }
-    val flow: MutableStateFlow<UpdateUtil.DownloadStatus> = remember {
-        MutableStateFlow(UpdateUtil.DownloadStatus.NotYet)
-    }
-
-    LaunchedEffect(b) {
-        if (b) {
-            repeat(100) { i ->
-                flow.update { UpdateUtil.DownloadStatus.Progress(percent = i) }
-                delay(50)
-            }
-        } else {
-            flow.update { UpdateUtil.DownloadStatus.NotYet }
-        }
-    }
-
-    val status by flow.collectAsStateWithLifecycle()
-
+private fun UpdateDialogPreview() {
     UpdateDialogImpl(
-        onDismissRequest = { b = false },
-        title = "v1.12.0",
-        onConfirmUpdate = { b = true },
-        releaseNote = "ReleaseNoteHTML",
-        downloadStatus = status,
+        title = "Selkie 1.0.1",
+        releaseNote = "- One line per change",
+        progress = 42,
+        onConfirmUpdate = {},
+        onDismissRequest = {},
     )
 }
