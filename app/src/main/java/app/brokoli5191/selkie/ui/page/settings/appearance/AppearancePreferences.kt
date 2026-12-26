@@ -50,8 +50,6 @@ import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.unit.dp
-import com.google.accompanist.pager.HorizontalPagerIndicator
-import com.google.android.material.color.DynamicColors
 import app.brokoli5191.selkie.R
 import app.brokoli5191.selkie.download.Task
 import app.brokoli5191.selkie.ui.common.LocalDarkTheme
@@ -73,6 +71,8 @@ import app.brokoli5191.selkie.util.STYLE_MONOCHROME
 import app.brokoli5191.selkie.util.STYLE_TONAL_SPOT
 import app.brokoli5191.selkie.util.paletteStyles
 import app.brokoli5191.selkie.util.toDisplayName
+import com.google.accompanist.pager.HorizontalPagerIndicator
+import com.google.android.material.color.DynamicColors
 import com.kyant.monet.LocalTonalPalettes
 import com.kyant.monet.PaletteStyle
 import com.kyant.monet.TonalPalettes

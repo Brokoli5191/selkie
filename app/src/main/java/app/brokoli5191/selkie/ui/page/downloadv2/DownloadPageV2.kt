@@ -102,14 +102,14 @@ import app.brokoli5191.selkie.ui.common.HapticFeedback.slightHapticFeedback
 import app.brokoli5191.selkie.ui.common.LocalDarkTheme
 import app.brokoli5191.selkie.ui.common.LocalFixedColorRoles
 import app.brokoli5191.selkie.ui.common.LocalWindowWidthState
-import app.brokoli5191.selkie.ui.component.SelkieModalBottomSheet
 import app.brokoli5191.selkie.ui.component.SelectionGroupDefaults
 import app.brokoli5191.selkie.ui.component.SelectionGroupItem
 import app.brokoli5191.selkie.ui.component.SelectionGroupRow
-import app.brokoli5191.selkie.ui.page.downloadv2.configure.DownloadDialogViewModel.Action
+import app.brokoli5191.selkie.ui.component.SelkieModalBottomSheet
 import app.brokoli5191.selkie.ui.page.downloadv2.configure.Config
 import app.brokoli5191.selkie.ui.page.downloadv2.configure.DownloadDialog
 import app.brokoli5191.selkie.ui.page.downloadv2.configure.DownloadDialogViewModel
+import app.brokoli5191.selkie.ui.page.downloadv2.configure.DownloadDialogViewModel.Action
 import app.brokoli5191.selkie.ui.page.downloadv2.configure.FormatPage
 import app.brokoli5191.selkie.ui.page.downloadv2.configure.PlaylistSelectionPage
 import app.brokoli5191.selkie.ui.page.downloadv2.configure.PreferencesMock

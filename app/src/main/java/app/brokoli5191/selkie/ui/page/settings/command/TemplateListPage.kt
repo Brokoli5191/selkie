@@ -76,11 +76,11 @@ import app.brokoli5191.selkie.ui.component.HelpDialog
 import app.brokoli5191.selkie.ui.component.PreferenceItemVariant
 import app.brokoli5191.selkie.ui.component.PreferenceSwitchWithContainer
 import app.brokoli5191.selkie.ui.component.TemplateItem
-import app.brokoli5191.selkie.ui.page.settings.about.YtdlpRepository
 import app.brokoli5191.selkie.util.CUSTOM_COMMAND
 import app.brokoli5191.selkie.util.DatabaseUtil
 import app.brokoli5191.selkie.util.PreferenceUtil
 import app.brokoli5191.selkie.util.PreferenceUtil.getBoolean
+import app.brokoli5191.selkie.util.ProjectLinks
 import app.brokoli5191.selkie.util.TEMPLATE_ID
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
@@ -404,7 +404,7 @@ fun TemplateListPage(onNavigateBack: () -> Unit, onNavigateToEditPage: (Int) -> 
             TextButton(
                 onClick = {
                     showHelpDialog = false
-                    uriHandler.openUri(YtdlpRepository)
+                    uriHandler.openUri(ProjectLinks.YT_DLP)
                 }
             ) {
                 Text(text = stringResource(id = R.string.learn_more))

@@ -65,9 +65,6 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import com.google.accompanist.permissions.ExperimentalPermissionsApi
-import com.google.accompanist.permissions.PermissionStatus
-import com.google.accompanist.permissions.rememberPermissionState
 import app.brokoli5191.selkie.App
 import app.brokoli5191.selkie.R
 import app.brokoli5191.selkie.ui.common.booleanState
@@ -101,6 +98,9 @@ import app.brokoli5191.selkie.util.THUMBNAIL
 import app.brokoli5191.selkie.util.ToastUtil
 import app.brokoli5191.selkie.util.UpdateUtil
 import app.brokoli5191.selkie.util.YT_DLP_VERSION
+import com.google.accompanist.permissions.ExperimentalPermissionsApi
+import com.google.accompanist.permissions.PermissionStatus
+import com.google.accompanist.permissions.rememberPermissionState
 import com.yausername.youtubedl_android.YoutubeDL
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch

@@ -103,7 +103,7 @@
     <string name="pre_release_channel">প্রি রিলিজ</string>
     <string name="permission_issue_desc">ডাউনলোড/ এবং ডকুমেন্টস/ এর বাইরের ডিরেক্টরিগুলি সাপোর্টেড নয়</string>
     <string name="battery_configuration_desc">ব্যাকগ্রাউন্ডে ডাউনলোডের জন্য এই অ্যাপটির ব্যাটারি অপ্টিমাইজেশন বন্ধ করুন</string>
-    <string name="service_title">সিল ডাউনলোড হচ্ছে…</string>
+    <string name="service_title">Selkie ডাউনলোড হচ্ছে…</string>
     <string name="github_issue">GitHub ইস্যু</string>
     <string name="unknown_error">আননোন ইরর</string>
     <string name="prefix">উপসর্গ</string>
@@ -117,10 +117,7 @@
     <string name="second">দ্বিতীয়</string>
     <string name="clear_all_cookies_desc">অ্যাপে সেভ সব কুকি মুছে ফেলবেন?</string>
     <string name="temporary_directory_desc">টেম্পোরারি ডিরেক্টরিতে ফাইল সেভ করুন</string>
-    <string name="sponsor">স্পন্সর</string>
     <string name="feedback">ফিডব্যাক</string>
-    <string name="sponsor_desc">GitHub-এ স্পনসর করে এই অ্যাপটিকে সাপোর্ট করুন</string>
-    <string name="sponsors">স্পনসর</string>
     <string name="proxy_desc">ইন্টারনেট কানেকশনের জন্য প্রক্সি ব্যবহার করুন</string>
     <string name="proxy">প্রক্সি</string>
     <string name="legacy">লেগাসি</string>
@@ -128,7 +125,6 @@
     <string name="enable_notifications_desc">ডাউনলোড স্ট্যাটাস এবং প্রোগগ্রেস পোস্ট করার জন্য পারমিশন প্রয়োজন</string>
     <string name="set_directory_desc">ডিরেক্টরি সেট আপ করতে ট্যাপ করুন</string>
     <string name="folder_picker">ফোল্ডার পিকার</string>
-    <string name="msg_from_developer">ডেভলপার এর বার্তা</string>
     <string name="allow_always">সবসময়ের জন্য পারমিশন দিন</string>
     <string name="dont_allow">পারমিশন দেবেন না</string>
     <string name="download_with_cellular_request">সেলুলার দিয়ে ডাউনলোড করার পারমিশন দিবেন?</string>
@@ -167,7 +163,6 @@
     <string name="clear_all_cookies">সব কুকিজ ক্লিয়ার করুন</string>
     <string name="enable_experimental_feature">এক্সপেরিমেন্টাল ফিচার চালু করবেন?</string>
     <string name="no_downloaded_media">কোনো মিডিয়া ডাউনলোড করা নেই</string>
-    <string name="auto_update_disabled_msg">%1$s বিল্ডগুলির জন্য অটো আপডেট প্রযোজ্য নয়৷ যদি আপনার ডিভাইসে %1$s ইনস্টলড না থাকে, বা সিলের নতুন ফিচার দেখতে চান, অনুগ্রহ করে %2$s বিবেচনা করুন</string>
     <string name="convert_subtitle">সাবটাইটেল কনভার্ট করুন</string>
     <string name="no_custom_command_tasks">কোন কাস্টম কমান্ড নেই</string>
     <string name="unknown_error_title">উফ! কনো ভুল হয়েছে</string>
@@ -212,13 +207,11 @@
     <string name="invalid_index_range">ইনডেক্স ভ্যালিড নয়</string>
     <string name="share_fail_msg">শেয়ার করা কনটেন্ট থেকে URL ম্যাচ করা যায়নি</string>
     <string name="video_url">ভিডিও লিঙ্ক</string>
-    <string name="translate_desc">হোস্টেড ওয়েবলেটে এই অ্যাপটি ট্রান্সলেট করতে সাহায্য করুন</string>
     <string name="import_from_clipboard">ক্লিপবোর্ড থেকে ইমপোর্ট করুন</string>
     <string name="delete_multiple_items_msg">আপনার ডাউনলোড হিস্ট্রি থেকে %1$d আইটেম(গুলি) সরাবেন?</string>
     <string name="aria2_desc">এক্সটারনাল ডাউনলোডার হিসাবে aria2c ব্যবহার করুন</string>
     <string name="download_disabled_with_cellular">সেলুলার নেটওয়ার্কের দিয়ে ডাউনলোড আপনার সেটিংস অনুযায়ী বন্ধ করা</string>
     <string name="format_selection">ফরম্যাট সিলেক্ট</string>
-    <string name="telegram_channel">টেলিগ্রাম চ্যানেল</string>
     <string name="battery_settings_desc">ব্যাকগ্রাউন্ডে ডাউনলোড করার জন্য অনুগ্রহ করে সিস্টেম সেটিংসে এই অ্যাপের ব্যাটারি ব্যবহারকে \"Unrestricted\" এ সেট করুন।</string>
     <string name="download_notification">ডাউনলোড নোটিফিকেশন</string>
     <string name="status_canceled">বাতিল হয়েছে</string>
@@ -248,7 +241,6 @@
     <string name="subdirectory_desc">নির্দিষ্ট নামে ফোল্ডারে ফাইল সেভ করুন</string>
     <string name="permission_issue">স্টোরেজ পারমিশনে সমস্যা</string>
     <string name="battery_configuration">ব্যাটারি কনফিগারেশন</string>
-    <string name="translate">ট্রান্সলেট</string>
     <string name="new_template">নতুন টেমপ্লেট</string>
     <string name="disable_preview_desc">ডাউনলোডের সময় থাম্বনেইল বন্ধ করুন</string>
     <string name="generate_new_cookies">নতুন কুকি তৈরি করুন</string>
@@ -271,7 +263,6 @@
     <string name="crop_artwork">ক্রপ আর্টওয়ার্ক</string>
     <string name="crop_artwork_desc">এমবেডড ছবি ক্রপ করুন</string>
     <string name="download_selection_desc">প্লেলিস্ট \"%1$s\" থেকে ডাউনলোড করতে ভিডিও সিলেক্ট করুন</string>
-    <string name="sponsor_msg">সীল সর্বদা ফ্রি এবং ওবদ-সোর্স থাকবে। আপনার যদি প্রোজেক্টটি পছন্দ হয়, অনুগ্রহ করে আমাকে GitHub-এ স্পনসর করার কথা বিবেচনা করবেন</string>
     <string name="download_video_desc">URL থেকে ভিডিও ডাউনলোড করুন</string>
     <string name="copy_link">লিংক কপি করুন</string>
     <string name="copy_error_report">ইরর রিপোর্ট</string>
@@ -302,7 +293,6 @@
     <string name="app_update_failed">লেটেস্ট ভার্সন আপডেট করতে ব্যর্থ</string>
     <string name="lowest_quality">লোএস্ট কোয়ালিটি</string>
     <string name="private_directory">প্রাইভেট ডিরেক্টরি</string>
-    <string name="matrix_space">ম্যাট্রিক্স স্পেস</string>
     <string name="title_activity_share">কুইক ডাউনলোড</string>
     <string name="video_title_sample_text">ভিডিও টাইটেলের নমুনা</string>
     <string name="subtitle">সাবটাইটেল</string>
@@ -317,9 +307,6 @@
     <string name="rename">রিনেম করুন</string>
     <string name="audio_format">অডিও ফরম্যাট</string>
     <string name="clip_video_desc">ফরম্যাট সিলেক্ট পেজে ভিডিও ক্লিপ তৈরি করুন</string>
-    <string name="switch_to_github_builds">GitHub বিল্ডে স্যুইচ করা হচ্ছে</string>
-    <string name="feature_unavailable">ফিচার আনএভেলেবেল</string>
-    <string name="sponsor_msg2">আপনাকে অনেক ধন্যবাদ!</string>
     <string name="quality">কোয়ালিটি</string>
     <string name="enable_notifications">নোটিফিকেশন চালু করবেন?</string>
     <string name="custom_command_directory">কাস্টম কমান্ড ডিরেক্টরি</string>
@@ -367,7 +354,7 @@
     <string name="copy_log">লগ কপি করুন</string>
     <string name="edit_shortcuts_desc">কাস্টম শর্টকাটগুলি এডিট করুন যা কমান্ড টেমপ্লেট তৈরিতে ব্যবহার করা যেতে পারে</string>
     <string name="cookies_desc">ডাউনলোডের জন্য নেটস্কেপ ফরম্যাটেড কুকিজ ব্যবহার করুন</string>
-    <string name="custom_command_usage_msg">yt-dlp ভিডিও ডাউনলোড করার জন্য একটি শক্তিশালী কমান্ড-লাইন টুল, সিল একটি GUI সাধারণ কমান্ডের জন্য প্রিসেট এবং অন্যান্য অতিরিক্ত ফিচার প্রদান করে yt-dlp ব্যবহার সহজ করে তোলে 
+    <string name="custom_command_usage_msg">yt-dlp ভিডিও ডাউনলোড করার জন্য একটি শক্তিশালী কমান্ড-লাইন টুল, Selkie একটি GUI সাধারণ কমান্ডের জন্য প্রিসেট এবং অন্যান্য অতিরিক্ত ফিচার প্রদান করে yt-dlp ব্যবহার সহজ করে তোলে 
 \n
 \nঅ্যাভান্স</string>
     <string name="shortcuts">শর্টকাট</string>

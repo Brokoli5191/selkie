@@ -22,14 +22,14 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import app.brokoli5191.selkie.util.PreferenceUtil.updateString
+import app.brokoli5191.selkie.util.USER_AGENT_STRING
+import app.brokoli5191.selkie.util.connectWithDelimiter
 import com.google.accompanist.web.AccompanistWebChromeClient
 import com.google.accompanist.web.AccompanistWebViewClient
 import com.google.accompanist.web.WebView
 import com.google.accompanist.web.rememberWebViewState
 import com.google.android.material.R
-import app.brokoli5191.selkie.util.PreferenceUtil.updateString
-import app.brokoli5191.selkie.util.USER_AGENT_STRING
-import app.brokoli5191.selkie.util.connectWithDelimiter
 
 private const val TAG = "WebViewPage"
 

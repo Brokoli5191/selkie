@@ -39,6 +39,7 @@ import app.brokoli5191.selkie.ui.page.settings.BasePreferencePage
 import app.brokoli5191.selkie.ui.page.settings.general.YtdlpUpdateChannelDialog
 import app.brokoli5191.selkie.util.PreferenceUtil.getString
 import app.brokoli5191.selkie.util.PreferenceUtil.updateBoolean
+import app.brokoli5191.selkie.util.ProjectLinks
 import app.brokoli5191.selkie.util.RESTRICT_FILENAMES
 import app.brokoli5191.selkie.util.UpdateUtil
 import app.brokoli5191.selkie.util.YT_DLP_VERSION
@@ -70,12 +71,11 @@ fun TroubleShootingPage(
                         modifier = Modifier,
                         text = stringResource(R.string.issue_tracker_hint),
                     )
-                    val knownIssueUrlSeal = "https://github.com/JunkFood02/Seal/issues/1399"
                     PreferenceItem(
-                        title = "Seal Issue Tracker",
+                        title = "Selkie Issue Tracker",
                         description = null,
                         icon = Icons.AutoMirrored.Outlined.OpenInNew,
-                        onClick = { uriHandler.openUri(knownIssueUrlSeal) },
+                        onClick = { uriHandler.openUri(ProjectLinks.ISSUES) },
                     )
 
                     val knownIssueUrlYtdlp = "https://github.com/yt-dlp/yt-dlp/issues/3766"

@@ -28,6 +28,7 @@ import app.brokoli5191.selkie.ui.component.BackButton
 import app.brokoli5191.selkie.ui.component.CreditItem
 import app.brokoli5191.selkie.ui.svg.DynamicColorImageVectors
 import app.brokoli5191.selkie.ui.svg.drawablevectors.coder
+import app.brokoli5191.selkie.util.ProjectLinks
 
 data class Credit(val title: String = "", val license: String? = null, val url: String = "")
 
@@ -70,6 +71,7 @@ fun CreditsPage(onNavigateBack: () -> Unit) {
 
     val creditsList =
         listOf(
+            Credit("Seal", GPL_V3, ProjectLinks.UPSTREAM),
             Credit("yt-dlp", UNLICENSE, ytdlpUrl),
             Credit("Read You", GPL_V3, readYou),
             Credit("youtubedl-android", GPL_V3, youtubedlAndroidUrl),

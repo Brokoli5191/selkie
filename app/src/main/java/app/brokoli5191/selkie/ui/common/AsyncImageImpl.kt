@@ -12,10 +12,10 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalInspectionMode
 import androidx.compose.ui.res.painterResource
+import app.brokoli5191.selkie.R
 import coil.compose.AsyncImagePainter
 import coil.imageLoader
 import coil.request.ImageRequest
-import app.brokoli5191.selkie.R
 
 @Composable
 fun AsyncImageImpl(

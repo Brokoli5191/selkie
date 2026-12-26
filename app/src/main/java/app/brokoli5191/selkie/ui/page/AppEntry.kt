@@ -43,12 +43,11 @@ import app.brokoli5191.selkie.ui.common.id
 import app.brokoli5191.selkie.ui.common.slideInVerticallyComposable
 import app.brokoli5191.selkie.ui.page.command.TaskListPage
 import app.brokoli5191.selkie.ui.page.command.TaskLogPage
-import app.brokoli5191.selkie.ui.page.downloadv2.configure.DownloadDialogViewModel
 import app.brokoli5191.selkie.ui.page.downloadv2.DownloadPageV2
+import app.brokoli5191.selkie.ui.page.downloadv2.configure.DownloadDialogViewModel
 import app.brokoli5191.selkie.ui.page.settings.SettingsPage
 import app.brokoli5191.selkie.ui.page.settings.about.AboutPage
 import app.brokoli5191.selkie.ui.page.settings.about.CreditsPage
-import app.brokoli5191.selkie.ui.page.settings.about.SponsorsPage
 import app.brokoli5191.selkie.ui.page.settings.about.UpdatePage
 import app.brokoli5191.selkie.ui.page.settings.appearance.AppearancePreferences
 import app.brokoli5191.selkie.ui.page.settings.appearance.DarkThemePreferences
@@ -212,10 +211,8 @@ fun NavGraphBuilder.settingsGraph(
                 onNavigateBack = onNavigateBack,
                 onNavigateToCreditsPage = { onNavigateTo(Route.CREDITS) },
                 onNavigateToUpdatePage = { onNavigateTo(Route.AUTO_UPDATE) },
-                onNavigateToDonatePage = { onNavigateTo(Route.DONATE) },
             )
         }
-        animatedComposable(Route.DONATE) { SponsorsPage(onNavigateBack) }
         animatedComposable(Route.CREDITS) { CreditsPage(onNavigateBack) }
         animatedComposable(Route.AUTO_UPDATE) { UpdatePage(onNavigateBack) }
         animatedComposable(Route.APPEARANCE) {

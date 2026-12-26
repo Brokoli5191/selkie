@@ -14,8 +14,8 @@ import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.text.style.LineBreak
 import androidx.compose.ui.text.style.TextDirection
-import com.google.android.material.color.MaterialColors
 import app.brokoli5191.selkie.ui.common.LocalFixedColorRoles
+import com.google.android.material.color.MaterialColors
 import com.kyant.monet.LocalTonalPalettes
 import com.kyant.monet.dynamicColorScheme
 
