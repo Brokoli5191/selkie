@@ -1,2 +1,5 @@
-# disable blank issue creation
 blank_issues_enabled: false
+contact_links:
+  - name: A website stopped working
+    url: https://github.com/yt-dlp/yt-dlp/issues
+    about: Update yt-dlp in the app first. If the link fails there too, look here.

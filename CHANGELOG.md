@@ -1,5 +1,31 @@
 # Changelog
 
+All notable changes to Selkie are documented here. The format is based on
+[Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow
+[Semantic Versioning](https://semver.org/spec/v2.0.0.html).
+
+## [Unreleased]
+
+### Changed
+
+- The app is now called Selkie and has its own application ID, so it installs next to Seal.
+- The updater looks at Selkie's own releases, picks the file for the device's processor and
+  checks its SHA-256.
+
+### Removed
+
+- Sponsor page and sponsor hints, links to Seal's Telegram channel, Matrix space and Weblate
+  project, and the F-Droid build variant.
+
+[Unreleased]: https://github.com/Brokoli5191/selkie/commits/main
+
+---
+
+# Changelog of Seal
+
+Selkie started from Seal's `main` branch after 2.0.0-alpha.5. Everything below this line is the
+history of Seal, kept as it was.
+
 All notable changes (starting from v1.7.3) to stable releases will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
