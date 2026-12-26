@@ -67,7 +67,7 @@ fun ExportDialog(
                         stringResource(R.string.export_download_history_msg)
                             .format(
                                 pluralStringResource(id = R.plurals.item_count, count = itemCount)
-                                    .format(itemCount)
+                                    .format(itemCount),
                             ),
                 )
                 DialogSubtitle(

@@ -65,7 +65,7 @@ fun SettingsPage(onNavigateBack: () -> Unit, onNavigateTo: (String) -> Unit) {
                 !pm.isIgnoringBatteryOptimizations(context.packageName)
             } else {
                 false
-            }
+            },
         )
     }
     val intent =

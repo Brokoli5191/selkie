@@ -92,8 +92,8 @@ fun PlaylistItem(
                         .padding(end = 4.dp)
                         .weight(
                             if (LocalWindowWidthState.current == WindowWidthSizeClass.Compact) 2f
-                            else 1f
-                        )
+                            else 1f,
+                        ),
             ) {
                 AsyncImageImpl(
                     modifier =
@@ -214,7 +214,7 @@ fun CustomCommandTaskItem(
                         TaskStatus.CANCELED -> R.string.status_canceled
                         TaskStatus.RUNNING -> R.string.status_downloading
                         TaskStatus.ERROR -> R.string.status_error
-                    }
+                    },
             )
         Surface(color = containerColor, shape = CardDefaults.shape) {
             Column(modifier = Modifier.padding(16.dp)) {

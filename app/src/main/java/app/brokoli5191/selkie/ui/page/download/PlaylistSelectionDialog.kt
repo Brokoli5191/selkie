@@ -60,7 +60,7 @@ fun PlaylistSelectionDialog(
                 Text(
                     text =
                         stringResource(R.string.download_range_desc)
-                            .format(1, playlistCount, playlistInfo.title)
+                            .format(1, playlistCount, playlistInfo.title),
                 )
                 Row(modifier = Modifier.padding(top = 12.dp)) {
                     Column(modifier = Modifier.weight(1f).padding(end = 6.dp)) {

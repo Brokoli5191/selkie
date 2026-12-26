@@ -16,7 +16,7 @@ fun NavigationBarSpacer(modifier: Modifier = Modifier) {
             modifier.height(
                 with(WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()) {
                     if (this.value > 30f) this else 0f.dp
-                }
-            )
+                },
+            ),
     )
 }

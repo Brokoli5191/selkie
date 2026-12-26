@@ -40,9 +40,9 @@ fun YtdlpUpdater() {
         }
 
         runCatching {
-                Downloader.updateState(state = Downloader.State.Updating)
-                withContext(Dispatchers.IO) { UpdateUtil.updateYtDlp() }
-            }
+            Downloader.updateState(state = Downloader.State.Updating)
+            withContext(Dispatchers.IO) { UpdateUtil.updateYtDlp() }
+        }
             .onFailure { it.printStackTrace() }
         Downloader.updateState(state = Downloader.State.Idle)
     }

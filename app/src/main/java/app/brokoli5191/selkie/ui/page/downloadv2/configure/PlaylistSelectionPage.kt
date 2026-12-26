@@ -1,6 +1,5 @@
 package app.brokoli5191.selkie.ui.page.downloadv2.configure
 
-import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -14,7 +13,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.selection.selectable
-import androidx.compose.material.ModalBottomSheetValue
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.PlaylistAdd
 import androidx.compose.material.icons.outlined.Close
@@ -35,7 +33,6 @@ import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.material3.rememberTooltipState
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateListOf
@@ -57,9 +54,9 @@ import app.brokoli5191.selkie.R
 import app.brokoli5191.selkie.download.DownloaderV2
 import app.brokoli5191.selkie.download.TaskFactory
 import app.brokoli5191.selkie.ui.common.HapticFeedback.slightHapticFeedback
+import app.brokoli5191.selkie.ui.component.FullScreenSheet
 import app.brokoli5191.selkie.ui.component.PlaylistItem
 import app.brokoli5191.selkie.ui.component.SelkieModalBottomSheet
-import app.brokoli5191.selkie.ui.component.SelkieModalBottomSheetM2Variant
 import app.brokoli5191.selkie.ui.page.download.PlaylistSelectionDialog
 import app.brokoli5191.selkie.ui.page.downloadv2.configure.DownloadDialogViewModel.SelectionState
 import app.brokoli5191.selkie.ui.page.settings.format.AudioQuickSettingsDialog
@@ -95,25 +92,18 @@ fun PlaylistSelectionPage(
 
     var taskList by remember { mutableStateOf(emptyList<TaskFactory.TaskWithState>()) }
 
-    val sheetState =
-        androidx.compose.material.rememberModalBottomSheetState(
-            initialValue = ModalBottomSheetValue.Hidden,
-            skipHalfExpanded = true,
-        )
+    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
 
-    LaunchedEffect(state) { sheetState.show() }
     val scope = rememberCoroutineScope()
     val onBack: () -> Unit = {
         scope.launch { sheetState.hide() }.invokeOnCompletion { onDismissRequest() }
     }
 
-    BackHandler(onBack = onBack)
-
     var showConfigurationSheet by remember { mutableStateOf(false) }
 
     val configureSheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
 
-    SelkieModalBottomSheetM2Variant(sheetState = sheetState, sheetGesturesEnabled = false) {
+    FullScreenSheet(sheetState = sheetState, onDismissRequest = onBack) {
         PlaylistSelectionPageImpl(result = state.result, onDismissRequest = onBack) {
             taskList = it
             showConfigurationSheet = true
@@ -234,7 +224,7 @@ fun PlaylistSelectionPageImpl(
                         }
                     },
                     restore = { it.toMutableStateList() },
-                )
+                ),
         ) {
             mutableStateListOf()
         }
@@ -274,7 +264,7 @@ fun PlaylistSelectionPageImpl(
                                     indexList = selectedItems,
                                     playlistResult = result,
                                     preferences = DownloadUtil.DownloadPreferences.EMPTY,
-                                )
+                                ),
                             )
                         },
                         enabled = selectedItems.isNotEmpty(),

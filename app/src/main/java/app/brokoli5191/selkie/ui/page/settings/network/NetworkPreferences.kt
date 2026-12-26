@@ -77,7 +77,7 @@ fun NetworkPreferences(navigateToCookieProfilePage: () -> Unit = {}, onNavigateB
                 if (isCustomCommandEnabled)
                     item {
                         PreferenceInfo(
-                            text = stringResource(id = R.string.custom_command_enabled_hint)
+                            text = stringResource(id = R.string.custom_command_enabled_hint),
                         )
                     }
                 item { PreferenceSubtitle(text = stringResource(R.string.general_settings)) }

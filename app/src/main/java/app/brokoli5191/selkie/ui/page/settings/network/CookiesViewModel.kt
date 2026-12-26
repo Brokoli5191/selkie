@@ -17,7 +17,7 @@ class CookiesViewModel : ViewModel() {
 
     data class ViewState(
         val editingCookieProfile: CookieProfile =
-            CookieProfile(id = NEW_PROFILE_ID, url = "", content = "")
+            CookieProfile(id = NEW_PROFILE_ID, url = "", content = ""),
     )
 
     val cookiesFlow = DatabaseUtil.getCookiesFlow()
@@ -29,7 +29,7 @@ class CookiesViewModel : ViewModel() {
 
     fun setEditingProfile(
         cookieProfile: CookieProfile =
-            CookieProfile(id = NEW_PROFILE_ID, url = "https://", content = "")
+            CookieProfile(id = NEW_PROFILE_ID, url = "https://", content = ""),
     ) {
         mutableStateFlow.update { it.copy(editingCookieProfile = cookieProfile) }
     }
@@ -52,10 +52,9 @@ class CookiesViewModel : ViewModel() {
         setEditingProfile(cookieProfile = state.editingCookieProfile.copy(url = url))
     }
 
-    fun updateContent(content: String) =
-        mutableStateFlow.update {
-            it.copy(editingCookieProfile = it.editingCookieProfile.copy(content = content))
-        }
+    fun updateContent(content: String) = mutableStateFlow.update {
+        it.copy(editingCookieProfile = it.editingCookieProfile.copy(content = content))
+    }
 
     fun updateCookieProfile(profile: CookieProfile = state.editingCookieProfile) {
         viewModelScope.launch(Dispatchers.IO) {

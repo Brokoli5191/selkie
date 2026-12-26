@@ -95,7 +95,7 @@ fun PreferenceItem(
                 enabled = enabled,
                 onLongClickLabel = onLongClickLabel,
                 onLongClick = onLongClick,
-            )
+            ),
     ) {
         Row(
             modifier = Modifier.fillMaxWidth().padding(horizontal.dp, vertical.dp),
@@ -127,9 +127,9 @@ fun PreferenceItem(
                 modifier =
                     Modifier.weight(1f)
                         .padding(
-                            horizontal = if (icon == null && leadingIcon == null) 8.dp else 0.dp
+                            horizontal = if (icon == null && leadingIcon == null) 8.dp else 0.dp,
                         )
-                        .padding(end = 8.dp)
+                        .padding(end = 8.dp),
             ) {
                 PreferenceItemTitle(text = title, enabled = enabled)
                 if (!description.isNullOrEmpty())
@@ -194,7 +194,7 @@ fun PreferenceItemVariant(
                 onClickLabel = onClickLabel,
                 onLongClick = onLongClick,
                 onLongClickLabel = onLongClickLabel,
-            )
+            ),
     ) {
         Row(
             modifier = modifier.fillMaxWidth().padding(12.dp, 16.dp),
@@ -212,7 +212,7 @@ fun PreferenceItemVariant(
                 modifier =
                     Modifier.weight(1f)
                         .padding(horizontal = if (icon == null) 12.dp else 0.dp)
-                        .padding(end = 8.dp)
+                        .padding(end = 8.dp),
             ) {
                 PreferenceItemTitle(text = title, enabled = enabled)
                 if (description != null) {
@@ -359,7 +359,7 @@ fun PreferenceSwitchVariant(
                 onValueChange = { onClick() },
                 indication = LocalIndication.current,
                 interactionSource = interactionSource,
-            )
+            ),
     ) {
         Row(
             modifier =
@@ -413,7 +413,7 @@ fun PreferenceSwitch(
                 onValueChange = { onClick() },
                 indication = LocalIndication.current,
                 interactionSource = interactionSource,
-            )
+            ),
     ) {
         Row(
             modifier =
@@ -466,7 +466,7 @@ fun PreferenceSwitchWithDivider(
                 enabled = enabled,
                 onClick = onClick,
                 onClickLabel = stringResource(id = R.string.open_settings),
-            )
+            ),
     ) {
         Row(
             modifier =
@@ -536,7 +536,7 @@ fun PreferencesCautionCard(
         }
         Column(
             modifier =
-                Modifier.weight(1f).padding(start = if (icon == null) 12.dp else 0.dp, end = 12.dp)
+                Modifier.weight(1f).padding(start = if (icon == null) 12.dp else 0.dp, end = 12.dp),
         ) {
             with(MaterialTheme) {
                 Text(
@@ -601,7 +601,7 @@ fun PreferencesHintCard(
         }
         Column(
             modifier =
-                Modifier.weight(1f).padding(start = if (icon == null) 12.dp else 0.dp, end = 12.dp)
+                Modifier.weight(1f).padding(start = if (icon == null) 12.dp else 0.dp, end = 12.dp),
         ) {
             with(MaterialTheme) {
                 Text(
@@ -673,7 +673,7 @@ fun PreferenceSwitchWithContainer(
         }
         Column(
             modifier =
-                Modifier.weight(1f).padding(start = if (icon == null) 12.dp else 0.dp, end = 12.dp)
+                Modifier.weight(1f).padding(start = if (icon == null) 12.dp else 0.dp, end = 12.dp),
         ) {
             Text(
                 text = title,
@@ -751,12 +751,12 @@ fun TemplateItem(
                             onClickLabel = stringResource(R.string.edit),
                             onLongClick = onLongClick,
                             onLongClickLabel = stringResource(R.string.multiselect_mode),
-                        )
+                        ),
                     )
                 else {
                     then(this.toggleable(value = checked, onValueChange = onCheckedChange))
                 }
-            }
+            },
     ) {
         Row(
             modifier = Modifier.fillMaxWidth().padding(16.dp, 16.dp),
@@ -837,7 +837,7 @@ fun PreferenceInfo(
         modifier =
             modifier.fillMaxWidth().run {
                 if (applyPaddings) padding(horizontal = 16.dp, vertical = 16.dp) else this
-            }
+            },
     ) {
         Icon(modifier = Modifier.padding(), imageVector = icon, contentDescription = null)
         Text(

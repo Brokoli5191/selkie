@@ -48,7 +48,7 @@ fun RemoveItemDialog(
                 onClick = {
                     onDismissRequest()
                     onRemoveConfirm(deleteFile)
-                }
+                },
             ) {
                 Text(text = stringResource(R.string.confirm))
             }

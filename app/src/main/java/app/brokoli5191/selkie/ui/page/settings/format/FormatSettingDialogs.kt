@@ -32,13 +32,14 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ElevatedAssistChip
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.ExposedDropdownMenu
+import androidx.compose.material3.ExposedDropdownMenuAnchorType
 import androidx.compose.material3.ExposedDropdownMenuBox
 import androidx.compose.material3.ExposedDropdownMenuDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.MenuAnchorType
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.ProvideTextStyle
@@ -113,7 +114,10 @@ fun VideoResolutionSelectField(
 
     ExposedDropdownMenuBox(expanded = expanded, onExpandedChange = { expanded = !expanded }) {
         SelkieTextField(
-            modifier = modifier.fillMaxWidth().menuAnchor(MenuAnchorType.PrimaryNotEditable),
+            modifier =
+                modifier
+                    .fillMaxWidth()
+                    .menuAnchor(ExposedDropdownMenuAnchorType.PrimaryNotEditable),
             value = videoResolutionText,
             onValueChange = {},
             readOnly = true,
@@ -150,7 +154,10 @@ fun VideoFormatPreferenceSelectField(
 
     ExposedDropdownMenuBox(expanded = expanded, onExpandedChange = { expanded = !expanded }) {
         OutlinedTextField(
-            modifier = modifier.fillMaxWidth().menuAnchor(MenuAnchorType.PrimaryNotEditable),
+            modifier =
+                modifier
+                    .fillMaxWidth()
+                    .menuAnchor(ExposedDropdownMenuAnchorType.PrimaryNotEditable),
             value = videoFormatText,
             onValueChange = {},
             readOnly = true,
@@ -196,7 +203,7 @@ fun VideoQuickSettingsDialog(
                 onClick = {
                     onSave()
                     onDismissRequest()
-                }
+                },
             ) {
                 Text(text = stringResource(R.string.save))
             }
@@ -287,7 +294,10 @@ private fun AudioFormatSelectField(
     PreferenceSubtitle(text = stringResource(R.string.audio_format))
     ExposedDropdownMenuBox(expanded = expanded, onExpandedChange = { expanded = !expanded }) {
         SelkieTextField(
-            modifier = modifier.fillMaxWidth().menuAnchor(MenuAnchorType.PrimaryNotEditable),
+            modifier =
+                modifier
+                    .fillMaxWidth()
+                    .menuAnchor(ExposedDropdownMenuAnchorType.PrimaryNotEditable),
             value = userSelectionText,
             onValueChange = {},
             readOnly = true,
@@ -341,7 +351,10 @@ private fun AudioQualitySelectField(
             modifier =
                 modifier
                     .fillMaxWidth()
-                    .menuAnchor(MenuAnchorType.PrimaryNotEditable, enabled = enabled),
+                    .menuAnchor(
+                        ExposedDropdownMenuAnchorType.PrimaryNotEditable,
+                        enabled = enabled,
+                    ),
             value =
                 if (!enabled) stringResource(R.string.unavailable)
                 else PreferenceStrings.getAudioQualityDesc(audioQuality),
@@ -417,7 +430,7 @@ fun AudioQuickSettingsDialog(
                             onClick = { onCustomPresetToggle(true) },
                             desc =
                                 PreferenceStrings.getAudioPresetText(
-                                    preferences.copy(useCustomAudioPreset = true)
+                                    preferences.copy(useCustomAudioPreset = true),
                                 ),
                             action = {
                                 if (useCustomAudioPreset) {
@@ -437,7 +450,7 @@ fun AudioQuickSettingsDialog(
                     Column(
                         modifier =
                             Modifier.verticalScroll(rememberScrollState())
-                                .padding(horizontal = 16.dp)
+                                .padding(horizontal = 16.dp),
                     ) {
                         AudioFormatSelectField(
                             convertAudio = convertAudio,
@@ -464,7 +477,7 @@ fun AudioQuickSettingsDialog(
                 onClick = {
                     onSave()
                     onDismissRequest()
-                }
+                },
             ) {
                 Text(stringResource(R.string.save))
             }
@@ -492,7 +505,7 @@ fun AudioConversionDialog(
                     AUDIO_CONVERSION_FORMAT.updateInt(audioFormat)
                     onConfirm(audioFormat)
                     onDismissRequest()
-                }
+                },
             ) {
                 Text(text = stringResource(R.string.confirm))
             }
@@ -581,7 +594,7 @@ fun VideoFormatDialog(
                 onClick = {
                     onConfirm(preference)
                     onDismissRequest()
-                }
+                },
             ) {
                 Text(text = stringResource(R.string.confirm))
             }
@@ -719,7 +732,7 @@ fun FormatSortingDialog(
                     modifier =
                         Modifier.padding(horizontal = 16.dp)
                             .horizontalScroll(rememberScrollState())
-                            .padding(horizontal = 8.dp)
+                            .padding(horizontal = 8.dp),
                 ) {
                     OutlinedButtonChip(
                         modifier = Modifier.padding(end = 8.dp),
@@ -738,7 +751,7 @@ fun FormatSortingDialog(
                 if (showSwitch) {
                     Spacer(modifier = Modifier.height(12.dp))
                     androidx.compose.material3.HorizontalDivider(
-                        modifier = Modifier.padding(horizontal = 24.dp)
+                        modifier = Modifier.padding(horizontal = 24.dp),
                     )
                     DialogSwitchItem(
                         text = stringResource(id = R.string.use_format_sorting),
@@ -783,7 +796,7 @@ fun VideoQualityDialog(
                 onClick = {
                     onConfirm(videoResolution)
                     onDismissRequest()
-                }
+                },
             ) {
                 Text(text = stringResource(R.string.confirm))
             }
@@ -855,7 +868,7 @@ private fun SubtitleLanguageDialogImpl(
                 )
                 Spacer(modifier = Modifier.height(16.dp))
                 ProvideTextStyle(
-                    value = LocalTextStyle.current.merge(fontFamily = FontFamily.Monospace)
+                    value = LocalTextStyle.current.merge(fontFamily = FontFamily.Monospace),
                 ) {
                     OutlinedTextField(
                         modifier = Modifier.fillMaxWidth().padding(horizontal = 24.dp),
@@ -871,7 +884,7 @@ private fun SubtitleLanguageDialogImpl(
                     modifier =
                         Modifier.padding(horizontal = 16.dp)
                             .horizontalScroll(rememberScrollState())
-                            .padding(horizontal = 8.dp)
+                            .padding(horizontal = 8.dp),
                 ) {
                     OutlinedButtonChip(
                         modifier = Modifier.padding(end = 8.dp),

@@ -1,6 +1,5 @@
 package app.brokoli5191.selkie.ui.page.downloadv2.configure
 
-import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.Crossfade
@@ -33,7 +32,6 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.ModalBottomSheetValue
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowForward
 import androidx.compose.material.icons.filled.DownloadDone
@@ -64,6 +62,7 @@ import androidx.compose.material3.SheetValue
 import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -95,9 +94,9 @@ import app.brokoli5191.selkie.ui.common.HapticFeedback.longPressHapticFeedback
 import app.brokoli5191.selkie.ui.common.motion.materialSharedAxisX
 import app.brokoli5191.selkie.ui.component.ButtonChip
 import app.brokoli5191.selkie.ui.component.DrawerSheetSubtitle
+import app.brokoli5191.selkie.ui.component.FullScreenSheet
 import app.brokoli5191.selkie.ui.component.OutlinedButtonWithIcon
 import app.brokoli5191.selkie.ui.component.SelkieModalBottomSheet
-import app.brokoli5191.selkie.ui.component.SelkieModalBottomSheetM2Variant
 import app.brokoli5191.selkie.ui.component.SingleChoiceChip
 import app.brokoli5191.selkie.ui.component.SingleChoiceSegmentedButton
 import app.brokoli5191.selkie.ui.component.VideoFilterChip
@@ -153,7 +152,7 @@ private fun DownloadType.label(): String =
             Video -> R.string.video
             Command -> R.string.commands
             Playlist -> R.string.playlist
-        }
+        },
     )
 
 val PreferencesMock = DownloadUtil.DownloadPreferences.EMPTY
@@ -321,11 +320,11 @@ private fun ErrorPage(modifier: Modifier = Modifier, state: Error, onActionPost:
                     view.longPressHapticFeedback()
                     clipboardManager.setText(
                         AnnotatedString(
-                            App.getVersionReport() + "\nURL: ${url}\n${state.throwable.message}"
-                        )
+                            App.getVersionReport() + "\nURL: ${url}\n${state.throwable.message}",
+                        ),
                     )
                     ToastUtil.makeToast(R.string.error_copied)
-                }
+                },
             ) {
                 Text(stringResource(R.string.copy_error_report))
             }
@@ -371,7 +370,7 @@ private fun DownloadDialogContent(
                                 selectedType = config.downloadType,
                                 onPreferenceUpdate = {
                                     onPreferencesUpdate(
-                                        DownloadUtil.DownloadPreferences.createFromPreferences()
+                                        DownloadUtil.DownloadPreferences.createFromPreferences(),
                                     )
                                 },
                             )
@@ -390,7 +389,7 @@ private fun DownloadDialogContent(
                             Action.DownloadWithPreset(
                                 urlList = state.urlList,
                                 preferences = preferences.copy(extractAudio = it == Audio),
-                            )
+                            ),
                         )
                     }
                 }
@@ -403,7 +402,7 @@ private fun DownloadDialogContent(
             is Loading -> {
                 Column(modifier = Modifier.fillMaxWidth().padding(vertical = 120.dp)) {
                     CircularProgressIndicator(
-                        modifier = Modifier.align(Alignment.CenterHorizontally)
+                        modifier = Modifier.align(Alignment.CenterHorizontally),
                     )
                 }
             }
@@ -451,30 +450,22 @@ private fun ErrorPreview() {
     }
 }
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun FormatPage(
     modifier: Modifier = Modifier,
     state: SelectionState.FormatSelection,
     onDismissRequest: () -> Unit,
 ) {
-    val sheetState =
-        androidx.compose.material.rememberModalBottomSheetState(
-            initialValue = ModalBottomSheetValue.Hidden,
-            skipHalfExpanded = true,
-        )
+    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
 
-    LaunchedEffect(state) { sheetState.show() }
     val scope = rememberCoroutineScope()
-    BackHandler { scope.launch { sheetState.hide() }.invokeOnCompletion { onDismissRequest() } }
+    val onBack: () -> Unit = {
+        scope.launch { sheetState.hide() }.invokeOnCompletion { onDismissRequest() }
+    }
 
-    SelkieModalBottomSheetM2Variant(sheetState = sheetState, sheetGesturesEnabled = false) {
-        FormatPage(
-            modifier = modifier,
-            videoInfo = state.info,
-            onNavigateBack = {
-                scope.launch { sheetState.hide() }.invokeOnCompletion { onDismissRequest() }
-            },
-        )
+    FullScreenSheet(sheetState = sheetState, onDismissRequest = onBack) {
+        FormatPage(modifier = modifier, videoInfo = state.info, onNavigateBack = onBack)
     }
 }
 
@@ -635,13 +626,13 @@ private fun ConfigurePage(
                     config.copy(
                         useFormatSelection = useFormatSelection,
                         downloadType = selectedType,
-                    )
+                    ),
                 )
                 onActionPost(
                     Action.DownloadWithPreset(
                         urlList = listOf(url),
                         preferences = preferences.copy(extractAudio = selectedType == Audio),
-                    )
+                    ),
                 )
             },
             onFetchInfo = {
@@ -649,7 +640,7 @@ private fun ConfigurePage(
                     config.copy(
                         useFormatSelection = useFormatSelection,
                         downloadType = selectedType,
-                    )
+                    ),
                 )
                 if (selectedType == Playlist) {
                     onActionPost(Action.FetchPlaylist(url = url, preferences = preferences))
@@ -659,7 +650,7 @@ private fun ConfigurePage(
                             url = url,
                             audioOnly = selectedType == Audio,
                             preferences = preferences,
-                        )
+                        ),
                     )
                 }
             },
@@ -668,10 +659,10 @@ private fun ConfigurePage(
                     config.copy(
                         useFormatSelection = useFormatSelection,
                         downloadType = selectedType,
-                    )
+                    ),
                 )
                 onActionPost(
-                    Action.RunCommand(url = url, template = template, preferences = preferences)
+                    Action.RunCommand(url = url, template = template, preferences = preferences),
                 )
             },
         )
@@ -830,7 +821,7 @@ fun ExpandableTitle(
                         onClickLabel = stringResource(R.string.show_more_actions),
                         enabled = !expanded,
                     )
-                    .padding(top = 12.dp, bottom = 8.dp)
+                    .padding(top = 12.dp, bottom = 8.dp),
         ) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -1103,7 +1094,7 @@ private fun ActionButton.Label() {
                 FetchInfo -> R.string.proceed
                 Download -> R.string.download
                 StartTask -> R.string.start
-            }
+            },
         ),
         modifier = Modifier.padding(start = 8.dp),
     )
@@ -1162,7 +1153,7 @@ private fun ActionButtons(
                     label = "",
                     transitionSpec = {
                         (fadeIn(animationSpec = tween(220, delayMillis = 90))).togetherWith(
-                            fadeOut(animationSpec = tween(90))
+                            fadeOut(animationSpec = tween(90)),
                         )
                     },
                 ) { action ->

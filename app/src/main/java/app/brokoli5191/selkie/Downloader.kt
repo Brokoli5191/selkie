@@ -200,14 +200,13 @@ object Downloader {
     fun updateTaskOutput(template: CommandTemplate, url: String, line: String, progress: Float) {
         val key = makeKey(url, template.name)
         val oldValue = mutableTaskList[key] ?: return
-        val newValue =
-            oldValue.run {
-                copy(
-                    output = output + line + "\n",
-                    currentLine = line,
-                    state = CustomCommandTask.State.Running(progress),
-                )
-            }
+        val newValue = oldValue.run {
+            copy(
+                output = output + line + "\n",
+                currentLine = line,
+                state = CustomCommandTask.State.Running(progress),
+            )
+        }
         mutableTaskList[key] = newValue
     }
 
@@ -231,12 +230,11 @@ object Downloader {
 
     fun onProcessEnded() = mutableProcessCount.update { it - 1 }
 
-    fun onProcessCanceled(taskId: String) =
-        mutableTaskList.run {
-            get(taskId)?.let { this.put(taskId, it.copy(state = CustomCommandTask.State.Canceled)) }
-        }
+    fun onProcessCanceled(taskId: String) = mutableTaskList.run {
+        get(taskId)?.let { this.put(taskId, it.copy(state = CustomCommandTask.State.Canceled)) }
+    }
 
-    fun onTaskError(errorReport: String, template: CommandTemplate, url: String) =
+    fun onTaskError(errorReport: String, template: CommandTemplate, url: String): Unit =
         mutableTaskList.run {
             val key = makeKey(url, template.name)
             NotificationUtil.notifyError(
@@ -287,7 +285,9 @@ object Downloader {
     }
 
     fun updatePlaylistResult(playlistResult: PlaylistResult = PlaylistResult()) =
-        mutablePlaylistResult.update { playlistResult }
+        mutablePlaylistResult.update {
+            playlistResult
+        }
 
     fun getInfoAndDownload(
         url: String,
@@ -410,7 +410,7 @@ object Downloader {
                 val text =
                     context.getString(
                         if (it.isEmpty()) R.string.status_completed
-                        else R.string.download_finish_notification
+                        else R.string.download_finish_notification,
                     )
                 FileUtil.createIntentForOpeningFile(it.firstOrNull()).run {
                     NotificationUtil.finishNotification(

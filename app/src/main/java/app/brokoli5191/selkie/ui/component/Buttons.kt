@@ -187,7 +187,7 @@ fun LongTapTextButton(
                     onClickLabel = onClickLabel,
                     onLongClick = onLongClick,
                     onLongClickLabel = onLongClickLabel,
-                )
+                ),
     ) {
         CompositionLocalProvider(LocalContentColor provides contentColor) {
             ProvideTextStyle(value = MaterialTheme.typography.labelLarge) {

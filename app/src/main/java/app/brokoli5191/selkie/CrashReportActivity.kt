@@ -81,7 +81,8 @@ fun CrashReportPage(errorMessage: String = "ERROR_EXAMPLE", onClick: () -> Unit 
             Text(
                 text = stringResource(R.string.unknown_error_title),
                 style = MaterialTheme.typography.displaySmall,
-                modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 60.dp, bottom = 12.dp),
+                modifier =
+                    Modifier.padding(start = 16.dp, end = 16.dp, top = 60.dp, bottom = 12.dp),
             )
             Text(
                 text = errorMessage,

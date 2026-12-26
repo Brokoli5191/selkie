@@ -91,7 +91,7 @@ fun TemplateEditPage(onDismissRequest: () -> Unit, templateId: Int) {
                     Text(
                         text =
                             stringResource(
-                                if (templateId <= 0) R.string.new_template else R.string.edit
+                                if (templateId <= 0) R.string.new_template else R.string.edit,
                             ),
                         style = MaterialTheme.typography.titleMedium.copy(fontSize = 18.sp),
                     )
@@ -115,7 +115,7 @@ fun TemplateEditPage(onDismissRequest: () -> Unit, templateId: Int) {
                         enabled = templateName.isNotEmpty(),
                     ) {
                         Text(
-                            text = stringResource(androidx.appcompat.R.string.abc_action_mode_done)
+                            text = stringResource(androidx.appcompat.R.string.abc_action_mode_done),
                         )
                     }
                 },
@@ -143,7 +143,7 @@ fun TemplateEditPage(onDismissRequest: () -> Unit, templateId: Int) {
                     val description = stringResource(R.string.custom_command_template)
                     AdjacentLabel(text = description, modifier = Modifier)
                     ProvideTextStyle(
-                        value = LocalTextStyle.current.merge(fontFamily = FontFamily.Monospace)
+                        value = LocalTextStyle.current.merge(fontFamily = FontFamily.Monospace),
                     ) {
                         OutlinedTextField(
                             supportingText = {
@@ -192,7 +192,8 @@ fun TemplateEditPage(onDismissRequest: () -> Unit, templateId: Int) {
             item {
                 val shortcuts by DatabaseUtil.getShortcuts().collectAsState(emptyList())
                 Column(
-                    modifier = Modifier.fillParentMaxWidth().horizontalScroll(rememberScrollState())
+                    modifier =
+                        Modifier.fillParentMaxWidth().horizontalScroll(rememberScrollState()),
                 ) {
                     FlowRow(
                         modifier = Modifier.padding(horizontal = 8.dp).width(500.dp),
@@ -203,13 +204,12 @@ fun TemplateEditPage(onDismissRequest: () -> Unit, templateId: Int) {
                             ShortcutChip(
                                 text = item.option,
                                 onClick = {
-                                    templateText =
-                                        templateText.run {
-                                            if (isEmpty()) item.option
-                                            else
-                                                this.removeSuffix(" ").removeSuffix("\n") +
-                                                    "\n${item.option}"
-                                        }
+                                    templateText = templateText.run {
+                                        if (isEmpty()) item.option
+                                        else
+                                            this.removeSuffix(" ").removeSuffix("\n") +
+                                                "\n${item.option}"
+                                    }
                                 },
                             )
                         }

@@ -254,11 +254,11 @@ object PreferenceUtil {
         kv.decodeInt(this, default)
 
     fun String.getString(
-        default: String = StringPreferenceDefaults.getOrElse(this) { "" }
+        default: String = StringPreferenceDefaults.getOrElse(this) { "" },
     ): String = kv.decodeString(this) ?: default
 
     fun String.getBoolean(
-        default: Boolean = BooleanPreferenceDefaults.getOrElse(this) { false }
+        default: Boolean = BooleanPreferenceDefaults.getOrElse(this) { false },
     ): Boolean = kv.decodeBool(this, default)
 
     fun String.getLong(default: Long = LongPreferenceDefaults.getOrElse(this) { 0L }) =
@@ -291,7 +291,7 @@ object PreferenceUtil {
     fun getAudioFormat(): Int = AUDIO_FORMAT.getInt()
 
     fun getDownloadType(
-        usePreviousType: Boolean = DOWNLOAD_TYPE_INITIALIZATION.getInt() == USE_PREVIOUS_SELECTION
+        usePreviousType: Boolean = DOWNLOAD_TYPE_INITIALIZATION.getInt() == USE_PREVIOUS_SELECTION,
     ): DownloadType? {
         return if (usePreviousType) {
             DownloadType.entries.firstOrNull { it.ordinal == DOWNLOAD_TYPE.getInt() }
@@ -367,9 +367,9 @@ object PreferenceUtil {
                         id = 0,
                         name = context.getString(R.string.custom_command_template),
                         template = TEMPLATE_EXAMPLE,
-                    )
+                    ),
                 )
-                .toInt()
+                .toInt(),
         )
     }
 
@@ -394,7 +394,7 @@ object PreferenceUtil {
                     kv.decodeBool(DYNAMIC_COLOR, DynamicColors.isDynamicColorAvailable()),
                 seedColor = kv.decodeInt(THEME_COLOR, DEFAULT_SEED_COLOR),
                 paletteStyleIndex = kv.decodeInt(PALETTE_STYLE, 0),
-            )
+            ),
         )
     val AppSettingsStateFlow = mutableAppSettingsStateFlow.asStateFlow()
 
@@ -410,7 +410,7 @@ object PreferenceUtil {
                         AppSettingsStateFlow.value.darkTheme.copy(
                             darkThemeValue = darkThemeValue,
                             isHighContrastModeEnabled = isHighContrastModeEnabled,
-                        )
+                        ),
                 )
             }
             kv.encode(DARK_THEME_VALUE, darkThemeValue)
@@ -429,7 +429,7 @@ object PreferenceUtil {
     }
 
     fun switchDynamicColor(
-        enabled: Boolean = !mutableAppSettingsStateFlow.value.isDynamicColorEnabled
+        enabled: Boolean = !mutableAppSettingsStateFlow.value.isDynamicColorEnabled,
     ) {
         applicationScope.launch(Dispatchers.IO) {
             mutableAppSettingsStateFlow.update { it.copy(isDynamicColorEnabled = enabled) }
@@ -437,15 +437,16 @@ object PreferenceUtil {
         }
     }
 
-    fun encodeTaskListBackup(map: Map<Task, Task.State>) =
-        runCatching { json.encodeToString<Map<Task, Task.State>>(map) }
-            .onSuccess { kv.encode(TASK_LIST, it) }
-            .onFailure { it.printStackTrace() }
+    fun encodeTaskListBackup(map: Map<Task, Task.State>) = runCatching {
+        json.encodeToString<Map<Task, Task.State>>(map)
+    }
+        .onSuccess { kv.encode(TASK_LIST, it) }
+        .onFailure { it.printStackTrace() }
 
     fun decodeTaskListBackup(): Map<Task, Task.State> =
         runCatching {
-                kv.decodeString(TASK_LIST)?.let { json.decodeFromString<Map<Task, Task.State>>(it) }
-            }
+            kv.decodeString(TASK_LIST)?.let { json.decodeFromString<Map<Task, Task.State>>(it) }
+        }
             .onFailure { it.printStackTrace() }
             .getOrNull() ?: emptyMap()
 
@@ -529,7 +530,7 @@ object PreferenceStrings {
 
     @Composable
     fun getVideoResolutionDesc(
-        videoQualityCode: Int = PreferenceUtil.getVideoResolution()
+        videoQualityCode: Int = PreferenceUtil.getVideoResolution(),
     ): String {
         return when (videoQualityCode) {
             1 -> "2160p"
@@ -560,7 +561,7 @@ object PreferenceStrings {
                     INTERVAL_WEEK -> R.string.every_week
                     INTERVAL_MONTH -> R.string.every_month
                     else -> R.string.disabled
-                }
+                },
         )
     }
 
@@ -620,7 +621,7 @@ object PreferenceStrings {
                             stringResource(
                                 id =
                                     if (videoFormat == FORMAT_QUALITY) R.string.quality
-                                    else R.string.legacy
+                                    else R.string.legacy,
                             ),
                         )
                     val preferredResolution = getVideoResolutionDesc(videoResolution)

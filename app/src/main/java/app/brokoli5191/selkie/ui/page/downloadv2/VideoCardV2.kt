@@ -327,7 +327,7 @@ private fun ListItemImage(modifier: Modifier = Modifier, thumbnailModel: Any? = 
                     .width(160.dp)
                     .aspectRatio(16f / 9f, matchHeightConstraintsFirst = true)
                     .clip(MaterialTheme.shapes.extraSmall)
-                    .background(MaterialTheme.colorScheme.surfaceContainerHighest)
+                    .background(MaterialTheme.colorScheme.surfaceContainerHighest),
         ) {}
     }
 }
@@ -563,7 +563,7 @@ private fun ResumeButton(
                 .size(IconButtonSize)
                 .clip(CircleShape)
                 .drawBehind { drawCircle(background) }
-                .clickable(onClickLabel = stringResource(R.string.cancel), onClick = onClick)
+                .clickable(onClickLabel = stringResource(R.string.cancel), onClick = onClick),
     ) {
         if (progress != null) {
             CircularProgressIndicator(
@@ -593,7 +593,7 @@ fun RestartButton(modifier: Modifier = Modifier, onClick: () -> Unit) {
                 .size(IconButtonSize)
                 .clip(CircleShape)
                 .drawBehind { drawCircle(background) }
-                .clickable(onClickLabel = stringResource(R.string.cancel), onClick = onClick)
+                .clickable(onClickLabel = stringResource(R.string.cancel), onClick = onClick),
     ) {
         Icon(
             imageVector = Icons.Rounded.RestartAlt,
@@ -639,7 +639,7 @@ private fun ProgressButton(modifier: Modifier = Modifier, progress: Float, onCli
                 .size(IconButtonSize)
                 .clip(CircleShape)
                 .drawBehind { drawCircle(background) }
-                .clickable(onClickLabel = stringResource(R.string.cancel), onClick = onClick)
+                .clickable(onClickLabel = stringResource(R.string.cancel), onClick = onClick),
     ) {
         if (progress < 0) {
             CircularProgressIndicator(

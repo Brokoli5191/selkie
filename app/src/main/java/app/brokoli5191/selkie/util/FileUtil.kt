@@ -98,10 +98,9 @@ object FileUtil {
             }
         }
 
-    fun deleteFile(path: String) =
-        path.runCatching {
-            if (!File(path).delete()) DocumentFile.fromSingleUri(context, Uri.parse(this))?.delete()
-        }
+    fun deleteFile(path: String) = path.runCatching {
+        if (!File(path).delete()) DocumentFile.fromSingleUri(context, Uri.parse(this))?.delete()
+    }
 
     @CheckResult
     fun scanFileToMediaLibraryPostDownload(title: String, downloadDir: String): List<String> =
@@ -136,31 +135,30 @@ object FileUtil {
                     DocumentsContract.getTreeDocumentId(this),
                 )
             }
-        val res =
-            tempPath.runCatching {
-                walkTopDown().forEach {
-                    if (it.isDirectory) return@forEach
-                    val mimeType =
-                        MimeTypeMap.getSingleton().getMimeTypeFromExtension(it.extension) ?: "*/*"
+        val res = tempPath.runCatching {
+            walkTopDown().forEach {
+                if (it.isDirectory) return@forEach
+                val mimeType =
+                    MimeTypeMap.getSingleton().getMimeTypeFromExtension(it.extension) ?: "*/*"
 
-                    val destUri =
-                        DocumentsContract.createDocument(
-                            context.contentResolver,
-                            destDir,
-                            mimeType,
-                            it.name,
-                        ) ?: return@forEach
+                val destUri =
+                    DocumentsContract.createDocument(
+                        context.contentResolver,
+                        destDir,
+                        mimeType,
+                        it.name,
+                    ) ?: return@forEach
 
-                    val inputStream = it.inputStream()
-                    val outputStream =
-                        context.contentResolver.openOutputStream(destUri) ?: return@forEach
-                    inputStream.copyTo(outputStream)
-                    inputStream.closeQuietly()
-                    outputStream.closeQuietly()
-                    uriList.add(destUri.toString())
-                }
-                uriList
+                val inputStream = it.inputStream()
+                val outputStream =
+                    context.contentResolver.openOutputStream(destUri) ?: return@forEach
+                inputStream.copyTo(outputStream)
+                inputStream.closeQuietly()
+                outputStream.closeQuietly()
+                uriList.add(destUri.toString())
             }
+            uriList
+        }
         tempPath.deleteRecursively()
         return res
     }

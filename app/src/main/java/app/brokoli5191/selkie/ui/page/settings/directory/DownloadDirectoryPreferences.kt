@@ -154,13 +154,13 @@ fun DownloadDirectoryPreferences(onNavigateBack: () -> Unit) {
     var videoDirectoryText by
         remember(isPrivateDirectoryEnabled) {
             mutableStateOf(
-                if (!isPrivateDirectoryEnabled) App.videoDownloadDir else App.privateDownloadDir
+                if (!isPrivateDirectoryEnabled) App.videoDownloadDir else App.privateDownloadDir,
             )
         }
     var audioDirectoryText by
         remember(isPrivateDirectoryEnabled) {
             mutableStateOf(
-                if (!isPrivateDirectoryEnabled) App.audioDownloadDir else App.privateDownloadDir
+                if (!isPrivateDirectoryEnabled) App.audioDownloadDir else App.privateDownloadDir,
             )
         }
     var sdcardUri by remember { mutableStateOf(SDCARD_URI.getString()) }
@@ -197,7 +197,7 @@ fun DownloadDirectoryPreferences(onNavigateBack: () -> Unit) {
                                 Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION
                     }
                 }
-            }
+            },
         ) {
             it?.let { uri ->
                 App.updateDownloadDir(uri, editingDirectory)
@@ -406,16 +406,15 @@ fun DownloadDirectoryPreferences(onNavigateBack: () -> Unit) {
                     showClearTempDialog = false
                     scope.launch(Dispatchers.IO) {
                         FileUtil.clearTempFiles(context.getConfigDirectory())
-                        val count =
-                            FileUtil.run {
-                                clearTempFiles(getExternalTempDir()) +
-                                    clearTempFiles(context.getSdcardTempDir(null)) +
-                                    clearTempFiles(context.getInternalTempDir())
-                            }
+                        val count = FileUtil.run {
+                            clearTempFiles(getExternalTempDir()) +
+                                clearTempFiles(context.getSdcardTempDir(null)) +
+                                clearTempFiles(context.getInternalTempDir())
+                        }
 
                         withContext(Dispatchers.Main) {
                             snackbarHostState.showSnackbar(
-                                context.getString(R.string.clear_temp_files_count).format(count)
+                                context.getString(R.string.clear_temp_files_count).format(count),
                             )
                         }
                     }
@@ -518,7 +517,7 @@ fun OutputTemplateDialog(
                 DownloadUtil.OUTPUT_TEMPLATE_DEFAULT -> 1
                 DownloadUtil.OUTPUT_TEMPLATE_ID -> 2
                 else -> 3
-            }
+            },
         )
     }
 
@@ -552,7 +551,7 @@ fun OutputTemplateDialog(
                 Column(modifier = Modifier.verticalScroll(rememberScrollState())) {
                     CompositionLocalProvider(
                         LocalTextStyle provides
-                            LocalTextStyle.current.copy(fontFamily = FontFamily.Monospace)
+                            LocalTextStyle.current.copy(fontFamily = FontFamily.Monospace),
                     ) {
                         DialogSingleChoiceItem(
                             text = DownloadUtil.OUTPUT_TEMPLATE_DEFAULT,

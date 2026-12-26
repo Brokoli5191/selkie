@@ -1,84 +1,72 @@
-@file:Suppress("UnstableApiUsage")
-
 import com.android.build.api.variant.FilterConfiguration
-import java.io.FileInputStream
 import java.util.Properties
 
 plugins {
     alias(libs.plugins.android.application)
-    alias(libs.plugins.kotlin.android)
     alias(libs.plugins.kotlin.serialization)
-    alias(libs.plugins.ksp)
     alias(libs.plugins.compose.compiler)
+    alias(libs.plugins.ksp)
     alias(libs.plugins.room)
+    alias(libs.plugins.roborazzi)
     alias(libs.plugins.ktfmt.gradle)
 }
 
-val keystorePropertiesFile: File = rootProject.file("keystore.properties")
+val keystoreProperties: Properties? =
+    rootProject
+        .file("keystore.properties")
+        .takeIf { it.exists() }
+        ?.let { file -> Properties().apply { file.inputStream().use(::load) } }
 
-val splitApks = !project.hasProperty("noSplits")
+val splitApks = !providers.gradleProperty("noSplits").isPresent
 
-val abiFilterList = (properties["ABI_FILTERS"] as String).split(';')
+val abiFilterList = providers.gradleProperty("ABI_FILTERS").get().split(';')
 
 val selkieVersion = SelkieVersion(providers.gradleProperty("selkie.version").get())
 
 android {
-    compileSdk = 35
-
-    if (keystorePropertiesFile.exists()) {
-        val keystoreProperties = Properties()
-        keystoreProperties.load(FileInputStream(keystorePropertiesFile))
-        signingConfigs {
-            create("githubPublish") {
-                keyAlias = keystoreProperties["keyAlias"].toString()
-                keyPassword = keystoreProperties["keyPassword"].toString()
-                storeFile = file(keystoreProperties["storeFile"]!!)
-                storePassword = keystoreProperties["storePassword"].toString()
+    namespace = "app.brokoli5191.selkie"
+    compileSdk {
+        version =
+            release(libs.versions.compileSdk.get().toInt()) {
+                minorApiLevel = libs.versions.compileSdkMinor.get().toInt()
             }
-        }
     }
-
-    buildFeatures { buildConfig = true }
 
     defaultConfig {
         applicationId = "app.brokoli5191.selkie"
-        minSdk = 24
-        targetSdk = 35
+        minSdk = libs.versions.minSdk.get().toInt()
+        targetSdk = libs.versions.targetSdk.get().toInt()
         versionCode = selkieVersion.code
         versionName = selkieVersion.name
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         vectorDrawables { useSupportLibrary = true }
 
-        if (splitApks) {
-            splits {
-                abi {
-                    isEnable = true
-                    reset()
-                    include("arm64-v8a", "armeabi-v7a", "x86", "x86_64")
-                    isUniversalApk = true
-                }
-            }
-        } else {
+        if (!splitApks) {
             ndk { abiFilters.addAll(abiFilterList) }
         }
     }
 
-    room { schemaDirectory("$projectDir/schemas") }
-    ksp { arg("room.incremental", "true") }
+    splits {
+        abi {
+            isEnable = splitApks
+            reset()
+            include("arm64-v8a", "armeabi-v7a", "x86", "x86_64")
+            isUniversalApk = true
+        }
+    }
 
-    androidComponents {
-        onVariants { variant ->
-            variant.outputs.forEach { output ->
-                val abi =
-                    if (splitApks) {
-                        output.filters
-                            .find { it.filterType == FilterConfiguration.FilterType.ABI }
-                            ?.identifier
-                    } else {
-                        abiFilterList.firstOrNull()
-                    }
+    buildFeatures {
+        buildConfig = true
+        resValues = true
+    }
 
-                output.versionCode.set(selkieVersion.codeFor(abi))
+    signingConfigs {
+        keystoreProperties?.let { properties ->
+            create("release") {
+                keyAlias = properties.getProperty("keyAlias")
+                keyPassword = properties.getProperty("keyPassword")
+                storeFile = file(properties.getProperty("storeFile"))
+                storePassword = properties.getProperty("storePassword")
             }
         }
     }
@@ -91,14 +79,10 @@ android {
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro",
             )
-            if (keystorePropertiesFile.exists()) {
-                signingConfig = signingConfigs.getByName("githubPublish")
-            }
+            signingConfig = signingConfigs.findByName("release")
         }
         debug {
-            if (keystorePropertiesFile.exists()) {
-                signingConfig = signingConfigs.getByName("githubPublish")
-            }
+            signingConfigs.findByName("release")?.let { signingConfig = it }
             applicationIdSuffix = ".debug"
             versionNameSuffix = "-debug"
             resValue("string", "app_name", "Selkie Debug")
@@ -112,7 +96,6 @@ android {
             dimension = "publishChannel"
             isDefault = true
         }
-
         create("githubPreview") {
             dimension = "publishChannel"
             applicationIdSuffix = ".preview"
@@ -120,25 +103,59 @@ android {
         }
     }
 
-    lint { disable.addAll(listOf("MissingTranslation", "ExtraTranslation", "MissingQuantity")) }
-
-    applicationVariants.all {
-        outputs.all {
-            (this as com.android.build.gradle.internal.api.BaseVariantOutputImpl).outputFileName =
-                "Selkie-${defaultConfig.versionName}-${name}.apk"
-        }
-    }
-
-    kotlinOptions { freeCompilerArgs = freeCompilerArgs + "-opt-in=kotlin.RequiresOptIn" }
+    lint { disable += listOf("MissingTranslation", "ExtraTranslation", "MissingQuantity") }
 
     packaging {
         resources { excludes += "/META-INF/{AL2.0,LGPL2.1}" }
-        jniLibs.useLegacyPackaging = true
+        // Python, ffmpeg, aria2c and QuickJS are programs that are packed as lib*.so. Android can
+        // only start them when it extracts them at install time.
+        jniLibs { useLegacyPackaging = true }
     }
+
     androidResources { generateLocaleConfig = true }
 
-    namespace = "app.brokoli5191.selkie"
+    testOptions {
+        unitTests {
+            isIncludeAndroidResources = true
+            all { test ->
+                test.maxHeapSize = "2g"
+                test.maxParallelForks = 1
+                test.jvmArgs("-XX:+UseParallelGC", "-XX:MaxMetaspaceSize=1g")
+                test.systemProperty("robolectric.pixelCopyRenderMode", "hardware")
+                // -ProbolectricJars=<dir> runs without network.
+                providers.gradleProperty("robolectricJars").orNull?.let { dir ->
+                    test.systemProperty("robolectric.offline", "true")
+                    test.systemProperty("robolectric.dependency.dir", dir)
+                }
+            }
+        }
+    }
 }
+
+androidComponents {
+    onVariants { variant ->
+        variant.outputs.forEach { output ->
+            val abi =
+                output.filters
+                    .find { it.filterType == FilterConfiguration.FilterType.ABI }
+                    ?.identifier
+            output.versionCode =
+                selkieVersion.codeFor(if (splitApks) abi else abiFilterList.singleOrNull())
+
+            // The updater finds the right file by the ABI at the end of the name.
+            val target = abi ?: if (splitApks) "universal" else abiFilterList.joinToString("+")
+            val suffix = listOf(variant.flavorName, variant.buildType)
+            val variantName = suffix.filterNot { it == "generic" || it == "release" }
+            output.outputFileName =
+                (listOf("Selkie", selkieVersion.name) + variantName + target).joinToString("-") +
+                    ".apk"
+        }
+    }
+}
+
+room { schemaDirectory("$projectDir/schemas") }
+
+roborazzi { outputDir = layout.projectDirectory.dir("src/test/screenshots") }
 
 ktfmt { kotlinLangStyle() }
 
@@ -148,15 +165,20 @@ dependencies {
     implementation(project(":color"))
 
     implementation(libs.bundles.core)
-
     implementation(libs.androidx.lifecycle.runtimeCompose)
+    implementation(libs.androidx.lifecycle.service)
 
     implementation(platform(libs.androidx.compose.bom))
     implementation(libs.bundles.androidxCompose)
-    implementation(libs.bundles.accompanist)
+    debugImplementation(libs.androidx.compose.ui.tooling)
+    debugImplementation(libs.androidx.compose.ui.test.manifest)
 
-    implementation(libs.coil.kt.compose)
+    implementation(libs.accompanist.permissions)
 
+    implementation(libs.coil.compose)
+    implementation(libs.coil.network.okhttp)
+
+    implementation(libs.kotlinx.coroutines.android)
     implementation(libs.kotlinx.serialization.json)
 
     implementation(libs.koin.android)
@@ -172,9 +194,11 @@ dependencies {
 
     implementation(libs.mmkv)
 
-    testImplementation(libs.junit4)
-    testImplementation(libs.okhttp.mockwebserver)
+    testImplementation(platform(libs.androidx.compose.bom))
+    testImplementation(libs.bundles.unitTest)
+
+    androidTestImplementation(platform(libs.androidx.compose.bom))
     androidTestImplementation(libs.androidx.test.ext)
+    androidTestImplementation(libs.androidx.test.runner)
     androidTestImplementation(libs.androidx.test.espresso.core)
-    implementation(libs.androidx.compose.ui.tooling)
 }

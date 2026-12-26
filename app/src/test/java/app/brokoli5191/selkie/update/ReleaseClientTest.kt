@@ -71,8 +71,8 @@ class ReleaseClientTest {
                       "body":"Notes","html_url":"https://example.invalid","author":{"id":1},
                       "assets":[{"name":"Selkie-1.0.1-universal.apk","size":5,"digest":null,
                       "browser_download_url":"https://example.invalid/a.apk","state":"uploaded"}]}]
-                    """
-                )
+                    """,
+                ),
         )
         val release = runBlocking { client.releases() }.single()
         assertEquals("1.0.1", release.version.toString())

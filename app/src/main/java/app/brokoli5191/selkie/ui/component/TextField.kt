@@ -71,7 +71,7 @@ fun SelkieTextField(
                     if (contentDescription != null) {
                         this.contentDescription = contentDescription
                     }
-                }
+                },
             ),
         enabled = enabled,
         readOnly = readOnly,
@@ -147,7 +147,7 @@ fun SelkieAutoFocusTextField(
                         if (contentDescription != null) {
                             this.contentDescription = contentDescription
                         }
-                    }
+                    },
                 )
                 .focusRequester(focusRequester = focusRequester),
         enabled = enabled,

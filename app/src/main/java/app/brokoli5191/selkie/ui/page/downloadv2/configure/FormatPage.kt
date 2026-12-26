@@ -45,13 +45,11 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.RangeSliderState
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
@@ -172,7 +170,7 @@ fun FormatPage(
                     newTitle = newTitle,
                     selectedSubtitles = selectedSubtitles,
                     selectedAutoCaptions = selectedAutoCaptions,
-                )
+                ),
             )
 
             if (diffSubtitleLanguages.isNotEmpty()) {
@@ -194,7 +192,7 @@ fun FormatPage(
                 SUBTITLE_LANGUAGE.updateString(
                     (diffSubtitleLanguages + subtitleLanguageRegex).joinToString(separator = ",") {
                         it
-                    }
+                    },
                 )
                 showUpdateSubtitleDialog = false
                 onNavigateBack()
@@ -214,11 +212,11 @@ fun FormatPagePreview() {
             "ja-en" to listOf(SubtitleFormat(ext = "", url = "", name = "Japanese from English")),
             "zh-Hans-en" to
                 listOf(
-                    SubtitleFormat(ext = "", url = "", name = "Chinese (Simplified) from English")
+                    SubtitleFormat(ext = "", url = "", name = "Chinese (Simplified) from English"),
                 ),
             "zh-Hant-en" to
                 listOf(
-                    SubtitleFormat(ext = "", url = "", name = "Chinese (Traditional) from English")
+                    SubtitleFormat(ext = "", url = "", name = "Chinese (Traditional) from English"),
                 ),
         )
 
@@ -241,7 +239,7 @@ fun FormatPagePreview() {
                                 format = "251 - audio only (medium)",
                                 fileSizeApprox = 2000000.0,
                                 tbr = 128.0,
-                            )
+                            ),
                         )
                     }
                 },
@@ -256,7 +254,7 @@ fun FormatPagePreview() {
                             acodec = "none",
                             vcodec = "vp09.00.40.08",
                             ext = "webm",
-                        )
+                        ),
                     )
                     add(
                         Format(
@@ -265,7 +263,7 @@ fun FormatPagePreview() {
                             acodec = "opus",
                             vcodec = "none",
                             ext = "webm",
-                        )
+                        ),
                     )
                 },
             duration = 180.0,
@@ -423,7 +421,7 @@ private fun FormatPageImpl(
                                 newTitle = videoTitle,
                                 selectedSubtitles = selectedSubtitles,
                                 selectedAutoCaptions = selectedAutoCaptions,
-                            )
+                            ),
                         )
                     },
                     modifier = Modifier.padding(12.dp),
@@ -470,28 +468,14 @@ private fun FormatPageImpl(
             }
 
             item(span = { GridItemSpan(maxLineSpan) }) {
-                var shouldUpdateClipDuration by remember { mutableStateOf(false) }
-
                 Column {
                     AnimatedVisibility(visible = isClippingVideo) {
                         Column {
-                            val state =
-                                remember(isClippingVideo, showVideoClipDialog) {
-                                    RangeSliderState(
-                                        activeRangeStart = videoClipDuration.start,
-                                        activeRangeEnd = videoClipDuration.endInclusive,
-                                        valueRange = videoDurationRange,
-                                        onValueChangeFinished = { shouldUpdateClipDuration = true },
-                                    )
-                                }
-                            DisposableEffect(shouldUpdateClipDuration) {
-                                videoClipDuration = state.activeRangeStart..state.activeRangeEnd
-                                onDispose { shouldUpdateClipDuration = false }
-                            }
-
                             VideoSelectionSlider(
                                 modifier = Modifier.fillMaxWidth(),
-                                state = state,
+                                value = videoClipDuration,
+                                valueRange = videoDurationRange,
+                                onValueChange = { videoClipDuration = it },
                                 onDiscard = { isClippingVideo = false },
                                 onDurationClick = { showVideoClipDialog = true },
                             )
@@ -548,7 +532,7 @@ private fun FormatPageImpl(
                                     stringResource(
                                         id =
                                             androidx.appcompat.R.string
-                                                .abc_activity_chooser_view_see_all
+                                                .abc_activity_chooser_view_see_all,
                                     ),
                             ) {
                                 showSubtitleSelectionDialog = true
@@ -581,7 +565,8 @@ private fun FormatPageImpl(
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
                         modifier =
-                            Modifier.padding(top = 12.dp, bottom = 4.dp).padding(horizontal = 12.dp),
+                            Modifier.padding(top = 12.dp, bottom = 4.dp)
+                                .padding(horizontal = 12.dp),
                     ) {
                         FormatSubtitle(text = stringResource(R.string.suggested))
                     }
@@ -634,7 +619,7 @@ private fun FormatPageImpl(
                 audioOnlyFormats.subList(
                     fromIndex = 0,
                     toIndex = min(audioOnlyItemLimit, audioOnlyFormats.size),
-                )
+                ),
             ) { index, formatInfo ->
                 FormatItem(
                     formatInfo = formatInfo,
@@ -680,7 +665,7 @@ private fun FormatPageImpl(
                         }
                     }
                 itemsIndexed(
-                    videoOnlyFormats.subList(0, min(videoOnlyItemLimit, videoOnlyFormats.size))
+                    videoOnlyFormats.subList(0, min(videoOnlyItemLimit, videoOnlyFormats.size)),
                 ) { index, formatInfo ->
                     FormatItem(
                         formatInfo = formatInfo,
@@ -720,7 +705,7 @@ private fun FormatPageImpl(
                     }
                 }
                 itemsIndexed(
-                    videoAudioFormats.subList(0, min(videoAudioItemLimit, videoAudioFormats.size))
+                    videoAudioFormats.subList(0, min(videoAudioItemLimit, videoAudioFormats.size)),
                 ) { index, formatInfo ->
                     FormatItem(
                         formatInfo = formatInfo,
@@ -816,7 +801,7 @@ private fun RenameDialog(
 }
 
 private fun (Map<String, List<SubtitleFormat>>).filterWithSearchText(
-    searchText: String
+    searchText: String,
 ): Map<String, List<SubtitleFormat>> {
     return this.filter {
         it.run {
@@ -830,7 +815,7 @@ private fun (Map<String, List<SubtitleFormat>>).filterWithSearchText(
 }
 
 private fun Map<String, List<SubtitleFormat>>.sortedWithSelection(
-    selectedKeys: List<String>
+    selectedKeys: List<String>,
 ): Map<String, List<SubtitleFormat>> {
     return this.toList()
         .sortedWith { entry1, entry2 ->
@@ -852,7 +837,7 @@ private fun Map<String, List<SubtitleFormat>>.sortedWithSelection(
  * Examples: `zh` (Chinese) should be greater than `en` (English) according to their names
  */
 private fun (Pair<String, List<SubtitleFormat>>).compareTo(
-    other: (Pair<String, List<SubtitleFormat>>)
+    other: (Pair<String, List<SubtitleFormat>>),
 ): Int {
     val (key, list) = this
     val (otherKey, otherList) = other
@@ -978,11 +963,11 @@ private fun SubtitleSelectionDialogPreview() {
             "ja-en" to listOf(SubtitleFormat(ext = "", url = "", name = "Japanese from English")),
             "zh-Hans-en" to
                 listOf(
-                    SubtitleFormat(ext = "", url = "", name = "Chinese (Simplified) from English")
+                    SubtitleFormat(ext = "", url = "", name = "Chinese (Simplified) from English"),
                 ),
             "zh-Hant-en" to
                 listOf(
-                    SubtitleFormat(ext = "", url = "", name = "Chinese (Traditional) from English")
+                    SubtitleFormat(ext = "", url = "", name = "Chinese (Traditional) from English"),
                 ),
         )
 
@@ -1064,7 +1049,7 @@ fun UpdateSubtitleLanguageDialog(
                                             color = it.hashCode().generateLabelColor(),
                                             shape = CircleShape,
                                         )
-                                        .clearAndSetSemantics {}
+                                        .clearAndSetSemantics {},
                             ) {}
                             Text(
                                 text = it,

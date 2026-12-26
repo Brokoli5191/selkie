@@ -404,7 +404,7 @@ private fun SheetPreview() {
                         resolution = "1280x720",
                         vbr = 129400.0,
                         fileSize = 11451400.0,
-                    )
+                    ),
                 ),
             audioOnlyFormats = listOf(Format(acodec = "mp4a", abr = 129.0, fileSize = 114514.0)),
         )
@@ -510,7 +510,9 @@ fun ActionSheetInfo(modifier: Modifier = Modifier, task: Task, viewState: ViewSt
                     Text(text = extractorKey, style = MaterialTheme.typography.titleSmall)
                     Text(text = url, style = MaterialTheme.typography.bodySmall)
                 },
-                leadingIcon = { Icon(imageVector = Icons.Outlined.Link, contentDescription = null) },
+                leadingIcon = {
+                    Icon(imageVector = Icons.Outlined.Link, contentDescription = null)
+                },
             )
         }
     }

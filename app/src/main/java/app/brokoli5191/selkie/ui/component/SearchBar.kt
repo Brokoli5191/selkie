@@ -61,7 +61,7 @@ fun SelkieSearchBar(
                             onClick = {
                                 onValueChange("")
                                 view.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK)
-                            }
+                            },
                         ) {
                             Icon(
                                 modifier = Modifier.size(24.dp),

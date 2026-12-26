@@ -106,7 +106,7 @@ data class Format(
 @Serializable
 data class VideoClip(val start: Int = 0, val end: Int = 0) {
     constructor(
-        range: ClosedFloatingPointRange<Float>
+        range: ClosedFloatingPointRange<Float>,
     ) : this(range.start.roundToInt(), range.endInclusive.roundToInt())
 }
 
@@ -177,8 +177,7 @@ data class PlaylistResult(
     @SerialName("extractor_key") val extractorKey: String? = null,
 ) : YoutubeDLInfo
 
-@Serializable
-data class Thumbnail(val url: String, val height: Double = .0, val width: Double = .0)
+@Serializable data class Thumbnail(val url: String, val height: Double = .0, val width: Double = .0)
 
 @Serializable
 data class PlaylistEntry(

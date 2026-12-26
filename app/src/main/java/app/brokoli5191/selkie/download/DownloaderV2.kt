@@ -314,7 +314,7 @@ class DownloaderV2Impl(private val appContext: Context) : DownloaderV2, KoinComp
                         val text =
                             appContext.getString(
                                 if (pathList.isEmpty()) R.string.status_completed
-                                else R.string.download_finish_notification
+                                else R.string.download_finish_notification,
                             )
                         FileUtil.createIntentForOpeningFile(pathList.firstOrNull()).run {
                             NotificationUtil.finishNotification(

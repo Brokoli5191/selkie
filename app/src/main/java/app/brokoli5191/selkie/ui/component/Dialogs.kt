@@ -103,7 +103,7 @@ fun SelkieDialog(
                         Box(
                             Modifier.padding(IconPadding)
                                 .padding(DialogHorizontalPadding)
-                                .align(Alignment.CenterHorizontally)
+                                .align(Alignment.CenterHorizontally),
                         ) {
                             icon()
                         }
@@ -113,7 +113,7 @@ fun SelkieDialog(
                     CompositionLocalProvider(LocalContentColor provides titleContentColor) {
                         val textStyle =
                             MaterialTheme.typography.headlineSmall.copy(
-                                textAlign = TextAlign.Center
+                                textAlign = TextAlign.Center,
                             )
                         ProvideTextStyle(textStyle) {
                             Box(
@@ -125,8 +125,8 @@ fun SelkieDialog(
                                             Alignment.Start
                                         } else {
                                             Alignment.CenterHorizontally
-                                        }
-                                    )
+                                        },
+                                    ),
                             ) {
                                 title()
                             }
@@ -140,7 +140,7 @@ fun SelkieDialog(
                             Box(
                                 Modifier.weight(weight = 1f, fill = false)
                                     .padding(TextPadding)
-                                    .align(Alignment.Start)
+                                    .align(Alignment.Start),
                             ) {
                                 text()
                             }
@@ -263,7 +263,7 @@ fun SelkieDialogVariant(
                         Box(
                             Modifier.padding(IconPadding)
                                 .padding(DialogHorizontalPadding)
-                                .align(Alignment.CenterHorizontally)
+                                .align(Alignment.CenterHorizontally),
                         ) {
                             icon()
                         }
@@ -282,8 +282,8 @@ fun SelkieDialogVariant(
                                             Alignment.Start
                                         } else {
                                             Alignment.CenterHorizontally
-                                        }
-                                    )
+                                        },
+                                    ),
                             ) {
                                 title()
                             }
@@ -297,7 +297,7 @@ fun SelkieDialogVariant(
                             Box(
                                 Modifier.weight(weight = 1f, fill = false)
                                     .padding(TextPadding)
-                                    .align(Alignment.Start)
+                                    .align(Alignment.Start),
                             ) {
                                 text()
                             }

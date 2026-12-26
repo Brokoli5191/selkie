@@ -159,7 +159,7 @@ fun CheckBoxItem(
         modifier =
             Modifier.padding(top = 12.dp)
                 .fillMaxWidth()
-                .toggleable(value = checked, enabled = true, onValueChange = onValueChange)
+                .toggleable(value = checked, enabled = true, onValueChange = onValueChange),
     ) {
         Row(modifier = modifier, verticalAlignment = Alignment.CenterVertically) {
             Checkbox(
@@ -196,7 +196,7 @@ fun DialogSwitchItem(
 
         val density = LocalDensity.current
         CompositionLocalProvider(
-            LocalDensity provides Density(density.density * 0.8f, density.fontScale)
+            LocalDensity provides Density(density.density * 0.8f, density.fontScale),
         ) {
             Switch(
                 checked = value,

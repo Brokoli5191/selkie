@@ -88,13 +88,12 @@ fun LanguagePage(onNavigateBack: () -> Unit = {}) {
             val localeSet = mutableSetOf<Locale>()
 
             preferredLocales.forEach { desired ->
-                val matchedLocale =
-                    supportedLocales.firstOrNull { supported ->
-                        LocaleListCompat.matchesLanguageAndScript(
-                            /* supported = */ desired,
-                            /* desired = */ supported,
-                        )
-                    }
+                val matchedLocale = supportedLocales.firstOrNull { supported ->
+                    LocaleListCompat.matchesLanguageAndScript(
+                        /* supported = */ desired,
+                        /* desired = */ supported,
+                    )
+                }
                 if (matchedLocale != null) {
                     localeSet.add(matchedLocale)
                 }
@@ -205,13 +204,13 @@ private fun LanguagePageImpl(
                         androidx.compose.material3.HorizontalDivider()
                         Surface(
                             modifier =
-                                Modifier.clickable(onClick = onNavigateToSystemLocaleSettings)
+                                Modifier.clickable(onClick = onNavigateToSystemLocaleSettings),
                         ) {
                             Row(
                                 modifier =
                                     Modifier.fillMaxWidth()
                                         .padding(
-                                            PaddingValues(horizontal = 8.dp, vertical = 16.dp)
+                                            PaddingValues(horizontal = 8.dp, vertical = 16.dp),
                                         ),
                                 verticalAlignment = Alignment.CenterVertically,
                             ) {
@@ -221,7 +220,7 @@ private fun LanguagePageImpl(
                                         maxLines = 1,
                                         style =
                                             MaterialTheme.typography.titleLarge.copy(
-                                                fontSize = 20.sp
+                                                fontSize = 20.sp,
                                             ),
                                         color = MaterialTheme.colorScheme.onSurface,
                                         overflow = TextOverflow.Ellipsis,

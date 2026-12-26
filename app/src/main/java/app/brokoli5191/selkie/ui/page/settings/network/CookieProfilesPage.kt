@@ -144,7 +144,7 @@ fun CookieProfilePage(
 
     val exportLauncher =
         rememberLauncherForActivityResult(
-            contract = ActivityResultContracts.CreateDocument("text/plain")
+            contract = ActivityResultContracts.CreateDocument("text/plain"),
         ) { uri ->
             uri?.let {
                 scope.launch(Dispatchers.IO) {
@@ -205,7 +205,7 @@ fun CookieProfilePage(
                             onClick = {
                                 expanded = false
                                 exportLauncher.launch(
-                                    "cookies_exported${System.currentTimeMillis()}.txt"
+                                    "cookies_exported${System.currentTimeMillis()}.txt",
                                 )
                             },
                         )
@@ -426,7 +426,7 @@ fun CookiesQuickSettingsDialog(
         onDismissRequest = onDismissRequest,
         confirmButton = {
             ConfirmButton(
-                text = stringResource(id = androidx.appcompat.R.string.abc_action_mode_done)
+                text = stringResource(id = androidx.appcompat.R.string.abc_action_mode_done),
             ) {
                 onDismissRequest()
                 onConfirm()
@@ -445,7 +445,7 @@ fun CookiesQuickSettingsDialog(
                 )
                 Spacer(modifier = Modifier.height(12.dp))
                 androidx.compose.material3.HorizontalDivider(
-                    modifier = Modifier.padding(horizontal = 24.dp)
+                    modifier = Modifier.padding(horizontal = 24.dp),
                 )
                 Spacer(modifier = Modifier.height(4.dp))
                 LazyColumn() {
@@ -465,7 +465,7 @@ fun CookiesQuickSettingsDialog(
                                             color = it.url.hashCode().generateLabelColor(),
                                             shape = CircleShape,
                                         )
-                                        .clearAndSetSemantics {}
+                                        .clearAndSetSemantics {},
                             ) {}
                             Text(
                                 text = it.url
@@ -479,7 +479,7 @@ fun CookiesQuickSettingsDialog(
                 }
                 Spacer(modifier = Modifier.height(4.dp))
                 androidx.compose.material3.HorizontalDivider(
-                    modifier = Modifier.padding(horizontal = 24.dp)
+                    modifier = Modifier.padding(horizontal = 24.dp),
                 )
                 DialogSwitchItem(
                     text = stringResource(id = R.string.use_cookies),
@@ -502,7 +502,11 @@ private fun CookiesQuickSettingsDialogPreview() {
                 mutableListOf<CookieProfile>().apply {
                     repeat(4) {
                         add(
-                            CookieProfile(id = it, url = "https://www.example$it.com", content = "")
+                            CookieProfile(
+                                id = it,
+                                url = "https://www.example$it.com",
+                                content = "",
+                            ),
                         )
                     }
                 },

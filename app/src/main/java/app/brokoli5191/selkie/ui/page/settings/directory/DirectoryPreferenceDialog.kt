@@ -54,7 +54,7 @@ fun DirectoryPreferenceDialog(
                 )
                 Spacer(modifier = Modifier.height(8.dp))
                 androidx.compose.material3.HorizontalDivider(
-                    modifier = Modifier.padding(horizontal = 24.dp, vertical = 4.dp)
+                    modifier = Modifier.padding(horizontal = 24.dp, vertical = 4.dp),
                 )
                 DialogCheckBoxItem(
                     text = stringResource(id = R.string.website),
@@ -69,7 +69,7 @@ fun DirectoryPreferenceDialog(
                     playlistTitle = !playlistTitle
                 }
                 androidx.compose.material3.HorizontalDivider(
-                    modifier = Modifier.padding(horizontal = 24.dp, vertical = 4.dp)
+                    modifier = Modifier.padding(horizontal = 24.dp, vertical = 4.dp),
                 )
                 Spacer(modifier = Modifier.height(4.dp))
 

@@ -124,7 +124,7 @@ fun DownloadFormatPreferences(onNavigateBack: () -> Unit, navigateToSubtitlePage
                 if (isCustomCommandEnabled)
                     item {
                         PreferenceInfo(
-                            text = stringResource(id = R.string.custom_command_enabled_hint)
+                            text = stringResource(id = R.string.custom_command_enabled_hint),
                         )
                     }
                 item { PreferenceSubtitle(text = stringResource(id = R.string.audio)) }
@@ -205,7 +205,8 @@ fun DownloadFormatPreferences(onNavigateBack: () -> Unit, navigateToSubtitlePage
                         title = stringResource(R.string.video_format_preference),
                         description = PreferenceStrings.getVideoFormatLabel(videoFormat),
                         icon = Icons.Outlined.VideoFile,
-                        enabled = !audioSwitch && !isCustomCommandEnabled && !isFormatSortingEnabled,
+                        enabled =
+                            !audioSwitch && !isCustomCommandEnabled && !isFormatSortingEnabled,
                     ) {
                         showVideoFormatDialog = true
                     }
@@ -215,7 +216,8 @@ fun DownloadFormatPreferences(onNavigateBack: () -> Unit, navigateToSubtitlePage
                         title = stringResource(id = R.string.video_quality),
                         description = PreferenceStrings.getVideoResolutionDesc(videoQuality),
                         icon = Icons.Outlined.HighQuality,
-                        enabled = !audioSwitch && !isCustomCommandEnabled && !isFormatSortingEnabled,
+                        enabled =
+                            !audioSwitch && !isCustomCommandEnabled && !isFormatSortingEnabled,
                     ) {
                         showVideoQualityDialog = true
                     }

@@ -86,7 +86,7 @@ fun CommandTemplateDialog(
                         val id =
                             if (newTemplate) {
                                 DatabaseUtil.insertTemplate(
-                                        CommandTemplate(0, templateName, templateText)
+                                        CommandTemplate(0, templateName, templateText),
                                     )
                                     .toInt()
                             } else {
@@ -94,7 +94,7 @@ fun CommandTemplateDialog(
                                     commandTemplate.copy(
                                         name = templateName,
                                         template = templateText,
-                                    )
+                                    ),
                                 )
                                 commandTemplate.id
                             }
@@ -128,7 +128,7 @@ fun CommandTemplateDialog(
                     keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
                 )
                 ProvideTextStyle(
-                    value = LocalTextStyle.current.merge(fontFamily = FontFamily.Monospace)
+                    value = LocalTextStyle.current.merge(fontFamily = FontFamily.Monospace),
                 ) {
                     OutlinedTextField(
                         modifier = Modifier.fillMaxWidth().padding(vertical = 12.dp),
@@ -181,7 +181,7 @@ fun OptionChipsDialog(onDismissRequest: () -> Unit = {}) {
                         Modifier.padding(horizontal = 16.dp)
                             .requiredHeight(400.dp)
                             .horizontalScroll(rememberScrollState())
-                            .verticalScroll(rememberScrollState())
+                            .verticalScroll(rememberScrollState()),
                 ) {
                     FlowRow(modifier = Modifier.width(400.dp)) {
                         shortcuts.forEach { item ->
@@ -208,7 +208,7 @@ fun OptionChipsDialog(onDismissRequest: () -> Unit = {}) {
                                 addShortCuts()
                                 softwareKeyboardController?.hide()
                                 focusManager.moveFocus(FocusDirection.Down)
-                            }
+                            },
                         ),
                     keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
                     maxLines = 2,

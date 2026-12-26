@@ -358,7 +358,7 @@ fun FormatItem(
                     color = animatedOutlineColor,
                     shape = MaterialTheme.shapes.medium,
                 )
-                .background(animatedContainerColor)
+                .background(animatedContainerColor),
     ) {
         Column(Modifier.padding(12.dp), horizontalAlignment = Alignment.Start) {
             Text(
@@ -421,7 +421,7 @@ fun FormatItem(
 @Preview(name = "Light")
 fun PreviewFormat() {
     MaterialTheme(
-        colorScheme = if (isSystemInDarkTheme()) darkColorScheme() else lightColorScheme()
+        colorScheme = if (isSystemInDarkTheme()) darkColorScheme() else lightColorScheme(),
     ) {
         var selected by remember { mutableStateOf(-1) }
         Surface {

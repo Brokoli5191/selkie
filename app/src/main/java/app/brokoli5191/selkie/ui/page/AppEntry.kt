@@ -237,7 +237,7 @@ fun NavGraphBuilder.settingsGraph(
         animatedComposable(Route.DARK_THEME) { DarkThemePreferences { onNavigateBack() } }
         animatedComposable(Route.NETWORK_PREFERENCES) {
             NetworkPreferences(
-                navigateToCookieProfilePage = { onNavigateTo(Route.COOKIE_PROFILE) }
+                navigateToCookieProfilePage = { onNavigateTo(Route.COOKIE_PROFILE) },
             ) {
                 onNavigateBack()
             }

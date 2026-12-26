@@ -87,54 +87,51 @@ object DownloadUtil {
     fun getPlaylistOrVideoInfo(
         playlistURL: String,
         downloadPreferences: DownloadPreferences = DownloadPreferences.createFromPreferences(),
-    ): Result<YoutubeDLInfo> =
-        YoutubeDL.runCatching {
-            ToastUtil.makeToastSuspend(context.getString(R.string.fetching_playlist_info))
-            val request = YoutubeDLRequest(playlistURL)
-            with(request) {
-                //            addOption("--compat-options", "no-youtube-unavailable-videos")
-                addOption("--flat-playlist")
-                addOption("--dump-single-json")
-                addOption("-o", BASENAME)
-                addOption("-R", "1")
-                addOption("--socket-timeout", "5")
-                downloadPreferences.run {
-                    if (extractAudio) {
-                        addOption("-x")
-                    }
-                    applyFormatSorter(this, toFormatSorter())
-                    if (proxy) {
-                        enableProxy(proxyUrl)
-                    }
-                    if (forceIpv4) {
-                        addOption("-4")
-                    }
-                    if (cookies) {
-                        enableCookies(userAgentString)
-                    }
-                    if (restrictFilenames) {
-                        addOption("--restrict-filenames")
-                    }
+    ): Result<YoutubeDLInfo> = YoutubeDL.runCatching {
+        ToastUtil.makeToastSuspend(context.getString(R.string.fetching_playlist_info))
+        val request = YoutubeDLRequest(playlistURL)
+        with(request) {
+            //            addOption("--compat-options", "no-youtube-unavailable-videos")
+            addOption("--flat-playlist")
+            addOption("--dump-single-json")
+            addOption("-o", BASENAME)
+            addOption("-R", "1")
+            addOption("--socket-timeout", "5")
+            downloadPreferences.run {
+                if (extractAudio) {
+                    addOption("-x")
+                }
+                applyFormatSorter(this, toFormatSorter())
+                if (proxy) {
+                    enableProxy(proxyUrl)
+                }
+                if (forceIpv4) {
+                    addOption("-4")
+                }
+                if (cookies) {
+                    enableCookies(userAgentString)
+                }
+                if (restrictFilenames) {
+                    addOption("--restrict-filenames")
                 }
             }
-            execute(request, playlistURL).out.run {
-                val playlistInfo = jsonFormat.decodeFromString<PlaylistResult>(this)
-                if (playlistInfo.type != "playlist") {
-                    jsonFormat.decodeFromString<VideoInfo>(this)
-                } else playlistInfo
-            }
         }
+        execute(request, playlistURL).out.run {
+            val playlistInfo = jsonFormat.decodeFromString<PlaylistResult>(this)
+            if (playlistInfo.type != "playlist") {
+                jsonFormat.decodeFromString<VideoInfo>(this)
+            } else playlistInfo
+        }
+    }
 
     @CheckResult
     private fun getVideoInfo(
         request: YoutubeDLRequest,
         taskKey: String? = null,
-    ): Result<VideoInfo> =
-        request.runCatching {
-            val response: YoutubeDLResponse =
-                YoutubeDL.getInstance().execute(request, taskKey, null)
-            jsonFormat.decodeFromString(response.out)
-        }
+    ): Result<VideoInfo> = request.runCatching {
+        val response: YoutubeDLResponse = YoutubeDL.getInstance().execute(request, taskKey, null)
+        jsonFormat.decodeFromString(response.out)
+    }
 
     @CheckResult
     fun fetchVideoInfoFromUrl(
@@ -411,7 +408,7 @@ object DownloadUtil {
                                 path = path,
                                 secure = secure,
                                 expiry = expiry,
-                            )
+                            ),
                         )
                     }
                     close()
@@ -434,7 +431,7 @@ object DownloadUtil {
         this.addOption("--downloader", "libaria2c.so")
 
     private fun YoutubeDLRequest.addOptionsForVideoDownloads(
-        downloadPreferences: DownloadPreferences
+        downloadPreferences: DownloadPreferences,
     ): YoutubeDLRequest =
         this.apply {
             downloadPreferences.run {
@@ -543,11 +540,10 @@ object DownloadUtil {
     private fun YoutubeDLRequest.applyFormatSorter(
         preferences: DownloadPreferences,
         sorter: String,
-    ) =
-        preferences.run {
-            if (formatSorting && sortingFields.isNotEmpty()) addOption("-S", sortingFields)
-            else if (sorter.isNotEmpty()) addOption("-S", sorter) else {}
-        }
+    ) = preferences.run {
+        if (formatSorting && sortingFields.isNotEmpty()) addOption("-S", sortingFields)
+        else if (sorter.isNotEmpty()) addOption("-S", sorter) else {}
+    }
 
     @CheckResult
     fun DownloadPreferences.toFormatSorter(): String =
@@ -629,10 +625,9 @@ object DownloadUtil {
     private fun insertInfoIntoDownloadHistory(
         videoInfo: VideoInfo,
         filePaths: List<String>,
-    ): List<String> =
-        filePaths.onEach {
-            DatabaseUtil.insertInfo(videoInfo.toDownloadedVideoInfo(videoPath = it))
-        }
+    ): List<String> = filePaths.onEach {
+        DatabaseUtil.insertInfo(videoInfo.toDownloadedVideoInfo(videoPath = it))
+    }
 
     private fun VideoInfo.toDownloadedVideoInfo(
         id: Int = 0,
@@ -653,7 +648,7 @@ object DownloadUtil {
     private fun insertSplitChapterIntoHistory(videoInfo: VideoInfo, filePaths: List<String>) =
         filePaths.onEach {
             DatabaseUtil.insertInfo(
-                videoInfo.toDownloadedVideoInfo(videoPath = it).copy(videoTitle = it.getFileName())
+                videoInfo.toDownloadedVideoInfo(videoPath = it).copy(videoTitle = it.getFileName()),
             )
         }
 
@@ -670,14 +665,13 @@ object DownloadUtil {
             return Result.failure(Throwable(context.getString(R.string.fetch_info_error_msg)))
 
         with(downloadPreferences) {
-            val url =
-                playlistUrl.ifEmpty {
-                    videoInfo.originalUrl
-                        ?: videoInfo.webpageUrl
-                        ?: return Result.failure(
-                            Throwable(context.getString(R.string.fetch_info_error_msg))
-                        )
-                }
+            val url = playlistUrl.ifEmpty {
+                videoInfo.originalUrl
+                    ?: videoInfo.webpageUrl
+                    ?: return Result.failure(
+                        Throwable(context.getString(R.string.fetch_info_error_msg)),
+                    )
+            }
             val request = YoutubeDLRequest(url)
             val pathBuilder = StringBuilder()
             val outputBuilder = StringBuilder()
@@ -707,8 +701,8 @@ object DownloadUtil {
                         if (archiveFileContent.contains("${videoInfo.extractor} ${videoInfo.id}")) {
                             return Result.failure(
                                 YoutubeDLException(
-                                    context.getString(R.string.download_archive_error)
-                                )
+                                    context.getString(R.string.download_archive_error),
+                                ),
                             )
                         } else {
                             useDownloadArchive()
@@ -830,48 +824,47 @@ object DownloadUtil {
         videoInfo: VideoInfo,
         downloadPath: String,
         sdcardUri: String,
-    ): Result<List<String>> =
-        preferences.run {
-            val fileName =
-                preferences.newTitle.ifEmpty {
-                    videoInfo.filename
-                        ?: videoInfo.requestedDownloads?.firstOrNull()?.filename
-                        ?: videoInfo.title
-                }
-
-            Log.d(TAG, "onFinishDownloading: $fileName")
-            if (sdcard) {
-                moveFilesToSdcard(
-                        sdcardUri = sdcardUri,
-                        tempPath = context.getSdcardTempDir(videoInfo.id),
-                    )
-                    .onSuccess {
-                        if (privateMode) {
-                            return Result.success(emptyList())
-                        } else if (splitByChapter) {
-                            insertSplitChapterIntoHistory(videoInfo, it)
-                        } else {
-                            insertInfoIntoDownloadHistory(videoInfo, it)
-                        }
-                    }
-            } else {
-                FileUtil.scanFileToMediaLibraryPostDownload(
-                        title = fileName,
-                        downloadDir = downloadPath,
-                    )
-                    .run {
-                        if (privateMode) Result.success(emptyList())
-                        else
-                            Result.success(
-                                if (splitByChapter) {
-                                    insertSplitChapterIntoHistory(videoInfo, this)
-                                } else {
-                                    insertInfoIntoDownloadHistory(videoInfo, this)
-                                }
-                            )
-                    }
+    ): Result<List<String>> = preferences.run {
+        val fileName =
+            preferences.newTitle.ifEmpty {
+                videoInfo.filename
+                    ?: videoInfo.requestedDownloads?.firstOrNull()?.filename
+                    ?: videoInfo.title
             }
+
+        Log.d(TAG, "onFinishDownloading: $fileName")
+        if (sdcard) {
+            moveFilesToSdcard(
+                    sdcardUri = sdcardUri,
+                    tempPath = context.getSdcardTempDir(videoInfo.id),
+                )
+                .onSuccess {
+                    if (privateMode) {
+                        return Result.success(emptyList())
+                    } else if (splitByChapter) {
+                        insertSplitChapterIntoHistory(videoInfo, it)
+                    } else {
+                        insertInfoIntoDownloadHistory(videoInfo, it)
+                    }
+                }
+        } else {
+            FileUtil.scanFileToMediaLibraryPostDownload(
+                    title = fileName,
+                    downloadDir = downloadPath,
+                )
+                .run {
+                    if (privateMode) Result.success(emptyList())
+                    else
+                        Result.success(
+                            if (splitByChapter) {
+                                insertSplitChapterIntoHistory(videoInfo, this)
+                            } else {
+                                insertInfoIntoDownloadHistory(videoInfo, this)
+                            },
+                        )
+                }
         }
+    }
 
     @CheckResult
     fun executeCustomCommandTask(
@@ -951,28 +944,28 @@ object DownloadUtil {
             onProcessStarted()
             withContext(Dispatchers.Main) { onTaskStarted(template, url) }
             runCatching {
-                    val response =
-                        YoutubeDL.getInstance().execute(request = request, processId = taskId) {
-                            progress,
-                            _,
-                            text ->
-                            NotificationUtil.makeNotificationForCustomCommand(
-                                notificationId = notificationId,
-                                taskId = taskId,
-                                progress = progress.toInt(),
-                                templateName = template.name,
-                                taskUrl = url,
-                                text = text,
-                            )
-                            Downloader.updateTaskOutput(
-                                template = template,
-                                url = url,
-                                line = text,
-                                progress = progress,
-                            )
-                        }
-                    onTaskEnded(template, url, response.out + "\n" + response.err)
-                }
+                val response =
+                    YoutubeDL.getInstance().execute(request = request, processId = taskId) {
+                        progress,
+                        _,
+                        text ->
+                        NotificationUtil.makeNotificationForCustomCommand(
+                            notificationId = notificationId,
+                            taskId = taskId,
+                            progress = progress.toInt(),
+                            templateName = template.name,
+                            taskUrl = url,
+                            text = text,
+                        )
+                        Downloader.updateTaskOutput(
+                            template = template,
+                            url = url,
+                            line = text,
+                            progress = progress,
+                        )
+                    }
+                onTaskEnded(template, url, response.out + "\n" + response.err)
+            }
                 .onFailure {
                     it.printStackTrace()
                     if (it is YoutubeDL.CanceledException) return@onFailure

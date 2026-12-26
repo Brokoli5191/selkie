@@ -42,7 +42,7 @@ fun SettingsProvider(windowWidthSizeClass: WindowWidthSizeClass, content: @Compo
             else
                 Color(seedColor)
                     .toTonalPalettes(
-                        paletteStyles.getOrElse(paletteStyleIndex) { PaletteStyle.TonalSpot }
+                        paletteStyles.getOrElse(paletteStyleIndex) { PaletteStyle.TonalSpot },
                     )
 
         CompositionLocalProvider(

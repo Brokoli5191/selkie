@@ -38,7 +38,7 @@ data class AppVersion(
         // `-debug` is appended by the build type and says nothing about the release order.
         private val PATTERN =
             Regex(
-                """v?(\d{1,5})\.(\d{1,5})\.(\d{1,5})(?:-(alpha|beta|rc)\.?(\d{1,5}))?(?:-debug)?"""
+                """v?(\d{1,5})\.(\d{1,5})\.(\d{1,5})(?:-(alpha|beta|rc)\.?(\d{1,5}))?(?:-debug)?""",
             )
 
         /**

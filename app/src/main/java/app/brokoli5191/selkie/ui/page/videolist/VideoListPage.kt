@@ -26,14 +26,12 @@ import androidx.compose.foundation.lazy.grid.LazyGridItemSpanScope
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectableGroup
-import androidx.compose.material.ModalBottomSheetValue
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.DriveFileMove
 import androidx.compose.material.icons.outlined.DeleteSweep
 import androidx.compose.material.icons.outlined.MoreVert
 import androidx.compose.material.icons.outlined.Restore
 import androidx.compose.material.icons.outlined.Search
-import androidx.compose.material.rememberModalBottomSheetState
 import androidx.compose.material3.BottomAppBar
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
@@ -50,6 +48,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.TriStateCheckbox
 import androidx.compose.material3.VerticalDivider
+import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.material3.rememberTopAppBarState
 import androidx.compose.material3.windowsizeclass.WindowWidthSizeClass
 import androidx.compose.runtime.Composable
@@ -159,7 +158,7 @@ fun VideoListPage(viewModel: VideoListViewModel = koinViewModel(), onNavigateBac
 
     val fileSizeMap by
         viewModel.fileSizeMapFlow.collectAsStateWithLifecycle(initialValue = emptyMap())
-    val sheetState = rememberModalBottomSheetState(initialValue = ModalBottomSheetValue.Hidden)
+    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     val hostState = remember { SnackbarHostState() }
 
     var currentVideoInfo by remember { mutableStateOf(DownloadedVideoInfo()) }
@@ -223,7 +222,7 @@ fun VideoListPage(viewModel: VideoListViewModel = koinViewModel(), onNavigateBac
                 videoList.count { info ->
                     selectedItemIds.contains(info.id) &&
                         info.filterByType(videoFilter = true, audioFilter = false)
-                }
+                },
             )
         }
     val selectedAudioCount =
@@ -232,7 +231,7 @@ fun VideoListPage(viewModel: VideoListViewModel = koinViewModel(), onNavigateBac
                 videoList.count { info ->
                     selectedItemIds.contains(info.id) &&
                         info.filterByType(videoFilter = false, audioFilter = true)
-                }
+                },
             )
         }
 
@@ -490,7 +489,7 @@ fun VideoListPage(viewModel: VideoListViewModel = koinViewModel(), onNavigateBac
                                 onClick = {
                                     FileUtil.openFile(path = videoPath) {
                                         ToastUtil.makeToastSuspend(
-                                            App.context.getString(R.string.file_unavailable)
+                                            App.context.getString(R.string.file_unavailable),
                                         )
                                     }
                                 },
@@ -584,7 +583,7 @@ fun VideoListPage(viewModel: VideoListViewModel = koinViewModel(), onNavigateBac
 
     val exportLauncher =
         rememberLauncherForActivityResult(
-            contract = ActivityResultContracts.CreateDocument("text/plain")
+            contract = ActivityResultContracts.CreateDocument("text/plain"),
         ) { uri ->
             uri?.let {
                 scope.launch(Dispatchers.IO) {
@@ -613,7 +612,7 @@ fun VideoListPage(viewModel: VideoListViewModel = koinViewModel(), onNavigateBac
                     File -> {
                         backupString = it
                         exportLauncher.launch(
-                            BackupUtil.getDownloadHistoryExportFilename(context = context)
+                            BackupUtil.getDownloadHistoryExportFilename(context = context),
                         )
                     }
                 }

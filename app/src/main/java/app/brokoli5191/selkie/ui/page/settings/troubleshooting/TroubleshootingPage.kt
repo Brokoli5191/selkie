@@ -97,7 +97,7 @@ fun TroubleShootingPage(
                 var ytdlpVersion by remember {
                     mutableStateOf(
                         YoutubeDL.getInstance().version(context.applicationContext)
-                            ?: context.getString(R.string.ytdlp_update)
+                            ?: context.getString(R.string.ytdlp_update),
                     )
                 }
                 PreferenceItem(
@@ -109,7 +109,7 @@ fun TroubleShootingPage(
                                 modifier =
                                     Modifier.padding(start = 8.dp, end = 16.dp)
                                         .size(24.dp)
-                                        .padding(2.dp)
+                                        .padding(2.dp),
                             )
                         } else {
                             Icon(
@@ -123,15 +123,15 @@ fun TroubleShootingPage(
                     onClick = {
                         scope.launch(Dispatchers.IO) {
                             runCatching {
-                                    isUpdating = true
-                                    UpdateUtil.updateYtDlp()
-                                    ytdlpVersion = YT_DLP_VERSION.getString()
-                                }
+                                isUpdating = true
+                                UpdateUtil.updateYtDlp()
+                                ytdlpVersion = YT_DLP_VERSION.getString()
+                            }
                                 .onFailure { th ->
                                     th.printStackTrace()
                                     withContext(Dispatchers.Main) {
                                         context.makeToast(
-                                            App.context.getString(R.string.yt_dlp_update_fail)
+                                            App.context.getString(R.string.yt_dlp_update_fail),
                                         )
                                     }
                                 }
@@ -139,7 +139,7 @@ fun TroubleShootingPage(
                                     withContext(Dispatchers.Main) {
                                         context.makeToast(
                                             context.getString(R.string.yt_dlp_up_to_date) +
-                                                " (${YT_DLP_VERSION.getString()})"
+                                                " (${YT_DLP_VERSION.getString()})",
                                         )
                                     }
                                 }

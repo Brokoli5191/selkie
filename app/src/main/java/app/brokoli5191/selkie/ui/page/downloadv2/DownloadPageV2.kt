@@ -86,7 +86,6 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.constraintlayout.compose.ConstraintLayout
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.brokoli5191.selkie.R
 import app.brokoli5191.selkie.download.DownloaderV2
@@ -222,7 +221,7 @@ fun DownloadPageV2(
             UiAction.Resume -> downloader.restart(task)
             is UiAction.CopyErrorReport -> {
                 clipboardManager.setText(
-                    AnnotatedString(getErrorReport(action.throwable, task.url))
+                    AnnotatedString(getErrorReport(action.throwable, task.url)),
                 )
                 context.makeToast(R.string.error_copied)
             }
@@ -376,9 +375,9 @@ fun DownloadPageImplV2(
                                         flingAnimationSpec = rememberSplineBasedDecay(),
                                         offset = { headerOffset },
                                         onOffsetUpdate = { headerOffset = it },
-                                    )
-                            )
-                    )
+                                    ),
+                            ),
+                    ),
         ) {
             CompositionLocalProvider(LocalOverscrollFactory provides null) {
                 Column(modifier = Modifier.fillMaxWidth()) {
@@ -387,7 +386,7 @@ fun DownloadPageImplV2(
                     SelectionGroupRow(
                         modifier =
                             Modifier.horizontalScroll(rememberScrollState())
-                                .padding(horizontal = 20.dp)
+                                .padding(horizontal = 20.dp),
                     ) {
                         Filter.entries.forEach { filter ->
                             SelectionGroupItem(
@@ -405,7 +404,7 @@ fun DownloadPageImplV2(
                                         scope.launch {
                                             val initialValue = headerOffset
                                             AnimationState(initialValue = initialValue).animateTo(
-                                                spacerHeight
+                                                spacerHeight,
                                             ) {
                                                 headerOffset = value
                                             }
@@ -436,10 +435,9 @@ fun DownloadPageImplV2(
                 ) {
                     if (filteredMap.isNotEmpty()) {
                         item(span = { GridItemSpan(maxLineSpan) }) {
-                            val videoCount =
-                                filteredMap.count {
-                                    !it.value.viewState.videoFormats.isNullOrEmpty()
-                                }
+                            val videoCount = filteredMap.count {
+                                !it.value.viewState.videoFormats.isNullOrEmpty()
+                            }
                             SubHeader(
                                 modifier = Modifier,
                                 videoCount = videoCount,
@@ -506,7 +504,7 @@ fun DownloadPageImplV2(
             Box(modifier = Modifier.fillMaxSize()) {
                 DownloadQueuePlaceholder(
                     modifier =
-                        Modifier.fillMaxHeight(0.4f).widthIn(max = 360.dp).align(Alignment.Center)
+                        Modifier.fillMaxHeight(0.4f).widthIn(max = 360.dp).align(Alignment.Center),
                 )
             }
         }
@@ -614,29 +612,21 @@ fun FABs(modifier: Modifier = Modifier, downloadCallback: () -> Unit = {}) {
 @Preview
 private fun DownloadQueuePlaceholder(modifier: Modifier = Modifier) {
     BoxWithConstraints(modifier = modifier) {
-        ConstraintLayout {
-            val (image, text) = createRefs()
-            val showImage =
-                with(LocalDensity.current) {
-                    this@BoxWithConstraints.constraints.maxHeight >= 240.dp.toPx()
-                }
+        val showImage = maxHeight >= 240.dp
+        Column(
+            modifier = Modifier.fillMaxHeight().padding(bottom = 36.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.Center,
+        ) {
             if (showImage) {
                 Image(
                     painter = rememberVectorPainter(image = DynamicColorImageVectors.download()),
                     contentDescription = null,
-                    modifier =
-                        Modifier.fillMaxHeight(0.5f).widthIn(max = 240.dp).constrainAs(image) {
-                            top.linkTo(parent.top)
-                            bottom.linkTo(parent.bottom)
-                            start.linkTo(parent.start)
-                            end.linkTo(parent.end)
-                        },
+                    modifier = Modifier.fillMaxHeight(0.5f).widthIn(max = 240.dp),
                 )
-            } else {
-                Spacer(Modifier.height(72.dp).constrainAs(image) { top.linkTo(parent.top) })
             }
             Column(
-                modifier = Modifier.constrainAs(text) { top.linkTo(image.bottom, margin = 36.dp) },
+                modifier = Modifier.padding(top = 36.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
                 Text(

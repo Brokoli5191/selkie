@@ -147,7 +147,7 @@ fun TemplateListPage(onNavigateBack: () -> Unit, onNavigateToEditPage: (Int) -> 
                         onClick = {
                             view.slightHapticFeedback()
                             showHelpDialog = true
-                        }
+                        },
                     ) {
                         Icon(
                             imageVector = Icons.Outlined.HelpOutline,
@@ -174,12 +174,12 @@ fun TemplateListPage(onNavigateBack: () -> Unit, onNavigateToEditPage: (Int) -> 
                                             snackbarHostState.showSnackbar(
                                                 context
                                                     .getString(R.string.template_exported)
-                                                    .format(templates.size)
+                                                    .format(templates.size),
                                             )
                                         }
                                         scope.launch {
                                             clipboardManager.setText(
-                                                AnnotatedString(BackupUtil.exportTemplatesToJson())
+                                                AnnotatedString(BackupUtil.exportTemplatesToJson()),
                                             )
                                             expanded = false
                                         }
@@ -198,7 +198,7 @@ fun TemplateListPage(onNavigateBack: () -> Unit, onNavigateToEditPage: (Int) -> 
                                                     snackbarHostState.showSnackbar(
                                                         context
                                                             .getString(R.string.template_imported)
-                                                            .format(res)
+                                                            .format(res),
                                                     )
                                                 }
                                             }
@@ -264,7 +264,7 @@ fun TemplateListPage(onNavigateBack: () -> Unit, onNavigateToEditPage: (Int) -> 
                                     snackbarHostState.showSnackbar(
                                         context
                                             .getString(R.string.template_exported)
-                                            .format(selectedTemplates.size)
+                                            .format(selectedTemplates.size),
                                     )
                                 }
                                 scope.launch {
@@ -273,8 +273,8 @@ fun TemplateListPage(onNavigateBack: () -> Unit, onNavigateToEditPage: (Int) -> 
                                             BackupUtil.exportTemplatesToJson(
                                                 templates = selectedTemplates,
                                                 shortcuts = emptyList(),
-                                            )
-                                        )
+                                            ),
+                                        ),
                                     )
                                 }
                             },
@@ -373,7 +373,7 @@ fun TemplateListPage(onNavigateBack: () -> Unit, onNavigateToEditPage: (Int) -> 
                             count = selectedTemplates.size,
                             selectedTemplates.size,
                         ),
-                    )
+                    ),
                 )
             },
             dismissButton = { DismissButton { showDeleteDialog = false } },
@@ -405,7 +405,7 @@ fun TemplateListPage(onNavigateBack: () -> Unit, onNavigateToEditPage: (Int) -> 
                 onClick = {
                     showHelpDialog = false
                     uriHandler.openUri(ProjectLinks.YT_DLP)
-                }
+                },
             ) {
                 Text(text = stringResource(id = R.string.learn_more))
             }

@@ -170,7 +170,7 @@ fun NavigationDrawerSheetContent(
                 .padding(horizontal = 12.dp)
                 .fillMaxHeight()
                 .verticalScroll(rememberScrollState())
-                .systemBarsPadding()
+                .systemBarsPadding(),
     ) {
         Spacer(Modifier.height(72.dp))
         ProvideTextStyle(MaterialTheme.typography.labelLarge) {
@@ -307,7 +307,7 @@ fun NavigationRailItemVariant(
                 .clip(MaterialTheme.shapes.large)
                 .background(
                     if (selected) MaterialTheme.colorScheme.secondaryContainer
-                    else Color.Transparent
+                    else Color.Transparent,
                 )
                 .selectable(selected = selected, onClick = onClick),
         contentAlignment = Alignment.Center,
@@ -315,7 +315,7 @@ fun NavigationRailItemVariant(
         CompositionLocalProvider(
             LocalContentColor provides
                 if (selected) MaterialTheme.colorScheme.onSecondaryContainer
-                else MaterialTheme.colorScheme.onSurfaceVariant
+                else MaterialTheme.colorScheme.onSurfaceVariant,
         ) {
             icon()
         }
@@ -398,7 +398,7 @@ private fun ExpandedPreview() {
     CompositionLocalProvider(
         LocalWindowWidthState provides
             if (widthDp > 480) WindowWidthSizeClass.Expanded
-            else if (widthDp > 360) WindowWidthSizeClass.Medium else WindowWidthSizeClass.Compact
+            else if (widthDp > 360) WindowWidthSizeClass.Medium else WindowWidthSizeClass.Compact,
     ) {
         Row {
             val drawerState = rememberDrawerState(initialValue = DrawerValue.Closed)

@@ -4,6 +4,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -18,7 +19,9 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -50,6 +53,26 @@ fun SelkieModalBottomSheet(
             Spacer(modifier = Modifier.height(28.dp))
         }
     }
+}
+
+/** A sheet that covers the whole window. It closes with the back gesture, not by dragging. */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun FullScreenSheet(
+    sheetState: SheetState,
+    onDismissRequest: () -> Unit,
+    content: @Composable ColumnScope.() -> Unit,
+) {
+    ModalBottomSheet(
+        onDismissRequest = onDismissRequest,
+        sheetState = sheetState,
+        sheetMaxWidth = Dp.Unspecified,
+        sheetGesturesEnabled = false,
+        shape = RectangleShape,
+        dragHandle = null,
+        contentWindowInsets = { WindowInsets(0) },
+        content = content,
+    )
 }
 
 @Composable

@@ -190,7 +190,7 @@ private fun InputUrlPageImpl(
                                 stringResource(
                                     R.string.select_multiple_link,
                                     urlListFromClipboard.size,
-                                )
+                                ),
                             )
                         },
                         icon = {
@@ -224,7 +224,7 @@ private fun InputUrlPageImpl(
                                         stringResource(
                                             R.string.add_to,
                                             stringResource(R.string.saved_urls),
-                                        )
+                                        ),
                                     )
                                 } else {
                                     Text(stringResource(R.string.saved_urls))
@@ -245,7 +245,7 @@ private fun InputUrlPageImpl(
 
         Row(
             modifier =
-                Modifier.align(Alignment.End).padding(top = 24.dp).padding(horizontal = 32.dp)
+                Modifier.align(Alignment.End).padding(top = 24.dp).padding(horizontal = 32.dp),
         ) {
             OutlinedButtonWithIcon(
                 modifier = Modifier.padding(horizontal = 12.dp),
@@ -339,7 +339,8 @@ private fun URLSelectionDialog(
 
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
-                        modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp).height(48.dp),
+                        modifier =
+                            Modifier.fillMaxWidth().padding(horizontal = 12.dp).height(48.dp),
                     ) {
                         TriStateCheckbox(
                             state = checkBoxState,
@@ -503,7 +504,7 @@ private fun SavedUrlDialogImpl(
                                     SwipeToDismissBoxValue.EndToStart ->
                                         ErrorTonalPalettes.accent1(80.0)
                                     else -> MaterialTheme.colorScheme.surfaceContainerHigh
-                                }
+                                },
                             )
                         val contentColor by
                             animateColorAsState(
@@ -511,7 +512,7 @@ private fun SavedUrlDialogImpl(
                                     SwipeToDismissBoxValue.Settled ->
                                         MaterialTheme.colorScheme.onSurface
                                     else -> ErrorTonalPalettes.accent1(10.0)
-                                }
+                                },
                             )
                         SwipeToDismissBox(
                             modifier = Modifier.animateItem(),

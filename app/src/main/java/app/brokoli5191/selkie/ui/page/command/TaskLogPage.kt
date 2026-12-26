@@ -87,7 +87,7 @@ fun TaskLogPage(onNavigateBack: () -> Unit, taskHashCode: Int) {
                 Row(
                     Modifier.fillMaxWidth()
                         .horizontalScroll(rememberScrollState())
-                        .padding(horizontal = 16.dp)
+                        .padding(horizontal = 16.dp),
                 ) {
                     task.run {
                         ButtonChip(

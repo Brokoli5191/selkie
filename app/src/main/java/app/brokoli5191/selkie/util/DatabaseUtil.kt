@@ -86,7 +86,7 @@ object DatabaseUtil {
                         downloadHistory
                             .filterNot { itemList.contains(it) }
                             .map { it.copy(id = 0) }
-                            .also { cnt += it.size }
+                            .also { cnt += it.size },
                     )
                 }
             }
@@ -97,7 +97,7 @@ object DatabaseUtil {
                         templateList
                             .filterNot { templateList.contains(it) }
                             .map { it.copy(id = 0) }
-                            .also { cnt += it.size }
+                            .also { cnt += it.size },
                     )
                 }
             }
@@ -108,7 +108,7 @@ object DatabaseUtil {
                         shortcuts
                             .filterNot { shortcutList.contains(it) }
                             .map { it.copy(id = 0) }
-                            .also { cnt += it.size }
+                            .also { cnt += it.size },
                     )
                 }
             }

@@ -83,7 +83,7 @@ public fun materialSharedAxisXIn(
                     durationMillis = durationMillis.ForIncoming,
                     delayMillis = durationMillis.ForOutgoing,
                     easing = LinearOutSlowInEasing,
-                )
+                ),
         )
 
 /** [materialSharedAxisXOut] allows to switch a layout with shared X-axis exit transition. */
@@ -101,7 +101,7 @@ public fun materialSharedAxisXOut(
                     durationMillis = durationMillis.ForOutgoing,
                     delayMillis = 0,
                     easing = FastOutLinearInEasing,
-                )
+                ),
         )
 
 /** [materialSharedAxisY] allows to switch a layout with shared Y-axis transition. */
@@ -131,7 +131,7 @@ public fun materialSharedAxisYIn(
                     durationMillis = durationMillis.ForIncoming,
                     delayMillis = durationMillis.ForOutgoing,
                     easing = LinearOutSlowInEasing,
-                )
+                ),
         )
 
 /** [materialSharedAxisYOut] allows to switch a layout with shared Y-axis exit transition. */
@@ -149,7 +149,7 @@ public fun materialSharedAxisYOut(
                     durationMillis = durationMillis.ForOutgoing,
                     delayMillis = 0,
                     easing = FastOutLinearInEasing,
-                )
+                ),
         )
 
 /**
@@ -181,7 +181,7 @@ public fun materialSharedAxisZIn(
                 durationMillis = durationMillis.ForIncoming,
                 delayMillis = durationMillis.ForOutgoing,
                 easing = LinearOutSlowInEasing,
-            )
+            ),
     ) +
         scaleIn(
             animationSpec = tween(durationMillis = durationMillis, easing = FastOutSlowInEasing),
@@ -204,7 +204,7 @@ public fun materialSharedAxisZOut(
                 durationMillis = durationMillis.ForOutgoing,
                 delayMillis = 0,
                 easing = FastOutLinearInEasing,
-            )
+            ),
     ) +
         scaleOut(
             animationSpec = tween(durationMillis = durationMillis, easing = FastOutSlowInEasing),

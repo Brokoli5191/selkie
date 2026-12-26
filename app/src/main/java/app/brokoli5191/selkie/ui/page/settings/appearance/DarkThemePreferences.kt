@@ -82,7 +82,7 @@ fun DarkThemePreferences(onNavigateBack: () -> Unit) {
                         isChecked = isHighContrastModeEnabled,
                         onClick = {
                             PreferenceUtil.modifyDarkThemePreference(
-                                isHighContrastModeEnabled = !isHighContrastModeEnabled
+                                isHighContrastModeEnabled = !isHighContrastModeEnabled,
                             )
                         },
                     )

@@ -72,10 +72,10 @@ fun ActionSheetPrimaryButton(
                                 outlineColor.takeOrElse { Color.Transparent },
                                 shape = CircleShape,
                             )
-                        else Modifier
+                        else Modifier,
                     )
                     .background(containerColor)
-                    .indication(interactionSource, indication = LocalIndication.current)
+                    .indication(interactionSource, indication = LocalIndication.current),
         ) {
             Icon(
                 imageVector,
@@ -118,7 +118,7 @@ fun ActionSheetItem(
                             onClickLabel = onClickLabel,
                             onLongClickLabel = onLongClickLabel,
                         )
-                    }
+                    },
                 )
                 .padding(vertical = 16.dp, horizontal = 20.dp),
         verticalAlignment = Alignment.CenterVertically,

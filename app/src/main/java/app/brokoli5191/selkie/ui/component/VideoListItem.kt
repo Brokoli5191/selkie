@@ -96,7 +96,7 @@ fun MediaListItem(
                         )
                     else selectable(selected = isSelected(), onClick = onSelect)
                 }
-                .fillMaxWidth()
+                .fillMaxWidth(),
     ) {
         Row(modifier = Modifier.fillMaxWidth().padding(12.dp)) {
             AnimatedVisibility(

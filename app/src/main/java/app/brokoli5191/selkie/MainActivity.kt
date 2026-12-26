@@ -19,7 +19,6 @@ import app.brokoli5191.selkie.util.matchUrlFromSharedText
 import app.brokoli5191.selkie.util.setLanguage
 import kotlinx.coroutines.runBlocking
 import org.koin.androidx.viewmodel.ext.android.viewModel
-import org.koin.compose.KoinContext
 
 class MainActivity : AppCompatActivity() {
     private val dialogViewModel: DownloadDialogViewModel by viewModel()
@@ -35,15 +34,13 @@ class MainActivity : AppCompatActivity() {
 
         context = this.baseContext
         setContent {
-            KoinContext {
-                val windowSizeClass = calculateWindowSizeClass(this)
-                SettingsProvider(windowWidthSizeClass = windowSizeClass.widthSizeClass) {
-                    SelkieTheme(
-                        darkTheme = LocalDarkTheme.current.isDarkTheme(),
-                        isHighContrastModeEnabled = LocalDarkTheme.current.isHighContrastModeEnabled,
-                    ) {
-                        AppEntry(dialogViewModel = dialogViewModel)
-                    }
+            val windowSizeClass = calculateWindowSizeClass(this)
+            SettingsProvider(windowWidthSizeClass = windowSizeClass.widthSizeClass) {
+                SelkieTheme(
+                    darkTheme = LocalDarkTheme.current.isDarkTheme(),
+                    isHighContrastModeEnabled = LocalDarkTheme.current.isHighContrastModeEnabled,
+                ) {
+                    AppEntry(dialogViewModel = dialogViewModel)
                 }
             }
         }

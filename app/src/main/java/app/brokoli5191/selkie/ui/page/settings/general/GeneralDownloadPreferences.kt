@@ -174,14 +174,14 @@ fun GeneralDownloadPreferences(onNavigateBack: () -> Unit, navigateToTemplate: (
                 if (isCustomCommandEnabled)
                     item {
                         PreferenceInfo(
-                            text = stringResource(id = R.string.custom_command_enabled_hint)
+                            text = stringResource(id = R.string.custom_command_enabled_hint),
                         )
                     }
                 item {
                     var ytdlpVersion by remember {
                         mutableStateOf(
                             YoutubeDL.getInstance().version(context.applicationContext)
-                                ?: context.getString(R.string.ytdlp_update)
+                                ?: context.getString(R.string.ytdlp_update),
                         )
                     }
                     PreferenceItem(
@@ -202,20 +202,20 @@ fun GeneralDownloadPreferences(onNavigateBack: () -> Unit, navigateToTemplate: (
                         onClick = {
                             scope.launch {
                                 runCatching {
-                                        isUpdating = true
-                                        UpdateUtil.updateYtDlp()
-                                        ytdlpVersion = YT_DLP_VERSION.getString()
-                                    }
+                                    isUpdating = true
+                                    UpdateUtil.updateYtDlp()
+                                    ytdlpVersion = YT_DLP_VERSION.getString()
+                                }
                                     .onFailure { th ->
                                         th.printStackTrace()
                                         ToastUtil.makeToastSuspend(
-                                            App.context.getString(R.string.yt_dlp_update_fail)
+                                            App.context.getString(R.string.yt_dlp_update_fail),
                                         )
                                     }
                                     .onSuccess {
                                         ToastUtil.makeToastSuspend(
                                             context.getString(R.string.yt_dlp_up_to_date) +
-                                                " (${YT_DLP_VERSION.getString()})"
+                                                " (${YT_DLP_VERSION.getString()})",
                                         )
                                     }
                                 isUpdating = false
@@ -226,7 +226,8 @@ fun GeneralDownloadPreferences(onNavigateBack: () -> Unit, navigateToTemplate: (
                             IconButton(onClick = { showYtdlpDialog = true }) {
                                 Icon(
                                     imageVector = Icons.Outlined.Settings,
-                                    contentDescription = stringResource(id = R.string.open_settings),
+                                    contentDescription =
+                                        stringResource(id = R.string.open_settings),
                                 )
                             }
                         },
@@ -240,7 +241,7 @@ fun GeneralDownloadPreferences(onNavigateBack: () -> Unit, navigateToTemplate: (
                                 id =
                                     if (isNotificationPermissionGranted)
                                         R.string.download_notification_desc
-                                    else R.string.permission_denied
+                                    else R.string.permission_denied,
                             ),
                         icon =
                             if (!isNotificationPermissionGranted) Icons.Outlined.NotificationsOff
@@ -493,7 +494,7 @@ fun DialogCheckBoxItem(
 @Composable
 private fun UpdateProgressIndicator() {
     CircularProgressIndicator(
-        modifier = Modifier.padding(start = 8.dp, end = 16.dp).size(24.dp).padding(2.dp)
+        modifier = Modifier.padding(start = 8.dp, end = 16.dp).size(24.dp).padding(2.dp),
     )
 }
 

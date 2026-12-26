@@ -1,7 +1,6 @@
 package app.brokoli5191.selkie.ui.page.download
 
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -16,17 +15,11 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.ArrowRight
 import androidx.compose.material.icons.outlined.ContentCut
 import androidx.compose.material.icons.outlined.Delete
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.RangeSlider
-import androidx.compose.material3.RangeSliderState
-import androidx.compose.material3.SliderColors
-import androidx.compose.material3.SliderDefaults
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -42,7 +35,6 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.tooling.preview.Preview
-import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import androidx.core.text.isDigitsOnly
 import app.brokoli5191.selkie.R
@@ -58,72 +50,24 @@ import kotlin.math.roundToInt
 
 private const val TAG = "VideoSectionSlider"
 
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
-fun CustomRangeSlider(
-    state: RangeSliderState,
-    modifier: Modifier = Modifier,
-    enabled: Boolean = true,
-    colors: SliderColors = SliderDefaults.colors(),
-    startInteractionSource: MutableInteractionSource = remember { MutableInteractionSource() },
-    endInteractionSource: MutableInteractionSource = remember { MutableInteractionSource() },
-    thumbSize: DpSize = DpSize(4.dp, 24.dp),
-) {
-    RangeSlider(
-        modifier = modifier,
-        state = state,
-        startInteractionSource = startInteractionSource,
-        endInteractionSource = endInteractionSource,
-        startThumb = {
-            Box(modifier = Modifier) {
-                SliderDefaults.Thumb(
-                    modifier = Modifier.align(Alignment.Center),
-                    interactionSource = startInteractionSource,
-                    colors = colors,
-                    enabled = enabled,
-                    thumbSize = thumbSize,
-                )
-            }
-        },
-        endThumb = {
-            Box(modifier = Modifier) {
-                SliderDefaults.Thumb(
-                    modifier = Modifier.align(Alignment.Center),
-                    interactionSource = startInteractionSource,
-                    colors = colors,
-                    enabled = enabled,
-                    thumbSize = thumbSize,
-                )
-            }
-        },
-        track = { sliderState ->
-            SliderDefaults.Track(colors = colors, enabled = enabled, rangeSliderState = sliderState)
-        },
-    )
-}
-
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun VideoSelectionSlider(
     modifier: Modifier = Modifier,
-    state: RangeSliderState,
+    value: ClosedFloatingPointRange<Float>,
+    valueRange: ClosedFloatingPointRange<Float>,
+    onValueChange: (ClosedFloatingPointRange<Float>) -> Unit,
     onDurationClick: () -> Unit,
     onDiscard: () -> Unit,
 ) {
-
-    val startText by
-        remember(state.activeRangeStart) {
-            mutableStateOf(state.activeRangeStart.roundToInt().toDurationText())
-        }
-    val endText by
-        remember(state.activeRangeEnd) {
-            mutableStateOf(state.activeRangeEnd.roundToInt().toDurationText())
-        }
+    val startText = value.start.roundToInt().toDurationText()
+    val endText = value.endInclusive.roundToInt().toDurationText()
     Column(modifier = modifier) {
         Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            CustomRangeSlider(
+            RangeSlider(
+                value = value,
+                onValueChange = onValueChange,
                 modifier = Modifier.weight(1f).padding(horizontal = 12.dp),
-                state = state,
+                valueRange = valueRange,
             )
         }
 
@@ -138,7 +82,7 @@ fun VideoSelectionSlider(
                         .clickable(
                             onClick = onDurationClick,
                             onClickLabel = stringResource(id = R.string.edit),
-                        )
+                        ),
             ) {
                 Text(
                     text = "$startText / $endText",
@@ -169,7 +113,7 @@ fun VideoClipDialog(
             TextFieldValue(
                 "%02d".format(initialValue.start.roundToInt() / 60),
                 selection = TextRange(Int.MAX_VALUE),
-            )
+            ),
         )
     }
     var toMin by remember {
@@ -177,7 +121,7 @@ fun VideoClipDialog(
             TextFieldValue(
                 "%02d".format(initialValue.endInclusive.roundToInt() / 60),
                 selection = TextRange(Int.MAX_VALUE),
-            )
+            ),
         )
     }
     var fromSec by remember {
@@ -185,7 +129,7 @@ fun VideoClipDialog(
             TextFieldValue(
                 "%02d".format(initialValue.start.roundToInt() % 60),
                 selection = TextRange(Int.MAX_VALUE),
-            )
+            ),
         )
     }
     var toSec by remember {
@@ -193,7 +137,7 @@ fun VideoClipDialog(
             TextFieldValue(
                 "%02d".format(initialValue.endInclusive.roundToInt() % 60),
                 selection = TextRange(Int.MAX_VALUE),
-            )
+            ),
         )
     }
 
@@ -327,33 +271,6 @@ fun VideoClipDialogPreview() {
         valueRange = 0f..660f,
         onConfirm = {},
     )
-}
-
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
-@Preview
-fun SliderPreview() {
-    val time = 3700
-    var valueRange by remember { mutableStateOf(0f..time.toFloat()) }
-    var shouldUpdate by remember { mutableStateOf(false) }
-    val state = remember {
-        RangeSliderState(
-            activeRangeStart = valueRange.start,
-            activeRangeEnd = valueRange.endInclusive,
-            valueRange = 0f..time.toFloat(),
-            onValueChangeFinished = { shouldUpdate = true },
-        )
-    }
-    DisposableEffect(shouldUpdate) {
-        valueRange = state.activeRangeStart..state.activeRangeEnd
-        onDispose { shouldUpdate = false }
-    }
-    Surface() {
-        Column {
-            Text(text = "${valueRange.toIntRange()}")
-            VideoSelectionSlider(state = state, onDiscard = {}, onDurationClick = {})
-        }
-    }
 }
 
 private fun convertToSecs(min: String, sec: String): Int {

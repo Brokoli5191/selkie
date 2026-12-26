@@ -1,6 +1,7 @@
 package app.brokoli5191.selkie.ui.page.settings.appearance
 
 import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -71,7 +72,6 @@ import app.brokoli5191.selkie.util.STYLE_MONOCHROME
 import app.brokoli5191.selkie.util.STYLE_TONAL_SPOT
 import app.brokoli5191.selkie.util.paletteStyles
 import app.brokoli5191.selkie.util.toDisplayName
-import com.google.accompanist.pager.HorizontalPagerIndicator
 import com.google.android.material.color.DynamicColors
 import com.kyant.monet.LocalTonalPalettes
 import com.kyant.monet.PaletteStyle
@@ -138,7 +138,7 @@ fun AppearancePreferences(onNavigateBack: () -> Unit, onNavigateTo: (String) -> 
                             else
                                 ColorList.indexOf(Color(LocalSeedColor.current)).run {
                                     if (this == -1) 0 else this
-                                }
+                                },
                     ) {
                         pageCount
                     }
@@ -181,17 +181,13 @@ fun AppearancePreferences(onNavigateBack: () -> Unit, onNavigateTo: (String) -> 
                     }
                 }
 
-                HorizontalPagerIndicator(
-                    pagerState = pagerState,
-                    pageCount = pageCount,
+                PageDots(
+                    selected = pagerState.currentPage,
+                    count = pageCount,
                     modifier =
                         Modifier.clearAndSetSemantics {}
                             .align(Alignment.CenterHorizontally)
                             .padding(vertical = 12.dp),
-                    activeColor = MaterialTheme.colorScheme.primary,
-                    inactiveColor = MaterialTheme.colorScheme.outlineVariant,
-                    indicatorHeight = 6.dp,
-                    indicatorWidth = 6.dp,
                 )
                 if (DynamicColors.isDynamicColorAvailable()) {
                     PreferenceSwitch(
@@ -285,7 +281,7 @@ fun RowScope.ColorButtonImpl(
                             .size(48.dp)
                             .clip(CircleShape)
                             .drawBehind { drawCircle(color1) }
-                            .align(Alignment.Center)
+                            .align(Alignment.Center),
                 ) {
                     Surface(
                         color = color2,
@@ -300,7 +296,7 @@ fun RowScope.ColorButtonImpl(
                             Modifier.align(Alignment.Center)
                                 .clip(CircleShape)
                                 .size(containerSize)
-                                .drawBehind { drawCircle(containerColor) }
+                                .drawBehind { drawCircle(containerColor) },
                     ) {
                         Icon(
                             imageVector = Icons.Outlined.Check,
@@ -311,6 +307,18 @@ fun RowScope.ColorButtonImpl(
                     }
                 }
             }
+        }
+    }
+}
+
+@Composable
+private fun PageDots(selected: Int, count: Int, modifier: Modifier = Modifier) {
+    Row(modifier = modifier, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+        repeat(count) { index ->
+            val color =
+                if (index == selected) MaterialTheme.colorScheme.primary
+                else MaterialTheme.colorScheme.outlineVariant
+            Box(Modifier.size(6.dp).background(color, CircleShape))
         }
     }
 }

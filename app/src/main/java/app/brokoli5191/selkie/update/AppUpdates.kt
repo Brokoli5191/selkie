@@ -47,7 +47,7 @@ object AppUpdates {
         context.startActivity(
             Intent(Intent.ACTION_VIEW)
                 .setDataAndType(uri, "application/vnd.android.package-archive")
-                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_GRANT_READ_URI_PERMISSION),
         )
     }
 
@@ -64,6 +64,6 @@ object AppUpdates {
 
     private fun versionOf(context: Context, apk: File): AppVersion? =
         AppVersion.parse(
-            context.packageManager.getPackageArchiveInfo(apk.absolutePath, 0)?.versionName
+            context.packageManager.getPackageArchiveInfo(apk.absolutePath, 0)?.versionName,
         )
 }

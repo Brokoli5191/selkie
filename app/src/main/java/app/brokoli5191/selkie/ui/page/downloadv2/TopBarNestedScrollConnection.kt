@@ -77,7 +77,7 @@ internal class TopBarNestedScrollConnection(
         if (abs(velocity) > 1f) {
             var lastValue = 0f
             AnimationState(initialValue = 0f, initialVelocity = velocity).animateDecay(
-                flingAnimationSpec
+                flingAnimationSpec,
             ) {
                 val delta = value - lastValue
                 val newOffset = (offset() + delta).coerceIn(0f, maxOffset)

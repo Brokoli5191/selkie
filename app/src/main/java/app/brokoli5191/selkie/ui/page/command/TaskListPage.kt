@@ -1,6 +1,5 @@
 package app.brokoli5191.selkie.ui.page.command
 
-import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -19,7 +18,6 @@ import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.selection.selectable
-import androidx.compose.material.ModalBottomSheetValue
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material.icons.outlined.Cancel
@@ -38,6 +36,7 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
+import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -72,14 +71,13 @@ import app.brokoli5191.selkie.ui.component.OutlinedButtonChip
 import app.brokoli5191.selkie.ui.component.OutlinedButtonWithIcon
 import app.brokoli5191.selkie.ui.component.PasteFromClipBoardButton
 import app.brokoli5191.selkie.ui.component.SelkieDialog
-import app.brokoli5191.selkie.ui.component.SelkieModalBottomSheetM2
+import app.brokoli5191.selkie.ui.component.SelkieModalBottomSheet
 import app.brokoli5191.selkie.ui.component.TaskStatus
 import app.brokoli5191.selkie.ui.page.settings.command.CommandTemplateDialog
 import app.brokoli5191.selkie.util.PreferenceUtil
 import app.brokoli5191.selkie.util.PreferenceUtil.updateInt
 import app.brokoli5191.selkie.util.TEMPLATE_ID
 import app.brokoli5191.selkie.util.matchUrlFromString
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalFoundationApi::class)
@@ -90,11 +88,7 @@ fun TaskListPage(onNavigateBack: () -> Unit, onNavigateToDetail: (Int) -> Unit) 
 
     val scrollBehavior = TopAppBarDefaults.pinnedScrollBehavior()
     var showBottomSheet by remember { mutableStateOf(false) }
-    val sheetState =
-        androidx.compose.material.rememberModalBottomSheetState(
-            skipHalfExpanded = true,
-            initialValue = ModalBottomSheetValue.Hidden,
-        )
+    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
 
     Scaffold(
         modifier = Modifier.fillMaxSize().nestedScroll(scrollBehavior.nestedScrollConnection),
@@ -113,13 +107,7 @@ fun TaskListPage(onNavigateBack: () -> Unit, onNavigateToDetail: (Int) -> Unit) 
         },
         floatingActionButton = {
             FloatingActionButton(
-                onClick = {
-                    scope.launch {
-                        showBottomSheet = true
-                        delay(50)
-                        sheetState.show()
-                    }
-                },
+                onClick = { showBottomSheet = true },
                 modifier = Modifier.padding(vertical = 18.dp, horizontal = 6.dp),
             ) {
                 Icon(Icons.Outlined.Add, stringResource(id = R.string.new_task))
@@ -161,12 +149,11 @@ fun TaskListPage(onNavigateBack: () -> Unit, onNavigateToDetail: (Int) -> Unit) 
         scope.launch { sheetState.hide() }.invokeOnCompletion { showBottomSheet = false }
     }
 
-    BackHandler(showBottomSheet) { onDismissRequest() }
-
     if (showBottomSheet)
-        SelkieModalBottomSheetM2(
+        SelkieModalBottomSheet(
             sheetState = sheetState,
-            sheetContent = {
+            onDismissRequest = onDismissRequest,
+            content = {
                 val clipboardManager = LocalClipboardManager.current
 
                 var showTemplateSelectionDialog by remember { mutableStateOf(false) }
@@ -184,9 +171,8 @@ fun TaskListPage(onNavigateBack: () -> Unit, onNavigateToDetail: (Int) -> Unit) 
 
                 var url by remember { mutableStateOf("") }
 
-                LaunchedEffect(sheetState.targetValue) {
-                    if (sheetState.targetValue == ModalBottomSheetValue.Expanded)
-                        url = matchUrlFromString(clipboardManager.getText()?.text.toString(), true)
+                LaunchedEffect(Unit) {
+                    url = matchUrlFromString(clipboardManager.getText()?.text.toString(), true)
                 }
 
                 Column(Modifier.fillMaxWidth()) {
@@ -334,7 +320,7 @@ fun TemplatePickerDialog(onDismissRequest: () -> Unit = {}) {
             initialFirstVisibleItemIndex =
                 templateList
                     .indexOfFirst { it.id == selectedId }
-                    .run { if (this == -1) 0 else this }
+                    .run { if (this == -1) 0 else this },
         )
 
     SelkieDialog(
@@ -345,7 +331,7 @@ fun TemplatePickerDialog(onDismissRequest: () -> Unit = {}) {
         text = {
             Box(modifier = Modifier.heightIn(max = 450.dp)) {
                 androidx.compose.material3.HorizontalDivider(
-                    modifier = Modifier.align(Alignment.TopCenter)
+                    modifier = Modifier.align(Alignment.TopCenter),
                 )
                 LazyColumn(state = scrollState) {
                     item { Spacer(modifier = Modifier.height(4.dp)) }
@@ -363,7 +349,7 @@ fun TemplatePickerDialog(onDismissRequest: () -> Unit = {}) {
                     item { Spacer(modifier = Modifier.height(4.dp)) }
                 }
                 androidx.compose.material3.HorizontalDivider(
-                    modifier = Modifier.align(Alignment.BottomCenter)
+                    modifier = Modifier.align(Alignment.BottomCenter),
                 )
             }
         },
