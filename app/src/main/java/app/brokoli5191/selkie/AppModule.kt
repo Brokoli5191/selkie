@@ -42,6 +42,8 @@ import app.brokoli5191.selkie.storage.DeviceMediaLibrary
 import app.brokoli5191.selkie.storage.MediaLibrary
 import app.brokoli5191.selkie.storage.SavedFiles
 import app.brokoli5191.selkie.ui.history.HistoryViewModel
+import app.brokoli5191.selkie.ui.command.CommandsViewModel
+import app.brokoli5191.selkie.ui.command.TemplateViewModel
 import app.brokoli5191.selkie.ui.home.HomeViewModel
 import app.brokoli5191.selkie.ui.sheet.SheetViewModel
 import app.brokoli5191.selkie.update.AppUpdates
@@ -179,4 +181,6 @@ fun appModule(context: Context, scope: CoroutineScope): Module = module {
     viewModel { HomeViewModel(get(), get(), get(), get(), get(), get(), get()) }
     viewModel { SheetViewModel(get(), get(), get(), get(), get(), get<EngineSetup>().isSlow) }
     viewModel { HistoryViewModel(get(), get(), get(), get()) }
+    viewModel { CommandsViewModel(get()) }
+    viewModel { (id: Int) -> TemplateViewModel(id, get()) }
 }

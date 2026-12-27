@@ -16,9 +16,13 @@ class FakeCommandDao(vararg templates: CommandTemplate) : CommandDao {
 
     override suspend fun save(template: CommandTemplate): Long {
         val isNew = templates.value.none { it.id == template.id }
-        templates.update { all -> all.filter { it.id != template.id } + template }
-        return if (isNew) template.id.toLong() else -1
+        val saved = if (template.id == 0) template.copy(id = nextId()) else template
+        templates.update { all -> all.filter { it.id != saved.id } + saved }
+        return if (isNew) saved.id.toLong() else -1
     }
+
+    /** Room gives an ID to everything that has none. */
+    private fun nextId(): Int = (templates.value.maxOfOrNull(CommandTemplate::id) ?: 0) + 1
 
     override suspend fun deleteTemplates(ids: List<Int>) = templates.update { all ->
         all.filter { it.id !in ids }

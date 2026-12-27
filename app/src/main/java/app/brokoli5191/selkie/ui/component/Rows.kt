@@ -334,10 +334,10 @@ private fun RowIcon(@DrawableRes icon: Int) {
 }
 
 @Composable
-private fun rowColors(container: Color): ListItemColors =
+internal fun rowColors(container: Color): ListItemColors =
     ListItemDefaults.segmentedColors(
         containerColor = container,
         disabledContainerColor = container,
     )
 
-private val RowPadding = PaddingValues(horizontal = 20.dp, vertical = 14.dp)
+internal val RowPadding = PaddingValues(horizontal = 20.dp, vertical = 14.dp)
