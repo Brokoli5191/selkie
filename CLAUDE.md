@@ -1,0 +1,84 @@
+# Selkie
+
+Android app that downloads videos, audio and pictures with yt-dlp and gallery-dl. Independent fork of
+[Seal](https://github.com/JunkFood02/Seal). Kotlin, Jetpack Compose, Material 3 Expressive.
+
+Why something is the way it is: `docs/DECISIONS.md`. One line for each new decision goes there.
+
+## Commands
+
+JDK 21 and the Android SDK (platform 37.1) are needed. `python3`, `mutagen` and `ffmpeg` are only
+needed for the tests that run the real yt-dlp, which are skipped without them.
+
+```sh
+./gradlew :app:assembleGenericDebug                    # APKs in app/build/outputs/apk
+./gradlew ktfmtFormat                                  # format, CI runs ktfmtCheck
+./gradlew :app:lintGenericDebug
+./gradlew :app:testGenericDebugUnitTest                # all unit tests, screenshots are only drawn
+./gradlew :app:testGenericDebugUnitTest --tests '*FormatSorterTest'
+./gradlew :app:verifyRoborazziGenericDebug             # unit tests, compares the screenshots
+./gradlew :app:recordRoborazziGenericDebug --tests '*HomeScreenshots'   # new screenshots
+./gradlew :app:assembleGenericRelease                  # needs the signing variables, see docs/RELEASING.md
+./gradlew -p buildSrc test                             # tests of the version code
+```
+
+Unit tests exist for the debug build only. The first build downloads yt-dlp and checks its SHA-256
+(`DownloadRawResource` in `buildSrc`).
+
+## Where things are
+
+Everything below `app/src/main/java/app/brokoli5191/selkie`:
+
+| Package | What it does |
+| --- | --- |
+| `engine` | Starts Python processes, keeps yt-dlp up to date. `ProcessRunner` is the interface that tests replace |
+| `download` | The queue (`Downloader`), its tasks and states, arguments for yt-dlp, what yt-dlp says about a link |
+| `errors` | From the output of a tool to an `ErrorCategory`, as pure functions |
+| `storage` | Unfinished files, moving them to their folders, SD card, what became of saved files |
+| `service` | Foreground service, notifications, wake lock. They only watch the queue |
+| `history`, `database` | Finished downloads, command templates, cookie profiles (Room) |
+| `settings` | Every setting as a typed object, e.g. `settings[Formats.Video]` |
+| `cookies` | From the store of the web view to `cookies.txt` |
+| `links`, `net`, `media` | Links in a text, HTTP and network state, types of media |
+| `update`, `crash` | New versions of the app, crash reports |
+| `ui/theme` | Colors, shapes, type, motion |
+| `ui/component` | Everything that more than one screen uses. Experimental Material APIs only in `ui/component/experimental`, one file each |
+| `ui/navigation` | `Route`, `Navigator`, transitions |
+| `ui/<area>` | One package for each area: `XxxScreen` draws a state, `XxxPages.kt` connects the screens with the rest of the app |
+
+`:color` turns a seed color into a color scheme. `AppModule.kt` puts everything together (Koin).
+
+## How the Python tools are started
+
+`PythonRuntime` knows the paths. Android 10 and later only start programs from the folder for native
+libraries, so Python itself is `<nativeLibraryDir>/libpython.so` from youtubedl-android. Its standard
+library, ffmpeg and aria2c are unpacked to `noBackupFilesDir/youtubedl-android/packages` by
+`EngineSetup`. The environment is the one `YoutubeDL.executeImpl` sets up: `LD_LIBRARY_PATH`,
+`SSL_CERT_FILE`, `PYTHONHOME`, `HOME`, `TMPDIR`, `PATH`.
+
+- yt-dlp: `libpython.so <noBackupFilesDir>/youtubedl-android/yt-dlp/yt-dlp <arguments>`. Never call
+  `YoutubeDL.execute()` of the library. All calls go through `YtDlp`, which holds the `YtDlpGate`, so
+  an update cannot swap the file under a running process.
+- stdout and stderr are read separately. The error matcher needs the complete stderr, so never pass
+  `--no-warnings` or `-q`.
+- Every process gets its own copy of `cookies.txt`, because yt-dlp writes to it.
+
+## Conventions
+
+- Names say what something is. Comments explain why, not what. No `TODO`.
+- Logic that can be a pure function is one, and has a unit test.
+- `XxxScreen` takes state and callbacks and nothing from Koin, so a screenshot test can show it.
+- Corners come from `SelkieShapes`, colors from the theme (`colorScheme.screen`, `card`, `sheet`,
+  `inset`), springs from `MaterialTheme.motionScheme`. No numbers for corners in screens, no
+  gradients, no shadows.
+- At most one cut corner in view. `MainButton` and `MainSplitButton` have it.
+- Text can be twice as large: no fixed heights around text, no `fontSize`, dialogs scroll.
+- Icons are Material Symbols (Rounded, weight 500) as `ic_<name>.xml`.
+- Strings: English in `values`, German in `values-de` with Austrian wording and "du", one file for
+  each area (`strings_home.xml`). Other languages fall back to English. Say what something does for
+  the person who reads it, in plain words. No exclamation marks.
+- The name of the app is Selkie. "Seal" stands only in credits, license notices, history and where
+  Seal's exports are imported.
+- Cookies, passwords and proxies with a login never go to logs, crash reports or the clipboard
+  (`String.withoutSecrets()`).
+- [Conventional Commits](https://www.conventionalcommits.org/), small and about one thing.
