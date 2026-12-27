@@ -29,7 +29,7 @@ cat <<'TEXT'
 
 **Which file?** `arm64-v8a` is right for almost every phone from the last years, including the
 Galaxy S23. `armeabi-v7a` is for old phones with 32 bits, `x86` and `x86_64` are for emulators and
-some Chromebooks. `universal` runs on all of them, but it is more than twice as large.
+some Chromebooks. `universal` runs on all of them, but it is more than three times as large.
 
 `SHA256SUMS.txt` contains the checksums of all files.
 TEXT
