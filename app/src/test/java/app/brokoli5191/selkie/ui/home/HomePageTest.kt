@@ -80,14 +80,14 @@ class HomePageTest {
                         InstalledGalleryDl(File(folder.root, "gallery-dl")),
                     ),
             )
+        val appUpdate = AppUpdateViewModel(updates, settings, queue.scope, queue.downloader)
         compose.setContent {
             CompositionLocalProvider(LocalActivityResultRegistryOwner provides user) {
                 SelkieTheme {
                     HomePage(
                         navigator = navigator,
                         viewModel = viewModel,
-                        appUpdate =
-                            AppUpdateViewModel(updates, settings, queue.scope, queue.downloader),
+                        appUpdate = appUpdate,
                         settings = settings,
                     )
                 }
