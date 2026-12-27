@@ -45,6 +45,7 @@ import app.brokoli5191.selkie.ui.history.HistoryViewModel
 import app.brokoli5191.selkie.ui.command.CommandsViewModel
 import app.brokoli5191.selkie.ui.command.TemplateViewModel
 import app.brokoli5191.selkie.ui.home.HomeViewModel
+import app.brokoli5191.selkie.ui.log.LogViewModel
 import app.brokoli5191.selkie.ui.sheet.SheetViewModel
 import app.brokoli5191.selkie.update.AppUpdates
 import com.tencent.mmkv.MMKV
@@ -183,4 +184,5 @@ fun appModule(context: Context, scope: CoroutineScope): Module = module {
     viewModel { HistoryViewModel(get(), get(), get(), get()) }
     viewModel { CommandsViewModel(get()) }
     viewModel { (id: Int) -> TemplateViewModel(id, get()) }
+    viewModel { (taskId: String) -> LogViewModel(taskId, get(), get()) }
 }

@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="log_copy">Copy everything</string>
+    <string name="log_copied">Log copied</string>
+    <!-- Scrolls to the latest line -->
+    <string name="log_to_end">To the end</string>
+    <string name="log_not_begun">The log begins as soon as yt-dlp prints something.</string>
+    <string name="log_gone">This log is gone</string>
+    <string name="log_gone_desc">When Selkie is closed, the logs of running and finished downloads are lost.</string>
+</resources>

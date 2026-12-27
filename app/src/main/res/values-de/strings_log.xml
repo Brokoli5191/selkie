@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="log_copy">Alles kopieren</string>
+    <string name="log_copied">Protokoll kopiert</string>
+    <string name="log_to_end">Zum Ende</string>
+    <string name="log_not_begun">Das Protokoll beginnt, sobald yt-dlp etwas ausgibt.</string>
+    <string name="log_gone">Dieses Protokoll ist weg</string>
+    <string name="log_gone_desc">Wird Selkie beendet, gehen die Protokolle von laufenden und fertigen Downloads verloren.</string>
+</resources>
