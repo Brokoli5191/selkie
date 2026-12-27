@@ -3,10 +3,7 @@ package app.brokoli5191.selkie.ui.command
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
-import android.graphics.Insets
-import android.view.WindowInsets
 import androidx.activity.ComponentActivity
-import androidx.activity.enableEdgeToEdge
 import androidx.compose.runtime.remember
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.semantics.SemanticsActions
@@ -35,6 +32,7 @@ import app.brokoli5191.selkie.database.FakeCommandDao
 import app.brokoli5191.selkie.database.objects.CommandTemplate
 import app.brokoli5191.selkie.database.objects.OptionShortcut
 import app.brokoli5191.selkie.ui.navigation.RecordingNavigator
+import app.brokoli5191.selkie.ui.showKeyboard
 import app.brokoli5191.selkie.ui.theme.SelkieTheme
 import app.brokoli5191.selkie.ui.theme.selkieColors
 import kotlinx.coroutines.flow.first
@@ -141,7 +139,7 @@ class TemplatePageTest {
         val button = topOfButton()
         assertTrue(cursor().bottom <= button)
 
-        showKeyboard()
+        compose.runOnUiThread { compose.activity.showKeyboard() }
         assertTrue(topOfButton() < button)
         val line = cursor()
         assertTrue(line.bottom <= topOfButton())
@@ -165,21 +163,6 @@ class TemplatePageTest {
             .single()
             .getCursorRect(selection.end)
             .translate(0f, label.positionInRoot.y + label.size.height)
-    }
-
-    private fun showKeyboard() {
-        val insets =
-            WindowInsets.Builder()
-                .setInsets(WindowInsets.Type.ime(), Insets.of(0, 0, 0, 900))
-                .setVisible(WindowInsets.Type.ime(), true)
-                .build()
-        compose.runOnUiThread {
-            compose.activity.enableEdgeToEdge()
-            compose.activity.window.decorView.run {
-                setOnApplyWindowInsetsListener { _, _ -> insets }
-                requestApplyInsets()
-            }
-        }
     }
 
     @Test

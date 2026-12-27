@@ -6,12 +6,10 @@ import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.ComponentName
 import android.content.Intent
-import android.graphics.Insets
 import android.net.Uri
 import android.view.View
 import android.view.ViewGroup
 import android.view.Window
-import android.view.WindowInsets
 import android.view.WindowManager.LayoutParams
 import android.webkit.WebResourceRequest
 import android.webkit.WebView
@@ -71,6 +69,7 @@ import app.brokoli5191.selkie.ui.fakeSettings
 import app.brokoli5191.selkie.ui.navigation.PagesOnly
 import app.brokoli5191.selkie.ui.navigation.Route
 import app.brokoli5191.selkie.ui.nobody
+import app.brokoli5191.selkie.ui.showKeyboard
 import app.brokoli5191.selkie.ui.theme.SelkieTheme
 import java.io.ByteArrayOutputStream
 import kotlinx.coroutines.CoroutineScope
@@ -450,18 +449,8 @@ class CookiePagesTest {
         }
         fun height() = compose.onNodeWithTag("page").fetchSemanticsNode().size.height
         val before = height()
-        val keyboard =
-            WindowInsets.Builder()
-                .setInsets(WindowInsets.Type.ime(), Insets.of(0, 0, 0, 900))
-                .setVisible(WindowInsets.Type.ime(), true)
-                .build()
 
-        compose.runOnIdle {
-            compose.activity.window.decorView.run {
-                setOnApplyWindowInsetsListener { _, _ -> keyboard }
-                requestApplyInsets()
-            }
-        }
+        compose.runOnIdle { compose.activity.showKeyboard(height = 900) }
 
         assertEquals(before - 900, height())
     }

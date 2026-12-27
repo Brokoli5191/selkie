@@ -10,10 +10,12 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.calculateEndPadding
 import androidx.compose.foundation.layout.calculateStartPadding
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
@@ -102,22 +104,33 @@ fun Screen(
         mainActionPosition = mainActionPosition,
         bar = bar,
     ) { padding ->
-        LazyColumn(
-            modifier = Modifier.fillMaxSize(),
-            state = listState,
-            contentPadding = padding.forList(isAtTop),
-        ) {
-            if (bar == null) {
-                item(key = Title, contentType = Title) {
-                    LargeTitle(
-                        title = title,
-                        subtitle = subtitle,
-                        isAtTop = isAtTop,
-                        actionsWidth = with(LocalDensity.current) { actionsWidth.toDp() },
-                    )
+        // TalkBack scrolls a row to the edge of the list, whatever lies on top of it there. So the
+        // list ends at the keyboard, and it begins below the bar if there is nothing to see behind.
+        val top = padding.calculateTopPadding()
+        val keyboard = WindowInsets.ime.asPaddingValues().calculateBottomPadding()
+        val bottom = padding.calculateBottomPadding() - keyboard + 24.dp
+        Covered(top = if (isAtTop) top else 0.dp, bottom = bottom) { uncovered ->
+            LazyColumn(
+                modifier =
+                    Modifier.fillMaxSize()
+                        .padding(top = if (isAtTop) 0.dp else top, bottom = keyboard),
+                state = listState,
+                contentPadding = padding.forList(if (isAtTop) top - BarHeight else 0.dp, bottom),
+            ) {
+                uncovered.list(this).run {
+                    if (bar == null) {
+                        item(key = Title, contentType = Title) {
+                            LargeTitle(
+                                title = title,
+                                subtitle = subtitle,
+                                isAtTop = isAtTop,
+                                actionsWidth = with(LocalDensity.current) { actionsWidth.toDp() },
+                            )
+                        }
+                    }
+                    content()
                 }
             }
-            content()
         }
     }
 }
@@ -298,14 +311,14 @@ private fun LazyListState.isTitleGone(): Boolean {
 
 /** Keeps rows readable on a wide screen, while the list still scrolls from edge to edge. */
 @Composable
-private fun PaddingValues.forList(isAtTop: Boolean): PaddingValues {
+private fun PaddingValues.forList(top: Dp, bottom: Dp): PaddingValues {
     val direction = LocalLayoutDirection.current
     val margin = contentMargin()
     return PaddingValues(
         start = calculateStartPadding(direction) + margin,
-        top = calculateTopPadding() - if (isAtTop) BarHeight else 0.dp,
+        top = top,
         end = calculateEndPadding(direction) + margin,
-        bottom = calculateBottomPadding() + 24.dp,
+        bottom = bottom,
     )
 }
 

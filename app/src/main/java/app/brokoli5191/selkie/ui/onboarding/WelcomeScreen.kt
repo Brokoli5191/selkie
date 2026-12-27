@@ -32,6 +32,7 @@ import app.brokoli5191.selkie.R
 import app.brokoli5191.selkie.settings.Settings
 import app.brokoli5191.selkie.ui.backup.rememberBackupPicker
 import app.brokoli5191.selkie.ui.component.ActionRow
+import app.brokoli5191.selkie.ui.component.Covered
 import app.brokoli5191.selkie.ui.component.Emblem
 import app.brokoli5191.selkie.ui.component.MainButton
 import app.brokoli5191.selkie.ui.component.Notice
@@ -86,14 +87,21 @@ internal fun WelcomePage(
                 ) {
                     introduction(emblemSize = 72.dp)
                 }
-                LazyColumn(Modifier.weight(1f), contentPadding = PaddingValues(bottom = bottom)) {
-                    decisions(permissions, onRestore)
+                Covered(bottom = bottom) {
+                    LazyColumn(
+                        modifier = Modifier.weight(1f),
+                        contentPadding = PaddingValues(bottom = bottom),
+                    ) {
+                        decisions(permissions, onRestore)
+                    }
                 }
             }
         } else {
-            LazyColumn(sides, contentPadding = PaddingValues(top = 32.dp, bottom = bottom)) {
-                introduction(emblemSize = 96.dp)
-                decisions(permissions, onRestore)
+            Covered(bottom = bottom) {
+                LazyColumn(sides, contentPadding = PaddingValues(top = 32.dp, bottom = bottom)) {
+                    introduction(emblemSize = 96.dp)
+                    decisions(permissions, onRestore)
+                }
             }
         }
     }

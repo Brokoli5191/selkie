@@ -208,3 +208,4 @@ Technology
 - What fills a card follows its corners: the inner radius is the outer one less the space between the two (`SelkieShape.within`). Otherwise the space gets wider in the bend. This is why a large picture and the buttons in a card lie 8 dp from its edges and not 20 dp like the text.
 - Buttons and chips that do not fill a card stay pills and line up with the text.
 - A direct link to a picture has the name of its file, and the name of the website is its address. "Directlink", as gallery-dl calls it, says nothing to anybody.
+- A list begins below the bar and ends at the keyboard, and what has the focus stays clear of the main action. Otherwise somebody who uses a keyboard, a remote or TalkBack cannot see where they are, and a text field disappears behind the keyboard that it has opened.

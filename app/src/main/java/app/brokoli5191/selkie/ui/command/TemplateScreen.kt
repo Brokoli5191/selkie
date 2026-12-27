@@ -1,8 +1,6 @@
 package app.brokoli5191.selkie.ui.command
 
 import androidx.annotation.DrawableRes
-import androidx.compose.foundation.gestures.BringIntoViewSpec
-import androidx.compose.foundation.gestures.LocalBringIntoViewSpec
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.WindowInsets
@@ -25,12 +23,10 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -41,6 +37,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import app.brokoli5191.selkie.R
+import app.brokoli5191.selkie.ui.component.Covered
 import app.brokoli5191.selkie.ui.component.FilterChips
 import app.brokoli5191.selkie.ui.component.IconAction
 import app.brokoli5191.selkie.ui.component.MainButton
@@ -226,27 +223,9 @@ private fun WritingArea(
     modifier: Modifier = Modifier,
     content: @Composable () -> Unit,
 ) {
-    val inside = LocalBringIntoViewSpec.current
-    val density = LocalDensity.current
-    val spec =
-        remember(covered, density) {
-            object : BringIntoViewSpec {
-                override fun calculateScrollDistance(
-                    offset: Float,
-                    size: Float,
-                    containerSize: Float,
-                ): Float {
-                    val space = with(density) { covered.toPx() }
-                    // With a keyboard in landscape there is hardly more than the button.
-                    val free = containerSize - space.coerceAtMost(containerSize / 2)
-                    return super.calculateScrollDistance(offset, size, free)
-                }
-            }
-        }
-    CompositionLocalProvider(LocalBringIntoViewSpec provides spec) {
+    Covered(bottom = covered) { uncovered ->
         Box(modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
-            // Nothing covers the end of a text field or of the chips, which scroll as well.
-            CompositionLocalProvider(LocalBringIntoViewSpec provides inside, content = content)
+            uncovered.Content(content)
         }
     }
 }
