@@ -16,6 +16,11 @@ concurrency:
 
 env:
   VERSION: ${{ inputs.version }}
+  # Maven Central turns some requests away for a while, and three attempts in three seconds are not
+  # enough then.
+  GRADLE_OPTS: >-
+    -Dorg.gradle.internal.repository.max.tentatives=8
+    -Dorg.gradle.internal.repository.initial.backoff=2000
 
 jobs:
   build:

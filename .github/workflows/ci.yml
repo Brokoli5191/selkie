@@ -12,6 +12,13 @@ concurrency:
   group: ci-${{ github.ref }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
+env:
+  # Maven Central turns some requests away for a while, and three attempts in three seconds are not
+  # enough then.
+  GRADLE_OPTS: >-
+    -Dorg.gradle.internal.repository.max.tentatives=8
+    -Dorg.gradle.internal.repository.initial.backoff=2000
+
 jobs:
   check:
     name: Format, lint and tests
@@ -77,6 +84,8 @@ jobs:
       - uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
         with:
           cache-provider: basic
+          # Both jobs have the same cache, and this one does not know the libraries for the tests.
+          cache-read-only: true
       # One file for 64-bit phones. All five together would have more than 500 MB.
       - run: ./gradlew :app:assembleGenericDebug -PnoSplits
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
