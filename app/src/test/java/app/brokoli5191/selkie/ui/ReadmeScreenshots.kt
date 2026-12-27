@@ -27,10 +27,8 @@ import app.brokoli5191.selkie.ui.theme.selkieColors
 import app.brokoli5191.selkie.ui.update.current
 import org.junit.Rule
 import org.junit.Test
-import org.junit.rules.ExternalResource
 import org.junit.runner.RunWith
 import org.robolectric.ParameterizedRobolectricTestRunner
-import org.robolectric.RuntimeEnvironment
 
 /**
  * The pictures in README.md and README.de.md. They are compared like all the others, so the READMEs
@@ -45,12 +43,7 @@ class ReadmeScreenshots(private val language: Language) : PictureTest() {
 
     private val progress = Progress(fraction = 0.64f, bytesPerSecond = 3_400_000, secondsLeft = 95)
 
-    /** It has to be set before the activity starts. */
-    @get:Rule(order = -2)
-    val speaks =
-        object : ExternalResource() {
-            override fun before() = RuntimeEnvironment.setQualifiers(language.qualifiers)
-        }
+    @get:Rule(order = -2) val phoneLanguage = PhoneLanguage(language.qualifiers)
 
     private fun photograph(
         name: String,

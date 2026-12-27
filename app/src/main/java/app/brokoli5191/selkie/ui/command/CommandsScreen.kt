@@ -19,8 +19,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -50,6 +48,7 @@ import app.brokoli5191.selkie.ui.component.group
 import app.brokoli5191.selkie.ui.component.heading
 import app.brokoli5191.selkie.ui.component.rowColors
 import app.brokoli5191.selkie.ui.sheet.chosen
+import app.brokoli5191.selkie.ui.theme.code
 
 interface CommandsActions {
     /** Ends the selection first if there is one. */
@@ -256,7 +255,7 @@ private fun RowPlace.ExampleRow(onUse: (CommandTemplate) -> Unit) {
             Text(
                 text = example.template,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
-                style = MaterialTheme.typography.bodyMedium.monospaced(),
+                style = MaterialTheme.typography.bodyMedium.code(),
             )
             QuietButton(
                 text = stringResource(R.string.command_use_example),
@@ -280,7 +279,7 @@ private fun RowPlace.TemplateRow(
             text = template.template.firstLine,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
-            style = MaterialTheme.typography.bodyMedium.monospaced(),
+            style = MaterialTheme.typography.bodyMedium.code(),
         )
     }
     if (selected.isEmpty()) {
@@ -333,7 +332,7 @@ private fun RowPlace.ShortcutRow(shortcut: OptionShortcut, actions: CommandsActi
         // The icon brings its own free space.
         contentPadding = PaddingValues(start = 20.dp, top = 4.dp, end = 8.dp, bottom = 4.dp),
     ) {
-        Text(shortcut.option, style = MaterialTheme.typography.bodyMedium.monospaced())
+        Text(shortcut.option, style = MaterialTheme.typography.bodyMedium.code())
     }
 }
 
@@ -379,5 +378,3 @@ private fun ShortcutDialog(
         },
     )
 }
-
-internal fun TextStyle.monospaced(): TextStyle = copy(fontFamily = FontFamily.Monospace)

@@ -32,6 +32,7 @@ import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
@@ -47,8 +48,8 @@ import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import app.brokoli5191.selkie.R
 import app.brokoli5191.selkie.download.Progress
@@ -73,6 +74,7 @@ import app.brokoli5191.selkie.ui.text.timeText
 import app.brokoli5191.selkie.ui.theme.CardGap
 import app.brokoli5191.selkie.ui.theme.SelkieShapes
 import app.brokoli5191.selkie.ui.theme.card
+import app.brokoli5191.selkie.ui.theme.codeBlock
 import app.brokoli5191.selkie.ui.theme.counting
 
 interface LogActions {
@@ -309,20 +311,23 @@ private fun Log(text: LogText, margin: Dp, bottom: Dp) {
         snapshotFlow { list.layoutInfo.viewportSize }.collect { end.onResize() }
     }
     Box(Modifier.fillMaxSize()) {
-        SelectionContainer(selection) {
-            LazyColumn(
-                modifier = Modifier.fillMaxSize().nestedScroll(end),
-                state = list,
-                contentPadding = PaddingValues(start = margin, end = margin, bottom = bottom),
-            ) {
-                items(
-                    count = text.rows.size,
-                    key = { text.first + it },
-                    contentType = { LogRowType },
+        // The programs write in English, whatever language Selkie speaks.
+        CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
+            SelectionContainer(selection) {
+                LazyColumn(
+                    modifier = Modifier.fillMaxSize().nestedScroll(end),
+                    state = list,
+                    contentPadding = PaddingValues(start = margin, end = margin, bottom = bottom),
                 ) {
-                    LogRow(text.rows[it])
+                    items(
+                        count = text.rows.size,
+                        key = { text.first + it },
+                        contentType = { LogRowType },
+                    ) {
+                        LogRow(text.rows[it])
+                    }
+                    item(contentType = "end") { Spacer(Modifier.height(16.dp)) }
                 }
-                item(contentType = "end") { Spacer(Modifier.height(16.dp)) }
             }
         }
         ToEnd(
@@ -367,9 +372,7 @@ private fun MarkedRow(text: String, @DrawableRes icon: Int, container: Color) {
     }
 }
 
-@Composable
-private fun logStyle(): TextStyle =
-    MaterialTheme.typography.bodySmall.copy(fontFamily = FontFamily.Monospace)
+@Composable private fun logStyle(): TextStyle = MaterialTheme.typography.bodySmall.codeBlock()
 
 private const val LogRowType = "row"
 

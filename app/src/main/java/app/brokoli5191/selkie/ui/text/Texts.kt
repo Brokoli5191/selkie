@@ -9,14 +9,17 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.LayoutDirection
 import app.brokoli5191.selkie.R
 import app.brokoli5191.selkie.download.Task
 import app.brokoli5191.selkie.download.TaskState
 import app.brokoli5191.selkie.history.HistoryEntry
 import app.brokoli5191.selkie.links.host
 import app.brokoli5191.selkie.media.MediaType
+import app.brokoli5191.selkie.service.joined
 import app.brokoli5191.selkie.service.title
 import app.brokoli5191.selkie.service.toSizeText
 import app.brokoli5191.selkie.service.updateText
@@ -36,12 +39,14 @@ val MediaType.label: Int
             MediaType.Image -> R.string.images
         }
 
-/**
- * Several things in one line, for example "Video, 84 MB". Not all languages have the same comma.
- */
+/** Several things in one line, for example "Video, 84 MB". */
 @Composable
 @ReadOnlyComposable
-fun List<String>.joined(): String = joinToString(stringResource(R.string.list_separator))
+fun List<String>.joined(): String =
+    joined(
+        separator = stringResource(R.string.list_separator),
+        isMirrored = LocalLayoutDirection.current == LayoutDirection.Rtl,
+    )
 
 /** A number in the digits of the language. */
 @Composable

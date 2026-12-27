@@ -9,6 +9,8 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.Recomposer
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.test.core.app.ApplicationProvider
 import java.util.Locale
 import kotlin.coroutines.EmptyCoroutineContext
@@ -31,6 +33,7 @@ private fun read(language: Locale, text: @Composable () -> String): String {
         CompositionLocalProvider(
             LocalContext provides app.createConfigurationContext(configuration),
             LocalConfiguration provides configuration,
+            LocalLayoutDirection provides LayoutDirection.Ltr,
         ) {
             result = text()
         }

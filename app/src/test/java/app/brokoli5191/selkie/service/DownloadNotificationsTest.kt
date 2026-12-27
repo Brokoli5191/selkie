@@ -70,7 +70,7 @@ class DownloadNotificationsTest {
         val notification = ongoing(downloading, progress = mapOf(downloading.id to progress))
 
         assertEquals("Otters", notification.title)
-        assertEquals("42% · 1.5\u00A0MB/s", notification.text)
+        assertEquals("42%, 1.5\u00A0MB/s", notification.text)
         assertEquals(42, notification.percent)
     }
 
@@ -186,9 +186,7 @@ class DownloadNotificationsTest {
 
     @Test
     fun `says what went wrong and what to do about it`() {
-        notifications.showResult(failed(ErrorCategory.StorageFull))
-
-        val notification = manager.allNotifications.single()
+        val notification = resultOf(failed(ErrorCategory.StorageFull))
         assertEquals("No space left", notification.text)
         assertEquals("No space left\nFree up some space and try again.", notification.bigText)
     }

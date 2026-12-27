@@ -8,7 +8,9 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.LineBreak
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextDirection
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.sp
 
 /**
@@ -16,9 +18,36 @@ import androidx.compose.ui.unit.sp
  * letters, which would look foreign next to One UI. The emphasized styles are for the title of a
  * screen and for the one number on it that counts, everything else uses the normal ones.
  */
-internal val SelkieTypography: Typography =
+internal fun selkieTypography(layout: LayoutDirection): Typography =
+    if (layout == LayoutDirection.Ltr) FromTheLeft else FromTheRight
+
+private val FromTheLeft by lazy { typography(TextAlign.Left) }
+private val FromTheRight by lazy { typography(TextAlign.Right) }
+
+/**
+ * @param align where the lines begin. That is the same for the whole screen, so that a title in
+ *   another writing does not stick to the other edge.
+ */
+private fun typography(align: TextAlign): Typography {
+    fun TextStyle.heading(weight: FontWeight? = fontWeight) =
+        copy(
+            fontWeight = weight,
+            letterSpacing = 0.sp,
+            lineBreak = LineBreak.Heading,
+            textAlign = align,
+            textDirection = TextDirection.Content,
+        )
+
+    fun TextStyle.paragraph() =
+        copy(
+            letterSpacing = 0.sp,
+            lineBreak = LineBreak.Paragraph,
+            textAlign = align,
+            textDirection = TextDirection.Content,
+        )
+
     // Without a font family the emphasized styles would look like the normal ones.
-    Typography(fontFamily = FontFamily.Default).run {
+    return Typography(fontFamily = FontFamily.Default).run {
         copy(
             displayLarge = displayLarge.heading(),
             displayMedium = displayMedium.heading(),
@@ -44,21 +73,7 @@ internal val SelkieTypography: Typography =
             titleLargeEmphasized = titleLargeEmphasized.heading(FontWeight.SemiBold),
         )
     }
-
-private fun TextStyle.heading(weight: FontWeight? = fontWeight) =
-    copy(
-        fontWeight = weight,
-        letterSpacing = 0.sp,
-        lineBreak = LineBreak.Heading,
-        textDirection = TextDirection.Content,
-    )
-
-private fun TextStyle.paragraph() =
-    copy(
-        letterSpacing = 0.sp,
-        lineBreak = LineBreak.Paragraph,
-        textDirection = TextDirection.Content,
-    )
+}
 
 /** Whether the letters are so large that things need more space than usual. */
 val hasLargeText: Boolean
@@ -66,3 +81,10 @@ val hasLargeText: Boolean
 
 /** Digits of equal width, so that a number does not jump around while it counts. */
 fun TextStyle.counting(): TextStyle = copy(fontFeatureSettings = "tnum")
+
+/** For what a program reads or writes. One reads that from left to right in every language. */
+fun TextStyle.code(): TextStyle =
+    copy(fontFamily = FontFamily.Monospace, textDirection = TextDirection.Ltr)
+
+/** The same for several lines. They begin at the left, even if everything else is mirrored. */
+fun TextStyle.codeBlock(): TextStyle = code().copy(textAlign = TextAlign.Left)

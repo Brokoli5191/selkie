@@ -7,6 +7,7 @@ import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import app.brokoli5191.selkie.R
 import app.brokoli5191.selkie.download.AudioConversion
+import app.brokoli5191.selkie.service.joined
 import app.brokoli5191.selkie.service.toSizeText
 import java.util.Locale
 
@@ -108,7 +109,7 @@ class FormatLabels(private val context: Context, private val locale: Locale) {
             .distinctBy { it.lowercase() }
             .joined()
 
-    private fun List<String>.joined() = joinToString(context.getString(R.string.list_separator))
+    private fun List<String>.joined() = joined(context)
 
     /** Adds to the name of a language what sets this sound apart from others in it. */
     private fun FormatOption.withKind(language: String): String =

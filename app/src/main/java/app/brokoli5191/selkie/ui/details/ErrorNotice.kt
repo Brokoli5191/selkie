@@ -17,7 +17,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.dp
 import app.brokoli5191.selkie.R
 import app.brokoli5191.selkie.download.TaskError
@@ -32,6 +31,7 @@ import app.brokoli5191.selkie.ui.component.Notice
 import app.brokoli5191.selkie.ui.component.NoticeKind
 import app.brokoli5191.selkie.ui.component.copyToClipboard
 import app.brokoli5191.selkie.ui.theme.SelkieShapes
+import app.brokoli5191.selkie.ui.theme.codeBlock
 import app.brokoli5191.selkie.ui.theme.inset
 
 /**
@@ -115,8 +115,7 @@ fun MessageDialog(message: String, onDismiss: () -> Unit) {
                 Text(
                     text = message,
                     modifier = Modifier.padding(16.dp),
-                    fontFamily = FontFamily.Monospace,
-                    style = MaterialTheme.typography.bodySmall,
+                    style = MaterialTheme.typography.bodySmall.codeBlock(),
                 )
             }
         }

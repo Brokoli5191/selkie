@@ -25,6 +25,7 @@ import androidx.compose.ui.hapticfeedback.HapticFeedback
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.createLifecycleAwareWindowRecomposer
 import app.brokoli5191.selkie.settings.Appearance
 import app.brokoli5191.selkie.settings.Settings
@@ -71,7 +72,7 @@ fun SelkieTheme(
             colorScheme = colors,
             motionScheme = motion.scheme,
             shapes = MaterialShapes,
-            typography = SelkieTypography,
+            typography = selkieTypography(LocalLayoutDirection.current),
             content = content,
         )
     }

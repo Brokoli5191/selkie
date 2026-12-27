@@ -2,6 +2,7 @@ package app.brokoli5191.selkie.service
 
 import android.content.Context
 import android.text.format.Formatter
+import android.view.View
 import androidx.annotation.StringRes
 import app.brokoli5191.selkie.R
 import app.brokoli5191.selkie.download.Task
@@ -32,6 +33,25 @@ fun updateText(error: TaskError, isWaiting: Boolean): Int =
         isWaiting -> R.string.state_updating_yt_dlp_later
         else -> R.string.state_updating_yt_dlp
     }
+
+/** Several things in one line, for example "Video, 84 MB". */
+fun List<String>.joined(context: Context): String =
+    joined(
+        separator = context.getString(R.string.list_separator),
+        isMirrored = context.resources.configuration.layoutDirection == View.LAYOUT_DIRECTION_RTL,
+    )
+
+/**
+ * @param separator not all languages have the same comma
+ * @param isMirrored whether one reads from right to left. Latin letters and numbers in between go
+ *   the other way, so every part needs marks around it, or the commas end up in the wrong places.
+ */
+fun List<String>.joined(separator: String, isMirrored: Boolean): String =
+    if (isMirrored) joinToString(separator) { "$ISOLATE$it$END_OF_ISOLATE" }
+    else joinToString(separator)
+
+private const val ISOLATE = '\u2068'
+private const val END_OF_ISOLATE = '\u2069'
 
 /** For example "12 MB". No line ends between the number and its unit. */
 fun Long.toSizeText(context: Context): String =

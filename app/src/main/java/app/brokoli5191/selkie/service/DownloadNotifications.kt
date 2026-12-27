@@ -64,7 +64,7 @@ class DownloadNotifications(
                 .setContentTitle(titleFor(active, running, texts))
                 .setContentText(
                     running.singleOrNull()?.let { describe(it, progress[it.id], texts) }
-                        ?: running.joinToString { it.title },
+                        ?: running.map { it.title }.joined(texts),
                 )
                 .setContentIntent(openApp())
                 .setOngoing(true)
@@ -122,7 +122,7 @@ class DownloadNotifications(
                     texts.getString(R.string.speed, it.toSizeText(texts))
                 },
             )
-            .joinToString(" · ")
+            .joined(texts)
             .ifEmpty { texts.getString(R.string.status_downloading) }
     }
 

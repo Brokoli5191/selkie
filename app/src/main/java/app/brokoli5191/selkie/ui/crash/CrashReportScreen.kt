@@ -24,7 +24,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.style.LineBreak
 import androidx.compose.ui.text.style.TextIndent
 import androidx.compose.ui.unit.dp
@@ -39,6 +38,7 @@ import app.brokoli5191.selkie.ui.component.group
 import app.brokoli5191.selkie.ui.component.rememberOtherApps
 import app.brokoli5191.selkie.ui.theme.SelkieShapes
 import app.brokoli5191.selkie.ui.theme.card
+import app.brokoli5191.selkie.ui.theme.codeBlock
 
 /** Shown after a crash. Most people only want to go on, the others can do something about it. */
 @Composable
@@ -124,11 +124,12 @@ private fun ReportText(report: String) {
                 text = report.replace("\tat ", "\u00A0\u00A0at\u00A0"),
                 modifier = Modifier.padding(20.dp),
                 style =
-                    MaterialTheme.typography.bodySmall.copy(
-                        fontFamily = FontFamily.Monospace,
-                        lineBreak = LineBreak.Simple,
-                        textIndent = TextIndent(restLine = 16.sp),
-                    ),
+                    MaterialTheme.typography.bodySmall
+                        .codeBlock()
+                        .copy(
+                            lineBreak = LineBreak.Simple,
+                            textIndent = TextIndent(restLine = 16.sp),
+                        ),
             )
         }
     }

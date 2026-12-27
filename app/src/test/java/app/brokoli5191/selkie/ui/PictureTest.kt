@@ -15,6 +15,8 @@ import com.github.takahirom.roborazzi.RoborazziOptions
 import com.github.takahirom.roborazzi.captureScreenRoboImage
 import org.junit.Before
 import org.junit.Rule
+import org.junit.rules.ExternalResource
+import org.robolectric.RuntimeEnvironment
 
 /** Shows a screen as it is on a phone, takes a picture and compares it with the stored one. */
 abstract class PictureTest {
@@ -51,6 +53,11 @@ abstract class PictureTest {
                 ),
         )
     }
+}
+
+/** It has to be there before the activity starts, so this rule needs an order below that one. */
+class PhoneLanguage(private val qualifiers: String) : ExternalResource() {
+    override fun before() = RuntimeEnvironment.setQualifiers(qualifiers)
 }
 
 /** Robolectric has no bars at the top and at the bottom, so nothing would show what hides there. */

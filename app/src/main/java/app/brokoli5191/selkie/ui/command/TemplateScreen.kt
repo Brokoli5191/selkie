@@ -47,6 +47,8 @@ import app.brokoli5191.selkie.ui.component.TextInput
 import app.brokoli5191.selkie.ui.component.contentMargin
 import app.brokoli5191.selkie.ui.theme.SelkieShapes
 import app.brokoli5191.selkie.ui.theme.card
+import app.brokoli5191.selkie.ui.theme.code
+import app.brokoli5191.selkie.ui.theme.codeBlock
 
 interface TemplateActions {
     /** Asks first if something would be lost. */
@@ -136,7 +138,7 @@ fun TemplateScreen(
                     label = stringResource(R.string.command),
                     hint = stringResource(R.string.command_hint),
                     problem = draft.commandProblem?.text(),
-                    textStyle = MaterialTheme.typography.bodyLarge.monospaced(),
+                    textStyle = MaterialTheme.typography.bodyLarge.codeBlock(),
                     container = MaterialTheme.colorScheme.card,
                     // The keyboard shall not correct what it takes for a mistake.
                     keyboardOptions = KeyboardOptions(autoCorrectEnabled = false),
@@ -152,7 +154,7 @@ fun TemplateScreen(
                         InsertChip(
                             text = option,
                             onClick = { draft.command.insertOption(option) },
-                            style = MaterialTheme.typography.labelLarge.monospaced(),
+                            style = MaterialTheme.typography.labelLarge.code(),
                         )
                     }
                 }
