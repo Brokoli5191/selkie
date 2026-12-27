@@ -149,3 +149,18 @@ Technology
 - The settings are typed objects in one registry with their default next to them. It is the only place that knows the keys, so a backup can go through all of them.
 - Files of a history entry got a table of their own (database version 6), because one post can have many.
 - Every group of pages has its own file for strings, and names of strings are unique in the whole app.
+
+## Milestone 7: folders by type, errors in plain language, self-healing
+
+- An error offers one button, the one that helps. Everything else, also trying again, is a row below it. Without anything that helps there is no button.
+- The patterns that recognize an error come from the sources of yt-dlp. If it reports several errors with different causes, the result is "unknown". Only a full storage or an unusable folder counts for the whole download.
+- Three categories are not in the list of the task: "No video in this post", "This is a playlist" and "Downloaded before" (the download archive). Each of them would otherwise be unknown although Selkie knows better.
+- "Not available" does not say whether a video is private or deleted, because websites answer both with the same words.
+- Self-healing also works for looking up a link, not only for downloads. Otherwise somebody would see an error in the sheet that the download would have repaired by itself.
+- Whether an update was tried is remembered for the whole app and not for each task, so ten failed downloads cause one update. All of them wait for it and then try once more.
+- Permission to use mobile data for a single download does not count for updates. They follow the setting.
+- An update waits until the running downloads are done, and the failed one says so. It would otherwise replace yt-dlp under a running process.
+- If the newest yt-dlp has failed as well, the text says so and does not promise that an update helps.
+- Buttons in notifications are only there for what works without opening the app: trying again, updating and allowing mobile data. A tap on the notification opens Home.
+- After signing in because of an error, the download that needed the login starts again by itself.
+- On an SD card all types share the one folder that was chosen there, because Android gives access folder by folder.

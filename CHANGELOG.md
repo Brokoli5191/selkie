@@ -23,13 +23,15 @@ All notable changes to Selkie are documented here. The format is based on
 - A page with steps for when something does not work.
 - A page that shows and edits the download archive.
 - The list of signed-in websites says how many cookies there are and when somebody was there last.
+- Errors in plain language, each with the one button that helps: sign in, update, choose another
+  format or folder, make room. What yt-dlp has written stays behind "Details".
+- If a website has changed, Selkie updates yt-dlp by itself and tries the download once more.
 
 ### Changed
 
 - Every page is new. The design follows Material 3 Expressive.
 - Subtitles, formats and names of files have settings that explain themselves, with fewer dialogs.
 - A crash report no longer contains links or names of files.
-
 - The app is now called Selkie and has its own application ID, so it installs next to Seal.
 - A new app icon and notification icon.
 - The updater looks at Selkie's own releases, picks the file for the device's processor and
