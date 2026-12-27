@@ -21,7 +21,9 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.material3.FabPosition
+import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
@@ -33,6 +35,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -49,6 +52,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import app.brokoli5191.selkie.R
 import app.brokoli5191.selkie.ui.theme.dividingLongWords
+import app.brokoli5191.selkie.ui.theme.hasLargeText
 import app.brokoli5191.selkie.ui.theme.screen
 
 /**
@@ -99,7 +103,7 @@ fun Screen(
         LazyColumn(
             modifier = Modifier.fillMaxSize(),
             state = listState,
-            contentPadding = padding.forList(hasMainAction = mainAction != null, isAtTop),
+            contentPadding = padding.forList(isAtTop),
         ) {
             if (bar == null) {
                 item(key = Title, contentType = Title) {
@@ -119,6 +123,8 @@ fun Screen(
 /**
  * The bar at the top, the main action and the messages of a screen, around a content that is not
  * just a list.
+ *
+ * The padding for the content leaves the space free that the main action takes.
  *
  * @param showsTitle whether the title stands in the bar
  * @param isBarClear whether the content behind the bar can be seen
@@ -158,15 +164,46 @@ fun ScreenFrame(
                 ),
         )
     }
+    val density = LocalDensity.current
+    var mainActionHeight by remember { mutableStateOf(MainHeight) }
     Scaffold(
         modifier = modifier,
         topBar = bar ?: usualBar,
-        floatingActionButton = { mainAction?.invoke() },
+        floatingActionButton = {
+            if (mainAction != null) {
+                // One that is as wide as the window would start outside of it.
+                val start = if (mainActionPosition == FabPosition.End) MainMargin * 2 else 0.dp
+                Box(
+                    Modifier.padding(start = start).onSizeChanged {
+                        // One that only shows up at times keeps its space, or the list would jump.
+                        mainActionHeight =
+                            with(density) { it.height.toDp() }.coerceAtLeast(MainHeight)
+                    },
+                ) {
+                    mainAction()
+                }
+            }
+        },
         floatingActionButtonPosition = mainActionPosition,
         snackbarHost = { snackbars?.let { SnackbarHost(it) } },
         containerColor = background,
         contentWindowInsets = WindowInsets.safeDrawing,
-        content = content,
+    ) { padding ->
+        content(if (mainAction == null) padding else padding.above(MainMargin + mainActionHeight))
+    }
+}
+
+/** What the usual [Scaffold] keeps free around the main action. */
+private val MainMargin = 16.dp
+
+@Composable
+private fun PaddingValues.above(height: Dp): PaddingValues {
+    val direction = LocalLayoutDirection.current
+    return PaddingValues(
+        start = calculateStartPadding(direction),
+        top = calculateTopPadding(),
+        end = calculateEndPadding(direction),
+        bottom = calculateBottomPadding() + height,
     )
 }
 
@@ -189,11 +226,15 @@ private fun SmallTitle(title: String, isVisible: Boolean) {
         enter = fadeIn(motion.defaultEffectsSpec()),
         exit = fadeOut(motion.fastEffectsSpec()),
     ) {
+        val size = LocalTextStyle.current.fontSize
+        val usualSize = size / LocalDensity.current.fontScale
         Text(
             text = title,
             modifier = Modifier.semantics { heading() },
-            maxLines = 1,
+            // The bar has room for one line. A long title gives up some of its large letters.
+            autoSize = if (hasLargeText) TextAutoSize.StepBased(usualSize, size) else null,
             overflow = TextOverflow.Ellipsis,
+            maxLines = 1,
         )
     }
 }
@@ -247,15 +288,14 @@ private fun LazyListState.isTitleGone(): Boolean {
 
 /** Keeps rows readable on a wide screen, while the list still scrolls from edge to edge. */
 @Composable
-private fun PaddingValues.forList(hasMainAction: Boolean, isAtTop: Boolean): PaddingValues {
+private fun PaddingValues.forList(isAtTop: Boolean): PaddingValues {
     val direction = LocalLayoutDirection.current
     val margin = contentMargin()
     return PaddingValues(
         start = calculateStartPadding(direction) + margin,
         top = calculateTopPadding() - if (isAtTop) BarHeight else 0.dp,
         end = calculateEndPadding(direction) + margin,
-        // The last row has to come out from behind the main action.
-        bottom = calculateBottomPadding() + if (hasMainAction) 104.dp else 24.dp,
+        bottom = calculateBottomPadding() + 24.dp,
     )
 }
 

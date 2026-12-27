@@ -14,6 +14,8 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonColors
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SplitButtonDefaults
@@ -21,6 +23,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
@@ -32,6 +35,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import app.brokoli5191.selkie.R
 import app.brokoli5191.selkie.ui.theme.SelkieShapes
+import app.brokoli5191.selkie.ui.theme.inset
 
 /**
  * What a screen is there for. It has the dog-ear, so there is only one of it in view, either this
@@ -54,6 +58,7 @@ fun MainButton(
         shapes = SelkieShapes.MainAction,
         modifier = modifier.heightIn(min = MainHeight),
         enabled = enabled,
+        colors = mainColors(),
         contentPadding = PaddingValues(horizontal = 28.dp, vertical = 12.dp),
     ) {
         MainLabel(text, icon)
@@ -90,6 +95,7 @@ fun MainSplitButton(
             modifier = Modifier.weight(1f).fillMaxHeight(),
             enabled = enabled,
             shapes = SelkieShapes.MainActionStart,
+            colors = mainColors(),
             contentPadding = PaddingValues(start = 28.dp, top = 12.dp, end = 16.dp, bottom = 12.dp),
         ) {
             MainLabel(text, icon)
@@ -104,6 +110,7 @@ fun MainSplitButton(
                 },
             enabled = enabled,
             shapes = SelkieShapes.MainActionEnd,
+            colors = mainColors(),
             contentPadding = PaddingValues(0.dp),
         ) {
             val turn by
@@ -129,4 +136,14 @@ private fun RowScope.MainLabel(text: String, @DrawableRes icon: Int?) {
     Text(text, Modifier.weight(1f, fill = false), style = MaterialTheme.typography.titleMedium)
 }
 
-private val MainHeight = 64.dp
+/** The usual color of a button that is off lets the list below shine through. */
+@Composable
+private fun mainColors(): ButtonColors {
+    val colors = MaterialTheme.colorScheme
+    return ButtonDefaults.buttonColors(
+        disabledContainerColor =
+            ButtonDefaults.buttonColors().disabledContainerColor.compositeOver(colors.inset),
+    )
+}
+
+internal val MainHeight = 64.dp

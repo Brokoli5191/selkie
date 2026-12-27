@@ -107,8 +107,7 @@ fun TemplateScreen(
         val margin = contentMargin()
         val keyboard = WindowInsets.ime.asPaddingValues().calculateBottomPadding()
         // The page ends at the keyboard, but it goes on behind the navigation bar.
-        val covered =
-            (padding.calculateBottomPadding() - keyboard).coerceAtLeast(0.dp) + MainActionSpace
+        val covered = padding.calculateBottomPadding() - keyboard + 24.dp
         WritingArea(
             covered = covered,
             modifier =
@@ -251,6 +250,3 @@ private fun WritingArea(
         }
     }
 }
-
-/** The same as below a list. */
-private val MainActionSpace = 104.dp

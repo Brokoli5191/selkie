@@ -44,9 +44,9 @@ import app.brokoli5191.selkie.storage.MediaLibrary
 import app.brokoli5191.selkie.storage.SavedFiles
 import app.brokoli5191.selkie.ui.command.CommandsViewModel
 import app.brokoli5191.selkie.ui.command.TemplateViewModel
-import app.brokoli5191.selkie.ui.history.HistoryViewModel
 import app.brokoli5191.selkie.ui.cookies.CookiesViewModel
 import app.brokoli5191.selkie.ui.cookies.SignInViewModel
+import app.brokoli5191.selkie.ui.history.HistoryViewModel
 import app.brokoli5191.selkie.ui.home.HomeViewModel
 import app.brokoli5191.selkie.ui.log.LogViewModel
 import app.brokoli5191.selkie.ui.settings.AppUpdateViewModel

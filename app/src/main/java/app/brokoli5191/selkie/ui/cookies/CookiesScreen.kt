@@ -82,8 +82,6 @@ fun CookiesScreen(
                     MainButton(
                         text = stringResource(R.string.cookies_sign_in),
                         onClick = actions::signIn,
-                        // Or else a long text runs out of a small window at the start.
-                        modifier = Modifier.padding(start = 32.dp),
                         icon = R.drawable.ic_login,
                     )
                 }

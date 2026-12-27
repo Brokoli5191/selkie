@@ -4,18 +4,14 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.calculateEndPadding
 import androidx.compose.foundation.layout.calculateStartPadding
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Scaffold
-import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -38,11 +34,11 @@ import app.brokoli5191.selkie.ui.component.Emblem
 import app.brokoli5191.selkie.ui.component.MainButton
 import app.brokoli5191.selkie.ui.component.Notice
 import app.brokoli5191.selkie.ui.component.RowPlace
+import app.brokoli5191.selkie.ui.component.ScreenFrame
 import app.brokoli5191.selkie.ui.component.contentMargin
 import app.brokoli5191.selkie.ui.component.group
 import app.brokoli5191.selkie.ui.component.heading
 import app.brokoli5191.selkie.ui.component.rememberOtherApps
-import app.brokoli5191.selkie.ui.theme.screen
 
 /** The first page of all, shown only once. Nobody has to do anything on it but to go on. */
 @Composable
@@ -58,11 +54,11 @@ internal fun WelcomePage(
     onStart: () -> Unit,
     snackbars: SnackbarHostState,
 ) {
-    Scaffold(
-        floatingActionButton = { MainButton(stringResource(R.string.start), onStart) },
-        snackbarHost = { SnackbarHost(snackbars) },
-        containerColor = MaterialTheme.colorScheme.screen,
-        contentWindowInsets = WindowInsets.safeDrawing,
+    ScreenFrame(
+        title = "",
+        mainAction = { MainButton(stringResource(R.string.start), onStart) },
+        snackbars = snackbars,
+        bar = {},
     ) { insets ->
         val direction = LocalLayoutDirection.current
         val margin = contentMargin()
@@ -73,13 +69,12 @@ internal fun WelcomePage(
                 top = insets.calculateTopPadding(),
                 end = insets.calculateEndPadding(direction) + margin,
             )
-        // The last row has to come out from behind the button.
-        val bottom = insets.calculateBottomPadding() + 104.dp
+        val bottom = insets.calculateBottomPadding() + 24.dp
         if (isLowAndWide()) {
             Row(sides, horizontalArrangement = Arrangement.spacedBy(24.dp)) {
                 LazyColumn(
                     modifier = Modifier.weight(1f),
-                    contentPadding = PaddingValues(bottom = insets.calculateBottomPadding() + 8.dp),
+                    contentPadding = PaddingValues(bottom = 24.dp),
                 ) {
                     introduction(emblemSize = 72.dp)
                 }

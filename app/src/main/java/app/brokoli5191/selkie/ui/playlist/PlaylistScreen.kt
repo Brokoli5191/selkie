@@ -1,6 +1,5 @@
 package app.brokoli5191.selkie.ui.playlist
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.text.KeyboardOptions
@@ -18,7 +17,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
@@ -44,9 +42,7 @@ import app.brokoli5191.selkie.ui.component.Screen
 import app.brokoli5191.selkie.ui.component.TextInput
 import app.brokoli5191.selkie.ui.component.animatedItem
 import app.brokoli5191.selkie.ui.component.group
-import app.brokoli5191.selkie.ui.theme.SelkieShapes
 import app.brokoli5191.selkie.ui.theme.card
-import app.brokoli5191.selkie.ui.theme.inset
 
 /** All videos of a playlist, to choose some of them. */
 @Composable
@@ -71,17 +67,11 @@ fun PlaylistScreen(
         onBack = onBack,
         mainAction = {
             val count = chosen.size
-            // The list would shine through a button that is off.
-            val ground = if (count > 0) Color.Transparent else MaterialTheme.colorScheme.inset
             MainButton(
                 text =
                     if (count == 0) stringResource(R.string.download)
                     else pluralStringResource(R.plurals.playlist_download, count, count),
                 onClick = { onDownload(chosen.sorted()) },
-                modifier =
-                    // It could be as wide as the window, and then it would start outside of it.
-                    Modifier.padding(start = 32.dp)
-                        .background(ground, SelkieShapes.MainAction.shape),
                 icon = R.drawable.ic_download,
                 enabled = count > 0,
             )
