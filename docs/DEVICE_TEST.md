@@ -129,6 +129,8 @@ This needs a second release, so it is for another day.
 - [ ] Set the font size to the largest in Android's settings and look at the start page, the sheet
       and the settings.
 - [ ] Turn on TalkBack and add a link with your eyes closed.
+- [ ] On Android 17: share a link to a video on a computer or NAS in your own Wi-Fi. Selkie says "No
+      access to your network", and after "Allow" it goes on.
 - [ ] Turn on themed icons. Selkie's icon follows, and the head of the seal is easy to make out in the
       status bar during a download.
 

@@ -1,10 +1,7 @@
 package app.brokoli5191.selkie.ui.settings
 
 import android.content.ActivityNotFoundException
-import android.content.Context
-import android.content.Intent
 import android.net.Uri
-import android.provider.Settings as AndroidSettings
 import androidx.activity.compose.ManagedActivityResultLauncher
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts.OpenDocumentTree
@@ -15,7 +12,6 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.platform.LocalContext
 import androidx.core.net.toUri
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -37,7 +33,6 @@ import org.koin.compose.koinInject
 internal fun FolderPage(navigator: Navigator, viewModel: FoldersViewModel = koinViewModel()) {
     val settings = koinInject<Settings>()
     val downloadSettings = koinInject<DownloadSettings>()
-    val context = LocalContext.current
     val folders = viewModel.folders
     val state by folders.state.collectAsStateWithLifecycle()
     val storage = rememberStorageAccess()
@@ -45,7 +40,7 @@ internal fun FolderPage(navigator: Navigator, viewModel: FoldersViewModel = koin
     val apps = rememberOtherApps(snackbars)
     val fixes = rememberFolderFixes(folders, storage, apps)
     val actions =
-        remember(folders, navigator, context, apps, fixes) {
+        remember(folders, navigator, apps, fixes) {
             object : FolderActions, FolderFixes by fixes {
                 override fun back() = navigator.back()
 
@@ -53,10 +48,7 @@ internal fun FolderPage(navigator: Navigator, viewModel: FoldersViewModel = koin
                     folders.useUsual(use)
                 }
 
-                override fun openAndroidSettings() =
-                    apps.start(
-                        Intent(AndroidSettings.ACTION_APPLICATION_DETAILS_SETTINGS, context.asUri),
-                    )
+                override fun openAndroidSettings() = apps.openAppSettings()
 
                 override fun openPage(url: String) = apps.openPage(url)
             }
@@ -124,6 +116,3 @@ private fun ManagedActivityResultLauncher<Uri?, Uri?>.openAt(place: Uri?, apps: 
         apps.say(R.string.no_app_for_this)
     }
 }
-
-private val Context.asUri: Uri
-    get() = Uri.fromParts("package", packageName, null)

@@ -22,7 +22,7 @@ class NetworkSettingsScreenshots(look: Look) : ScreenshotTest(look) {
     @Before
     fun showPage() = show {
         SelkieTheme(selkieColors(look.isDark)) {
-            NetworkSettingsScreen(settings, onBack = {}, onCookies = {})
+            NetworkSettingsScreen(settings, onBack = {}, onCookies = {}, onProxyChosen = {})
         }
     }
 

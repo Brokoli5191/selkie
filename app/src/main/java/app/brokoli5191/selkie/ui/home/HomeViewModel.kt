@@ -94,7 +94,7 @@ class HomeViewModel(
 
     fun cancel(task: Task) = downloader.cancel(task.id)
 
-    fun restart(task: Task) = downloader.restart(task.id)
+    fun restart(taskId: String) = downloader.restart(taskId)
 
     fun updateAndRestart(task: Task) = downloader.updateAndRestart(task.id)
 

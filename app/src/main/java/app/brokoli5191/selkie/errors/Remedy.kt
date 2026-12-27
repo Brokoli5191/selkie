@@ -9,6 +9,8 @@ enum class Remedy {
     ChooseFormat,
     ChooseVideos,
     Retry,
+    /** Android asks the user whether Selkie may reach the devices in the same network. */
+    AllowLocalNetwork,
     /** Opens the page of Android that shows what takes up the space. */
     FreeSpace,
     ChooseFolder,
@@ -27,6 +29,7 @@ val ErrorCategory.remedy: Remedy?
             ErrorCategory.ExtractorBroken -> Remedy.UpdateAndRetry
             ErrorCategory.FormatUnavailable -> Remedy.ChooseFormat
             ErrorCategory.Network -> Remedy.Retry
+            ErrorCategory.LocalNetwork -> Remedy.AllowLocalNetwork
             ErrorCategory.StorageFull -> Remedy.FreeSpace
             ErrorCategory.FolderProblem -> Remedy.ChooseFolder
             ErrorCategory.ComponentMissing -> Remedy.InstallComponent

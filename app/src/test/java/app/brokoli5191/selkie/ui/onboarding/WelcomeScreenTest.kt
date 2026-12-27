@@ -10,21 +10,17 @@ import android.os.PowerManager
 import android.provider.Settings as Android
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.LocalActivityResultRegistryOwner
-import androidx.activity.result.ActivityResultRegistry
-import androidx.activity.result.ActivityResultRegistryOwner
-import androidx.activity.result.contract.ActivityResultContract
-import androidx.activity.result.contract.ActivityResultContracts.OpenDocument
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
-import androidx.core.app.ActivityOptionsCompat
 import androidx.core.content.getSystemService
 import androidx.core.net.toUri
 import androidx.lifecycle.Lifecycle
 import androidx.test.core.app.ApplicationProvider
 import app.brokoli5191.selkie.settings.Memory
+import app.brokoli5191.selkie.ui.FakeUser
 import app.brokoli5191.selkie.ui.fakeSettings
 import app.brokoli5191.selkie.ui.sheet.rememberNotificationQuestion
 import app.brokoli5191.selkie.ui.theme.SelkieTheme
@@ -48,31 +44,10 @@ class WelcomeScreenTest {
     private var isDone = false
     private var backup: Uri? = null
 
-    /** Plays the user who gets asked by Android. */
-    private val android =
-        object : ActivityResultRegistry(), ActivityResultRegistryOwner {
-            override val activityResultRegistry = this
-            val questions = mutableListOf<Any?>()
-            var saysYes = true
-
-            override fun <I, O> onLaunch(
-                requestCode: Int,
-                contract: ActivityResultContract<I, O>,
-                input: I,
-                options: ActivityOptionsCompat?,
-            ) {
-                questions += input
-                if (contract is OpenDocument) {
-                    dispatchResult(requestCode, "content://files/1".toUri())
-                    return
-                }
-                if (saysYes) shadowOf(app).grantPermissions(input as String)
-                dispatchResult(requestCode, saysYes)
-            }
-        }
+    private val user = FakeUser()
 
     private fun show() = compose.setContent {
-        CompositionLocalProvider(LocalActivityResultRegistryOwner provides android) {
+        CompositionLocalProvider(LocalActivityResultRegistryOwner provides user) {
             SelkieTheme {
                 WelcomeScreen(settings, onDone = { isDone = true }, onRestore = { backup = it })
             }
@@ -116,7 +91,7 @@ class WelcomeScreenTest {
         tap("Start")
 
         assertTrue(isDone)
-        assertEquals(emptyList<Any?>(), android.questions)
+        assertEquals(emptyList<Any?>(), user.questions)
         assertFalse(settings[Memory.AskedForNotifications])
     }
 
@@ -137,16 +112,16 @@ class WelcomeScreenTest {
 
         tap("Notifications")
 
-        assertEquals(listOf(POST_NOTIFICATIONS), android.questions)
+        assertEquals(listOf(POST_NOTIFICATIONS), user.questions)
         assertSays("Notifications", "Allowed")
     }
 
     @Test
     fun `nobody is asked again by the first download`() {
-        android.saysYes = false
+        user.saysYes = false
         var ask: (() -> Unit)? = null
         compose.setContent {
-            CompositionLocalProvider(LocalActivityResultRegistryOwner provides android) {
+            CompositionLocalProvider(LocalActivityResultRegistryOwner provides user) {
                 WelcomeScreen(settings, onDone = {}, onRestore = {})
                 ask = rememberNotificationQuestion(settings, then = { isDone = true })
             }
@@ -155,7 +130,7 @@ class WelcomeScreenTest {
 
         compose.runOnIdle { ask!!() }
 
-        assertEquals(1, android.questions.size)
+        assertEquals(1, user.questions.size)
         assertTrue(isDone)
     }
 
@@ -163,20 +138,20 @@ class WelcomeScreenTest {
     fun `asks again as long as Android allows that`() {
         shadowOf(app.packageManager)
             .setShouldShowRequestPermissionRationale(POST_NOTIFICATIONS, true)
-        android.saysYes = false
+        user.saysYes = false
         show()
 
         tap("Notifications")
         assertSays("Notifications", "Progress and finished downloads")
         tap("Notifications")
 
-        assertEquals(2, android.questions.size)
+        assertEquals(2, user.questions.size)
         assertNull(nextActivity())
     }
 
     @Test
     fun `leads to the settings when Android does not ask any more`() {
-        android.saysYes = false
+        user.saysYes = false
         show()
         tap("Notifications")
         assertSays("Notifications", "Not allowed")
@@ -186,7 +161,7 @@ class WelcomeScreenTest {
         val intent = nextActivity()!!
         assertEquals(Android.ACTION_APP_NOTIFICATION_SETTINGS, intent.action)
         assertEquals(app.packageName, intent.getStringExtra(Android.EXTRA_APP_PACKAGE))
-        assertEquals(1, android.questions.size)
+        assertEquals(1, user.questions.size)
 
         whileAway { shadowOf(app).grantPermissions(POST_NOTIFICATIONS) }
         assertSays("Notifications", "Allowed")
@@ -227,7 +202,7 @@ class WelcomeScreenTest {
 
             tap("Save files")
 
-            assertEquals(listOf(WRITE_EXTERNAL_STORAGE), android.questions)
+            assertEquals(listOf(WRITE_EXTERNAL_STORAGE), user.questions)
             assertSays("Save files", "Allowed")
         }
 }

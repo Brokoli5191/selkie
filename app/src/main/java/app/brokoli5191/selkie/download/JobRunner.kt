@@ -9,6 +9,8 @@ import app.brokoli5191.selkie.media.MediaType
  * Passes every task on to the runner that knows how to do its job. Nobody has looked at some of the
  * links before, and then it shows only during the work that there are pictures behind one, or that
  * the same is on the phone already.
+ *
+ * @param isBlocked whether Android keeps all of them from a link
  */
 class JobRunner(
     private val media: TaskRunner,
@@ -16,11 +18,16 @@ class JobRunner(
     private val commands: TaskRunner,
     private val logs: TaskLogs,
     private val savedMedia: suspend () -> SavedMedia,
+    private val isBlocked: suspend (url: String) -> Boolean = { false },
 ) : TaskRunner {
 
     override suspend fun run(task: Task, updates: TaskRunner.Updates): TaskRunner.Result {
         // Each attempt has a log of its own, no matter how many programs work on it.
         logs.delete(task.id)
+        // A command can have several links.
+        if (task.url.lines().any { isBlocked(it) }) {
+            return TaskRunner.Result.Failed(TaskError.ofLocalNetwork())
+        }
         return when (task.job) {
             is Task.Job.Command -> commands.run(task, updates)
             is Task.Job.Post -> posts.run(task, updates)

@@ -10,8 +10,14 @@ import app.brokoli5191.selkie.media.MediaType
 /**
  * Finds out what is behind a link. yt-dlp is asked first, and gallery-dl for what yt-dlp cannot
  * see. Nobody has to know that there are two of them.
+ *
+ * @param isBlocked whether Android keeps both of them from a link
  */
-class LinkLookup(private val media: MediaLookup, private val posts: PostLookup) {
+class LinkLookup(
+    private val media: MediaLookup,
+    private val posts: PostLookup,
+    private val isBlocked: suspend (url: String) -> Boolean = { false },
+) {
     sealed interface Result {
         /**
          * @param problem why only the music of a post is there, although it has pictures as well
@@ -26,6 +32,7 @@ class LinkLookup(private val media: MediaLookup, private val posts: PostLookup) 
     }
 
     suspend fun lookUp(url: String, preferences: DownloadPreferences): Result {
+        if (isBlocked(url)) return Result.Failed(TaskError.ofLocalNetwork())
         if (!PhotoSites.isPhotoLink(url)) {
             return when (val answer = lookUpVideo(url, preferences)) {
                 is Result.Media -> withPictures(url, answer.info)

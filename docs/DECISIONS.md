@@ -16,7 +16,7 @@ One line per decision that the task left open. Newest milestone last.
 
 ## Milestone 2: toolchain, yt-dlp library, one download engine
 
-- `targetSdk` is 37. The behavior changes that matter here (edge-to-edge, foreground service types, permissions for local networks, resizable windows) are covered or do not apply.
+- `targetSdk` is 37. The behavior changes that matter here (edge-to-edge, foreground service types, the permission for the local network, resizable windows) are covered or do not apply.
 - The Gradle heap is 3 GB. With 4 GB a build and its tests did not fit into a machine with 16 GB.
 - The old `Downloader` object and `DownloaderV2` are both gone. One new `Downloader` holds the queue, and videos, playlists, shared links and custom commands all go through it.
 - Selkie starts yt-dlp itself instead of through `YoutubeDL.execute()`. The library reads the output character by character without telling the two streams apart, and it kills only its own child, so ffmpeg and aria2c would go on after a cancel. The command line and the environment are the same as in the library.
@@ -126,6 +126,7 @@ Network and updates
 - aria2c is left out while a SOCKS proxy is in use, because it does not know SOCKS.
 - Proxies with https:// are refused with an explanation, because the Python in the app lacks what yt-dlp needs for them.
 - The proxy counts for downloads only. Pictures, sign-ins and updates do not use it, and the page says so.
+- Android 17 lets an app reach other devices in the same network only with a permission, and without it every attempt looks like a broken connection. Selkie finds out before it asks yt-dlp or gallery-dl, and only wants the permission when a link or a proxy leads there. With a proxy, only the address of the proxy is looked up, so the network does not hear which website is meant.
 - Entries of the download archive are removed by writing spaces over them. yt-dlp may add a line at the same moment, so the file is never replaced.
 - Release notes are drawn without a library and end after 10,000 characters. Pictures and HTML are left out.
 

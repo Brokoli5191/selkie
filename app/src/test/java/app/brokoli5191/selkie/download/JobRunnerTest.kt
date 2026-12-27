@@ -64,8 +64,11 @@ class JobRunnerTest {
             commands = NamedRunner("command") { DONE },
             logs = logs,
             savedMedia = { SavedMedia { link, info, type -> saved(link, info, type) } },
+            isBlocked = { it == blocked },
         )
     }
+
+    private var blocked = ""
 
     /** What the history says. */
     private var saved: (link: String, info: MediaInfo, type: MediaType) -> Boolean = { _, _, _ ->
@@ -131,6 +134,19 @@ class JobRunnerTest {
             calls,
         )
         assertTrue(galleryDl.calls.isEmpty())
+    }
+
+    @Test
+    fun `nothing starts that Android does not allow`() {
+        blocked = "http://192.168.1.20/b.mp4"
+        val command = Task.Job.Command(CommandTemplate(1, "Audio", "-x"))
+        val links = "https://odd.test/a\n$blocked"
+
+        for (task in listOf(task(blocked), task(links).copy(job = command))) {
+            assertEquals(ErrorCategory.LocalNetwork, run(task).error().category)
+        }
+
+        assertTrue(calls.isEmpty())
     }
 
     private val video = MediaInfo(id = "7", title = "Clip", streams = listOf(MediaStream("22")))

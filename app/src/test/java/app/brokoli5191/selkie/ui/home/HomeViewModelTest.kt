@@ -265,7 +265,7 @@ class HomeViewModelTest {
         val stopped = awaitState { it.kinds() == listOf(Kind.Stopped::class) }.item(task.id)
         assertFalse(queue.isRunning(task))
 
-        model.restart((stopped as HomeItem.InQueue).task)
+        model.restart((stopped as HomeItem.InQueue).task.id)
         awaitState { it.kinds() == listOf(Kind.Running::class) }
         assertTrue(queue.isRunning(task))
     }

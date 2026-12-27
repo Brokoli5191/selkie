@@ -17,6 +17,8 @@
     <string name="problem_unsupported_msg">Selkie findet hinter diesem Link nichts zum Herunterladen. Schau nach, ob er direkt zum Video oder Beitrag führt.</string>
     <string name="problem_network">Verbindungsproblem</string>
     <string name="problem_network_msg">Die Website ist nicht erreichbar oder überlastet. Versuch es in ein paar Minuten noch einmal.</string>
+    <string name="problem_local_network">Kein Zugriff auf dein Netzwerk</string>
+    <string name="problem_local_network_msg">Für Links und Proxys im eigenen Netzwerk braucht Selkie deine Erlaubnis. Android nennt sie „Geräte in der Nähe“.</string>
     <string name="problem_storage">Kein Platz mehr</string>
     <string name="problem_storage_msg">Mach auf deinem Handy Platz und versuch es dann noch einmal. Der Download geht dort weiter, wo er aufgehört hat.</string>
     <string name="problem_folder">Datei lässt sich nicht speichern</string>

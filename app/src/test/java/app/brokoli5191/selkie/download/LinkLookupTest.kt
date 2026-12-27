@@ -34,8 +34,11 @@ class LinkLookupTest {
                 temporary.root,
             ),
             PostLookup(galleryDl, GalleryDlArguments("ffmpeg", File("/cache")), connections),
+            isBlocked = { it == blocked },
         )
     }
+
+    private var blocked = ""
 
     private val tikTok = "https://vm.tiktok.com/ZGdhVtER2/"
     private val photo = "https://www.tiktok.com/@mira.garten/photo/7240000000000000630"
@@ -97,6 +100,19 @@ class LinkLookupTest {
 
         assertEquals(2, lookUp(photo).pictures().count(MediaType.Image))
         assertTrue(ytDlp.calls.isEmpty())
+    }
+
+    // Otherwise it would take a minute until everybody has given up.
+    @Test
+    fun `nobody tries what Android does not allow`() {
+        for (url in listOf(other, photo)) {
+            blocked = url
+
+            assertEquals(ErrorCategory.LocalNetwork, lookUp(url).error().category)
+        }
+
+        assertTrue(ytDlp.calls.isEmpty())
+        assertTrue(galleryDl.calls.isEmpty())
     }
 
     @Test

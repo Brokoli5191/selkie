@@ -18,6 +18,8 @@
     <string name="problem_unsupported_msg">Selkie finds nothing to download behind this link. Check that it leads to the video or the post itself.</string>
     <string name="problem_network">Connection problem</string>
     <string name="problem_network_msg">The website cannot be reached or has too much to do. Try it again in a few minutes.</string>
+    <string name="problem_local_network">No access to your network</string>
+    <string name="problem_local_network_msg">For links and proxies in your own network, Selkie needs your permission. Android calls it “nearby devices”.</string>
     <string name="problem_storage">No space left</string>
     <string name="problem_storage_msg">Make some room on your phone, then try it again. The download goes on where it stopped.</string>
     <string name="problem_folder">Cannot save the file</string>

@@ -1,9 +1,6 @@
 package app.brokoli5191.selkie.ui.sheet
 
 import android.content.Context
-import android.content.Intent
-import android.net.Uri
-import android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS
 import android.widget.Toast
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.SizeTransform
@@ -40,6 +37,7 @@ import app.brokoli5191.selkie.ui.component.CardDialog
 import app.brokoli5191.selkie.ui.component.DialogButton
 import app.brokoli5191.selkie.ui.component.experimental.Sheet
 import app.brokoli5191.selkie.ui.component.experimental.SheetScope
+import app.brokoli5191.selkie.ui.component.openAppSettings
 import app.brokoli5191.selkie.ui.component.openStorageSettings
 import app.brokoli5191.selkie.ui.cookies.SignInPage
 import app.brokoli5191.selkie.ui.format.FormatScreen
@@ -70,10 +68,16 @@ fun DownloadFlow(viewModel: SheetViewModel, settings: Settings, onClosed: () -> 
     }
     val messages = remember { SnackbarHostState() }
     val open = rememberFileOpener(messages, ::leave)
+    val askForLocalNetwork =
+        rememberLocalNetworkQuestion(
+            openSettings = context::openAppSettings,
+            onAllowed = { viewModel.fix(Remedy.Retry) },
+        )
     fun fix(remedy: Remedy) {
         when (remedy) {
             Remedy.SignIn -> viewModel.showSignIn()
             Remedy.FreeSpace -> context.openStorageSettings()
+            Remedy.AllowLocalNetwork -> askForLocalNetwork()
             else -> viewModel.fix(remedy)
         }
     }
@@ -184,11 +188,6 @@ private fun StorageDialog(onDismiss: () -> Unit, onOpenSettings: () -> Unit) {
             modifier = Modifier.verticalScroll(rememberScrollState()),
         )
     }
-}
-
-private fun Context.openAppSettings() {
-    val app = Uri.fromParts("package", packageName, null)
-    startActivity(Intent(ACTION_APPLICATION_DETAILS_SETTINGS, app))
 }
 
 private enum class Page {

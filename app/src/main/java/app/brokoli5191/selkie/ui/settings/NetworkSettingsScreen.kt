@@ -43,8 +43,14 @@ import app.brokoli5191.selkie.ui.component.group
 import app.brokoli5191.selkie.ui.component.heading
 import java.util.Locale
 
+/** @param onProxyChosen is called when a proxy will be used from now on, or another one */
 @Composable
-fun NetworkSettingsScreen(settings: Settings, onBack: () -> Unit, onCookies: () -> Unit) {
+fun NetworkSettingsScreen(
+    settings: Settings,
+    onBack: () -> Unit,
+    onCookies: () -> Unit,
+    onProxyChosen: () -> Unit,
+) {
     var showsProxyDialog by rememberSaveable { mutableStateOf(false) }
     Screen(title = stringResource(R.string.network), onBack = onBack) {
         group {
@@ -72,8 +78,12 @@ fun NetworkSettingsScreen(settings: Settings, onBack: () -> Unit, onCookies: () 
                     checked = settings[Connection.UseProxy],
                     onCheckedChange = { isOn ->
                         // Without an address there is nothing to turn on yet.
-                        if (isOn && settings[Connection.Proxy].isBlank()) showsProxyDialog = true
-                        else settings[Connection.UseProxy] = isOn
+                        if (isOn && settings[Connection.Proxy].isBlank()) {
+                            showsProxyDialog = true
+                        } else {
+                            settings[Connection.UseProxy] = isOn
+                            if (isOn) onProxyChosen()
+                        }
                     },
                 )
             }
@@ -101,6 +111,7 @@ fun NetworkSettingsScreen(settings: Settings, onBack: () -> Unit, onCookies: () 
             onConfirm = {
                 settings[Connection.Proxy] = it
                 settings[Connection.UseProxy] = it.isNotEmpty()
+                if (it.isNotEmpty()) onProxyChosen()
             },
             onDismiss = { showsProxyDialog = false },
         )

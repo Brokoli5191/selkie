@@ -214,6 +214,16 @@ data class TaskError(
         fun of(category: ErrorCategory, message: String, step: Step, tool: Tool = Tool.YtDlp) =
             TaskError(category, message.withoutSecrets().trim().shorten(), step, tool)
 
+        /** For a link or a proxy in the network at home. */
+        fun ofLocalNetwork() =
+            TaskError(
+                category = ErrorCategory.LocalNetwork,
+                message =
+                    "Android blocks devices in the same network, because the permission " +
+                        "ACCESS_LOCAL_NETWORK is missing.",
+                step = Step.LookUp,
+            )
+
         /**
          * For something that nobody has expected. A full phone can be the reason everywhere. The
          * other problems with files that Selkie knows are about the folder of the user, and nobody

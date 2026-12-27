@@ -45,6 +45,7 @@ import app.brokoli5191.selkie.gallery.PyPi
 import app.brokoli5191.selkie.gallery.PythonGalleryDl
 import app.brokoli5191.selkie.history.History
 import app.brokoli5191.selkie.media.decodesAv1
+import app.brokoli5191.selkie.net.LocalNetwork
 import app.brokoli5191.selkie.net.networkStates
 import app.brokoli5191.selkie.service.DownloadNotifications
 import app.brokoli5191.selkie.service.QueueObserver
@@ -187,7 +188,10 @@ fun appModule(context: Context, scope: CoroutineScope): Module = module {
             folder = File(context.cacheDir, "lookups"),
         )
     }
-    single { LinkLookup(media = get(), posts = get()) }
+    single { LocalNetwork(context, settings = get()) }
+    single {
+        LinkLookup(media = get(), posts = get(), isBlocked = get<LocalNetwork>()::blocks)
+    }
     single<TaskRunner> {
         val settings = get<Settings>()
         val history = get<History>()
@@ -197,6 +201,7 @@ fun appModule(context: Context, scope: CoroutineScope): Module = module {
         JobRunner(
             logs = get(),
             savedMedia = history::savedMedia,
+            isBlocked = get<LocalNetwork>()::blocks,
             media =
                 MediaRunner(
                     ytDlp = get(),

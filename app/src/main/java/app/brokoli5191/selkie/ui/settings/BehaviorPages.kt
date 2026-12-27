@@ -26,14 +26,17 @@ import androidx.navigation.compose.composable
 import app.brokoli5191.selkie.R
 import app.brokoli5191.selkie.engine.Tool
 import app.brokoli5191.selkie.engine.YtDlpChannel
+import app.brokoli5191.selkie.net.LocalNetwork
 import app.brokoli5191.selkie.service.toSizeText
 import app.brokoli5191.selkie.settings.Languages
 import app.brokoli5191.selkie.settings.Memory
 import app.brokoli5191.selkie.settings.Settings
 import app.brokoli5191.selkie.ui.component.OtherApps
+import app.brokoli5191.selkie.ui.component.openAppSettings
 import app.brokoli5191.selkie.ui.component.rememberOtherApps
 import app.brokoli5191.selkie.ui.navigation.Navigator
 import app.brokoli5191.selkie.ui.navigation.Route
+import app.brokoli5191.selkie.ui.sheet.rememberLocalNetworkQuestion
 import app.brokoli5191.selkie.util.ProjectLinks
 import java.util.Locale
 import kotlinx.coroutines.CoroutineScope
@@ -137,11 +140,22 @@ private fun ArchivePage(navigator: Navigator, viewModel: ArchiveViewModel = koin
 }
 
 @Composable
-private fun NetworkPage(navigator: Navigator, settings: Settings = koinInject()) {
+private fun NetworkPage(
+    navigator: Navigator,
+    settings: Settings = koinInject(),
+    localNetwork: LocalNetwork = koinInject(),
+) {
+    val scope = rememberCoroutineScope()
+    val context = LocalContext.current
+    val askForLocalNetwork =
+        rememberLocalNetworkQuestion(openSettings = context::openAppSettings, onAllowed = {})
     NetworkSettingsScreen(
         settings = settings,
         onBack = navigator::back,
         onCookies = { navigator.open(Route.Cookies) },
+        onProxyChosen = {
+            scope.launch { if (localNetwork.needsPermissionForProxy()) askForLocalNetwork() }
+        },
     )
 }
 

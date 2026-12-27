@@ -27,6 +27,7 @@ private fun ErrorCategory.title(step: TaskError.Step): Int =
         ErrorCategory.FormatUnavailable -> R.string.problem_format
         ErrorCategory.UnsupportedSite -> R.string.problem_unsupported
         ErrorCategory.Network -> R.string.problem_network
+        ErrorCategory.LocalNetwork -> R.string.problem_local_network
         ErrorCategory.StorageFull -> R.string.problem_storage
         ErrorCategory.FolderProblem -> R.string.problem_folder
         ErrorCategory.NoVideoInPost -> R.string.problem_no_video
@@ -64,6 +65,7 @@ fun TaskError.advice(isNewest: Boolean): Int =
             if (step == TaskError.Step.Install) R.string.problem_not_installed_msg
             else R.string.problem_network_msg
 
+        ErrorCategory.LocalNetwork -> R.string.problem_local_network_msg
         ErrorCategory.StorageFull -> R.string.problem_storage_msg
         ErrorCategory.FolderProblem -> R.string.problem_folder_msg
         ErrorCategory.NoVideoInPost -> R.string.problem_no_video_msg
@@ -85,6 +87,7 @@ val Remedy.label: Int
             Remedy.ChooseFormat -> R.string.choose_other_format
             Remedy.ChooseVideos -> R.string.choose_videos
             Remedy.Retry -> R.string.retry
+            Remedy.AllowLocalNetwork -> R.string.allow_access
             Remedy.FreeSpace -> R.string.open_storage_settings
             Remedy.ChooseFolder -> R.string.choose_folder
             Remedy.InstallComponent -> R.string.install_component

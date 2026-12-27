@@ -52,6 +52,8 @@ class OtherApps(
 
     fun openStorageSettings() = start(StorageSettings)
 
+    fun openAppSettings() = start(context.appSettings)
+
     /** @param done what to say if Android does not say anything itself */
     fun copy(text: String, @StringRes done: Int) {
         if (!context.copyToClipboard(text)) say(done)
@@ -88,14 +90,11 @@ class OtherApps(
 
     /** Shows where the user can let Selkie read and write everything on the phone. */
     fun askForAllFiles() {
-        val app = Uri.fromParts("package", context.packageName, null)
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R) {
-            // There it is one of the permissions that every app has to ask for.
-            return start(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, app))
-        }
+        // Before Android 11 it is one of the permissions that every app has to ask for.
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R) return openAppSettings()
         try {
             context.startActivity(
-                Intent(Settings.ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION, app),
+                Intent(Settings.ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION, context.app),
             )
         } catch (_: ActivityNotFoundException) {
             // Some phones only have the list of all apps.
@@ -119,8 +118,20 @@ class OtherApps(
 /** Shows what takes up the space on the phone. */
 private val StorageSettings = Intent(Settings.ACTION_INTERNAL_STORAGE_SETTINGS)
 
-/** For where there is no place for a snackbar. */
-fun Context.openStorageSettings() {
+private val Context.app: Uri
+    get() = Uri.fromParts("package", packageName, null)
+
+/** Where the user can change what Selkie may do. */
+private val Context.appSettings: Intent
+    get() = Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, app)
+
+// The rest is for where there is no place for a snackbar.
+
+fun Context.openStorageSettings() = startOrSaySo(StorageSettings)
+
+fun Context.openAppSettings() = startOrSaySo(appSettings)
+
+private fun Context.startOrSaySo(intent: Intent) {
     try {
         startActivity(StorageSettings)
     } catch (_: ActivityNotFoundException) {

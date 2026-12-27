@@ -26,6 +26,7 @@ import app.brokoli5191.selkie.ui.details.RemoveDialog
 import app.brokoli5191.selkie.ui.details.TaskDetails
 import app.brokoli5191.selkie.ui.navigation.Navigator
 import app.brokoli5191.selkie.ui.navigation.Route
+import app.brokoli5191.selkie.ui.sheet.rememberLocalNetworkQuestion
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 import org.koin.androidx.compose.koinViewModel
@@ -46,6 +47,13 @@ fun HomePage(navigator: Navigator, viewModel: HomeViewModel = koinViewModel()) {
     val snackbars = remember { SnackbarHostState() }
     val apps = rememberOtherApps(snackbars)
     val scope = rememberCoroutineScope()
+    // Selkie may be gone from memory while Android asks.
+    var blockedTask by rememberSaveable { mutableStateOf<String?>(null) }
+    val askForLocalNetwork =
+        rememberLocalNetworkQuestion(
+            openSettings = apps::openAppSettings,
+            onAllowed = { blockedTask?.let(viewModel::restart) },
+        )
     val actions =
         remember(viewModel, navigator, apps, scope) {
             Actions(
@@ -55,6 +63,10 @@ fun HomePage(navigator: Navigator, viewModel: HomeViewModel = koinViewModel()) {
                 scope = scope,
                 onDetails = { openKey = it.key },
                 onRemove = { keyToRemove = it },
+                onBlocked = {
+                    blockedTask = it.id
+                    askForLocalNetwork()
+                },
             )
         }
 
@@ -109,6 +121,7 @@ private class Actions(
     private val scope: CoroutineScope,
     private val onDetails: (HomeItem) -> Unit,
     private val onRemove: (key: String) -> Unit,
+    private val onBlocked: (Task) -> Unit,
 ) : HomeActions, DetailsActions {
     override fun addLink() = navigator.download()
 
@@ -149,7 +162,7 @@ private class Actions(
 
     override fun cancel(task: Task) = viewModel.cancel(task)
 
-    override fun restart(task: Task) = viewModel.restart(task)
+    override fun restart(task: Task) = viewModel.restart(task.id)
 
     override fun allowMobileData(task: Task) = viewModel.allowMobileData(task)
 
@@ -161,7 +174,8 @@ private class Actions(
 
             Remedy.ChooseFormat,
             Remedy.ChooseVideos -> navigator.chooseAgain(task)
-            Remedy.Retry -> viewModel.restart(task)
+            Remedy.Retry -> restart(task)
+            Remedy.AllowLocalNetwork -> onBlocked(task)
             Remedy.FreeSpace -> apps.openStorageSettings()
             Remedy.ChooseFolder -> navigator.open(Route.Folders)
             Remedy.DownloadAnyway -> viewModel.restartInSpiteOfArchive(task)

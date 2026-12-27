@@ -40,6 +40,7 @@ class ErrorTextsTest {
                 ErrorCategory.FormatUnavailable to Remedy.ChooseFormat,
                 ErrorCategory.UnsupportedSite to null,
                 ErrorCategory.Network to Remedy.Retry,
+                ErrorCategory.LocalNetwork to Remedy.AllowLocalNetwork,
                 ErrorCategory.StorageFull to Remedy.FreeSpace,
                 ErrorCategory.FolderProblem to Remedy.ChooseFolder,
                 ErrorCategory.NoVideoInPost to null,

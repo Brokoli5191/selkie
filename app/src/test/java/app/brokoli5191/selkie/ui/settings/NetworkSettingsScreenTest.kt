@@ -37,12 +37,18 @@ class NetworkSettingsScreenTest {
 
     private val settings = fakeSettings()
     private var cookiesOpened = 0
+    private var proxiesChosen = 0
 
     @Before
     fun show() {
         compose.setContent {
             SelkieTheme(settings) {
-                NetworkSettingsScreen(settings, onBack = {}, onCookies = { cookiesOpened++ })
+                NetworkSettingsScreen(
+                    settings,
+                    onBack = {},
+                    onCookies = { cookiesOpened++ },
+                    onProxyChosen = { proxiesChosen++ },
+                )
             }
         }
     }
@@ -116,14 +122,17 @@ class NetworkSettingsScreenTest {
 
         assertTrue(settings[Connection.UseProxy])
         assertEquals("socks5h://localhost:9050", settings[Connection.Proxy])
+        assertEquals(1, proxiesChosen)
         row("Download with aria2c").assertIsNotEnabled()
 
         row("Proxy").performClick()
         assertFalse(settings[Connection.UseProxy])
         assertEquals("socks5h://localhost:9050", settings[Connection.Proxy])
+        assertEquals(1, proxiesChosen)
         row("Proxy").performClick()
         compose.onNode(isDialog()).assertDoesNotExist()
         assertTrue(settings[Connection.UseProxy])
+        assertEquals(2, proxiesChosen)
     }
 
     @Test

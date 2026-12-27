@@ -20,6 +20,9 @@ enum class ErrorCategory {
 
     /** No connection, a timeout or too many requests. */
     Network,
+
+    /** The way leads to a device at home, and Android has not been told that this is fine. */
+    LocalNetwork,
     StorageFull,
     FolderProblem,
 
