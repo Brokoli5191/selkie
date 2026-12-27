@@ -257,3 +257,4 @@ Technology
 - A new version of Selkie lies on a card with two connected buttons, "Skip" on the left and "Download" on the right. A version that somebody has skipped comes back only when they look for updates themselves.
 - Progress bars have no dot at the end. Material draws one there to mark the end, but the track does that already, and the dot looked like a mistake.
 - Every language shows how much of it there is, counted from the files with texts when the app is built. Otherwise somebody would choose French and believe that Selkie is broken.
+- Debug builds have the two languages that Android invents for tests, `en-XA` and `ar-XB`. They show texts that cannot be translated and pages that do not turn around before there is a translation.

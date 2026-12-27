@@ -89,6 +89,8 @@ android {
             signingConfigs.findByName("release")?.let { signingConfig = it }
             applicationIdSuffix = ".debug"
             versionNameSuffix = "-debug"
+            // Two languages that nobody speaks. They show what cannot be translated yet.
+            isPseudoLocalesEnabled = true
             resValue("string", "app_name", "Selkie Debug")
         }
     }
