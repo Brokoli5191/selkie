@@ -89,8 +89,7 @@ class PostReader(private val link: String) {
 
             ERROR -> {
                 val error = entry.getOrNull(1) as? JsonObject ?: return
-                val message = listOfNotNull(error.text("error"), error.text("message"))
-                mutableErrors += "[gallery-dl][error] " + message.joinToString(": ")
+                mutableErrors += "[gallery-dl][error] " + error.asInLog()
             }
         }
     }
@@ -153,6 +152,26 @@ class PostReader(private val link: String) {
         private const val FILE = 3
     }
 }
+
+/**
+ * What a download would write into the log about the same error. [GalleryDlErrors] knows it from
+ * there, and an answer only names the exception.
+ *
+ * @see app.brokoli5191.selkie.errors.GalleryDlErrors
+ */
+private fun JsonObject.asInLog(): String {
+    val exception = text("error").orEmpty()
+    val message = text("message").orEmpty()
+    return when (exception) {
+        "AbortExtraction" -> message
+        in CRASHES -> "An unexpected error occurred: $exception - $message"
+        else -> listOf(exception, message).filter(String::isNotEmpty).joinToString(": ")
+    }
+}
+
+/** What Python says if a website no longer answers as expected. */
+private val CRASHES =
+    setOf("AttributeError", "IndexError", "JSONDecodeError", "KeyError", "TypeError", "ValueError")
 
 /** Cuts a JSON list into its elements while its lines are still coming in. */
 internal class JsonElements(private val onElement: (String) -> Unit) {

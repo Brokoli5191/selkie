@@ -314,6 +314,20 @@ class PostReaderTest {
     }
 
     @Test
+    fun `an error sounds like in the log of a download`() {
+        fun error(exception: String, message: String) =
+            read("""[[-1, {"error": "$exception", "message": "$message"}]]""").errors
+
+        assertEquals("[gallery-dl][error] 'Unavailable'", error("AbortExtraction", "'Unavailable'"))
+        assertEquals(
+            "[gallery-dl][error] An unexpected error occurred: KeyError - 'itemInfo'",
+            error("KeyError", "'itemInfo'"),
+        )
+        assertEquals("[gallery-dl][error] AuthRequired: Log in", error("AuthRequired", "Log in"))
+        assertEquals("[gallery-dl][error] HttpError", error("HttpError", ""))
+    }
+
+    @Test
     fun `a post without files is no post`() {
         assertNull(read("[]").result())
         assertNull(read("""[[2, {"category": "bluesky", "text": "only words"}]]""").result())

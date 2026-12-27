@@ -153,6 +153,7 @@ object GalleryDlErrors {
             rx("Region locked") to ErrorCategory.GeoBlocked,
             rx(
                 "^Rate limit exceeded",
+                "\\bRate limit will reset at\\b",
                 "\\b429 Too Many Requests\\b",
                 "temporarily blocked from",
                 "'InternalServerError",
@@ -185,6 +186,7 @@ object GalleryDlErrors {
             rx("""can only concatenate str \(not "bytes"\) to str""") to ErrorCategory.Network,
             rx(
                 "^An unexpected error occurred: ",
+                "\\bFailed to extract .*\\((?:Attribute|Index|Key|Type|Value)Error: ",
                 "^Failed to parse JSON data",
                 "^Failed to load API data",
                 "Received unknown error code",

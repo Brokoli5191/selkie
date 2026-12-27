@@ -1085,7 +1085,7 @@ class SheetViewModelTest {
 
     @Test
     fun `an outdated gallery-dl is updated and not yt-dlp`() = runSheetTest {
-        galleryDlError = "[tiktok][error] An unexpected error occurred: KeyError - 'items'."
+        galleryDlError = "[tiktok][error] https://a.test: Failed to extract post (KeyError: 'item')"
         queue.galleryDlRepair.isAllowed = true
         openPost()
         assertEquals(ErrorCategory.ExtractorBroken, updating?.error?.category)

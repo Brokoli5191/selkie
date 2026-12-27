@@ -74,6 +74,35 @@ class PostLookupTest {
     }
 
     @Test
+    fun `an error has the same reason as in a download`() {
+        fun reason(exception: String, message: String) = lookUp {
+            answer("""[[-1, {"error": "$exception", "message": "$message"}]]""")
+            end()
+        }
+            .error()
+            .category
+
+        assertEquals(ErrorCategory.ExtractorBroken, reason("KeyError", "'itemInfo'"))
+        assertEquals(
+            ErrorCategory.ExtractorBroken,
+            reason("JSONDecodeError", "Expecting value: line 1 column 1 (char 0)"),
+        )
+        assertEquals(ErrorCategory.Network, reason("AbortExtraction", "Rate limit exceeded"))
+        assertEquals(ErrorCategory.Unavailable, reason("AbortExtraction", "'Unavailable'"))
+        assertEquals(
+            ErrorCategory.Unavailable,
+            reason("AbortExtraction", "Tweet unavailable ('None')"),
+        )
+        assertEquals(
+            ErrorCategory.StorageFull,
+            reason("OSError", "[Errno 28] No space left on device"),
+        )
+        // Nobody knows what this means.
+        assertEquals(ErrorCategory.Unknown, reason("AbortExtraction", "Something else"))
+        assertEquals(ErrorCategory.Unknown, reason("RecursionError", "maximum depth exceeded"))
+    }
+
+    @Test
     fun `a post on VK is asked for under its own address`() {
         lateinit var asked: String
         val galleryDl = FakeGalleryDl {
