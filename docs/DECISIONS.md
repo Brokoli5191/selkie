@@ -251,3 +251,4 @@ Technology
 - An entry stays in the lists if Android does not let Selkie delete its file. Nothing else leads there, and somebody could believe that the file is gone.
 - Seal's translations stay where a text says the same as before. The redesign has written about nine of ten texts anew, so the other languages are mostly in English until somebody translates them. A few old translations were left out because they say something else, such as "download the archive" instead of "download archive".
 - The credits for Read You, dvd, unDraw and material-motion-compose went together with Seal's screens. Nothing of them is left in the app.
+- The warning about logins in commands only appears if there is one in them, for example `--password` or a header with cookies.

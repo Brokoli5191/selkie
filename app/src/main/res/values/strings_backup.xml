@@ -28,7 +28,7 @@
     </plurals>
     <string name="backup_without_proxy_login">Without the login for your proxy, because the backup has no password</string>
     <!-- %s is for example "2 templates and 1 shortcut" -->
-    <string name="backup_open_commands">%s. If there is a password in one, whoever has the file can read it.</string>
+    <string name="backup_open_commands">%s. They contain login details.</string>
     <string name="backup_protect">Protect with a password</string>
     <string name="backup_protect_desc">Nobody can open the backup without it. Not even you, so do not forget it.</string>
     <string name="backup_protect_logins">Necessary because of the logins. If you forget the password, the backup is lost.</string>

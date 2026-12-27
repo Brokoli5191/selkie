@@ -61,9 +61,7 @@ class BackupScreenTest {
     fun `everything but the logins is saved without any effort`() {
         show()
         row("Settings and folders").assertIsOn()
-        row("Commands")
-            .assertIsOn()
-            .assertTextContains("2 templates and 1 shortcut. If there is", substring = true)
+        row("Commands").assertIsOn().assertTextContains("2 templates and 1 shortcut")
         row("Saved links").assertIsOn().assertTextContains("3 links")
         row("Download history")
             .assertIsOn()
@@ -136,7 +134,9 @@ class BackupScreenTest {
 
     @Test
     fun `everything else can have a password as well`() {
-        show()
+        show(BackupState(full.copy(hasLoginInCommands = true)))
+        row("Commands")
+            .assertTextContains("2 templates and 1 shortcut. They contain login details.")
 
         row("Protect with a password").assertIsEnabled().assertIsOff().performClick()
         // Nobody else can read them now.

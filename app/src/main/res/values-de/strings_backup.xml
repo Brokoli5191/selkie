@@ -23,8 +23,8 @@
         <item quantity="one">Diese Cookies sind ein offener Zugang zu deinem Konto auf %d Website, den jeder verwenden kann, der das Backup öffnet</item>
         <item quantity="other">Diese Cookies sind offene Zugänge zu deinen Konten auf %d Websites, die jeder verwenden kann, der das Backup öffnet</item>
     </plurals>
-    <string name="backup_without_proxy_login">Ohne die Anmeldedaten für deinen Proxy, weil das Backup kein Passwort hat</string>
-    <string name="backup_open_commands">%s. Steht in einem davon ein Passwort, kann es jeder lesen, der die Datei hat.</string>
+    <string name="backup_without_proxy_login">Ohne Passwort fehlen die Zugangsdaten für deinen Proxy</string>
+    <string name="backup_open_commands">%s. Darin stehen Zugangsdaten.</string>
     <string name="backup_protect">Mit Passwort schützen</string>
     <string name="backup_protect_desc">Ohne das Passwort kann niemand das Backup öffnen. Auch du nicht, also vergiss es nicht.</string>
     <string name="backup_protect_logins">Notwendig, weil Anmeldungen dabei sind. Wenn du das Passwort vergisst, ist das Backup verloren.</string>

@@ -6,6 +6,7 @@ import app.brokoli5191.selkie.cookies.hostOf
 import app.brokoli5191.selkie.cookies.websiteOf
 import app.brokoli5191.selkie.database.objects.CommandTemplate
 import app.brokoli5191.selkie.database.objects.OptionShortcut
+import app.brokoli5191.selkie.download.withoutSecrets
 import app.brokoli5191.selkie.history.HistoryEntry
 import app.brokoli5191.selkie.links.findLinks
 import app.brokoli5191.selkie.settings.Connection
@@ -65,6 +66,7 @@ data class Backup(
             downloads = history?.entries.orEmpty().size,
             archived = history?.archive.orEmpty().size,
             websites = logins?.signedInAt(createdAt).orEmpty().size,
+            hasLoginInCommands = commands?.hasLogin == true,
         )
 }
 
@@ -78,6 +80,8 @@ data class BackupSummary(
     val archived: Int = 0,
     /** Those on which somebody is signed in. */
     val websites: Int = 0,
+    /** Whether whoever reads the commands knows how to sign in somewhere. */
+    val hasLoginInCommands: Boolean = false,
 ) {
     /** Whether there is nothing of a [part] that could be put into a backup. */
     fun lacks(part: BackupPart): Boolean =
@@ -132,6 +136,13 @@ data class SavedCommands(
     val isEmpty: Boolean
         get() = templates.isEmpty() && shortcuts.isEmpty()
 
+    /** Whether there is a password in one of them, or something that is as good as one. */
+    val hasLogin: Boolean
+        get() =
+            (templates.map(CommandTemplate::template) + shortcuts.map(OptionShortcut::option)).any {
+                PASSWORD_OPTION in it || it != it.withoutSecrets()
+            }
+
     /**
      * The templates that are not among the [existing] ones, each of them once and without an ID.
      */
@@ -146,6 +157,10 @@ data class SavedCommands(
         return shortcuts.filter { known.add(it.option) }.map { it.copy(id = 0) }
     }
 }
+
+/** Every option of yt-dlp that takes a password. */
+private val PASSWORD_OPTION =
+    Regex("""(?<!\S)(?:-p|--(?:(?:video|ap|client-certificate)-)?password)(?=[\s=])""")
 
 @Serializable
 data class SavedHistory(
