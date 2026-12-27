@@ -10,6 +10,7 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.material3.windowsizeclass.ExperimentalMaterial3WindowSizeClassApi
 import androidx.compose.material3.windowsizeclass.calculateWindowSizeClass
+import app.brokoli5191.selkie.service.QueueObserver
 import app.brokoli5191.selkie.ui.common.LocalDarkTheme
 import app.brokoli5191.selkie.ui.common.SettingsProvider
 import app.brokoli5191.selkie.ui.page.download.DownloadSheets
@@ -17,20 +18,21 @@ import app.brokoli5191.selkie.ui.page.download.configure.DownloadDialogViewModel
 import app.brokoli5191.selkie.ui.page.download.configure.DownloadDialogViewModel.Action
 import app.brokoli5191.selkie.ui.theme.SelkieTheme
 import app.brokoli5191.selkie.util.PreferenceUtil
-import app.brokoli5191.selkie.util.matchUrlFromSharedText
 import app.brokoli5191.selkie.util.setLanguage
 import kotlinx.coroutines.runBlocking
+import org.koin.android.ext.android.inject
 import org.koin.androidx.viewmodel.ext.android.viewModel
 
 /** Takes a link that was shared from another app and shows only the sheet on top of that app. */
 class QuickDownloadActivity : ComponentActivity() {
     private val viewModel: DownloadDialogViewModel by viewModel()
+    private val queueObserver: QueueObserver by inject()
 
     @OptIn(ExperimentalMaterial3WindowSizeClassApi::class)
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         val link = intent.sharedLink()
-        if (link.isNullOrEmpty()) {
+        if (link == null) {
             finish()
             return
         }
@@ -59,10 +61,15 @@ class QuickDownloadActivity : ComponentActivity() {
         }
     }
 
-    private fun Intent.sharedLink(): String? =
-        when (action) {
-            Intent.ACTION_VIEW -> dataString
-            Intent.ACTION_SEND -> getStringExtra(Intent.EXTRA_TEXT)?.let(::matchUrlFromSharedText)
-            else -> null
-        }
+    override fun onStart() {
+        super.onStart()
+        queueObserver.onAppVisible()
+    }
+
+    /** The sheet for another link is still open behind the app that sends this one. */
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        intent.sharedLink()?.let { viewModel.postAction(Action.ShowSheet(listOf(it))) }
+    }
 }

@@ -1,0 +1,143 @@
+package app.brokoli5191.selkie
+
+import android.app.Application
+import android.content.ComponentName
+import android.content.Context
+import android.content.pm.PackageManager
+import android.content.pm.ServiceInfo
+import androidx.test.core.app.ApplicationProvider
+import app.brokoli5191.selkie.cookies.CookieStore
+import app.brokoli5191.selkie.download.Downloader
+import app.brokoli5191.selkie.download.MediaLookup
+import app.brokoli5191.selkie.download.TaskLogs
+import app.brokoli5191.selkie.download.TaskRunner
+import app.brokoli5191.selkie.download.TaskStore
+import app.brokoli5191.selkie.engine.EngineSetup
+import app.brokoli5191.selkie.engine.YtDlp
+import app.brokoli5191.selkie.engine.YtDlpUpdater
+import app.brokoli5191.selkie.service.DownloadNotifications
+import app.brokoli5191.selkie.service.DownloadService
+import app.brokoli5191.selkie.service.QueueObserver
+import app.brokoli5191.selkie.service.TestQueue
+import app.brokoli5191.selkie.settings.DownloadSettings
+import app.brokoli5191.selkie.settings.YtDlpUpdates
+import app.brokoli5191.selkie.storage.MediaLibrary
+import app.brokoli5191.selkie.ui.page.download.configure.DownloadDialogViewModel
+import app.brokoli5191.selkie.ui.page.settings.network.CookiesViewModel
+import app.brokoli5191.selkie.ui.page.videolist.VideoListViewModel
+import kotlinx.coroutines.test.runTest
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertSame
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.koin.dsl.koinApplication
+import org.koin.dsl.module
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.Shadows.shadowOf
+import org.robolectric.util.ReflectionHelpers
+import org.robolectric.util.ReflectionHelpers.ClassParameter
+
+@RunWith(RobolectricTestRunner::class)
+class AppStartTest {
+    private val application: Application = ApplicationProvider.getApplicationContext()
+
+    // The real queue cannot be created here, because it asks for a setting right away.
+    @Test
+    fun `everything in the module can be created`() {
+        App.context = application
+        application.applicationInfo.nativeLibraryDir = "/data/app/selkie/lib"
+        val queue = TestQueue()
+        App.applicationScope = queue.scope
+        val koin = koinApplication {
+            allowOverride(true)
+            modules(
+                appModule(application, queue.scope),
+                module { single<Downloader> { queue.downloader } },
+            )
+        }
+            .koin
+
+        koin.get<TaskRunner>()
+        koin.get<TaskStore>()
+        koin.get<YtDlp>()
+        koin.get<YtDlpUpdater>()
+        koin.get<YtDlpUpdates>()
+        koin.get<EngineSetup>()
+        koin.get<MediaLibrary>()
+        koin.get<MediaLookup>()
+        koin.get<TaskLogs>()
+        koin.get<CookieStore>()
+        koin.get<DownloadSettings>()
+        koin.get<DownloadNotifications>()
+        koin.get<QueueObserver>()
+        koin.get<DownloadDialogViewModel>()
+        koin.get<CookiesViewModel>()
+        koin.get<VideoListViewModel>()
+        koin.close()
+        queue.close()
+    }
+
+    @Test
+    fun `the service declares what Android 14 demands`() {
+        val packages = application.packageManager
+        val service =
+            packages.getServiceInfo(
+                ComponentName(application, DownloadService::class.java),
+                PackageManager.GET_META_DATA,
+            )
+        val permissions =
+            packages
+                .getPackageInfo(application.packageName, PackageManager.GET_PERMISSIONS)
+                .requestedPermissions
+                .orEmpty()
+
+        assertEquals(
+            ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE,
+            service.foregroundServiceType,
+        )
+        assertTrue("android.permission.FOREGROUND_SERVICE_SPECIAL_USE" in permissions)
+        assertTrue("android.permission.WAKE_LOCK" in permissions)
+    }
+
+    // MMKV has no library for the JVM, just as on a phone where the APK for another processor was
+    // installed. The report about the crash must not be lost in a second crash.
+    @Test
+    fun `a crash in the middle of the start is reported`() {
+        val before = Thread.getDefaultUncaughtExceptionHandler()
+        var reported: Throwable? = null
+        Thread.setDefaultUncaughtExceptionHandler { _, e -> reported = e }
+        try {
+            val app = App()
+            ReflectionHelpers.callInstanceMethod<Unit>(
+                app,
+                "attachBaseContext",
+                ClassParameter.from(Context::class.java, application),
+            )
+            val crash = runCatching { app.onCreate() }.exceptionOrNull()!!
+            val handler = Thread.getDefaultUncaughtExceptionHandler()!!
+
+            val second = runCatching {
+                handler.uncaughtException(Thread.currentThread(), crash)
+            }
+                .exceptionOrNull()
+
+            assertEquals(null, second)
+            if (shadowOf(application).nextStartedActivity == null) assertSame(crash, reported)
+        } finally {
+            Thread.setDefaultUncaughtExceptionHandler(before)
+        }
+    }
+
+    // The cleaning runs next to downloads that waited for a network and go on by themselves.
+    @Test
+    fun `cleaning up at the start leaves the cookies of a running download alone`() = runTest {
+        val cookies = CookieStore(application)
+
+        cookies.lend { copy ->
+            cookies.deleteOldCopies()
+
+            assertTrue(copy.exists())
+        }
+    }
+}

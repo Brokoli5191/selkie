@@ -45,9 +45,16 @@ import org.koin.core.context.startKoin
 import org.koin.mp.KoinPlatform
 
 class App : Application() {
+    @Volatile private var isReady = false
+
     override fun onCreate() {
         super.onCreate()
-        Thread.setDefaultUncaughtExceptionHandler { _, e -> startCrashReportActivity(e) }
+        val androidHandler = Thread.getDefaultUncaughtExceptionHandler()
+        Thread.setDefaultUncaughtExceptionHandler { thread, e ->
+            // The report needs what onCreate prepares. Without it, Android has to tell the user.
+            val isReported = isReady && runCatching { startCrashReportActivity(e) }.isSuccess
+            if (!isReported) androidHandler?.uncaughtException(thread, e)
+        }
         MMKV.initialize(this)
         context = applicationContext
         packageInfo =
@@ -73,21 +80,24 @@ class App : Application() {
         koin.get<DownloadNotifications>().createChannels()
         koin.get<QueueObserver>().start(applicationScope)
         applicationScope.launch(Dispatchers.IO) { prepare(koin) }
+        isReady = true
     }
 
     /** Work that takes a moment and that no screen has to wait for. */
     private suspend fun prepare(koin: Koin) {
-        val tasks = koin.get<Downloader>().tasks.value.mapTo(mutableSetOf(), Task::id)
-        koin.get<TaskLogs>().deleteAllBut(tasks)
-        koin.get<MediaLibrary>().deleteStagingAllBut(tasks)
-        koin.get<CookieStore>().run {
-            deleteCopies()
-            export()
-        }
-        AppUpdates.deleteOutdatedApk(this)
+        val taskIds = { koin.get<Downloader>().tasks.value.mapTo(mutableSetOf(), Task::id) }
+        attempt("delete old logs") { koin.get<TaskLogs>().deleteAllBut(taskIds) }
+        attempt("delete old parts") { koin.get<MediaLibrary>().deleteStagingAllBut(taskIds) }
+        attempt("delete old cookies") { koin.get<CookieStore>().deleteOldCopies() }
+        attempt("export the cookies") { koin.get<CookieStore>().export() }
+        attempt("delete an old APK") { AppUpdates.deleteOutdatedApk(this) }
         // If this fails, the first download tries again and tells the user.
-        runCatching { koin.get<EngineSetup>().ensureReady() }
-            .onFailure { Log.e("App", "Could not unpack the programs", it) }
+        attempt("unpack the programs") { koin.get<EngineSetup>().ensureReady() }
+    }
+
+    /** A phone without any free space, for example, is no reason not to start. */
+    private suspend fun attempt(what: String, block: suspend () -> Unit) {
+        runCatching { block() }.onFailure { Log.w("App", "Could not $what", it) }
     }
 
     private fun startCrashReportActivity(th: Throwable) {

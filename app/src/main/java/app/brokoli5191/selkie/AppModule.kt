@@ -128,7 +128,7 @@ fun appModule(context: Context, scope: CoroutineScope): Module = module {
             store = get(),
             networks = context.networkStates(),
             mobileDataAllowed = CELLULAR_DOWNLOAD.booleanFlow(),
-            isHeld = get<YtDlpUpdater>().updating,
+            isHeld = get<YtDlpUpdater>().holdsTasks,
         )
     }
     single { DownloadNotifications(context) { NOTIFICATION.getBoolean() } }
