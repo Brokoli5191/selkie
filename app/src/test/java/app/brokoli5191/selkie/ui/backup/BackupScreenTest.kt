@@ -100,6 +100,17 @@ class BackupScreenTest {
     }
 
     @Test
+    fun `the archive can be saved without a history`() {
+        show(BackupState(BackupSummary(archived = 1200)))
+
+        val row = row("Download history")
+        row.assertIsOn().assertTextContains("1,200 entries in the download archive")
+        save.performClick()
+
+        assertEquals(listOf("save [Settings, History] null"), calls)
+    }
+
+    @Test
     fun `logins need a password`() {
         show()
 

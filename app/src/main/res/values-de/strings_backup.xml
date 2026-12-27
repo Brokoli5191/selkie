@@ -14,6 +14,7 @@
         <item quantity="one">%d Download, aber nicht seine Datei</item>
         <item quantity="other">%d Downloads, aber nicht ihre Dateien</item>
     </plurals>
+    <string name="backup_only_archive">%s im Download-Archiv</string>
     <plurals name="backup_websites">
         <item quantity="one">Für %d Website</item>
         <item quantity="other">Für %d Websites</item>

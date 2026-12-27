@@ -39,7 +39,14 @@ class BackupViewModelTest : BackupTest() {
         viewModel.count()
         val full = viewModel.state.first { it.summary != empty }.summary
         assertEquals(
-            BackupSummary(templates = 2, shortcuts = 2, links = 2, downloads = 1, websites = 1),
+            BackupSummary(
+                templates = 2,
+                shortcuts = 2,
+                links = 2,
+                downloads = 1,
+                archived = 2,
+                websites = 1,
+            ),
             full,
         )
     }

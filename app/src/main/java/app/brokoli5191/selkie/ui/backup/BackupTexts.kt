@@ -30,7 +30,14 @@ internal fun BackupSummary.text(part: BackupPart): String? =
         BackupPart.Settings -> null
         BackupPart.Commands -> commandsText()
         BackupPart.Links -> pluralStringResource(R.plurals.links, links, links)
-        BackupPart.History -> pluralStringResource(R.plurals.backup_downloads, downloads, downloads)
+        BackupPart.History ->
+            if (downloads == 0 && archived > 0) {
+                val entries = pluralStringResource(R.plurals.archive_count, archived, archived)
+                stringResource(R.string.backup_only_archive, entries)
+            } else {
+                pluralStringResource(R.plurals.backup_downloads, downloads, downloads)
+            }
+
         BackupPart.Logins -> pluralStringResource(R.plurals.backup_websites, websites, websites)
     }
 

@@ -63,6 +63,7 @@ data class Backup(
             shortcuts = commands?.shortcuts.orEmpty().size,
             links = links.orEmpty().size,
             downloads = history?.entries.orEmpty().size,
+            archived = history?.archive.orEmpty().size,
             websites = logins?.signedInAt(createdAt).orEmpty().size,
         )
 }
@@ -73,6 +74,8 @@ data class BackupSummary(
     val shortcuts: Int = 0,
     val links: Int = 0,
     val downloads: Int = 0,
+    /** What yt-dlp has noted. It can be there without the history. */
+    val archived: Int = 0,
     /** Those on which somebody is signed in. */
     val websites: Int = 0,
 ) {
@@ -83,7 +86,7 @@ data class BackupSummary(
             BackupPart.Settings -> false
             BackupPart.Commands -> templates + shortcuts == 0
             BackupPart.Links -> links == 0
-            BackupPart.History -> downloads == 0
+            BackupPart.History -> downloads + archived == 0
             BackupPart.Logins -> websites == 0
         }
 }
