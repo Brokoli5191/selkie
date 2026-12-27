@@ -17,6 +17,8 @@ class FakeMediaLibrary(private val temporary: File, val target: File) : MediaLib
 
     override fun deleteStagingAllBut(taskIds: () -> Set<String>): Long = error("not needed here")
 
+    override fun sizeOfStagingAllBut(taskIds: () -> Set<String>): Long = error("not needed here")
+
     override suspend fun publish(
         staging: Staging,
         audioOnly: Boolean,

@@ -38,4 +38,9 @@ object Languages {
 
 /** What speakers of a language call it. */
 val Locale.ownName: String
-    get() = getDisplayName(this).replaceFirstChar { it.titlecase(this) }
+    get() =
+        when (language) {
+            // Android has only the English word for it.
+            "kmr" -> "Kurdî (Kurmancî)"
+            else -> getDisplayName(this).replaceFirstChar { it.titlecase(this) }
+        }

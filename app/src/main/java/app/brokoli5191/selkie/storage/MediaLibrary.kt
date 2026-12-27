@@ -16,6 +16,9 @@ interface MediaLibrary {
      */
     fun deleteStagingAllBut(taskIds: () -> Set<String>): Long
 
+    /** How many bytes [deleteStagingAllBut] would free. */
+    fun sizeOfStagingAllBut(taskIds: () -> Set<String>): Long
+
     /**
      * Moves the finished files of a task to the folders of the user and tells the other apps. If
      * one of them cannot be saved, all of them stay in [staging] for the next attempt.

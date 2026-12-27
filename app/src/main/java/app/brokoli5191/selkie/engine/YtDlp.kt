@@ -12,11 +12,12 @@ interface YtDlp {
     suspend fun run(arguments: List<String>, onLine: (String) -> Boolean = { true }): ProcessOutput
 }
 
+/** @param cache the folder in which yt-dlp keeps what it has found out about websites */
 class PythonYtDlp(
     private val processes: ProcessRunner,
     private val runtime: PythonRuntime,
     private val gate: YtDlpGate,
-    private val cache: File,
+    val cache: File,
     private val prepare: suspend () -> Unit,
 ) : YtDlp {
 

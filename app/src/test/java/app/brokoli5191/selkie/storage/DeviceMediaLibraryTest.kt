@@ -252,9 +252,11 @@ class DeviceMediaLibraryTest {
         staging("d.mp4", id = "hidden and gone", hidden = true)
         folders.video.add("mine.mp4")
 
+        val measured = library.sizeOfStagingAllBut { setOf("kept", "hidden and kept") }
         val size = library.deleteStagingAllBut { setOf("kept", "hidden and kept") }
 
         assertEquals("b.mp4d.mp4".length.toLong(), size)
+        assertEquals(size, measured)
         assertEquals(listOf("kept"), folders.temporary.list()!!.asList())
         assertEquals(listOf("hidden and kept"), File(folders.hidden, ".tmp").list()!!.asList())
         assertTrue(File(folders.video, "mine.mp4").exists())

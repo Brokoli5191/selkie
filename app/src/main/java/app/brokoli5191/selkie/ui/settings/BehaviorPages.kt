@@ -1,6 +1,268 @@
 package app.brokoli5191.selkie.ui.settings
 
+import android.Manifest
+import android.annotation.SuppressLint
+import android.app.Activity
+import android.content.Context
+import android.os.Build
+import androidx.activity.compose.LocalActivity
+import androidx.activity.compose.ManagedActivityResultLauncher
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts.RequestPermission
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.platform.LocalContext
+import androidx.core.app.ActivityCompat
+import androidx.lifecycle.compose.LifecycleStartEffect
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavGraphBuilder
+import androidx.navigation.compose.composable
+import app.brokoli5191.selkie.R
+import app.brokoli5191.selkie.engine.YtDlpChannel
+import app.brokoli5191.selkie.service.toSizeText
+import app.brokoli5191.selkie.settings.Languages
+import app.brokoli5191.selkie.settings.Memory
+import app.brokoli5191.selkie.settings.Settings
+import app.brokoli5191.selkie.ui.component.OtherApps
+import app.brokoli5191.selkie.ui.component.rememberOtherApps
 import app.brokoli5191.selkie.ui.navigation.Navigator
+import app.brokoli5191.selkie.ui.navigation.Route
+import app.brokoli5191.selkie.util.ProjectLinks
+import java.util.Locale
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.launch
+import org.koin.androidx.compose.koinViewModel
+import org.koin.compose.koinInject
 
-fun NavGraphBuilder.behaviorPages(navigator: Navigator) {}
+fun NavGraphBuilder.behaviorPages(navigator: Navigator) {
+    composable<Route.Downloads> { DownloadsPage(navigator) }
+    composable<Route.Archive> { ArchivePage(navigator) }
+    composable<Route.Network> { NetworkPage(navigator) }
+    composable<Route.Updates> { UpdatesPage(navigator) }
+    composable<Route.Language> { LanguagePage(navigator) }
+    composable<Route.Troubleshooting> { TroubleshootingPage(navigator) }
+}
+
+@Composable
+private fun DownloadsPage(navigator: Navigator, settings: Settings = koinInject()) {
+    val context = LocalContext.current
+    val activity = LocalActivity.current
+    val snackbars = remember { SnackbarHostState() }
+    val apps = rememberOtherApps(snackbars)
+    val allowed = rememberOnResume(context::allowedByAndroid)
+    // The page is resumed after the question, so it finds out about the answer by itself.
+    val permission = rememberLauncherForActivityResult(RequestPermission()) {}
+    val actions =
+        remember(navigator, settings, apps, context, activity, permission) {
+            DownloadsActions(navigator, settings, apps, context, activity, permission)
+        }
+    DownloadSettingsScreen(settings, allowed, actions, snackbars)
+}
+
+private class DownloadsActions(
+    private val navigator: Navigator,
+    private val settings: Settings,
+    private val apps: OtherApps,
+    private val context: Context,
+    private val activity: Activity?,
+    private val permission: ManagedActivityResultLauncher<String, Boolean>,
+) : DownloadSettingsActions {
+    override fun back() = navigator.back()
+
+    @SuppressLint("InlinedApi") // Older versions have no question, only the settings.
+    override fun allowNotifications() {
+        val question = Manifest.permission.POST_NOTIFICATIONS
+        if (canAsk(question)) {
+            settings[Memory.AskedForNotifications] = true
+            permission.launch(question)
+        } else {
+            apps.start(context.notificationSettings())
+        }
+    }
+
+    /** After two refusals, Android does not show the question any more. */
+    private fun canAsk(question: String): Boolean =
+        Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+            activity != null &&
+            (!settings[Memory.AskedForNotifications] ||
+                ActivityCompat.shouldShowRequestPermissionRationale(activity, question))
+
+    override fun openBackgroundLimits() = apps.start(context.backgroundSettings())
+
+    override fun openArchive() = navigator.open(Route.Archive)
+}
+
+@Composable
+private fun ArchivePage(navigator: Navigator, viewModel: ArchiveViewModel = koinViewModel()) {
+    val state by viewModel.state.collectAsStateWithLifecycle()
+    val hasProblem by viewModel.hasProblem.collectAsStateWithLifecycle()
+    val snackbars = remember { SnackbarHostState() }
+    val apps = rememberOtherApps(snackbars)
+    LifecycleStartEffect(viewModel) {
+        viewModel.refresh()
+        onStopOrDispose {}
+    }
+    LaunchedEffect(hasProblem) {
+        if (hasProblem) {
+            apps.say(R.string.archive_not_changed)
+            viewModel.onProblemShown()
+        }
+    }
+    ArchiveScreen(
+        state = state,
+        onSearch = viewModel::search,
+        onRemove = viewModel::remove,
+        onRemoveFound = viewModel::removeFound,
+        onBack = navigator::back,
+        snackbars = snackbars,
+    )
+}
+
+@Composable
+private fun NetworkPage(navigator: Navigator, settings: Settings = koinInject()) {
+    NetworkSettingsScreen(
+        settings = settings,
+        onBack = navigator::back,
+        onCookies = { navigator.open(Route.Cookies) },
+    )
+}
+
+@Composable
+private fun UpdatesPage(
+    navigator: Navigator,
+    settings: Settings = koinInject(),
+    appUpdate: AppUpdateViewModel = koinViewModel(),
+    ytDlpUpdate: YtDlpUpdateViewModel = koinViewModel(),
+) {
+    val app by appUpdate.state.collectAsStateWithLifecycle()
+    val ytDlp by ytDlpUpdate.state.collectAsStateWithLifecycle()
+    val context = LocalContext.current
+    val snackbars = remember { SnackbarHostState() }
+    val apps = rememberOtherApps(snackbars)
+    val canInstall = rememberOnResume(context::canInstallApps)
+    val actions =
+        remember(navigator, appUpdate, ytDlpUpdate, apps, context) {
+            UpdateActions(navigator, appUpdate, ytDlpUpdate, apps, context)
+        }
+    UpdatesScreen(app, ytDlp, settings, canInstall, actions, snackbars)
+}
+
+private class UpdateActions(
+    private val navigator: Navigator,
+    private val app: AppUpdateViewModel,
+    private val ytDlp: YtDlpUpdateViewModel,
+    private val apps: OtherApps,
+    private val context: Context,
+) : UpdatesActions {
+    override fun back() = navigator.back()
+
+    override fun lookForApp() = app.look()
+
+    override fun offerPreReleases(isOn: Boolean) = app.offerPreReleases(isOn)
+
+    override fun downloadApp() = app.download()
+
+    override fun cancelDownload() = app.cancelDownload()
+
+    override fun installApp() {
+        app.installIntent()?.let(apps::start)
+    }
+
+    override fun allowInstalling() {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) apps.start(context.installSettings())
+    }
+
+    override fun openPage(url: String) = apps.openPage(url)
+
+    override fun updateYtDlp() = ytDlp.update()
+
+    override fun choose(channel: YtDlpChannel) = ytDlp.choose(channel)
+}
+
+@Composable
+private fun LanguagePage(navigator: Navigator) {
+    val context = LocalContext.current
+    val snackbars = remember { SnackbarHostState() }
+    val apps = rememberOtherApps(snackbars)
+    val languages = remember(context) { Languages.all(context) }
+    val current = rememberOnResume { Languages.chosen }
+    // Android needs a moment for the change.
+    var chosen by remember(current) { mutableStateOf<Locale?>(current) }
+    LanguageScreen(
+        languages = languages,
+        chosen = chosen,
+        onChoose = {
+            chosen = it
+            Languages.chosen = it
+        },
+        onAndroidPage =
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                { apps.start(context.languageSettings()) }
+            } else {
+                null
+            },
+        onBack = navigator::back,
+        snackbars = snackbars,
+    )
+}
+
+@Composable
+private fun TroubleshootingPage(
+    navigator: Navigator,
+    settings: Settings = koinInject(),
+    viewModel: TroubleshootingViewModel = koinViewModel(),
+) {
+    val leftovers by viewModel.leftovers.collectAsStateWithLifecycle()
+    val context = LocalContext.current
+    val snackbars = remember { SnackbarHostState() }
+    val apps = rememberOtherApps(snackbars)
+    val scope = rememberCoroutineScope()
+    LifecycleStartEffect(viewModel) {
+        viewModel.measure()
+        onStopOrDispose {}
+    }
+    val actions =
+        remember(navigator, viewModel, apps, snackbars, scope, context) {
+            HelpActions(navigator, viewModel, apps, snackbars, scope, context)
+        }
+    TroubleshootingScreen(settings, leftovers, actions, snackbars)
+}
+
+private class HelpActions(
+    private val navigator: Navigator,
+    private val viewModel: TroubleshootingViewModel,
+    private val apps: OtherApps,
+    private val snackbars: SnackbarHostState,
+    private val scope: CoroutineScope,
+    private val context: Context,
+) : TroubleshootingActions {
+    override fun back() = navigator.back()
+
+    override fun openUpdates() = navigator.open(Route.Updates)
+
+    override fun openCookies() = navigator.open(Route.Cookies)
+
+    override fun emptyCache() = free(viewModel::emptyCache)
+
+    override fun deleteUnfinished() = free(viewModel::deleteUnfinished)
+
+    /** @param delete returns the freed space in bytes */
+    private fun free(delete: suspend () -> Long) {
+        scope.launch {
+            val size = delete().toSizeText(context)
+            snackbars.showSnackbar(context.getString(R.string.freed_space, size))
+        }
+    }
+
+    override fun copyVersions() = apps.copy(viewModel.versions(), R.string.info_copied)
+
+    override fun reportWebsite() = apps.openPage("${ProjectLinks.YT_DLP}/issues")
+
+    override fun reportApp() = apps.openPage(ProjectLinks.ISSUES)
+}

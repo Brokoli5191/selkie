@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="troubleshooting_title">Troubleshooting</string>
+    <string name="troubleshooting_order">Try these things from top to bottom.</string>
+    <string name="troubleshooting_first">If a download does not work</string>
+    <string name="troubleshooting_update_desc">Websites change all the time. A newer version often knows how to deal with it.</string>
+    <string name="troubleshooting_sign_in">Sign in to the website</string>
+    <string name="troubleshooting_sign_in_desc">Some videos are only there for people with an account</string>
+    <string name="troubleshooting_cache">Empty yt-dlp\'s cache</string>
+    <!-- %s is a size, for example "1.2 MB" -->
+    <string name="troubleshooting_cache_desc">Can help if YouTube suddenly refuses. There are %s in it.</string>
+    <string name="troubleshooting_cache_empty">There is nothing in it</string>
+
+    <string name="troubleshooting_then">If that does not help</string>
+    <string name="troubleshooting_verbose">Detailed log</string>
+    <string name="troubleshooting_verbose_desc">yt-dlp notes every step. Try the download again and then look at its log.</string>
+    <string name="troubleshooting_versions">Copy versions</string>
+    <string name="troubleshooting_versions_desc">Those of Selkie, yt-dlp and Android, for your report</string>
+    <string name="troubleshooting_report_website">Report a problem with a website</string>
+    <string name="troubleshooting_report_website_desc">To the people behind yt-dlp, on GitHub</string>
+    <string name="troubleshooting_report_app">Report a problem with Selkie</string>
+    <string name="troubleshooting_report_app_desc">On GitHub</string>
+
+    <string name="troubleshooting_space">If your phone is full</string>
+    <string name="unfinished_files">Delete unfinished files</string>
+    <!-- %s is a size, for example "120 MB" -->
+    <string name="unfinished_files_desc">%s from downloads that are not in the list any more</string>
+    <string name="unfinished_files_none">There are none. A stopped download keeps its files as long as it is in the list.</string>
+    <string name="unfinished_files_question">Delete unfinished files?</string>
+    <!-- %s is a size, for example "120 MB" -->
+    <string name="unfinished_files_question_desc">This frees %s. Finished files and the downloads in the list stay.</string>
+</resources>

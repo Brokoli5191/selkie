@@ -48,6 +48,11 @@ import app.brokoli5191.selkie.ui.history.HistoryViewModel
 import app.brokoli5191.selkie.ui.home.HomeViewModel
 import app.brokoli5191.selkie.ui.log.LogViewModel
 import app.brokoli5191.selkie.ui.settings.FoldersViewModel
+import app.brokoli5191.selkie.ui.settings.AppUpdateViewModel
+import app.brokoli5191.selkie.ui.settings.ArchiveViewModel
+import app.brokoli5191.selkie.ui.settings.DownloadArchive
+import app.brokoli5191.selkie.ui.settings.TroubleshootingViewModel
+import app.brokoli5191.selkie.ui.settings.YtDlpUpdateViewModel
 import app.brokoli5191.selkie.ui.sheet.SheetViewModel
 import app.brokoli5191.selkie.update.AppUpdates
 import com.tencent.mmkv.MMKV
@@ -190,4 +195,14 @@ fun appModule(context: Context, scope: CoroutineScope): Module = module {
     viewModel {
         FoldersViewModel(get(), get(), DeviceFolderAccess(context), get<History>().entries)
     }
+    viewModel {
+        ArchiveViewModel(
+            archive = DownloadArchive(get<DownloadSettings>().archive),
+            appScope = get(),
+            history = get<History>().entries,
+        )
+    }
+    viewModel { AppUpdateViewModel(get(), get(), get(), get()) }
+    viewModel { YtDlpUpdateViewModel(get(), get(), get(), get(), get()) }
+    viewModel { TroubleshootingViewModel(get(), get(), get(), get<PythonYtDlp>().cache) }
 }

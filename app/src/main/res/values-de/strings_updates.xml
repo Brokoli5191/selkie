@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="updates_title">Updates</string>
+    <string name="updates_about">In Selkie lädt yt-dlp die Dateien herunter. Dafür gibt es eigene Updates.</string>
+    <string name="version_number">Version %s</string>
+    <string name="update_last_check">Zuletzt nach Updates gesucht am %s</string>
+    <string name="update_never_checked">Selkie hat noch nicht nach Updates gesucht</string>
+    <string name="update_looking">Suche nach Updates</string>
+
+    <string name="app_update_look">Nach Updates suchen</string>
+    <string name="app_update_none">Selkie ist aktuell</string>
+    <string name="app_update_check_failed">Die Suche nach Updates hat nicht geklappt</string>
+    <string name="app_update_out">Selkie %s ist da</string>
+    <string name="app_update_out_desc">%1$s zum Herunterladen. Du hast Version %2$s.</string>
+    <string name="app_update_not_downloaded">Selkie %s konnte nicht heruntergeladen werden</string>
+    <string name="app_update_ready">Selkie %s kann installiert werden</string>
+    <string name="app_update_installed">Du hast Version %s</string>
+    <string name="app_update_stops_downloads">Beim Installieren werden laufende Downloads gestoppt. Du kannst sie danach wieder starten.</string>
+    <string name="app_update_whats_new">Neu in dieser Version</string>
+    <string name="app_update_install">Installieren</string>
+    <string name="app_update_not_allowed">Selkie darf noch keine Apps installieren</string>
+    <string name="app_update_not_allowed_desc">Schalte das auf der nächsten Seite ein. Komm danach hierher zurück.</string>
+    <string name="app_update_daily">Jeden Tag nachsehen</string>
+    <string name="app_update_daily_desc">Installiert wird nichts ohne dich</string>
+    <string name="app_update_pre_releases">Testversionen</string>
+    <string name="app_update_pre_releases_desc">Neues kommt früher zu dir, aber auch mehr Fehler</string>
+
+    <string name="yt_dlp_not_unpacked">yt-dlp ist noch nicht entpackt</string>
+    <string name="yt_dlp_update_now">Jetzt aktualisieren</string>
+    <string name="yt_dlp_current">yt-dlp ist aktuell</string>
+    <string name="yt_dlp_updated">yt-dlp wurde aktualisiert</string>
+    <string name="yt_dlp_updating">yt-dlp wird aktualisiert</string>
+    <string name="yt_dlp_waiting">Das Update wartet</string>
+    <string name="yt_dlp_waiting_desc">yt-dlp wird ausgetauscht, sobald die laufenden Downloads fertig sind.</string>
+    <string name="yt_dlp_not_updated">Das Update hat nicht geklappt</string>
+    <string name="yt_dlp_channel">Versionen</string>
+    <string name="yt_dlp_nightly">Nightly</string>
+    <string name="yt_dlp_nightly_desc">Fast jeden Tag eine neue. Für die meisten richtig, weil sich Websites ständig ändern.</string>
+    <string name="yt_dlp_stable_desc">Alle paar Wochen eine neue. Für alle, bei denen möglichst alles bleiben soll, wie es ist.</string>
+    <string name="yt_dlp_automatic">Von selbst aktualisieren</string>
+    <string name="yt_dlp_every_month">Jeden Monat</string>
+
+    <string name="update_problem_offline">GitHub ist nicht erreichbar. Prüfe deine Verbindung und versuch es noch einmal.</string>
+    <string name="update_problem_refused">GitHub will gerade nicht antworten. Versuch es in einer Stunde noch einmal.</string>
+    <string name="update_problem_damaged">Was von GitHub kam, war beschädigt. Versuch es noch einmal.</string>
+    <string name="update_problem_full">Auf deinem Handy ist zu wenig Platz frei.</string>
+    <string name="update_problem_does_not_start">Die neue Version läuft auf diesem Handy nicht, darum bleibt die alte.</string>
+    <string name="update_problem_unknown">Etwas ist schiefgegangen: %s</string>
+</resources>

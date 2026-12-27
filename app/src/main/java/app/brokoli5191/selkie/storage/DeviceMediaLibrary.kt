@@ -46,18 +46,25 @@ class DeviceMediaLibrary(private val context: Context, private val folders: () -
         Staging(File(stagingFolder(hidden), taskId))
 
     override fun deleteStagingAllBut(taskIds: () -> Set<String>): Long {
+        val orphans = stagingAllBut(taskIds)
+        val size = orphans.sumOf(::sizeOf)
+        orphans.forEach { Staging(it).delete() }
+        return size
+    }
+
+    override fun sizeOfStagingAllBut(taskIds: () -> Set<String>): Long =
+        stagingAllBut(taskIds).sumOf(::sizeOf)
+
+    private fun stagingAllBut(taskIds: () -> Set<String>): List<File> {
         val found =
             listOf(false, true)
                 .flatMap { hidden -> stagingFolder(hidden).listFiles().orEmpty().asList() }
                 .filter(File::isDirectory)
         val known = taskIds()
-        val orphans = found.filter { it.name !in known }
-        val size = orphans.sumOf { folder ->
-            folder.walk().filter(File::isFile).sumOf(File::length)
-        }
-        orphans.forEach { Staging(it).delete() }
-        return size
+        return found.filter { it.name !in known }
     }
+
+    private fun sizeOf(folder: File): Long = folder.walk().filter(File::isFile).sumOf(File::length)
 
     // yt-dlp never lets a name begin with a dot, so no playlist can have this folder as its own.
     private fun stagingFolder(hidden: Boolean): File =

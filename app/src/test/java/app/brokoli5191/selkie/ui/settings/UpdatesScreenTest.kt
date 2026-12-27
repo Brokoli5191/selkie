@@ -1,0 +1,187 @@
+package app.brokoli5191.selkie.ui.settings
+
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.test.assertIsOn
+import androidx.compose.ui.test.assertTextEquals
+import androidx.compose.ui.test.hasScrollToNodeAction
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollToNode
+import app.brokoli5191.selkie.settings.UpdateInterval
+import app.brokoli5191.selkie.settings.Updates
+import app.brokoli5191.selkie.ui.fakeSettings
+import app.brokoli5191.selkie.ui.theme.SelkieTheme
+import app.brokoli5191.selkie.update.AppUpdates.Apk
+import app.brokoli5191.selkie.update.AppVersion
+import app.brokoli5191.selkie.update.AvailableUpdate
+import app.brokoli5191.selkie.update.GitHubRelease
+import app.brokoli5191.selkie.update.ReleaseAsset
+import app.brokoli5191.selkie.update.UpdateProblem
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Before
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+
+@RunWith(RobolectricTestRunner::class)
+class UpdatesScreenTest {
+    @get:Rule val compose = createComposeRule()
+
+    private val settings = fakeSettings()
+    private val calls = mutableListOf<String>()
+    private var app by mutableStateOf<AppStatus>(AppStatus.Current)
+    private var ytDlp by mutableStateOf<YtDlpStatus>(YtDlpStatus.Current)
+    private var ytDlpVersion by mutableStateOf("2026.12.12")
+    private var canInstall by mutableStateOf(true)
+
+    @Before
+    fun show() {
+        compose.setContent {
+            SelkieTheme(settings) {
+                UpdatesScreen(
+                    app = AppUpdateState("1.0.0", app),
+                    ytDlp = YtDlpUpdateState(ytDlpVersion, ytDlp),
+                    settings = settings,
+                    canInstall = canInstall,
+                    actions = writingTo(calls),
+                    snackbars = SnackbarHostState(),
+                )
+            }
+        }
+    }
+
+    private fun outdated(apk: Apk) =
+        AppStatus.Outdated(
+            AvailableUpdate(
+                version = AppVersion(1, 1, 0),
+                release = GitHubRelease("v1.1.0", body = "- Folders\n---\nFiles"),
+                asset = ReleaseAsset("Selkie.apk", size = 5, downloadUrl = "https://example.com"),
+            ),
+            apk,
+        )
+
+    private fun row(text: String) =
+        compose
+            .onNode(hasScrollToNodeAction())
+            .performScrollToNode(hasText(text, substring = true))
+            .let { compose.onNodeWithText(text, substring = true) }
+
+    @Test
+    fun `somebody can look for a new Selkie`() {
+        row("Look for updates").performClick()
+
+        app = AppStatus.Checking
+        compose.waitForIdle()
+        compose.onNodeWithText("Look for updates").assertDoesNotExist()
+
+        app = AppStatus.CheckFailed(UpdateProblem.Offline)
+        compose.waitForIdle()
+        row("Version 1.0.0").assertExists()
+        row("Look for updates").performClick()
+
+        assertEquals(listOf("lookForApp", "lookForApp"), calls)
+    }
+
+    @Test
+    fun `a new Selkie is downloaded, stopped and repeated`() {
+        app = outdated(Apk.Missing)
+        compose.waitForIdle()
+        row("Folders").assertExists()
+        compose.onNodeWithText("Files", substring = true).assertDoesNotExist()
+        compose.onNodeWithText("Download").performClick()
+
+        app = outdated(Apk.Loading(42))
+        compose.waitForIdle()
+        compose.onNodeWithText("Download").assertDoesNotExist()
+        compose.onNodeWithContentDescription("Cancel").performClick()
+
+        app = outdated(Apk.Failed(UpdateProblem.Damaged))
+        compose.waitForIdle()
+        compose.onNodeWithText("Download").performClick()
+
+        assertEquals(listOf("downloadApp", "cancelDownload", "downloadApp"), calls)
+    }
+
+    @Test
+    fun `installing needs the permission of Android`() {
+        app = outdated(Apk.Ready)
+        canInstall = false
+        compose.waitForIdle()
+        compose.onNodeWithText("Install").assertDoesNotExist()
+        row("Open settings").performClick()
+
+        canInstall = true
+        compose.waitForIdle()
+        compose.onNodeWithText("Open settings").assertDoesNotExist()
+        compose.onNodeWithText("Install").performClick()
+
+        assertEquals(listOf("allowInstalling", "installApp"), calls)
+    }
+
+    @Test
+    fun `it is a choice when and what Selkie looks for`() {
+        row("Look every day").assertIsOn().performClick()
+        assertFalse(settings[Updates.App])
+
+        settings[Updates.AppPreReleases] = false
+        compose.waitForIdle()
+        row("Pre-releases").performClick()
+        assertEquals(listOf("offerPreReleases true"), calls)
+    }
+
+    @Test
+    fun `yt-dlp can be updated unless that is happening already`() {
+        row("Update now").performClick()
+
+        for (status in listOf(YtDlpStatus.Checking, YtDlpStatus.Updating, YtDlpStatus.Waiting)) {
+            ytDlp = status
+            compose.waitForIdle()
+            row("Versions")
+            compose.onNodeWithText("Update now").assertDoesNotExist()
+        }
+
+        ytDlp = YtDlpStatus.Failed(UpdateProblem.DoesNotStart)
+        compose.waitForIdle()
+        row("Version 2026.12.12").assertExists()
+        row("Update now").performClick()
+        row("Stable").performClick()
+        assertEquals(listOf("updateYtDlp", "updateYtDlp", "choose Stable"), calls)
+    }
+
+    @Test
+    fun `no version is named as long as yt-dlp is not unpacked`() {
+        ytDlpVersion = ""
+        ytDlp = YtDlpStatus.NotChecked(0)
+        compose.waitForIdle()
+        row("yt-dlp is not unpacked yet").assertExists()
+
+        ytDlp = YtDlpStatus.Failed(UpdateProblem.PhoneFull)
+        compose.waitForIdle()
+        row("There is not enough free space on your phone.")
+            .assertTextEquals(
+                "The update did not work",
+                "There is not enough free space on your phone.",
+            )
+    }
+
+    @Test
+    fun `yt-dlp is updated as often as somebody wants`() {
+        row("Update by itself").performClick()
+        compose.onNodeWithText("Every month").performClick()
+        compose.waitForIdle()
+        assertEquals(UpdateInterval.Month, settings.ytDlpInterval)
+
+        row("Update by itself").performClick()
+        compose.onNodeWithText("Off").performClick()
+        compose.waitForIdle()
+        assertEquals(null, settings.ytDlpInterval)
+    }
+}

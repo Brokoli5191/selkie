@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="language_incomplete">Manche Übersetzungen sind nicht fertig. Was dort fehlt, steht auf Englisch da.</string>
+    <string name="language_in_android">In den Einstellungen von Android öffnen</string>
+</resources>

@@ -1,0 +1,59 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="updates_title">Updates</string>
+    <string name="updates_about">yt-dlp does the downloading in Selkie and gets updates of its own.</string>
+    <string name="yt_dlp" translatable="false">yt-dlp</string>
+    <!-- %s is a version, for example "1.2.0" -->
+    <string name="version_number">Version %s</string>
+    <!-- %s is a date, for example "December 12, 2026" -->
+    <string name="update_last_check">Last looked for updates on %s</string>
+    <string name="update_never_checked">Selkie has not looked for updates yet</string>
+    <string name="update_looking">Looking for updates</string>
+
+    <!-- Selkie itself -->
+    <string name="app_update_look">Look for updates</string>
+    <string name="app_update_none">Selkie is up to date</string>
+    <string name="app_update_check_failed">Could not look for updates</string>
+    <!-- %s is a version, for example "1.2.0" -->
+    <string name="app_update_out">Selkie %s is out</string>
+    <!-- For example "38 MB to download. You have version 1.1.0." -->
+    <string name="app_update_out_desc">%1$s to download. You have version %2$s.</string>
+    <string name="app_update_not_downloaded">Selkie %s could not be downloaded</string>
+    <string name="app_update_ready">Selkie %s can be installed</string>
+    <string name="app_update_installed">You have version %s</string>
+    <string name="app_update_stops_downloads">Installing it stops the downloads that are running. You can start them again afterwards.</string>
+    <string name="app_update_whats_new">What is new</string>
+    <string name="app_update_install">Install</string>
+    <string name="app_update_not_allowed">Selkie is not allowed to install apps yet</string>
+    <string name="app_update_not_allowed_desc">Turn on the switch for it on the next page. Then come back here.</string>
+    <string name="app_update_daily">Look every day</string>
+    <string name="app_update_daily_desc">Nothing is installed without you</string>
+    <string name="app_update_pre_releases">Pre-releases</string>
+    <string name="app_update_pre_releases_desc">You get new things earlier, and more mistakes with them</string>
+
+    <!-- yt-dlp -->
+    <string name="yt_dlp_not_unpacked">yt-dlp is not unpacked yet</string>
+    <string name="yt_dlp_update_now">Update now</string>
+    <string name="yt_dlp_current">yt-dlp is up to date</string>
+    <string name="yt_dlp_updated">yt-dlp was updated</string>
+    <string name="yt_dlp_updating">Updating yt-dlp</string>
+    <string name="yt_dlp_waiting">The update is waiting</string>
+    <string name="yt_dlp_waiting_desc">yt-dlp is replaced as soon as the running downloads are done.</string>
+    <string name="yt_dlp_not_updated">The update did not work</string>
+    <!-- Which versions of yt-dlp somebody wants to have -->
+    <string name="yt_dlp_channel">Versions</string>
+    <string name="yt_dlp_nightly">Nightly</string>
+    <string name="yt_dlp_nightly_desc">A new one nearly every day. Right for most people, because websites change all the time.</string>
+    <string name="yt_dlp_stable_desc">A new one every few weeks. For those who want things to stay as they are.</string>
+    <string name="yt_dlp_automatic">Update by itself</string>
+    <string name="yt_dlp_every_month">Every month</string>
+
+    <!-- Why an update did not work -->
+    <string name="update_problem_offline">GitHub cannot be reached. Check your connection and try again.</string>
+    <string name="update_problem_refused">GitHub does not want to answer at the moment. Try again in an hour.</string>
+    <string name="update_problem_damaged">What came from GitHub was damaged. Try again.</string>
+    <string name="update_problem_full">There is not enough free space on your phone.</string>
+    <string name="update_problem_does_not_start">The new version does not run on this phone, so the old one stays.</string>
+    <!-- %s is the message of a program, always in English -->
+    <string name="update_problem_unknown">Something went wrong: %s</string>
+</resources>
