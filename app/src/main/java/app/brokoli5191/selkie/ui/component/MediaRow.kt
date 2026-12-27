@@ -57,7 +57,8 @@ fun MediaTitle(title: String, modifier: Modifier = Modifier) {
     Text(
         text = title,
         modifier = modifier,
-        maxLines = 2,
+        // The same words need twice as many lines in large letters.
+        maxLines = if (LocalDensity.current.fontScale > 1.3f) 4 else 2,
         overflow = TextOverflow.Ellipsis,
         style = MaterialTheme.typography.bodyLarge,
     )
