@@ -302,4 +302,78 @@ class HistoryTest {
         assertEquals(setOf(pictures.id), history.withoutFiles(entries))
         assertEquals(emptyList<String>(), history.filesOf(listOf(pictures)))
     }
+
+    private val lanterns = Wanted(setOf("https://example.com/7"), website = "Vimeo", id = "7")
+
+    /** The names of the files that are there for [lanterns], one list for each download. */
+    private suspend fun copies(): List<List<String>> =
+        history.copiesOf(listOf(lanterns)).first().getValue(lanterns).map { copy ->
+            copy.files.map { File(it.path).name }
+        }
+
+    private suspend fun addLanterns(vararg files: File) =
+        add("Lanterns", *files, info = MediaInfo(id = "7", extractor = "Vimeo", title = "Lanterns"))
+
+    @Test
+    fun `finds what is there already as long as nobody has deleted it`() = runTest {
+        val video = file("a.mp4")
+        addLanterns(video)
+        add("something else", file("b.mp4"))
+        assertEquals(listOf(listOf("a.mp4")), copies())
+
+        assertTrue(video.delete())
+        assertEquals(emptyList<List<String>>(), copies())
+    }
+
+    @Test
+    fun `a type of which a file is gone is not there any more`() = runTest {
+        val first = file("1.jpg")
+        addLanterns(first, file("2.jpg"), file("sound.mp3"))
+        assertEquals(listOf(listOf("1.jpg", "2.jpg", "sound.mp3")), copies())
+
+        assertTrue(first.delete())
+        assertEquals(listOf(listOf("sound.mp3")), copies())
+    }
+
+    @Test
+    fun `a part of a video is not the video`() = runTest {
+        addLanterns(file("Lanterns [10-20].mp4"))
+        addLanterns(file("Lanterns [10-20] (1).mp4"))
+        assertEquals(emptyList<List<String>>(), copies())
+
+        addLanterns(file("Lanterns [7].mp4"))
+        assertEquals(listOf(listOf("Lanterns [7].mp4")), copies())
+    }
+
+    @Test
+    fun `whoever downloads something again has it twice`() = runTest {
+        addLanterns(file("a.mp4"))
+        addLanterns(file("a (1).mp4"))
+
+        assertEquals(listOf(listOf("a (1).mp4"), listOf("a.mp4")), copies())
+        assertEquals(2, entries().size)
+    }
+
+    @Test
+    fun `a new download takes the place of a deleted one`() = runTest {
+        val video = file("a.mp4")
+        addLanterns(video)
+        assertTrue(video.delete())
+        addLanterns(file("a.mp4"))
+
+        assertEquals(listOf(listOf("a.mp4")), copies())
+        assertEquals(1, entries().size)
+    }
+
+    @Test
+    fun `answers for each thing by itself`() = runTest {
+        addLanterns(file("a.mp4"))
+        val other = Wanted("https://example.com/8")
+
+        val copies = history.copiesOf(listOf(other, lanterns)).first()
+
+        assertEquals(setOf(other, lanterns), copies.keys)
+        assertEquals(emptyList<SavedCopy>(), copies[other])
+        assertEquals(1, copies.getValue(lanterns).size)
+    }
 }

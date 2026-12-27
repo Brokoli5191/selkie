@@ -137,4 +137,11 @@ object OutputTemplate {
     const val EXTENSION = ".%(ext)s"
     const val TITLE = BASENAME + EXTENSION
     const val TITLE_AND_ID = "$BASENAME [%(id)s]$EXTENSION"
+
+    /** For a part of a video, with the seconds at which it begins and ends. */
+    const val CLIP = "$BASENAME [%(section_start)d-%(section_end)d]$EXTENSION"
+    private val ClipName = Regex(""" \[\d+-\d+\](?: \(\d+\))?\.\w+$""")
+
+    /** Whether a finished file is only a part of a video, going by its [name]. */
+    fun isClip(name: String): Boolean = ClipName.containsMatchIn(name)
 }

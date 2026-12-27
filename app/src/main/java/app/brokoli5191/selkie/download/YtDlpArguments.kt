@@ -290,7 +290,7 @@ class YtDlpArguments(private val certificates: String, private val decodesAv1: (
                     "${OutputTemplate.BASENAME}/${OutputTemplate.TITLE}"
                 }
 
-                preferences.clips.isNotEmpty() -> CLIP_NAME
+                preferences.clips.isNotEmpty() -> OutputTemplate.CLIP
                 else -> preferences.outputTemplate
             }
         this += listOf("--output", folder + name)
@@ -315,10 +315,6 @@ class YtDlpArguments(private val certificates: String, private val decodesAv1: (
     private fun String.quoted() = "'" + replace("'", "'\"'\"'") + "'"
 
     private companion object {
-        const val CLIP_NAME =
-            OutputTemplate.BASENAME +
-                " [%(section_start)d-%(section_end)d]" +
-                OutputTemplate.EXTENSION
         const val CHAPTER_NAME =
             OutputTemplate.BASENAME +
                 "/%(section_number)d - %(section_title).200B" +

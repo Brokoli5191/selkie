@@ -5,6 +5,7 @@ import app.brokoli5191.selkie.database.StoredEntry
 import app.brokoli5191.selkie.database.objects.DownloadedFile
 import app.brokoli5191.selkie.database.objects.DownloadedVideoInfo
 import app.brokoli5191.selkie.download.MediaInfo
+import app.brokoli5191.selkie.download.OutputTemplate
 import app.brokoli5191.selkie.links.websiteName
 import app.brokoli5191.selkie.media.MediaType
 import app.brokoli5191.selkie.storage.SavedFiles
@@ -150,6 +151,34 @@ class History(
         withContext(dispatcher) {
             entries.flatMap { it.files }.map { it.path }.filter(savedFiles::exists)
         }
+
+    /**
+     * What there is already of the things that somebody wants, the latest first. Looks only for the
+     * files of downloads that had the same in them, because that takes a while on an SD card.
+     */
+    fun copiesOf(things: List<Wanted>): Flow<Map<Wanted, List<SavedCopy>>> =
+        entries
+            .map { entries ->
+                val earlier = EarlierDownloads(entries)
+                things.associateWith { thing -> earlier.of(thing).mapNotNull(::copyOf) }
+            }
+            .flowOn(dispatcher)
+
+    private fun copyOf(entry: HistoryEntry): SavedCopy? {
+        val files =
+            entry.files
+                .groupBy(HistoryFile::type)
+                .values
+                .filter { files ->
+                    files.all {
+                        // A part of a video is not the video.
+                        !OutputTemplate.isClip(savedFiles.nameOf(it.path)) &&
+                            savedFiles.exists(it.path)
+                    }
+                }
+                .flatten()
+        return if (files.isEmpty()) null else SavedCopy(files)
+    }
 
     /** The IDs of those entries of which no file is left. */
     suspend fun withoutFiles(entries: List<HistoryEntry>): Set<Int> =
