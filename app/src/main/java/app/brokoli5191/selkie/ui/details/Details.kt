@@ -54,6 +54,7 @@ import app.brokoli5191.selkie.ui.component.StrongButton
 import app.brokoli5191.selkie.ui.component.TextRow
 import app.brokoli5191.selkie.ui.component.experimental.SheetScope
 import app.brokoli5191.selkie.ui.component.isLow
+import app.brokoli5191.selkie.ui.component.isNarrow
 import app.brokoli5191.selkie.ui.component.picture
 import app.brokoli5191.selkie.ui.text.lengthText
 import app.brokoli5191.selkie.ui.text.sizeText
@@ -264,13 +265,14 @@ private fun DetailsPage(
     ) {
         if (picture == null) {
             Title(title, uploader, Modifier.padding(horizontal = 4.dp, vertical = 16.dp))
-        } else if (isLow) {
+        } else if (isLow && !isNarrow) {
             Row(Modifier.padding(bottom = 16.dp), verticalAlignment = Alignment.CenterVertically) {
                 MediaPreview(picture, type, Modifier.width(152.dp).aspectRatio(16f / 9))
                 Title(title, uploader, Modifier.padding(start = 16.dp, end = 4.dp))
             }
         } else {
-            MediaPreview(picture, type, Modifier.fillMaxWidth().aspectRatio(16f / 9))
+            val width = if (isLow) Modifier.width(152.dp) else Modifier.fillMaxWidth()
+            MediaPreview(picture, type, width.aspectRatio(16f / 9))
             Title(title, uploader, Modifier.padding(horizontal = 4.dp, vertical = 16.dp))
         }
         notice()

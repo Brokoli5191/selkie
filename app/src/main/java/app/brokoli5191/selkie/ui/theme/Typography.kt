@@ -68,16 +68,15 @@ val hasLargeText: Boolean
 /**
  * Large letters can make a single word wider than its place, and then it breaks anywhere. With this
  * it breaks between two syllables. Android would divide shorter words as well, only to fill the
- * lines, so a [title] without a long word stays as it is.
+ * lines, so a [title] without a long word stays as it is. So does an address, because a hyphen
+ * would look like a part of it.
  */
 @Composable
 @ReadOnlyComposable
-fun TextStyle.dividingLongWords(title: String): TextStyle =
-    if (hasLargeText && title.splitToSequence(' ').any { it.length > LONG_WORD }) {
-        copy(hyphens = Hyphens.Auto)
-    } else {
-        this
-    }
+fun TextStyle.dividingLongWords(title: String): TextStyle {
+    val hasLongWord = title.splitToSequence(' ').any { it.length > LONG_WORD && '/' !in it }
+    return if (hasLargeText && hasLongWord) copy(hyphens = Hyphens.Auto) else this
+}
 
 private const val LONG_WORD = 12
 

@@ -31,7 +31,7 @@
     <string name="status_completed">Fertig</string>
     <string name="status_downloading">Wird heruntergeladen</string>
     <string name="status_canceled">Abgebrochen</string>
-    <string name="status_fetching_video_info">Informationen abrufen</string>
+    <string name="status_fetching_video_info">Infos werden abgerufen</string>
     <string name="copy_link">Link kopieren</string>
     <string name="copy_error_report">Bericht kopieren</string>
     <string name="export_to_clipboard">In Zwischenablage exportieren</string>

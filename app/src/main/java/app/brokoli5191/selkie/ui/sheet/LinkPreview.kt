@@ -45,7 +45,9 @@ import app.brokoli5191.selkie.ui.component.LengthLabel
 import app.brokoli5191.selkie.ui.component.MediaPreview
 import app.brokoli5191.selkie.ui.component.experimental.Loading
 import app.brokoli5191.selkie.ui.component.isLow
+import app.brokoli5191.selkie.ui.component.isNarrow
 import app.brokoli5191.selkie.ui.details.ErrorNotice
+import app.brokoli5191.selkie.ui.theme.hasLargeText
 import kotlin.math.roundToInt
 
 /**
@@ -146,7 +148,7 @@ private fun BareLink(link: String, @StringRes work: Int? = null) {
 
 /**
  * A large picture above the title. A cover, no picture at all or one in a window that is not high
- * enough stands beside it instead.
+ * enough is small and stands beside it, if the title has enough space there.
  *
  * @param ratio how much wider than high the large picture is
  */
@@ -163,18 +165,21 @@ internal fun MediaHeader(
             LengthLabel(info.duration)
         }
     }
-    if (isSmall) {
+    val highest = LocalWindowInfo.current.containerDpSize.height / 2
+    val size =
+        when {
+            !isSmall -> Modifier.asWideAsPossible(ratio, highest)
+            type == MediaType.Audio -> Modifier.size(104.dp)
+            else -> Modifier.width(if (isLow) 152.dp else 104.dp).aspectRatio(16f / 9)
+        }
+    if (isSmall && !isNarrow) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            picture(
-                if (type == MediaType.Audio) Modifier.size(104.dp)
-                else Modifier.width(if (isLow) 152.dp else 104.dp).aspectRatio(16f / 9),
-            )
+            picture(size)
             MediaTitle(info, label, Modifier.padding(start = 16.dp, end = 8.dp))
         }
     } else {
-        val highest = LocalWindowInfo.current.containerDpSize.height / 2
         Column {
-            picture(Modifier.asWideAsPossible(ratio, highest))
+            picture(size)
             MediaTitle(info, label, Modifier.padding(start = 8.dp, top = 14.dp, end = 8.dp))
         }
     }
@@ -194,7 +199,7 @@ internal fun MediaTitle(info: MediaInfo, label: String?, modifier: Modifier) {
         Text(
             text = info.title,
             modifier = Modifier.semantics { heading() },
-            maxLines = 3,
+            maxLines = if (hasLargeText) 5 else 3,
             overflow = TextOverflow.Ellipsis,
             style = MaterialTheme.typography.titleLarge,
         )
