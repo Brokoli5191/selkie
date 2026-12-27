@@ -30,7 +30,7 @@ One line per decision that the task left open. Newest milestone last.
 - There are two notification channels, one for running downloads and one for results. Both are silent, because nobody wants a sound for each video of a playlist.
 - Tasks that ran when the app was closed come back as "interrupted" with a button to go on. They do not start by themselves, because the app may have been closed on purpose.
 - Whether the phone decodes AV1 is asked when it matters and no longer stored as a setting.
-- `accompanist-permissions` stays until the redesign, it is not deprecated.
+- `accompanist-permissions` stayed until the redesign. Since then, Android's own calls do the same in a few lines.
 
 ## Milestone 3: fixes
 

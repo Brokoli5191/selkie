@@ -58,7 +58,6 @@ object Credits {
                 "Apache-2.0",
                 "https://github.com/material-components/material-components-android",
             ),
-            Credit("Accompanist", "Apache-2.0", "https://github.com/google/accompanist"),
             Credit("Kotlin", "Apache-2.0", "https://kotlinlang.org/"),
             Credit(
                 "kotlinx.coroutines",
