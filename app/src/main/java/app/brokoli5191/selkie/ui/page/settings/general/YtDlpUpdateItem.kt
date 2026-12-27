@@ -40,14 +40,14 @@ fun YtDlpUpdateItem(
     val version by installed.version.collectAsStateWithLifecycle()
     var isUpdating by remember { mutableStateOf(false) }
     var showSettings by remember { mutableStateOf(false) }
+    val upToDate = stringResource(R.string.yt_dlp_up_to_date)
 
     fun update() {
         scope.launch {
             isUpdating = true
             try {
                 updates.update()
-                val message = context.getString(R.string.yt_dlp_up_to_date)
-                context.makeToast("$message (${installed.version.value})")
+                context.makeToast("$upToDate (${installed.version.value})")
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {

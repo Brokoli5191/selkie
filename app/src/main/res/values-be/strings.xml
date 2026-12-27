@@ -373,12 +373,6 @@
     <string name="no_thanks">Не, дзякуй</string>
     <string name="reset">Скід</string>
     <string name="download_queue">Чарга загрузкі</string>
-    <plurals name="video_count">
-        <item quantity="one">адзін</item>
-        <item quantity="few">некалькі</item>
-        <item quantity="many">шмат</item>
-        <item quantity="other">шмат</item>
-    </plurals>
     <string name="download_hint">Каб пачаць спампоўку, дакраніцеся да кнопкі спампоўкі або падзяліцеся спасылкай на відэа з гэтай праграмай</string>
     <string name="all">Усе</string>
     <string name="select_multiple_link">Выберыце з %1$d спасылак</string>

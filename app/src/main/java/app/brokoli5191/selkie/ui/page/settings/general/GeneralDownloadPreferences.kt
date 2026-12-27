@@ -83,12 +83,11 @@ import app.brokoli5191.selkie.util.PLAYLIST
 import app.brokoli5191.selkie.util.PRIVATE_MODE
 import app.brokoli5191.selkie.util.PreferenceUtil
 import app.brokoli5191.selkie.util.PreferenceUtil.getBoolean
-import app.brokoli5191.selkie.util.PreferenceUtil.getString
 import app.brokoli5191.selkie.util.PreferenceUtil.updateBoolean
 import app.brokoli5191.selkie.util.SPONSORBLOCK
 import app.brokoli5191.selkie.util.SUBTITLE
 import app.brokoli5191.selkie.util.THUMBNAIL
-import app.brokoli5191.selkie.util.ToastUtil
+import app.brokoli5191.selkie.util.makeToast
 import com.google.accompanist.permissions.ExperimentalPermissionsApi
 import com.google.accompanist.permissions.PermissionStatus
 import com.google.accompanist.permissions.rememberPermissionState
@@ -123,7 +122,7 @@ fun GeneralDownloadPreferences(onNavigateBack: () -> Unit, navigateToTemplate: (
     val notificationPermission =
         if (Build.VERSION.SDK_INT >= 33)
             rememberPermissionState(permission = Manifest.permission.POST_NOTIFICATIONS) { status ->
-                if (!status) ToastUtil.makeToast(context.getString(R.string.permission_denied))
+                if (!status) context.makeToast(R.string.permission_denied)
                 else isNotificationPermissionGranted = true
             }
         else null

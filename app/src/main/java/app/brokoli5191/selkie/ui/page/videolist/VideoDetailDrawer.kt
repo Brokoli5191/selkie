@@ -44,7 +44,7 @@ import app.brokoli5191.selkie.ui.component.LongTapTextButton
 import app.brokoli5191.selkie.ui.component.OutlinedButtonWithIcon
 import app.brokoli5191.selkie.ui.component.SelkieModalBottomSheet
 import app.brokoli5191.selkie.util.FileUtil
-import app.brokoli5191.selkie.util.ToastUtil
+import app.brokoli5191.selkie.util.makeToast
 
 @Composable
 fun VideoDetailDrawer(
@@ -145,7 +145,7 @@ fun VideoDetailDrawerImpl(
                 LongTapTextButton(
                     onClick = {
                         clipboardManager.setText(AnnotatedString(url))
-                        ToastUtil.makeToast(context.getString(R.string.link_copied))
+                        context.makeToast(R.string.link_copied)
                     },
                     onClickLabel = stringResource(id = R.string.copy_link),
                     onLongClick = onOpenLink,
