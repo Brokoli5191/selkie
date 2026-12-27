@@ -61,9 +61,12 @@ class LinkLookup(
             is MediaLookup.Result.Media -> Result.Media(answer.info)
             is MediaLookup.Result.Failed -> Result.Failed(answer.error)
             is MediaLookup.Result.Playlist ->
-                if (answer.playlist.isEmpty) nothing("yt-dlp has found no video.", Tool.YtDlp)
-                else Result.Playlist(answer.playlist)
+                if (answer.playlist.isEmpty) noVideo() else Result.Playlist(answer.playlist)
+
+            MediaLookup.Result.Nothing -> noVideo()
         }
+
+    private fun noVideo() = nothing("yt-dlp has found no video.", Tool.YtDlp)
 
     private suspend fun lookUpPictures(url: String): Result =
         when (val answer = posts.lookUp(url)) {
@@ -96,6 +99,7 @@ class LinkLookup(
         return when (val answer = media.lookUp(url, preferences, wholePlaylist = true)) {
             is MediaLookup.Result.Media -> Result.Media(answer.info)
             is MediaLookup.Result.Playlist -> Result.Playlist(answer.playlist)
+            MediaLookup.Result.Nothing -> noVideo()
             is MediaLookup.Result.Failed -> Result.Failed(answer.error)
         }
     }

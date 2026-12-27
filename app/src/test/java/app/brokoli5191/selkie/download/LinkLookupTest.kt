@@ -172,6 +172,31 @@ class LinkLookupTest {
         assertEquals(2, lookUp("https://imgur.com/x1").pictures().parts.size)
     }
 
+    // yt-dlp calls every picture of such a post an error of its own and tells people to report it.
+    @Test
+    fun `a post on Instagram brings its pictures although there is a video in it`() {
+        val noFormats = "No video formats found!; please report this issue on  https://github.com"
+        ytDlp = FakeYtDlp { _, _ ->
+            ProcessOutput(
+                1,
+                """{"_type": "playlist", "id": "a", "title": "A", "entries": [null, null]}""",
+                "ERROR: [Instagram] BqvsDleB3lV: $noFormats\nERROR: [Instagram] BqvsDleB3lX: $noFormats",
+            )
+        }
+        galleryDlFinds("jpg", "mp4", "jpg")
+
+        assertEquals(3, lookUp("https://www.instagram.com/p/BqvsDleB3lV/").pictures().parts.size)
+    }
+
+    @Test
+    fun `a story that is a picture goes to gallery-dl`() {
+        ytDlp = FakeYtDlp { _, _ -> ProcessOutput(0, "null\n") }
+        galleryDlFinds("jpg")
+        val story = "https://www.instagram.com/stories/mira/1922949326347663701/"
+
+        assertEquals(1, lookUp(story).pictures().parts.size)
+    }
+
     @Test
     fun `an error that has nothing to do with pictures stays`() {
         ytDlpFails("[twitter] 20: Unable to download JSON metadata: HTTP Error 503: X (caused by)")

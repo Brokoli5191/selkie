@@ -174,10 +174,19 @@ internal fun ProcessOutput.errorMessage(): String =
 internal val ProcessOutput.saysIsInArchive: Boolean
     get() = "has already been recorded in the archive" in stdout
 
+private val FOUND_NOTHING =
+    Regex("^WARNING: Extractor \\S+ returned nothing", RegexOption.MULTILINE)
+private val NO_ITEMS = Regex(": Downloading 0 items$", RegexOption.MULTILINE)
+
 /** yt-dlp was content, but there is no file. */
 private fun ProcessOutput.whyNothingWasDone(): ErrorCategory {
     val isPlaylist = "[download] Downloading playlist: " in stdout
     return when {
+        // For example a story on Instagram that is a picture, or all stories of somebody if none of
+        // them is a video.
+        FOUND_NOTHING.containsMatchIn(stderr) || NO_ITEMS.containsMatchIn(stdout) ->
+            ErrorCategory.NoVideoInPost
+
         // Some of its videos may be in the archive, but not all of them.
         isPlaylist && "[download] Downloading item " in stdout -> ErrorCategory.Playlist
         saysIsInArchive -> ErrorCategory.AlreadyInArchive

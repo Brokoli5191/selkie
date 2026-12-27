@@ -294,7 +294,9 @@ object YtDlpErrors {
             "Maybe a plain image\\?",
             "^\\[twitter\\] \\S+: Media #\\d+ is not a video",
             "^\\[BiliBiliDynamic\\] \\S+: No valid video URL found",
-            "^\\[Pinterest\\] \\S+: No video formats found!",
+            // None of these says it in its own words. If one of them is broken indeed, gallery-dl
+            // finds the video as well.
+            "^\\[(?:Instagram|Pinterest|Weibo)\\] \\S+: No video formats found!",
         )
     private val UNSUPPORTED =
         rx(

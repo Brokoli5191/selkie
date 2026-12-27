@@ -57,6 +57,8 @@ class MediaLookup(
         }
 
     private fun read(url: String, isSignedIn: Boolean, answer: String): Result {
+        // For example the story of somebody on Instagram, if it is a picture.
+        if (answer.trim() == "null") return Result.Nothing
         if (YtDlpJson.decodeFromString<Kind>(answer).type in PLAYLISTS) {
             return Result.Playlist(YtDlpJson.decodeFromString<PlaylistResult>(answer))
         }
@@ -105,6 +107,9 @@ class MediaLookup(
         data class Media(val info: VideoInfo) : Result
 
         data class Playlist(val playlist: PlaylistResult) : Result
+
+        /** yt-dlp knows the website, but there is no video. It does not call that an error. */
+        data object Nothing : Result
 
         data class Failed(val error: TaskError) : Result
     }

@@ -417,6 +417,33 @@ class MediaRunnerTest {
         assertTrue(history.isEmpty())
     }
 
+    // Both answers are real ones for stories on Instagram that are pictures.
+    @Test
+    fun `says that there is no video at all`() = runTest {
+        val story =
+            ProcessOutput(
+                0,
+                "[instagram:story] Extracting URL: https://www.instagram.com/stories/mira/1922949/",
+                "WARNING: Extractor instagram:story returned nothing; please report this issue on " +
+                    " https://github.com/yt-dlp/yt-dlp/issues?q= , filling out the appropriate " +
+                    "issue template. Confirm you are on the latest version using  yt-dlp -U",
+            )
+        val stories =
+            ProcessOutput(
+                0,
+                "[instagram:story] Extracting URL: https://www.instagram.com/stories/mira/\n" +
+                    "[download] Downloading playlist: Story by mira\n" +
+                    "[instagram:story] Playlist Story by mira: Downloading 0 items\n" +
+                    "[download] Finished downloading playlist: Story by mira",
+            )
+
+        for (output in listOf(story, stories)) {
+            val result = runner { output }.run()
+
+            assertEquals(ErrorCategory.NoVideoInPost, result.error().category)
+        }
+    }
+
     @Test
     fun `a playlist with one known video is still a playlist`() = runTest {
         val stdout =

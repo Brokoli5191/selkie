@@ -262,9 +262,14 @@ class MediaLookupTest {
     }
 
     @Test
+    fun `nothing at all is an answer too`() = runTest {
+        assertEquals(MediaLookup.Result.Nothing, answering("null\n").lookUp(url, preferences))
+    }
+
+    @Test
     fun `an answer that makes no sense is an error`() = runTest {
         assertEquals(TaskError.Step.LookUp, answering("").lookUp(url, preferences).error().step)
-        assertEquals(TaskError.Step.LookUp, answering("null").lookUp(url, preferences).error().step)
+        assertEquals(TaskError.Step.LookUp, answering("[]").lookUp(url, preferences).error().step)
     }
 
     @Test
