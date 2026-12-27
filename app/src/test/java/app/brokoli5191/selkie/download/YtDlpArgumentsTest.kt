@@ -19,7 +19,8 @@ class YtDlpArgumentsTest {
         item: PlaylistItem? = null,
         connection: ConnectionSettings = ConnectionSettings(),
         known: File? = null,
-    ) = arguments.download(url, item, preferences, connection, staging, known)
+        extractors: String? = null,
+    ) = arguments.download(url, item, preferences, connection, staging, known, extractors)
 
     private fun lookUp(
         preferences: DownloadPreferences = DownloadPreferences(),
@@ -269,6 +270,12 @@ class YtDlpArgumentsTest {
     }
 
     // Extras
+
+    @Test
+    fun `only the wanted extractors work on a link`() {
+        assertEquals("odd.*,end", download(extractors = "odd.*").valueOf("--use-extractors"))
+        assertFalse("--use-extractors" in download())
+    }
 
     @Test
     fun `SponsorBlock is only asked if there is something to cut out`() {

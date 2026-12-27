@@ -231,6 +231,42 @@ class MediaRunnerTest {
         assertEquals(Progress.Stage.Processing, updates.progress.last().stage)
     }
 
+    private val tweet = "https://x.com/mira/status/20"
+
+    /** The arguments for a post with pictures. */
+    private suspend fun argumentsFor(info: MediaInfo, images: List<PostPart>?): List<String> {
+        val message = "ERROR: Unsupported URL: https://odd.test/linked"
+        val ytDlp = FakeYtDlp { _, _ -> ProcessOutput(1, stderr = message) }
+        val known = File(temporary.root, "known.json").apply { writeText("{}") }
+        this.known[false] = known
+        val task = task(info = info, images = images).copy(url = tweet)
+        val error = runner(ytDlp).run(task).error()
+        assertEquals(ErrorCategory.UnsupportedSite, error.category)
+        return ytDlp.calls.single()
+    }
+
+    @Test
+    fun `does not download what a post with pictures only links to`() = runTest {
+        val arguments = argumentsFor(MediaInfo(), images)
+
+        assertEquals("twitter.*,end", arguments[arguments.indexOf("--use-extractors") + 1])
+        // It can be the answer about the page behind that link.
+        assertFalse("--load-info-json" in arguments)
+    }
+
+    @Test
+    fun `downloads the video that somebody has seen, wherever it is`() = runTest {
+        for (arguments in
+            listOf(
+                argumentsFor(MediaInfo(id = "x1", title = "One"), images),
+                argumentsFor(MediaInfo(), images = emptyList()),
+                argumentsFor(MediaInfo(), images = null),
+            )) {
+            assertFalse("--use-extractors" in arguments)
+            assertTrue("--load-info-json" in arguments)
+        }
+    }
+
     @Test
     fun `asks for no pictures if there is no video`() = runTest {
         val runner = runner { fail("ERROR: [Odd] x1: No video formats found!") }

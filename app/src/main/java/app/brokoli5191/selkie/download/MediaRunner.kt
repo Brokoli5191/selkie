@@ -4,6 +4,7 @@ import app.brokoli5191.selkie.engine.ProcessOutput
 import app.brokoli5191.selkie.engine.YtDlp
 import app.brokoli5191.selkie.errors.ErrorCategory
 import app.brokoli5191.selkie.errors.YtDlpErrors
+import app.brokoli5191.selkie.gallery.PhotoSites
 import app.brokoli5191.selkie.media.MediaType
 import app.brokoli5191.selkie.storage.MediaLibrary
 import app.brokoli5191.selkie.storage.StagedFile
@@ -120,7 +121,15 @@ class MediaRunner(
 
         /** @param asks whether the website is asked even if there is an answer from before */
         private suspend fun download(asks: Boolean): ProcessOutput = connections.use { connection ->
-            known = if (asks) null else knownInfo(task.url, connection.cookies != null)
+            // It is only known that there are pictures. If somebody has seen a video as well, that
+            // one is wanted, wherever it is.
+            val extractors =
+                if (task.info != MediaInfo() || task.media.images.isNullOrEmpty()) null
+                else PhotoSites.extractorsOfPost(task.url)
+            // The answer can be about a page that the post links to.
+            known =
+                if (asks || extractors != null) null
+                else knownInfo(task.url, connection.cookies != null)
             val command =
                 arguments.download(
                     url = task.url,
@@ -129,6 +138,7 @@ class MediaRunner(
                     connection = connection,
                     staging = staging,
                     known = known,
+                    extractors = extractors,
                 )
             ytDlp.run(command, ::follow)
         }

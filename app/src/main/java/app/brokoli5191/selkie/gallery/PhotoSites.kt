@@ -29,6 +29,19 @@ object PhotoSites {
     fun showsEveryVideo(url: String): Boolean =
         url.isOn(setOf("instagram.com", "weibo.com", "weibo.cn"))
 
+    /**
+     * The extractors of yt-dlp for the posts on this website, as a pattern for their names. If a
+     * post has no video, yt-dlp goes on to the page that its text links to, and that can be
+     * anything from a song to a live stream without an end.
+     *
+     * Null if it does not do that, or if a video from elsewhere is a part of the post.
+     */
+    fun extractorsOfPost(url: String): String? =
+        if (url.isOn(setOf("x.com", "twitter.com", "bsky.app"))) "${extractorOf(url)}.*" else null
+
+    private fun extractorOf(url: String): String? =
+        EXTRACTORS.entries.firstOrNull { url.isOn(setOf(it.key)) }?.value
+
     fun isPin(url: String): Boolean = url.isOn(setOf("pin.it")) || PINTEREST.matches(url.host)
 
     /**
@@ -56,6 +69,15 @@ object PhotoSites {
         TWITTER +
             setOf("instagram.com", "facebook.com", "bsky.app", "tumblr.com") +
             setOf("vk.com", "vk.ru", "weibo.com", "weibo.cn")
+
+    /**
+     * What yt-dlp's extractors for a website begin with, if its posts can lead yt-dlp elsewhere: by
+     * a link in the text or by a player from another website.
+     */
+    private val EXTRACTORS =
+        TWITTER.associateWith { "twitter" } +
+            mapOf("bsky.app" to "bluesky", "tumblr.com" to "tumblr") +
+            mapOf("vk.com" to "vk", "vk.ru" to "vk")
 
     // gallery-dl has to know each one of these. Otherwise people would install it for nothing.
     private val PHOTO_HOSTS =

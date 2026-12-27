@@ -2,6 +2,7 @@ package app.brokoli5191.selkie.gallery
 
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -140,6 +141,26 @@ class PhotoSitesTest {
         assertTrue(PhotoSites.showsEveryVideo("https://m.weibo.cn/detail/4323047042991618"))
         assertFalse(PhotoSites.showsEveryVideo("https://x.com/somebody/status/894001459754180609"))
         assertFalse(PhotoSites.showsEveryVideo("https://vk.com/wall-165740836_281"))
+    }
+
+    @Test
+    fun `yt-dlp stays in the post where its text can link to anything`() {
+        val tweet = "https://mobile.twitter.com/i/web/status/1155074198240292865"
+        assertEquals("twitter.*", PhotoSites.extractorsOfPost(tweet))
+        assertEquals("twitter.*", PhotoSites.extractorsOfPost("https://x.com/mira/status/20"))
+        assertEquals(
+            "bluesky.*",
+            PhotoSites.extractorsOfPost("https://bsky.app/profile/bsky.app/post/3kh5rarr3gn2n"),
+        )
+        listOf(
+                // yt-dlp has to follow this one to X first.
+                "https://fxtwitter.com/mira/status/20",
+                // A player from another website is a part of these.
+                "https://demo.tumblr.com/post/459265350",
+                "https://pin.it/Hvt8hgT",
+                "https://www.instagram.com/p/BoHk1haB5tM/",
+            )
+            .forEach { assertNull(it, PhotoSites.extractorsOfPost(it)) }
     }
 
     @Test

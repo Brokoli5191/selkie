@@ -72,6 +72,8 @@ class YtDlpArguments(private val certificates: String, private val decodesAv1: (
      * Downloads into the folders of [staging].
      *
      * @param known the answer to an earlier [lookUp] for the same link, which saves asking again
+     * @param extractors the only ones that may work on the link, as a pattern for their names.
+     *   yt-dlp takes a page that they are not made for as one that it does not support.
      */
     fun download(
         url: String,
@@ -80,6 +82,7 @@ class YtDlpArguments(private val certificates: String, private val decodesAv1: (
         connection: ConnectionSettings,
         staging: Staging,
         known: File? = null,
+        extractors: String? = null,
     ): List<String> = buildList {
         this += "--newline"
         this += listOf("--progress-template", "download:${ProgressParser.TEMPLATE}")
@@ -95,6 +98,7 @@ class YtDlpArguments(private val certificates: String, private val decodesAv1: (
         else this += listOf("--flat-playlist", "--no-playlist")
         // The picture of a page with several videos is not one of its media.
         this += "--no-write-playlist-metafiles"
+        if (extractors != null) this += listOf("--use-extractors", "$extractors,end")
 
         addConnection(connection)
         addSpeed(connection)

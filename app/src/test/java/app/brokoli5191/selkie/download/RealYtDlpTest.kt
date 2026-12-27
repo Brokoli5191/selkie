@@ -3,6 +3,9 @@ package app.brokoli5191.selkie.download
 import app.brokoli5191.selkie.engine.ProcessOutput
 import app.brokoli5191.selkie.engine.ProcessTree
 import app.brokoli5191.selkie.engine.SystemProcessRunner
+import app.brokoli5191.selkie.errors.ErrorCategory
+import app.brokoli5191.selkie.errors.YtDlpErrors
+import app.brokoli5191.selkie.gallery.PhotoSites
 import app.brokoli5191.selkie.media.MediaType
 import app.brokoli5191.selkie.storage.Staging
 import java.io.File
@@ -523,6 +526,27 @@ class RealYtDlpTest {
         assertFalse(over.announced.single().whole.isLive)
     }
 
+    // Nobody answers at this address, so the error is the first thing that the extractor says.
+    @Test
+    fun `yt-dlp does not follow the links in a post with pictures`() {
+        val offline = ConnectionSettings(proxy = "http://127.0.0.1:9")
+        val posts =
+            mapOf(
+                "https://x.com/mira/status/20" to "[twitter] 20: ",
+                "https://bsky.app/profile/bsky.app/post/3kh5rarr3gn2n" to "[Bluesky] 3kh5rarr",
+            )
+        for ((post, name) in posts) {
+            val extractors = PhotoSites.extractorsOfPost(post)
+            val inPost = download(post, connection = offline, extractors = extractors).output
+            assertTrue(inPost.stderr, inPost.errorMessage().startsWith(name))
+
+            val linked = download(url("two.html"), extractors = extractors).output
+            val category = YtDlpErrors.categoryOf(linked.stderr)
+            assertEquals(linked.stderr, ErrorCategory.UnsupportedSite, category)
+        }
+        assertTrue("Nobody has looked there", server.requests.isEmpty())
+    }
+
     // The picture would end up between the videos and count as one of them.
     @Test
     fun `the picture of a whole page is not mistaken for a medium`() {
@@ -649,7 +673,8 @@ class RealYtDlpTest {
         item: PlaylistItem? = null,
         connection: ConnectionSettings = ConnectionSettings(),
         known: File? = null,
-    ) = arguments.download(url, item, preferences, connection, staging, known)
+        extractors: String? = null,
+    ) = arguments.download(url, item, preferences, connection, staging, known, extractors)
 
     private fun download(
         url: String = url("page"),
@@ -657,10 +682,11 @@ class RealYtDlpTest {
         item: PlaylistItem? = null,
         connection: ConnectionSettings = ConnectionSettings(),
         known: File? = null,
+        extractors: String? = null,
         environment: Map<String, String> = emptyMap(),
     ): Result {
         val lines = mutableListOf<String>()
-        val command = command(url, preferences, item, connection, known)
+        val command = command(url, preferences, item, connection, known, extractors)
         val output = execute(command, environment) { lines += it }
         val announced =
             if (staging.info.exists()) staging.info.readLines().map(MediaInfoReader::parse)
