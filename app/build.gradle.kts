@@ -128,6 +128,8 @@ android {
                 test.maxParallelForks = 1
                 test.jvmArgs("-XX:+UseParallelGC", "-XX:MaxMetaspaceSize=1g")
                 test.systemProperty("robolectric.pixelCopyRenderMode", "hardware")
+                // Numbers and dates look the same on every computer, and files can have any name.
+                test.environment("LC_ALL", "C.UTF-8")
                 // -ProbolectricJars=<dir> runs without network.
                 providers.gradleProperty("robolectricJars").orNull?.let { dir ->
                     test.systemProperty("robolectric.offline", "true")
@@ -154,6 +156,11 @@ androidComponents {
             bundleYtDlp,
             DownloadRawResource::outputDirectory,
         )
+        variant.hostTests.values.forEach { tests ->
+            tests.configureTestTask {
+                it.jvmArgumentProviders += YtDlpLocation(bundleYtDlp.flatMap { it.outputDirectory })
+            }
+        }
 
         variant.outputs.forEach { output ->
             val abi =

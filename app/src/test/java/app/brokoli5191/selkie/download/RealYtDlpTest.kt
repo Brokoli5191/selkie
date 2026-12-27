@@ -1,0 +1,986 @@
+package app.brokoli5191.selkie.download
+
+import app.brokoli5191.selkie.engine.ProcessOutput
+import app.brokoli5191.selkie.engine.ProcessTree
+import app.brokoli5191.selkie.engine.SystemProcessRunner
+import app.brokoli5191.selkie.media.MediaType
+import app.brokoli5191.selkie.storage.Staging
+import java.io.File
+import java.net.InetAddress
+import java.util.Base64
+import java.util.concurrent.CopyOnWriteArrayList
+import java.util.concurrent.TimeUnit
+import kotlin.time.Duration.Companion.seconds
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.cancelAndJoin
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withTimeout
+import kotlinx.serialization.json.Json
+import okhttp3.mockwebserver.Dispatcher
+import okhttp3.mockwebserver.MockResponse
+import okhttp3.mockwebserver.MockWebServer
+import okhttp3.mockwebserver.RecordedRequest
+import okio.Buffer
+import org.junit.AfterClass
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Assume.assumeTrue
+import org.junit.Before
+import org.junit.BeforeClass
+import org.junit.ClassRule
+import org.junit.Test
+import org.junit.rules.TemporaryFolder
+
+/**
+ * Hands the arguments to the yt-dlp that comes with the app and looks at the files. Skipped on
+ * computers without Python 3, its package mutagen or ffmpeg.
+ */
+class RealYtDlpTest {
+    private val arguments = YtDlpArguments("/etc/cert.pem") { false }
+    private val runner =
+        SystemProcessRunner(
+            ProcessTree(kill = { pid -> ProcessBuilder("kill", "-9", "$pid").start().waitFor() }),
+        )
+    private lateinit var folder: File
+    private lateinit var staging: Staging
+
+    @Before
+    fun setUp() {
+        folder = temporary.newFolder()
+        // yt-dlp takes some of the paths for templates.
+        staging = newStaging("100% (%(id)s)")
+        server.reset()
+    }
+
+    private fun newStaging(name: String) = Staging(File(folder, name)).apply { create() }
+
+    // Plain downloads
+
+    @Test
+    fun `a video arrives under its name and nothing else is left`() {
+        val result = download(url("small.mp4"))
+
+        assertEquals(listOf("small [small].mp4"), result.media)
+        assertEquals(emptyList<String>(), staging.parts.names())
+        assertEquals(emptyList<String>(), staging.images.names())
+        assertEquals(setOf("video", "audio"), streams("small [small].mp4", "codec_type").toSet())
+    }
+
+    @Test
+    fun `the video is described before it is downloaded`() {
+        val info = download(url("small.mp4")).announced.single().whole
+
+        assertEquals("small", info.title)
+        assertEquals("Generic", info.extractor)
+        assertEquals(url("small.mp4"), info.webpageUrl)
+        assertFalse(info.isAudioOnly)
+    }
+
+    @Test
+    fun `the progress of two streams never goes back`() {
+        val result = download(known = dubbedVideo())
+
+        val fractions =
+            result.progress.filter { it.stage == Progress.Stage.Downloading }.map { it.fraction!! }
+        assertEquals(fractions.sorted(), fractions)
+        assertEquals(1f, fractions.last(), 0.001f)
+        assertEquals(Progress.Stage.Processing, result.progress.last().stage)
+    }
+
+    @Test
+    fun `a stopped download goes on where it was`() = runBlocking {
+        server.isSlow = true
+        val isUnderWay = CompletableDeferred<Unit>()
+        val command = command(url("small.mp4"))
+        val job =
+            launch(Dispatchers.IO) {
+                runner.run(ytDlp + command, environment) {
+                    val line = ProgressParser.parse(it) as? ProgressLine.Transfer
+                    if ((line?.fraction ?: 0f) > 0.1f) isUnderWay.complete(Unit)
+                    true
+                }
+            }
+        withTimeout(20.seconds) { isUnderWay.await() }
+
+        job.cancelAndJoin()
+
+        val part = staging.parts.walk().single(File::isFile).length()
+        assertTrue(part in 1 until server.sizeOf("small.mp4"))
+        server.reset()
+        assertEquals(listOf("small [small].mp4"), download(url("small.mp4")).media)
+        assertTrue(server.requests.any { it.getHeader("Range") == "bytes=$part-" })
+        assertEquals(6.0, duration("small [small].mp4"), 0.3)
+    }
+
+    @Test
+    fun `aria2c gets the certificates and its progress is understood`() {
+        val programs = File(folder, "bin").apply { mkdirs() }
+        val aria2c = File(programs, "libaria2c.so")
+        aria2c.writeText(FAKE_ARIA2C)
+        aria2c.setExecutable(true)
+
+        val result =
+            download(
+                url("small.mp4"),
+                connection = ConnectionSettings(useAria2c = true, maxRate = 700),
+                environment = mapOf("PATH" to "${programs.path}:${System.getenv("PATH")}"),
+            )
+
+        assertEquals(listOf("small [small].mp4"), result.media)
+        val received = File(programs, "arguments.txt").readLines()
+        assertTrue("--ca-certificate=/etc/cert.pem" in received)
+        // A summary would be several lines every second, and the log has room for 2000.
+        assertTrue("--summary-interval=0" in received)
+        assertTrue(received.any { it == "--max-overall-download-limit=716800" || it == "716800" })
+        assertTrue(result.progress.any { it.fraction == 0.4f && it.secondsLeft == 1 })
+    }
+
+    @Test
+    fun `the archive remembers a video and skips it the next time`() {
+        val connection = ConnectionSettings(archive = File(folder, "archive.txt"))
+        download(url("small.mp4"), connection = connection)
+        staging = newStaging("second")
+
+        val again = download(url("small.mp4"), connection = connection)
+
+        assertEquals(emptyList<String>(), again.media)
+        assertTrue("has already been recorded in the archive" in again.output.stdout)
+    }
+
+    // Formats
+
+    @Test
+    fun `the original audio wins over a dubbed one with a better codec`() {
+        val result = download(known = dubbedVideo())
+
+        assertEquals(listOf("248", "140-0"), result.formats)
+        assertEquals(listOf("vp9", "aac"), streams(result.media.single(), "codec_name"))
+    }
+
+    @Test
+    fun `the better codec wins if the language does not matter`() {
+        val result =
+            download(
+                known = dubbedVideo(),
+                preferences = DownloadPreferences(preferOriginalAudio = false),
+            )
+
+        assertEquals(listOf("248", "251-1"), result.formats)
+        assertEquals(listOf("vp9", "opus"), streams(result.media.single(), "codec_name"))
+    }
+
+    // Only streams with sound have a language, and YouTube still has small ones with both.
+    @Test
+    fun `the original audio does not cost the resolution`() {
+        val result = download(known = dubbedVideo(SMALL_WITH_SOUND))
+
+        assertEquals(listOf("248", "140-0"), result.formats)
+    }
+
+    // Most websites say nothing about the language.
+    @Test
+    fun `without a language yt-dlp takes what it always takes`() {
+        val known =
+            info(
+                video("small", 360, "avc1", file = "small.mp4"),
+                video("large", 1080, "avc1.640028"),
+                audio("high", "", -1, "mp4a.40.2", "en.m4a").withoutLanguage(),
+                audio("low", "", -1, "mp4a.40.2", "en.m4a")
+                    .withoutLanguage()
+                    .replace("\"quality\":3", "\"quality\":1"),
+            )
+
+        val result = download(known = known)
+
+        assertEquals(listOf("large", "high"), result.formats)
+    }
+
+    @Test
+    fun `a website that only has complete files gives the best of them`() {
+        val large =
+            SMALL_WITH_SOUND.replace("\"18\"", "\"22\"").replace("\"height\":360", "\"height\":720")
+
+        val result = download(known = info(SMALL_WITH_SOUND, large))
+
+        assertEquals(listOf("22"), result.formats)
+    }
+
+    @Test
+    fun `music is in the original language without any preset`() {
+        val result =
+            download(
+                known = dubbedVideo(),
+                preferences = DownloadPreferences(type = MediaType.Audio),
+            )
+
+        assertEquals(listOf("140-0"), result.formats)
+    }
+
+    @Test
+    fun `a video keeps all audio tracks that were picked`() {
+        val result =
+            download(
+                known = dubbedVideo(),
+                preferences =
+                    DownloadPreferences(formatId = "137+140-0+251-1", keepAllAudioTracks = true),
+            )
+
+        assertEquals(
+            listOf("video", "audio", "audio"),
+            streams(result.media.single(), "codec_type"),
+        )
+        assertEquals(listOf("137", "140-0", "251-1"), result.formats)
+    }
+
+    // Seal treated everything without a picture as music, whatever the user had chosen.
+    @Test
+    fun `a song stays a song although videos become MKV`() {
+        val result = download(url("en.m4a"), preferences = DownloadPreferences(mergeToMkv = true))
+
+        assertEquals(listOf("en [en].m4a"), result.media)
+    }
+
+    // Links can expire or belong to another network than the one the phone is in now.
+    @Test
+    fun `asks again if the links from the lookup do not work any more`() {
+        val known = info(video("137", 1080, "avc1", file = "gone.mp4"), page = url("small.mp4"))
+
+        val result = download(known = known)
+
+        assertEquals(listOf("small [small].mp4"), result.media)
+        assertTrue(result.output.stderr, result.output.succeeded)
+    }
+
+    // Music
+
+    @Test
+    fun `music becomes an MP3 with its cover and tags`() {
+        val result =
+            download(
+                known = dubbedVideo(),
+                preferences =
+                    DownloadPreferences(
+                        type = MediaType.Audio,
+                        audioConversion = AudioConversion.Mp3,
+                    ),
+            )
+
+        assertEquals(listOf("Clip [abc].mp3"), result.media)
+        assertEquals(emptyList<String>(), staging.images.names())
+        assertEquals(listOf("mp3", "mjpeg"), streams("Clip [abc].mp3", "codec_name"))
+        val tags = tags("Clip [abc].mp3")
+        assertEquals("Clip", tags["title"])
+        assertEquals("Clip", tags["album"])
+        assertEquals("Uploader", tags["artist"])
+        assertTrue(tags["date"].orEmpty().startsWith("2024"))
+    }
+
+    @Test
+    fun `an unknown date is left out`() {
+        val known = info(audio("140", "en", 10, "mp4a.40.2", "en.m4a"), extra = "")
+
+        val result =
+            download(known = known, preferences = DownloadPreferences(type = MediaType.Audio))
+
+        assertFalse("date" in tags(result.media.single()))
+    }
+
+    @Test
+    fun `a cover is cropped to a square`() {
+        for (cover in listOf("cover.png", "cover.jpg")) {
+            staging = newStaging(cover)
+
+            download(
+                known = dubbedVideo(cover = cover),
+                preferences =
+                    DownloadPreferences(
+                        type = MediaType.Audio,
+                        cropArtwork = true,
+                        saveThumbnail = true,
+                    ),
+            )
+
+            val image = File(staging.images, staging.images.names().single())
+            assertEquals(cover, listOf("180", "180"), probe(image, "stream=width,height"))
+        }
+    }
+
+    // Subtitles and pictures
+
+    @Test
+    fun `subtitles are put into the video`() {
+        val result =
+            download(
+                known = dubbedVideo(),
+                preferences =
+                    DownloadPreferences(
+                        subtitles = SubtitlePreferences(languages = "en", embed = true),
+                        mergeToMkv = true,
+                    ),
+            )
+
+        assertEquals(listOf("Clip [abc].mkv"), result.media)
+        assertEquals(listOf("eng"), subtitleLanguages("Clip [abc].mkv"))
+    }
+
+    @Test
+    fun `subtitles are saved next to the video in the wanted format`() {
+        val result =
+            download(
+                known = dubbedVideo(),
+                preferences =
+                    DownloadPreferences(
+                        subtitles =
+                            SubtitlePreferences(
+                                languages = "en",
+                                conversion = SubtitleConversion.Srt,
+                            ),
+                    ),
+            )
+
+        assertEquals(listOf("Clip [abc].en.srt", "Clip [abc].mkv"), result.media)
+        assertTrue("00:00:00,000 --> 00:00:02,000" in staging.media.text("Clip [abc].en.srt"))
+    }
+
+    // "Also those that were generated by a machine", not "only".
+    @Test
+    fun `automatic subtitles do not push the real ones out of the video`() {
+        val result =
+            download(
+                known = dubbedVideo(),
+                preferences =
+                    DownloadPreferences(
+                        subtitles =
+                            SubtitlePreferences(
+                                languages = "en,de",
+                                automatic = true,
+                                embed = true,
+                            ),
+                        mergeToMkv = true,
+                    ),
+            )
+
+        assertEquals(listOf("Clip [abc].mkv"), result.media)
+        assertEquals(listOf("eng", "deu"), subtitleLanguages("Clip [abc].mkv"))
+    }
+
+    // Many websites are asked for subtitles only if yt-dlp was told that somebody wants them.
+    @Test
+    fun `an earlier lookup does not cost the subtitles`() {
+        val preferences =
+            DownloadPreferences(
+                subtitles = SubtitlePreferences(languages = "en,de", automatic = true),
+            )
+        val environment = mapOf("PYTHONPATH" to plugin())
+        val link = url("plugin/1")
+        val answer = lookUp(link, preferences, environment = environment)
+
+        val result = download(link, preferences, known = answer, environment = environment)
+
+        assertEquals(
+            listOf("Plugin [1].de.vtt", "Plugin [1].en.vtt", "Plugin [1].mp4"),
+            result.media,
+        )
+    }
+
+    @Test
+    fun `a saved thumbnail goes to a folder of its own`() {
+        val result =
+            download(
+                known = dubbedVideo(cover = "cover.jpg"),
+                preferences = DownloadPreferences(saveThumbnail = true, folderPerWebsite = true),
+            )
+
+        assertEquals(listOf("Youtube/Clip [abc].mkv"), result.media)
+        assertEquals(listOf("Youtube/Clip [abc].png"), staging.images.names())
+    }
+
+    // Parts of a video
+
+    @Test
+    fun `every clip becomes a file`() {
+        val result =
+            download(
+                url("small.mp4"),
+                DownloadPreferences(clips = listOf(VideoClip(0, 2), VideoClip(3, 6))),
+            )
+
+        assertEquals(listOf("small [0-2].mp4", "small [3-6].mp4"), result.media)
+        assertEquals(2.0, duration("small [0-2].mp4"), 0.3)
+        assertEquals(3.0, duration("small [3-6].mp4"), 0.3)
+    }
+
+    @Test
+    fun `a clip does not get the chapters of the whole video`() {
+        for (type in listOf(MediaType.Video, MediaType.Audio)) {
+            staging = newStaging("$type")
+            val preferences = DownloadPreferences(type = type, clips = listOf(VideoClip(1, 3)))
+
+            val result = download(known = dubbedVideo(), preferences = preferences)
+
+            assertEquals("$type", emptyList<String>(), chapters(result.media.single()))
+        }
+    }
+
+    @Test
+    fun `chapters become files next to the whole video`() {
+        val result =
+            download(
+                known = dubbedVideo(),
+                preferences = DownloadPreferences(splitByChapter = true),
+            )
+
+        assertEquals(
+            listOf("Clip/1 - One： A⧸B.mkv", "Clip/2 - Two.mkv", "Clip/Clip.mkv"),
+            result.media,
+        )
+        // Without encoding again, a cut can only be made at certain frames.
+        assertTrue(duration("Clip/2 - Two.mkv") in 2.5..4.5)
+        assertEquals(listOf("One: A/B", "Two"), chapters("Clip/Clip.mkv"))
+    }
+
+    // Names
+
+    @Test
+    fun `a title may contain anything`() {
+        val title = """-"50%" \ a: b/c 🦭 %(id)s \1"""
+
+        val result = download(url("small.mp4"), DownloadPreferences(title = title))
+
+        val file = result.media.single()
+        assertEquals("""-＂50%＂ ⧹ a： b⧸c 🦭 %(id)s ⧹1 [small].mp4""", file)
+        assertEquals(title, tags(file)["title"])
+        assertEquals(title, result.announced.single().info.title)
+    }
+
+    @Test
+    fun `the title of a playlist becomes a folder and an album`() {
+        val titles =
+            mapOf(
+                // yt-dlp takes a single word for the name of a field.
+                "Music" to "Music",
+                """-"50%": a/b 🦭 %(id)s""" to """-＂50%＂： a⧸b 🦭 %(id)s""",
+            )
+
+        for ((title, name) in titles) {
+            staging = newStaging("playlist")
+            val result =
+                download(
+                    known = dubbedVideo(),
+                    preferences =
+                        DownloadPreferences(type = MediaType.Audio, folderPerPlaylist = true),
+                    item = PlaylistItem(title, index = 7, isPicked = false),
+                )
+
+            assertEquals("$name/Clip [abc]", result.media.single().substringBeforeLast('.'))
+            val tags = tags(result.media.single())
+            assertEquals(title, tags["album"])
+            assertEquals("7", tags["track"])
+            staging.delete()
+        }
+    }
+
+    @Test
+    fun `a song from a playlist without a title has a number as well`() {
+        val result =
+            download(
+                known = dubbedVideo(),
+                preferences = DownloadPreferences(type = MediaType.Audio),
+                item = PlaylistItem("", index = 7, isPicked = false),
+            )
+
+        assertEquals("7", tags(result.media.single())["track"])
+    }
+
+    // Several videos behind one link
+
+    @Test
+    fun `a page with two videos is one download with two files`() {
+        val result = download(url("two.html"))
+
+        assertEquals(
+            listOf("Holiday (1) [two-1].mp4", "Holiday (2) [two-2].mp4"),
+            result.media,
+        )
+        assertEquals(listOf(1 to 2, 2 to 2), result.announced.map { it.position to it.count })
+        assertEquals("Holiday", result.announced.first().whole.title)
+    }
+
+    // The picture would end up between the videos and count as one of them.
+    @Test
+    fun `the picture of a whole page is not mistaken for a medium`() {
+        val result = download(url("two.html"), DownloadPreferences(saveThumbnail = true))
+
+        assertEquals(listOf("mp4", "mp4"), result.media.map { it.substringAfterLast('.') })
+    }
+
+    @Test
+    fun `a link to a feed downloads nothing`() {
+        val result = download(url("feed.xml"))
+
+        assertTrue(result.output.succeeded)
+        assertEquals(emptyList<String>(), result.media)
+        assertEquals(emptyList<AnnouncedMedia>(), result.announced)
+        assertTrue("[download] Downloading playlist: Feed" in result.output.stdout)
+    }
+
+    @Test
+    fun `looking at a feed does not look at its entries`() {
+        val answer = lookUp(url("feed.xml"), wholePlaylist = true)
+
+        val playlist = json.decodeFromString<PlaylistResult>(answer.readText())
+        assertEquals(listOf("One", "Two"), playlist.entries?.map { it?.title })
+        assertEquals(listOf("/feed.xml"), server.requests.map { it.file() }.distinct())
+    }
+
+    // The task leads to the playlist if the entry has no link that works without it.
+    @Test
+    fun `an entry can be picked out of a playlist by its position`() {
+        val item = PlaylistItem("Feed", index = 2, isPicked = true)
+
+        val result = download(url("feed.xml"), DownloadPreferences(folderPerPlaylist = true), item)
+
+        assertEquals(listOf("Feed/Two [large].mp4"), result.media)
+    }
+
+    // Such entries carry the link to the bare file, without a title and without the headers that
+    // the website may ask for.
+    @Test
+    fun `an entry that is no page of its own keeps its title`() {
+        val answer = lookUp(url("two.html"), wholePlaylist = true)
+        val playlist = json.decodeFromString<PlaylistResult>(answer.readText())
+        val task = playlist.toTasks(listOf(2), DownloadPreferences()).single()
+
+        val result = download(task.url, item = (task.job as Task.Job.Media).item)
+
+        assertEquals(listOf("Holiday (2) [two-2].mp4"), result.media)
+    }
+
+    // Commands
+
+    @Test
+    fun `a command uses the settings, whatever characters are in them`() {
+        val target = File(folder, """100% "My" 'videos' # 1""")
+        val userAgent = """Sel'kie "1" #2 ${'$'}HOME \ %(id)s"""
+        val connection =
+            ConnectionSettings(
+                proxy = """http://o'neill:p"%25${'$'}HOME@127.0.0.1:${server.port}""",
+                userAgent = userAgent,
+            )
+
+        // This address does not exist, so it only works through the proxy.
+        val saved = runCommand("http://media.invalid/small.mp4", "", connection, target)
+
+        assertEquals(listOf(File(target, "small [small].mp4").path), saved)
+        val request = server.requests.last()
+        assertEquals(userAgent, request.getHeader("User-Agent"))
+        val login = request.getHeader("Proxy-Authorization").orEmpty().substringAfter("Basic ")
+        assertEquals("""o'neill:p"%${'$'}HOME""", String(Base64.getDecoder().decode(login)))
+    }
+
+    @Test
+    fun `a template has the last word`() {
+        val template =
+            """
+            # The settings say something else.
+            --add-headers "User-Agent:Template" -P "${folder.path}/other"  # comment
+            -o "%(id)s-own.%(ext)s"
+            """
+                .trimIndent()
+
+        val saved =
+            runCommand(
+                "${url("small.mp4")} ${url("large.mp4")}",
+                template,
+                ConnectionSettings(userAgent = "Settings"),
+                File(folder, "usual"),
+            )
+
+        val other = File(folder, "other").path
+        assertEquals(listOf("$other/small-own.mp4", "$other/large-own.mp4"), saved)
+        assertEquals("Template", server.requests.last().getHeader("User-Agent"))
+    }
+
+    private fun runCommand(
+        urls: String,
+        template: String,
+        connection: ConnectionSettings,
+        target: File,
+    ): List<String> {
+        val config = File(folder, "config.txt")
+        val results = File(folder, "100% (%(id)s).txt")
+        config.writeText(arguments.commandConfig(template, connection, target, false))
+        val output = execute(arguments.command(urls.split(' '), config, results))
+        assertTrue(output.stderr, output.succeeded)
+        return results.readLines()
+    }
+
+    // Helpers
+
+    private class Result(
+        val output: ProcessOutput,
+        val media: List<String>,
+        val announced: List<AnnouncedMedia>,
+        val progress: List<Progress>,
+    ) {
+        val formats = announced.singleOrNull()?.info?.streams?.map { it.formatId }
+    }
+
+    private fun command(
+        url: String,
+        preferences: DownloadPreferences = DownloadPreferences(),
+        item: PlaylistItem? = null,
+        connection: ConnectionSettings = ConnectionSettings(),
+        known: File? = null,
+    ) = arguments.download(url, item, preferences, connection, staging, known)
+
+    private fun download(
+        url: String = url("page"),
+        preferences: DownloadPreferences = DownloadPreferences(),
+        item: PlaylistItem? = null,
+        connection: ConnectionSettings = ConnectionSettings(),
+        known: File? = null,
+        environment: Map<String, String> = emptyMap(),
+    ): Result {
+        val lines = mutableListOf<String>()
+        val command = command(url, preferences, item, connection, known)
+        val output = execute(command, environment) { lines += it }
+        val announced =
+            if (staging.info.exists()) staging.info.readLines().map(MediaInfoReader::parse)
+            else emptyList()
+        val tracker = ProgressTracker(preferences.clips.map(VideoClip::seconds))
+        announced.firstOrNull()?.let(tracker::begin)
+        return Result(
+            output,
+            staging.media.names(),
+            announced,
+            lines.mapNotNull(tracker::update),
+        )
+    }
+
+    /** Returns the file with the answer. */
+    private fun lookUp(
+        url: String,
+        preferences: DownloadPreferences = DownloadPreferences(),
+        wholePlaylist: Boolean = false,
+        environment: Map<String, String> = emptyMap(),
+    ): File {
+        val command = arguments.lookUp(url, preferences, ConnectionSettings(), wholePlaylist)
+        val output = execute(command, environment)
+        assertTrue(output.stderr, output.succeeded)
+        return File(folder, "answer.json").apply { writeText(output.stdout) }
+    }
+
+    private fun execute(
+        arguments: List<String>,
+        more: Map<String, String> = emptyMap(),
+        onLine: (String) -> Unit = {},
+    ): ProcessOutput = runBlocking {
+        withTimeout(60.seconds) {
+            runner.run(ytDlp + arguments, environment + more) {
+                onLine(it)
+                true
+            }
+        }
+    }
+
+    private fun File.names(): List<String> =
+        walk().filter(File::isFile).map { it.relativeTo(this).path }.sorted().toList()
+
+    private fun File.text(name: String): String = File(this, name).readText()
+
+    private fun streams(name: String, field: String): List<String> =
+        probe(File(staging.media, name), "stream=$field")
+
+    private fun subtitleLanguages(name: String): List<String> =
+        probe(File(staging.media, name), "stream_tags=language", "-select_streams", "s")
+
+    private fun chapters(name: String): List<String> =
+        probe(File(staging.media, name), "chapter_tags=title")
+
+    private fun duration(name: String): Double =
+        probe(File(staging.media, name), "format=duration").single().toDouble()
+
+    /** From the file and its streams, because Opus keeps the tags there. */
+    private fun tags(name: String): Map<String, String> {
+        val command =
+            listOf("ffprobe", "-v", "error", "-of", "default=nw=1", "-show_entries") +
+                listOf("stream_tags:format_tags", File(staging.media, name).path)
+        return start(command).lines().associate {
+            it.removePrefix("TAG:").substringBefore('=').lowercase() to it.substringAfter('=')
+        }
+    }
+
+    /** Prepares what a lookup would have answered. */
+    private fun info(
+        vararg formats: String,
+        page: String = url("page"),
+        cover: String = "cover.png",
+        extra: String = """"upload_date":"20240229",""",
+    ): File {
+        val file = File(folder, "known.json")
+        file.writeText(
+            """
+            {"id":"abc","title":"Clip","extractor":"youtube","extractor_key":"Youtube",$extra
+            "webpage_url":"$page","original_url":"$page","uploader":"Uploader","duration":6,
+            "thumbnails":[{"id":"0","url":"${url(cover)}"}],
+            "chapters":[{"start_time":0,"end_time":3,"title":"One: A/B"},
+                        {"start_time":3,"end_time":6,"title":"Two"}],
+            "subtitles":{"en":[{"ext":"vtt","url":"${url("en.vtt")}"}]},
+            "automatic_captions":{"de":[{"ext":"vtt","url":"${url("en.vtt")}"}]},
+            "_format_sort_fields":["quality","res","fps","hdr:12","source","vcodec","channels",
+                                   "acodec","lang","proto"],
+            "formats":[${formats.joinToString()}]}
+            """
+                .trimIndent(),
+        )
+        return file
+    }
+
+    /** In English, with a German version that has the better codec, as YouTube describes it. */
+    private fun dubbedVideo(vararg more: String, cover: String = "cover.png"): File =
+        info(
+            *more,
+            video("137", 1080, "avc1.640028"),
+            video("248", 1080, "vp9", file = "large.webm"),
+            audio("140-0", "en", 10, "mp4a.40.2", "en.m4a"),
+            audio("251-1", "de", -1, "opus", "de.webm"),
+            cover = cover,
+        )
+
+    private fun video(id: String, height: Int, codec: String, file: String = "large.mp4") =
+        """{"format_id":"$id","url":"${url(file)}","ext":"${file.substringAfter('.')}",
+            "vcodec":"$codec",
+            "acodec":"none","height":$height,"protocol":"https","quality":9,
+            "language":null,"language_preference":-1,"filesize":${server.sizeOf(file)}}"""
+
+    private fun audio(id: String, language: String, preference: Int, codec: String, file: String) =
+        """{"format_id":"$id","url":"${url(file)}","ext":"${file.substringAfter('.')}",
+            "vcodec":"none","acodec":"$codec","protocol":"https","quality":3,
+            "language":"$language","language_preference":$preference,
+            "filesize":${server.sizeOf(file)}}"""
+
+    private fun String.withoutLanguage() = replace("\"language\":\"\"", "\"language\":null")
+
+    /** A website whose extractor works like most of them. Returns the folder for Python. */
+    private fun plugin(): String {
+        val root = File(folder, "plugin")
+        File(root, "yt_dlp_plugins/extractor").mkdirs()
+        File(root, "yt_dlp_plugins/extractor/selkie.py").writeText(PLUGIN)
+        return root.path
+    }
+
+    /** Serves files, whole or in part, also as a proxy. */
+    private class MediaServer : Dispatcher() {
+        private val files = mutableMapOf<String, ByteArray>()
+        private val server = MockWebServer()
+        val requests = CopyOnWriteArrayList<RecordedRequest>()
+        @Volatile var isSlow = false
+
+        val port: Int
+            get() = server.port
+
+        fun start() {
+            server.dispatcher = this
+            server.start(InetAddress.getByName("127.0.0.1"), 0)
+        }
+
+        fun stop() = server.shutdown()
+
+        fun reset() {
+            requests.clear()
+            isSlow = false
+        }
+
+        fun add(name: String, content: ByteArray) {
+            files[name] = content
+        }
+
+        fun sizeOf(name: String): Long = files[name]?.size?.toLong() ?: 0
+
+        override fun dispatch(request: RecordedRequest): MockResponse {
+            requests += request
+            val name = request.file().removePrefix("/")
+            val content = files[name] ?: return MockResponse().setResponseCode(404)
+            val response = MockResponse().addHeader("Accept-Ranges", "bytes")
+            val type = TYPES[name.substringAfterLast('.')] ?: "application/octet-stream"
+            response.addHeader("Content-Type", type)
+            if (isSlow) response.throttleBody(4_000, 100, TimeUnit.MILLISECONDS)
+
+            val range = RANGE.matchEntire(request.getHeader("Range").orEmpty())
+            if (range == null) return response.setBody(Buffer().write(content))
+            val start = range.groupValues[1].toInt()
+            val end = range.groupValues[2].toIntOrNull() ?: content.lastIndex
+            if (start > content.lastIndex) return response.setResponseCode(416)
+            val part = content.copyOfRange(start, minOf(end, content.lastIndex) + 1)
+            return response
+                .setResponseCode(206)
+                .addHeader("Content-Range", "bytes $start-${start + part.size - 1}/${content.size}")
+                .setBody(Buffer().write(part))
+        }
+
+        private companion object {
+            val RANGE = Regex("""bytes=(\d+)-(\d*)""")
+            val TYPES =
+                mapOf(
+                    "mp4" to "video/mp4",
+                    "m4a" to "audio/mp4",
+                    "webm" to "audio/webm",
+                    "png" to "image/png",
+                    "jpg" to "image/jpeg",
+                    "vtt" to "text/vtt",
+                    "html" to "text/html",
+                    "xml" to "application/rss+xml",
+                )
+        }
+    }
+
+    companion object {
+        @ClassRule @JvmField val temporary = TemporaryFolder()
+
+        private val json = Json { ignoreUnknownKeys = true }
+        private val server = MediaServer()
+        private lateinit var ytDlp: List<String>
+
+        // The machine may have a proxy of its own, which cannot reach this server.
+        private val environment = mapOf("no_proxy" to "127.0.0.1", "NO_PROXY" to "127.0.0.1")
+
+        private val SMALL_WITH_SOUND
+            get() =
+                """{"format_id":"18","url":"${url("small.mp4")}","ext":"mp4","height":360,
+                    "vcodec":"avc1.42001E","acodec":"mp4a.40.2","protocol":"https","quality":5,
+                    "language":"en","language_preference":10}"""
+
+        private const val PLUGIN =
+            """
+from yt_dlp.extractor.common import InfoExtractor
+
+class SelkieTestIE(InfoExtractor):
+    _VALID_URL = r'(?P<server>http://127\.0\.0\.1:\d+)/plugin/(?P<id>\d+)'
+
+    def _get_subtitles(self, url):
+        return {'en': [{'url': url, 'ext': 'vtt'}]}
+
+    def _get_automatic_captions(self, url):
+        return {'de': [{'url': url, 'ext': 'vtt'}]}
+
+    def _real_extract(self, url):
+        server, video_id = self._match_valid_url(url).group('server', 'id')
+        return {
+            'id': video_id,
+            'title': 'Plugin',
+            'url': server + '/small.mp4',
+            'subtitles': self.extract_subtitles(server + '/en.vtt'),
+            'automatic_captions': self.extract_automatic_captions(server + '/en.vtt'),
+        }
+"""
+
+        private const val FAKE_ARIA2C =
+            """#!/usr/bin/env python3
+import os, sys, urllib.request
+arguments = sys.argv[1:]
+if '-v' not in arguments:
+    with open(os.path.join(os.path.dirname(__file__), 'arguments.txt'), 'w') as f:
+        f.write('\n'.join(arguments))
+    print('[#2089b0 40KiB/100KiB(40%) CN:1 DL:115KiB ETA:1s]', flush=True)
+    folder = arguments[arguments.index('--dir') + 1]
+    with open(os.path.join(folder, arguments[arguments.index('--out') + 1]), 'wb') as f:
+        f.write(urllib.request.urlopen(arguments[-1]).read())
+"""
+
+        private fun url(name: String) = "http://127.0.0.1:${server.port}/$name"
+
+        private fun RecordedRequest.file(): String =
+            requestLine.split(' ')[1].replace(Regex("^http://[^/]+"), "")
+
+        private fun start(command: List<String>): String {
+            val process = ProcessBuilder(command).redirectErrorStream(true).start()
+            val output = process.inputStream.bufferedReader().readText().trim()
+            check(process.waitFor() == 0) { "$command: $output" }
+            return output
+        }
+
+        private fun probe(file: File, entries: String, vararg options: String): List<String> =
+            start(
+                    listOf("ffprobe", "-v", "error", "-of", "default=nw=1:nk=1") +
+                        options +
+                        listOf("-show_entries", entries, file.path),
+                )
+                .lines()
+                .filter(String::isNotEmpty)
+
+        @BeforeClass
+        @JvmStatic
+        fun prepare() {
+            val file = System.getProperty("ytDlp")!!
+            need("Python 3", listOf("python3", file, "--version"))
+            // Comes with the Python in the app and writes the tags and covers of songs.
+            need("The Python package mutagen", listOf("python3", "-c", "import mutagen"))
+            need("ffmpeg", FFMPEG + "-version")
+            ytDlp = listOf("python3", file, "--ignore-config", "--no-cache-dir")
+
+            val picture = "testsrc=d=6:r=10:s"
+            val sound = listOf("-f", "lavfi", "-i", "sine=d=6")
+            val mpeg4 = listOf("-c:v", "mpeg4", "-g", "10")
+            generate("small.mp4", lavfi("$picture=320x180") + sound + mpeg4)
+            generate("large.mp4", lavfi("$picture=640x360") + mpeg4)
+            generate("large.webm", lavfi("$picture=640x360") + VP9)
+            generate("en.m4a", sound)
+            generate("de.webm", sound + listOf("-c:a", "libopus"))
+            generate("cover.png", lavfi("$picture=320x180") + listOf("-frames:v", "1"))
+            generate("cover.jpg", lavfi("$picture=320x180") + listOf("-frames:v", "1"))
+            server.add("en.vtt", "WEBVTT\n\n00:00.000 --> 00:02.000\nHello\n".encodeToByteArray())
+            server.start()
+            server.add(
+                "two.html",
+                """
+                <html><head><title>Holiday</title>
+                <meta property="og:image" content="${url("cover.png")}"></head><body>
+                <video src="${url("small.mp4")}"></video>
+                <video src="${url("large.mp4")}"></video></body></html>
+                """
+                    .trimIndent()
+                    .encodeToByteArray(),
+            )
+            server.add(
+                "feed.xml",
+                """
+                <?xml version="1.0"?><rss version="2.0"><channel><title>Feed</title>
+                <item><title>One</title><link>${url("small.mp4")}</link></item>
+                <item><title>Two</title><link>${url("large.mp4")}</link></item>
+                </channel></rss>
+                """
+                    .trimIndent()
+                    .encodeToByteArray(),
+            )
+        }
+
+        private fun need(program: String, command: List<String>) {
+            val works = runCatching { start(command) }.isSuccess
+            // On GitHub nobody would notice that the tests are skipped.
+            if (System.getenv("CI") != null) assertTrue("$program is missing", works)
+            assumeTrue("$program is missing", works)
+        }
+
+        @AfterClass
+        @JvmStatic
+        fun stop() {
+            if (::ytDlp.isInitialized) server.stop()
+        }
+
+        private val VP9 =
+            listOf("-c:v", "libvpx-vp9", "-deadline", "realtime", "-cpu-used", "8", "-g", "10")
+        private val FFMPEG = listOf("ffmpeg", "-v", "error", "-y")
+
+        private fun lavfi(source: String) = listOf("-f", "lavfi", "-i", source)
+
+        private fun generate(name: String, options: List<String>) {
+            val file = File(temporary.root, name)
+            start(FFMPEG + options + file.path)
+            server.add(name, file.readBytes())
+        }
+    }
+}
