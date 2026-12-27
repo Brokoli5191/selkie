@@ -10,6 +10,7 @@ import androidx.compose.material3.Checkbox
 import androidx.compose.material3.Icon
 import androidx.compose.material3.ListItemColors
 import androidx.compose.material3.ListItemDefaults
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.SegmentedListItem
@@ -179,7 +180,11 @@ fun RowPlace.CheckRow(
     }
 }
 
-/** Shows what is set and opens a dialog with everything that could be. */
+/**
+ * Shows what is set and opens a dialog with everything that could be.
+ *
+ * @param text something else to show, for example why nothing can be chosen
+ */
 @Composable
 fun <T> RowPlace.PickerRow(
     title: String,
@@ -191,13 +196,14 @@ fun <T> RowPlace.PickerRow(
     @DrawableRes icon: Int? = null,
     enabled: Boolean = true,
     explanation: (@Composable (T) -> String?)? = null,
+    text: String? = null,
 ) {
     var isOpen by rememberSaveable { mutableStateOf(false) }
     ActionRow(
         title = title,
         onClick = { isOpen = true },
         modifier = modifier,
-        text = label(selected),
+        text = text ?: label(selected),
         icon = icon,
         enabled = enabled,
     )
@@ -225,10 +231,11 @@ fun <T> RowPlace.ConnectedChoiceRow(
     modifier: Modifier = Modifier,
     text: String? = null,
     accent: Boolean = false,
+    enabled: Boolean = true,
 ) {
-    PlainRow(modifier) {
+    PlainRow(modifier, enabled) {
         Column {
-            RowTitle(title, text)
+            RowTitle(title, text, enabled)
             ConnectedChoice(
                 options = options,
                 selected = selected,
@@ -236,6 +243,7 @@ fun <T> RowPlace.ConnectedChoiceRow(
                 label = label,
                 modifier = Modifier.padding(top = 12.dp, bottom = 4.dp),
                 accent = accent,
+                enabled = { enabled },
             )
         }
     }
@@ -298,10 +306,15 @@ fun RowPlace.SliderRow(
 
 /** Something to read, or anything that has no row of its own. */
 @Composable
-fun RowPlace.PlainRow(modifier: Modifier = Modifier, content: @Composable () -> Unit) {
+fun RowPlace.PlainRow(
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true,
+    content: @Composable () -> Unit,
+) {
     SegmentedListItem(
         shapes = shapes,
         modifier = modifier,
+        enabled = enabled,
         verticalAlignment = Alignment.CenterVertically,
         colors = rowColors(color),
         contentPadding = RowPadding,
@@ -316,13 +329,15 @@ fun RowPlace.TextRow(title: String, text: String, modifier: Modifier = Modifier)
 }
 
 @Composable
-private fun RowTitle(title: String, text: String?) {
+private fun RowTitle(title: String, text: String?, enabled: Boolean = true) {
     Text(title)
     if (text != null) {
         Text(
             text = text,
             modifier = Modifier.padding(top = 2.dp),
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            color =
+                if (enabled) MaterialTheme.colorScheme.onSurfaceVariant
+                else LocalContentColor.current,
             style = MaterialTheme.typography.bodyMedium,
         )
     }
