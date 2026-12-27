@@ -4,6 +4,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import app.brokoli5191.selkie.database.CommandDao
 import app.brokoli5191.selkie.database.objects.CommandTemplate
+import app.brokoli5191.selkie.download.DownloadPreferences
 import app.brokoli5191.selkie.download.Downloader
 import app.brokoli5191.selkie.download.FormatChoice
 import app.brokoli5191.selkie.download.LinkLookup
@@ -17,6 +18,8 @@ import app.brokoli5191.selkie.engine.Tool
 import app.brokoli5191.selkie.errors.ErrorCategory
 import app.brokoli5191.selkie.errors.Remedy
 import app.brokoli5191.selkie.gallery.PostPart
+import app.brokoli5191.selkie.history.History
+import app.brokoli5191.selkie.history.Wanted
 import app.brokoli5191.selkie.media.MediaType
 import app.brokoli5191.selkie.settings.Behavior
 import app.brokoli5191.selkie.settings.DownloadKind
@@ -27,14 +30,19 @@ import app.brokoli5191.selkie.settings.Memory
 import app.brokoli5191.selkie.settings.Settings
 import app.brokoli5191.selkie.settings.StartType
 import app.brokoli5191.selkie.ui.sheet.SheetState.Step
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -46,6 +54,7 @@ class SheetViewModel(
     private val settings: Settings,
     private val downloadSettings: DownloadSettings,
     private val commands: CommandDao,
+    private val history: History,
     private val repairOf: (Tool) -> ToolRepair,
     /** Whether answers take longer because the programs have to be unpacked first. */
     val isSettingUp: Flow<Boolean> = flowOf(false),
@@ -67,12 +76,33 @@ class SheetViewModel(
                 if (hasLostCommand) choose(DownloadKind.Video)
             }
         }
+        lookForCopies(state.map { it.wanted })
+        // A playlist can be long, and what the sheet shows does not have to wait for it.
+        val playlists = state.map { (it.playlist as? Answer.Playlist)?.playlist }
+        lookForCopies(
+            playlists.distinctUntilChanged().map { it?.videos.orEmpty().filterNotNull() },
+        )
+    }
+
+    /** Compares [things] with the history each time when one of both has changed. */
+    @OptIn(ExperimentalCoroutinesApi::class)
+    private fun lookForCopies(things: Flow<List<Wanted>>) {
+        viewModelScope.launch {
+            things
+                .distinctUntilChanged()
+                .flatMapLatest { if (it.isEmpty()) emptyFlow() else history.copiesOf(it) }
+                .collect { copies ->
+                    mutableState.update { it.copy(copies = it.copies + copies) }
+                }
+        }
     }
 
     /** Opens the sheet for [links], or to ask for some. Whatever was in it before is gone. */
     fun open(links: List<String> = emptyList()) {
         stopAsking()
-        mutableState.value = SheetState(Step.Links, kind = firstKind(templates.value))
+        mutableState.update {
+            SheetState(Step.Links, kind = firstKind(templates.value), copies = it.copies)
+        }
         if (links.isNotEmpty()) take(links)
     }
 
@@ -110,7 +140,8 @@ class SheetViewModel(
         val isNew = links != state.value.links
         if (isNew) stopAsking()
         mutableState.update {
-            if (isNew) SheetState(Step.Options, links, it.kind) else it.copy(step = Step.Options)
+            if (isNew) SheetState(Step.Options, links, it.kind, copies = it.copies)
+            else it.copy(step = Step.Options)
         }
         askIfUseful()
     }
@@ -333,12 +364,23 @@ class SheetViewModel(
     /** Downloads everything the way the settings say. It does not wait for an answer. */
     fun download() = finish(newTasks(templates.value.orEmpty()))
 
-    /** The same for somebody who does not want to see the sheet. */
-    suspend fun downloadAtOnce(links: List<String>) {
+    /**
+     * The same for somebody who does not want to be asked. But if some of it is on the phone
+     * already, the sheet says so first.
+     *
+     * @return whether the downloads have started
+     */
+    suspend fun downloadAtOnce(links: List<String>): Boolean {
         stopAsking()
         val templates = commands.templates().first()
-        mutableState.value = SheetState(Step.Options, links, firstKind(templates))
+        val copies = history.copiesOf(links.map(::Wanted)).first()
+        mutableState.value = SheetState(Step.Options, links, firstKind(templates), copies = copies)
+        if (links.any(state.value::isSaved)) {
+            askIfUseful()
+            return false
+        }
         finish(newTasks(templates))
+        return true
     }
 
     private fun newTasks(templates: List<CommandTemplate>): List<Task> {
@@ -347,7 +389,7 @@ class SheetViewModel(
             val template = templates.chosen(settings) ?: return emptyList()
             return listOf(Task(state.links.joinToString("\n"), Task.Job.Command(template)))
         }
-        val preferences = preferences(state.kind)
+        val preferences = preferences(state.kind).againIf(state.hasCopy)
         // Only a single link can have an answer.
         val link = state.links.first()
         return when (val answer = state.answer) {
@@ -372,7 +414,7 @@ class SheetViewModel(
                 type = state.value.kind.type ?: MediaType.Video,
                 withSubtitles = choice.hasSubtitles,
             )
-        finish(listOf(answer.info.toTask(preferences, choice)))
+        finish(listOf(answer.info.toTask(preferences.againIf(state.value.hasCopy), choice)))
     }
 
     /** @param positions the chosen videos of a playlist, counted from 1 */
@@ -380,6 +422,14 @@ class SheetViewModel(
         val answer = state.value.playlist as? Answer.Playlist ?: return
         finish(answer.playlist.toTasks(positions, preferences(state.value.kind)))
     }
+
+    /**
+     * The archive of yt-dlp cannot tell a video from its music, so it would keep somebody from
+     * getting the one who has the other. And whoever has seen that a file is there and wants
+     * another one shall get it.
+     */
+    private fun DownloadPreferences.againIf(hasCopy: Boolean) =
+        if (hasCopy) copy(again = true) else this
 
     private fun finish(tasks: List<Task>) {
         // The sheet needs a moment to slide out, and a second tap in that time does not count.

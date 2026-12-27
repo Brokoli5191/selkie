@@ -12,20 +12,26 @@ import app.brokoli5191.selkie.database.FakeCommandDao
 import app.brokoli5191.selkie.download.FakeConnections
 import app.brokoli5191.selkie.download.FakeYtDlp
 import app.brokoli5191.selkie.download.LinkLookup
+import app.brokoli5191.selkie.download.MediaInfo
 import app.brokoli5191.selkie.download.MediaLookup
 import app.brokoli5191.selkie.download.YtDlpArguments
 import app.brokoli5191.selkie.gallery.FakeGalleryDl
 import app.brokoli5191.selkie.gallery.GalleryDlArguments
 import app.brokoli5191.selkie.gallery.PostLookup
+import app.brokoli5191.selkie.history.FakeHistoryDao
+import app.brokoli5191.selkie.history.History
 import app.brokoli5191.selkie.service.DownloadNotifications
 import app.brokoli5191.selkie.service.QueueObserver
 import app.brokoli5191.selkie.service.TestQueue
 import app.brokoli5191.selkie.settings.Behavior
 import app.brokoli5191.selkie.settings.DownloadSettings
+import app.brokoli5191.selkie.storage.SavedFiles
 import app.brokoli5191.selkie.ui.fakeSettings
 import app.brokoli5191.selkie.ui.sheet.SheetState
 import app.brokoli5191.selkie.ui.sheet.SheetViewModel
 import java.io.File
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.StandardTestDispatcher
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -40,12 +46,19 @@ import org.koin.dsl.module
 import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.android.controller.ActivityController
+import org.robolectric.shadows.ShadowToast
 
 @RunWith(RobolectricTestRunner::class)
 class SharedLinkTest {
     private val application: Application = ApplicationProvider.getApplicationContext()
     private val queue = TestQueue()
     private val settings = fakeSettings()
+    private val history =
+        History(
+            FakeHistoryDao(),
+            SavedFiles(application),
+            StandardTestDispatcher(queue.scheduler),
+        )
     private var viewModel: SheetViewModel? = null
 
     @Before
@@ -90,6 +103,7 @@ class SharedLinkTest {
             settings = settings,
             downloadSettings = DownloadSettings(settings, CookieStore(application), archive),
             commands = FakeCommandDao(),
+            history = history,
             repairOf = { queue.repair },
         )
     }
@@ -159,6 +173,24 @@ class SharedLinkTest {
 
         assertEquals(listOf("https://example.com/a"), queued)
         assertTrue(controller.get().isFinishing)
+    }
+
+    @Test
+    fun `opens the sheet nevertheless if the file is there already`() {
+        settings[Behavior.AskFirst] = false
+        val file = File(application.cacheDir, "Otters.mp4").apply { writeText("a") }
+        val link = "https://example.com/a"
+        val info = MediaInfo(webpageUrl = link, duration = 5)
+        queue.scope.launch { history.add(info, listOf(file.path), link, taskId = "") }
+        queue.settle()
+
+        val controller = open(share(link))
+        queue.settle()
+
+        assertTrue(queued.isEmpty())
+        assertFalse(controller.get().isFinishing)
+        assertEquals(listOf(link), offered)
+        assertEquals(null, ShadowToast.getLatestToast())
     }
 
     @Test

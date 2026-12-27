@@ -51,8 +51,7 @@ class QuickDownloadActivity : AppCompatActivity() {
             settings[Behavior.AskFirst] || !canSaveFiles() -> sheet.open(links)
             else ->
                 lifecycleScope.launch {
-                    sheet.downloadAtOnce(links)
-                    say(R.string.download_started)
+                    if (sheet.downloadAtOnce(links)) say(R.string.download_started)
                 }
         }
     }

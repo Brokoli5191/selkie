@@ -30,6 +30,7 @@ data class VideoInfo(
     val channel: String? = null,
     val thumbnail: String? = null,
     val duration: Double? = null,
+    @SerialName("is_live") val isLive: Boolean? = null,
     val chapters: List<Chapter>? = null,
     val subtitles: Map<String, List<SubtitleFormat>> = emptyMap(),
     @SerialName("automatic_captions")

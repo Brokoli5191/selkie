@@ -7,6 +7,8 @@ import app.brokoli5191.selkie.download.TaskError
 import app.brokoli5191.selkie.download.VideoInfo
 import app.brokoli5191.selkie.gallery.Post
 import app.brokoli5191.selkie.gallery.PostPart
+import app.brokoli5191.selkie.history.SavedCopy
+import app.brokoli5191.selkie.history.Wanted
 import app.brokoli5191.selkie.media.MediaType
 import app.brokoli5191.selkie.settings.DownloadKind
 
@@ -23,6 +25,10 @@ data class SheetState(
     val withImages: Post? = null,
     /** What is in the playlist to which the video behind the link belongs. */
     val wholePlaylist: Answer = Answer.None,
+    /**
+     * What of this was downloaded before and is still there. Whatever is missing is not known yet.
+     */
+    val copies: Map<Wanted, List<SavedCopy>> = emptyMap(),
     /** The task that has failed. The new ones take its place. */
     val replaces: String? = null,
     /** Everything is said and done, the sheet only has to slide out. */

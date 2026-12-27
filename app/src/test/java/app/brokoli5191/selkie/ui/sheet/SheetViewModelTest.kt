@@ -10,6 +10,7 @@ import app.brokoli5191.selkie.download.FakeConnections
 import app.brokoli5191.selkie.download.FakeYtDlp
 import app.brokoli5191.selkie.download.FormatChoice
 import app.brokoli5191.selkie.download.LinkLookup
+import app.brokoli5191.selkie.download.MediaInfo
 import app.brokoli5191.selkie.download.MediaLookup
 import app.brokoli5191.selkie.download.Resolution
 import app.brokoli5191.selkie.download.Task
@@ -24,6 +25,8 @@ import app.brokoli5191.selkie.gallery.FakeGalleryDl
 import app.brokoli5191.selkie.gallery.GalleryDlArguments
 import app.brokoli5191.selkie.gallery.PostLookup
 import app.brokoli5191.selkie.gallery.postJson
+import app.brokoli5191.selkie.history.FakeHistoryDao
+import app.brokoli5191.selkie.history.History
 import app.brokoli5191.selkie.media.MediaType
 import app.brokoli5191.selkie.settings.Behavior
 import app.brokoli5191.selkie.settings.DownloadKind
@@ -32,6 +35,7 @@ import app.brokoli5191.selkie.settings.Formats
 import app.brokoli5191.selkie.settings.Memory
 import app.brokoli5191.selkie.settings.StartType
 import app.brokoli5191.selkie.settings.Subtitles
+import app.brokoli5191.selkie.storage.SavedFiles
 import app.brokoli5191.selkie.ui.fakeSettings
 import app.brokoli5191.selkie.ui.sheet.SheetState.Step
 import java.io.File
@@ -92,6 +96,7 @@ class SheetViewModelTest {
         end()
     }
     private lateinit var queue: TestQueue
+    private lateinit var history: History
     private lateinit var viewModel: SheetViewModel
 
     @After fun tearDown() = Dispatchers.resetMain()
@@ -103,6 +108,13 @@ class SheetViewModelTest {
         val dispatcher = StandardTestDispatcher(testScheduler)
         Dispatchers.setMain(dispatcher)
         queue = TestQueue(this)
+        history =
+            History(
+                FakeHistoryDao(),
+                SavedFiles(ApplicationProvider.getApplicationContext()),
+                dispatcher,
+                now = { testScheduler.currentTime + 1 },
+            )
         viewModel = newViewModel(dispatcher, FakeCommandDao(*templates))
         runCurrent()
         test()
@@ -137,6 +149,7 @@ class SheetViewModelTest {
                     File(folder.root, "archive"),
                 ),
             commands = commands,
+            history = history,
             repairOf = queue::repairOf,
         )
 
@@ -994,6 +1007,246 @@ class SheetViewModelTest {
         assertEquals(ErrorCategory.Unavailable, failed.error.category)
         assertEquals(Step.Playlist, state.step)
         assertEquals("Otters", title)
+    }
+
+    /** Downloads something and leaves its files in the folder of the test. */
+    private suspend fun TestScope.save(
+        vararg names: String,
+        shared: String = link,
+        info: MediaInfo = MediaInfo(id = "1", webpageUrl = shared, duration = 5),
+        missing: Int = 0,
+    ): List<File> {
+        val files = names.map { folder.root.resolve(it).apply { writeText("a") } }
+        history.add(info, files.map(File::getPath), shared, taskId = "", missing = missing)
+        runCurrent()
+        return files
+    }
+
+    /** The name of the file that the hint would open, or null if there is no hint. */
+    private val hint: String?
+        get() = state.savedFile?.let { File(it).name }
+
+    @Test
+    fun `says that a video is there already before the website has answered`() = runSheetTest {
+        save("Otters.mp4")
+
+        open(link)
+        assertEquals("Otters.mp4", hint)
+
+        answer(foundVideo("Otters"))
+        assertEquals("Otters.mp4", hint)
+    }
+
+    @Test
+    fun `says nothing if the file was deleted`() = runSheetTest {
+        save("Otters.mp4").single().delete()
+
+        open(link)
+        answer(foundVideo("Otters"))
+
+        assertNull(hint)
+        viewModel.download()
+        assertFalse(isDownloadedAgain)
+    }
+
+    private val isDownloadedAgain: Boolean
+        get() = (tasks.single().job as Task.Job.Media).preferences.again
+
+    @Test
+    fun `a video does not stand in the way of its music`() = runSheetTest {
+        save("Otters.mp4")
+        open(link)
+        answer(foundVideo("Otters"))
+
+        viewModel.choose(DownloadKind.Audio)
+        assertNull(hint)
+        viewModel.choose(DownloadKind.Video)
+        assertEquals("Otters.mp4", hint)
+
+        save("Otters.m4a")
+        viewModel.choose(DownloadKind.Audio)
+        assertEquals("Otters.m4a", hint)
+    }
+
+    @Test
+    fun `the archive does not stand in the way of a second copy or of the music`() {
+        for (kind in listOf(DownloadKind.Video, DownloadKind.Audio)) {
+            runSheetTest {
+                save("Otters.mp4")
+                open(link)
+                viewModel.choose(kind)
+
+                viewModel.download()
+
+                assertTrue("$kind", isDownloadedAgain)
+            }
+        }
+    }
+
+    @Test
+    fun `another format is a second copy as well`() = runSheetTest {
+        save("Otters.mp4")
+        open(link)
+        answer(foundVideo("Otters"))
+        viewModel.showFormats()
+
+        viewModel.download(FormatChoice((state.answer as Answer.Media).info.formats.orEmpty()))
+
+        assertTrue(isDownloadedAgain)
+    }
+
+    @Test
+    fun `finds the video behind another short link as soon as the website has answered`() =
+        runSheetTest {
+            save(
+                "Otters.mp4",
+                shared = "https://sho.rt/1",
+                info =
+                    MediaInfo(
+                        id = "1",
+                        extractor = "Example",
+                        webpageUrl = "https://example.com/watch/1",
+                    ),
+            )
+            val other = "https://sho.rt/2"
+            open(other)
+            assertNull(hint)
+
+            answer(
+                ProcessOutput(
+                    0,
+                    """{"_type": "video", "id": "1", "title": "Otters", "ext": "mp4",
+                        "extractor_key": "Example", "webpage_url": "https://example.com/otters"}""",
+                ),
+                other,
+            )
+
+            assertEquals("Otters.mp4", hint)
+        }
+
+    @Test
+    fun `without a preview the link has to do`() = runSheetTest {
+        settings[Behavior.Preview] = false
+        save("Otters.mp4", shared = "$link?utm_source=share")
+
+        open(link)
+        assertEquals(Answer.None, state.answer)
+        assertEquals("Otters.mp4", hint)
+
+        open(otherLink)
+        assertNull(hint)
+    }
+
+    @Test
+    fun `follows the history while the sheet is open`() = runSheetTest {
+        open(link)
+        assertNull(hint)
+
+        save("Otters.mp4")
+
+        assertEquals("Otters.mp4", hint)
+    }
+
+    @Test
+    fun `everybody gets another part of a live stream`() = runSheetTest {
+        save("Otters.mp4")
+        open(link)
+
+        answer(
+            ProcessOutput(
+                0,
+                """{"_type": "video", "id": "1", "title": "Otters", "ext": "mp4",
+                    "is_live": true, "webpage_url": "$link"}""",
+            ),
+        )
+
+        assertNull(hint)
+    }
+
+    @Test
+    fun `marks those of several links that are there`() = runSheetTest {
+        save("Otters.mp4")
+        open(link, otherLink)
+        assertEquals(listOf(true, false), state.links.map(state::isSaved))
+        assertNull(hint)
+
+        viewModel.choose(DownloadKind.Audio)
+        assertEquals(listOf(false, false), state.links.map(state::isSaved))
+
+        viewModel.choose(DownloadKind.Video)
+        viewModel.download()
+        assertEquals("Nothing is left out", 2, tasks.size)
+    }
+
+    @Test
+    fun `marks the videos of a playlist that are there`() = runSheetTest {
+        save("B.mp4", shared = "https://example.com/b")
+        open(link)
+        answer(foundPlaylist())
+
+        val playlist = (state.answer as Answer.Playlist).playlist
+        assertEquals(setOf(2), state.savedVideosOf(playlist))
+        assertNull(hint)
+        viewModel.choose(DownloadKind.Audio)
+        assertEquals(emptySet<Int>(), state.savedVideosOf(playlist))
+    }
+
+    @Test
+    fun `a post with two videos is only there if both of them are`() = runSheetTest {
+        save("A.mp4")
+        open(link)
+        answer(foundPost())
+        val post = (state.answer as Answer.Playlist).playlist
+        assertNull(hint)
+        assertEquals(emptySet<Int>(), state.savedVideosOf(post))
+
+        save("A (1).mp4", "B.mp4")
+        assertEquals("A (1).mp4", hint)
+        assertEquals(setOf(1, 2), state.savedVideosOf(post))
+    }
+
+    @Test
+    fun `the chosen parts of a post count by their types`() = runSheetTest {
+        save("1.jpg", "2.jpg", shared = photo)
+        openPost("jpg", "jpg", "mp4")
+        assertNull(hint)
+
+        viewModel.toggle(images.post.parts.last())
+        assertEquals("1.jpg", hint)
+
+        // Nobody knows whether this one of the two is there, but both of them are.
+        viewModel.toggle(images.post.parts.first())
+        assertEquals("1.jpg", hint)
+    }
+
+    @Test
+    fun `a post that was not downloaded completely is not there`() = runSheetTest {
+        save("1.jpg", shared = photo, missing = 1)
+        openPost("jpg", "jpg")
+        assertNull(hint)
+    }
+
+    @Test
+    fun `asks first if something is there although it should download at once`() = runSheetTest {
+        save("Otters.mp4")
+
+        assertFalse(viewModel.downloadAtOnce(listOf(link, otherLink)))
+        runCurrent()
+
+        assertTrue(tasks.isEmpty())
+        assertEquals(Step.Options, state.step)
+        assertEquals(listOf(link, otherLink), state.links)
+        assertTrue(state.isSaved(link))
+    }
+
+    @Test
+    fun `downloads at once if only the music is there`() = runSheetTest {
+        save("Otters.m4a")
+
+        assertTrue(viewModel.downloadAtOnce(listOf(link)))
+        runCurrent()
+
+        assertEquals(link, tasks.single().url)
     }
 
     private companion object {

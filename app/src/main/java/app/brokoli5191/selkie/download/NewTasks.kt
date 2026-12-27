@@ -111,7 +111,7 @@ fun PlaylistResult.toTasks(positions: List<Int>, preferences: DownloadPreference
  * extractors give only an ID. Others give the complete video, and then the link leads to the bare
  * file: it would lose its title, and the link may be dead before it is the turn of the task.
  */
-private val PlaylistEntry.pageUrl: String?
+internal val PlaylistEntry.pageUrl: String?
     get() = url?.takeIf {
         (type == "url" || type == "url_transparent") &&
             (it.startsWith("https://") || it.startsWith("http://"))
