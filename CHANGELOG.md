@@ -49,7 +49,9 @@ All notable changes to Selkie are documented here. The format is based on
   used.
 - The updater looks at Selkie's own releases, picks the file for the device's processor and
   checks its SHA-256.
-- Looking up a link waits 15 seconds for an answer and tries three more times.
+- Looking up a link waits 15 seconds for an answer. If the connection breaks, Selkie tries up to
+  three more times.
+- Names of files are a little shorter, because yt-dlp adds something to them while it works.
 - A crash report no longer contains links or names of files.
 - Android's own backup no longer takes cookies and the data of the web view along.
 - The app is built for Android 17 (API 37) with Material 3 1.5.0. It still runs on Android 7.

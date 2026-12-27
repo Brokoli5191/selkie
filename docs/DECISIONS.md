@@ -118,7 +118,7 @@ Formats and subtitles
 
 - An own order of formats has to be one that yt-dlp can read. The page starts it with the formats that the settings choose now.
 - Translated subtitles need automatic ones and come with a warning, because YouTube may block somebody who asks for too many.
-- An own template for file names needs a limit for the title, because Android allows only 255 bytes for a name.
+- An own template for file names needs a limit of at most 160 bytes for the title. Android allows only 255 bytes for a name, and yt-dlp needs some of them.
 
 Network and updates
 
@@ -225,3 +225,11 @@ Technology
 - A direct link to a picture has the name of its file, and the name of the website is its address. "Directlink", as gallery-dl calls it, says nothing to anybody.
 - The ID of a post is empty if the website has none. Two posts can have a file with the same name, so that does not tell them apart.
 - A list begins below the bar and ends at the keyboard, and what has the focus stays clear of the main action. Otherwise somebody who uses a keyboard, a remote or TalkBack cannot see where they are, and a text field disappears behind the keyboard that it has opened.
+- Selkie itself repeats a lookup if the connection breaks, up to three times within a minute, because yt-dlp's `--retries` only counts for the files. An answer such as "too many requests" is not asked for again.
+- Names of files take 160 bytes of the title and 40 of the ID. yt-dlp adds up to 50 bytes to the names of unfinished files, for example for the sound of a video from X.
+- If only the answer of the website shows that the same video is on the phone already, the task stops and offers "Download anyway". That happens with two short links to one video.
+- Commands follow the speed limit and the number of parts too, unless they say something else. Incognito counts for them as of the moment in which they were queued.
+- Tasks that wait for an update do not count for the three downloads that run at the same time. A recording could keep the update waiting for hours, and with it the rest of the queue.
+- An update that somebody has asked for is remembered while the task waits for a network. One that Selkie began by itself is not, because it may not be allowed any more later on.
+- On an SD card or another volume, a file has a hidden name until all of it is there. If the app behind the folder cannot rename files, it gets its own name at once.
+- An entry stays in the lists if Android does not let Selkie delete its file. Nothing else leads there, and somebody could believe that the file is gone.
