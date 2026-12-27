@@ -88,4 +88,8 @@
     <string name="resume">ਮੁੜ ਸ਼ੁਰੂ ਕਰੋ</string>
     <string name="trouble_shooting">ਸਮੱਸਿਆ ਦਾ ਨਿਪਟਾਰਾ</string>
     <string name="saved_urls">ਸੇਵ ਕੀਤੇ ਲਿੰਕ</string>
+    <string name="downloads_title">ਡਾਊਨਲੋਡਸ</string>
+    <string name="restore_add">ਸ਼ਾਮਿਲ ਕਰੋ</string>
+    <string name="archive_title">ਡਾਊਨਲੋਡ ਆਰਕਾਇਵ</string>
+    <string name="backup_history">ਡਾਊਨਲੋਡ ਦਾ ਇਤਿਹਾਸ</string>
 </resources>

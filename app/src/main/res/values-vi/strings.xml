@@ -83,4 +83,7 @@
     </plurals>
     <string name="all_languages">Tất cả ngôn ngữ</string>
     <string name="proceed">Tiếp tục</string>
+    <string name="downloads_title">Tải xuống</string>
+    <string name="restore_add">Thêm</string>
+    <string name="backup_history">Lịch sử tải xuống</string>
 </resources>

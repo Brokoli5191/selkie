@@ -43,4 +43,5 @@
     <string name="network">Nettverk</string>
     <string name="file_unavailable">Filen er ikke lenger tilgjengelig</string>
     <string name="unavailable">Utilgjengelig</string>
+    <string name="downloads_title">Nedlastninger</string>
 </resources>

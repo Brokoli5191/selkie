@@ -90,4 +90,8 @@
     <string name="delete">Видалити</string>
     <string name="trouble_shooting">Усунення несправностей</string>
     <string name="saved_urls">Збережені посилання</string>
+    <string name="downloads_title">Завантаження</string>
+    <string name="restore_add">Додати</string>
+    <string name="archive_title">Архів завантажень</string>
+    <string name="backup_history">Історія завантажень</string>
 </resources>

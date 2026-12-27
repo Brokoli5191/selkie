@@ -85,4 +85,8 @@
         <item quantity="few">%d videa</item>
         <item quantity="other">%d videa</item>
     </plurals>
+    <string name="downloads_title">Preuzimanja</string>
+    <string name="restore_add">Dodaj</string>
+    <string name="archive_title">Arhiva preuzimanja</string>
+    <string name="backup_history">Povijest preuzimanja</string>
 </resources>

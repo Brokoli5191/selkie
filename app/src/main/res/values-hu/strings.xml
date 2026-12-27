@@ -67,4 +67,6 @@
     <string name="use_cookies">Sütik használata</string>
     <string name="auto_subtitle">Automatikus feliratok</string>
     <string name="clear">Clear</string>
+    <string name="downloads_title">Letöltések</string>
+    <string name="restore_add">Hozzáadás</string>
 </resources>

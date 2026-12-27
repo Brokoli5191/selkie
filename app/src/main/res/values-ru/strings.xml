@@ -89,4 +89,8 @@
     <string name="resume">Резюме</string>
     <string name="delete">Удалить</string>
     <string name="trouble_shooting">Устранение неисправностей</string>
+    <string name="downloads_title">Загрузки</string>
+    <string name="restore_add">Добавить</string>
+    <string name="archive_title">Архив загрузок</string>
+    <string name="backup_history">История загрузок</string>
 </resources>

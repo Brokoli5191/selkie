@@ -87,4 +87,7 @@
     <string name="delete">Hapus</string>
     <string name="trouble_shooting">Pemecahan masalah</string>
     <string name="saved_urls">Tautan tersimpan</string>
+    <string name="downloads_title">Unduhan</string>
+    <string name="restore_add">Tambahkan</string>
+    <string name="backup_history">Riwayat pengunduhan</string>
 </resources>

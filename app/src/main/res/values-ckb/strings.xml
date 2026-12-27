@@ -37,4 +37,5 @@
     <string name="copy_error_report">ڕاپۆرتی هەڵە</string>
     <string name="export_to_clipboard">هەناردەکردن بۆ کلیپبۆرد</string>
     <string name="import_from_clipboard">لە کلیپبۆردەوە هاوردە بکە</string>
+    <string name="downloads_title">دابەزاندنەکان</string>
 </resources>

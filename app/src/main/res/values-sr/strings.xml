@@ -89,4 +89,8 @@
     <string name="resume">Настави</string>
     <string name="trouble_shooting">Решавање проблема</string>
     <string name="saved_urls">Сачувани линкови</string>
+    <string name="downloads_title">Преузимања</string>
+    <string name="restore_add">Додај</string>
+    <string name="archive_title">Архива преузимања</string>
+    <string name="backup_history">Историја преузимања</string>
 </resources>

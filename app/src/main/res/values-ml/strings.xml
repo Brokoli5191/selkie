@@ -87,4 +87,7 @@
     <string name="resume">പുനരാരംഭിക്കുക</string>
     <string name="delete">ഇല്ലാതാക്കുക</string>
     <string name="trouble_shooting">പ്രശ്നനിർണയവും പരിഹാരവും</string>
+    <string name="downloads_title">ഡൗൺലോഡുകൾ</string>
+    <string name="restore_add">ചേർക്കുക</string>
+    <string name="backup_history">ഡൗൺലോഡ് ചരിത്രം</string>
 </resources>

@@ -85,4 +85,8 @@
     </plurals>
     <string name="resume">재개</string>
     <string name="delete">삭제</string>
+    <string name="downloads_title">다운로드</string>
+    <string name="restore_add">추가</string>
+    <string name="archive_title">다운로드 아카이브</string>
+    <string name="backup_history">다운로드 기록</string>
 </resources>

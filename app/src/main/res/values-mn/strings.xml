@@ -87,4 +87,6 @@
     <string name="trouble_shooting">Алдааг олж засварлах</string>
     <string name="resume">Үргэлжлүүлэх</string>
     <string name="delete">Устгах</string>
+    <string name="restore_add">Нэмэх</string>
+    <string name="backup_history">Татаж авах түүх</string>
 </resources>

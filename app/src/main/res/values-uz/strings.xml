@@ -31,4 +31,5 @@
     <string name="logs">Jurnal</string>
     <string name="show_logs">Jurnalni ko\'rsatish</string>
     <string name="share">Ulashish</string>
+    <string name="restore_add">Qo\'shish</string>
 </resources>

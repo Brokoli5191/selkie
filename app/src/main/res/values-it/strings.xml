@@ -88,4 +88,8 @@
     <string name="resume">Continuare</string>
     <string name="delete">Cancellare</string>
     <string name="trouble_shooting">Risoluzione dei problemi</string>
+    <string name="downloads_title">Scaricamenti</string>
+    <string name="restore_add">Aggiungi</string>
+    <string name="archive_title">Archivio dei download</string>
+    <string name="backup_history">Cronologia dei download</string>
 </resources>

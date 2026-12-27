@@ -87,4 +87,7 @@
     <string name="delete">删除</string>
     <string name="trouble_shooting">故障排除</string>
     <string name="saved_urls">保存的链接</string>
+    <string name="restore_add">添加</string>
+    <string name="archive_title">下载存档</string>
+    <string name="backup_history">下载历史</string>
 </resources>

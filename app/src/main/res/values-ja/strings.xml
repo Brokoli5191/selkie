@@ -86,4 +86,6 @@
     <string name="resume">再開</string>
     <string name="delete">削除</string>
     <string name="trouble_shooting">トラブルシューティング</string>
+    <string name="restore_add">追加</string>
+    <string name="backup_history">ダウンロード履歴</string>
 </resources>

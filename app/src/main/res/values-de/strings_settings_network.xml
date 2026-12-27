@@ -12,7 +12,6 @@
     <string name="network_aria2c_socks">Geht nicht mit einem SOCKS-Proxy</string>
 
     <string name="speed_limit">Tempolimit</string>
-    <string name="speed_limit_none">Keines</string>
     <string name="speed_limit_hint">Gilt für jeden Download einzeln. Leer heißt kein Limit.</string>
     <string name="speed_kilobytes">KB/s</string>
     <string name="speed_megabytes">MB/s</string>

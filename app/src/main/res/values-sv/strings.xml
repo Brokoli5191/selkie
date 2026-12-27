@@ -26,4 +26,5 @@
     <string name="about">Om</string>
     <string name="back">Tillbaka</string>
     <string name="ytdlp_update_action">Uppdatera yt-dlp</string>
+    <string name="downloads_title">Nerladdningar</string>
 </resources>

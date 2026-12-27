@@ -89,4 +89,7 @@
     <string name="delete">Smazat</string>
     <string name="trouble_shooting">Řešení problémů</string>
     <string name="saved_urls">Uložené odkazy</string>
+    <string name="restore_add">Přidat</string>
+    <string name="archive_title">Archiv stahování</string>
+    <string name="backup_history">Historie stahování</string>
 </resources>

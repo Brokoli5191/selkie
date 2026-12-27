@@ -19,4 +19,5 @@
     <string name="cancel">Ezeztatu</string>
     <string name="error_copied">Errorea paperzorroan kopiatu da</string>
     <string name="paste">Esteka itsatsi</string>
+    <string name="downloads_title">Deskargak</string>
 </resources>

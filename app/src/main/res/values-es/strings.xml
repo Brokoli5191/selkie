@@ -89,4 +89,6 @@
     <string name="resume">Resumen</string>
     <string name="trouble_shooting">Diagnosticar y resolver un problema</string>
     <string name="saved_urls">Enlaces guardados</string>
+    <string name="downloads_title">Descargas</string>
+    <string name="restore_add">Añadir</string>
 </resources>

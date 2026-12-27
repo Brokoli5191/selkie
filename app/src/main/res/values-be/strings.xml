@@ -77,4 +77,7 @@
     <string name="resume">Рэзюмэ</string>
     <string name="delete">Выдаліць</string>
     <string name="trouble_shooting">Ліквідацыю непаладак</string>
+    <string name="downloads_title">Спампоўкі</string>
+    <string name="restore_add">Дадаць</string>
+    <string name="archive_title">Архіў загрузак</string>
 </resources>

@@ -88,4 +88,8 @@
     <string name="delete">Tanggalin</string>
     <string name="trouble_shooting">Mag-troubleshoot</string>
     <string name="saved_urls">Na-save na mga link</string>
+    <string name="downloads_title">Mga download</string>
+    <string name="restore_add">Idagdag</string>
+    <string name="archive_title">Archive ng mga download</string>
+    <string name="backup_history">Kasaysayan ng download</string>
 </resources>

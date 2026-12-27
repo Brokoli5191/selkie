@@ -80,4 +80,6 @@
     <string name="search">Szukaj</string>
     <string name="all_languages">Wszystkie języki</string>
     <string name="proceed">Kontynuuj</string>
+    <string name="restore_add">Dodaj</string>
+    <string name="backup_history">Historia pobrań</string>
 </resources>

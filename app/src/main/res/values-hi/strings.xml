@@ -88,4 +88,8 @@
     <string name="resume">फिर से शुरू करें</string>
     <string name="trouble_shooting">समस्या निवारण</string>
     <string name="saved_urls">सहेजे गए लिंक</string>
+    <string name="downloads_title">डाउनलोड</string>
+    <string name="restore_add">जोड़ें</string>
+    <string name="archive_title">डाउनलोड आरकाईव</string>
+    <string name="backup_history">डाउनलोड इतिहास</string>
 </resources>

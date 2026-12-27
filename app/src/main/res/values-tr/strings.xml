@@ -87,4 +87,6 @@
     <string name="resume">Devam et</string>
     <string name="delete">Sil</string>
     <string name="trouble_shooting">Sorun giderme</string>
+    <string name="restore_add">Ekle</string>
+    <string name="backup_history">İndirme geçmişi</string>
 </resources>

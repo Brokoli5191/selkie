@@ -88,4 +88,8 @@
     <string name="trouble_shooting">פתרון בעיות</string>
     <string name="delete">מחק</string>
     <string name="resume">להמשיך</string>
+    <string name="downloads_title">הורדות</string>
+    <string name="restore_add">הוספה</string>
+    <string name="archive_title">ארכיון הורדות</string>
+    <string name="backup_history">היסטוריית הורדות</string>
 </resources>

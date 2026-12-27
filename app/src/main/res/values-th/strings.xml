@@ -86,4 +86,6 @@
     <plurals name="video_count">
         <item quantity="other">%d ไฟล์วิดีโอ</item>
     </plurals>
+    <string name="restore_add">เพิ่ม</string>
+    <string name="backup_history">ประวัติการดาวน์โหลด</string>
 </resources>

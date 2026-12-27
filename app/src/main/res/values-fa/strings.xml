@@ -87,4 +87,8 @@
     <string name="trouble_shooting">رفع اشکال</string>
     <string name="delete">پاک کن</string>
     <string name="resume">ادامه بده</string>
+    <string name="downloads_title">بارگیری‌ها</string>
+    <string name="restore_add">افزودن</string>
+    <string name="archive_title">بایگانی دانلود</string>
+    <string name="backup_history">تاریخچه دانلود</string>
 </resources>

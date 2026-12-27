@@ -65,4 +65,6 @@
     <string name="clear">Ryd</string>
     <string name="shortcuts">Genveje</string>
     <string name="show_logs">Vis log</string>
+    <string name="downloads_title">Nedlastninger</string>
+    <string name="restore_add">Tilføj</string>
 </resources>

@@ -71,4 +71,6 @@
     <string name="search">Αναζήτηση</string>
     <string name="none">Κανένα</string>
     <string name="look_and_feel">Εμφάνιση &amp; αίσθηση</string>
+    <string name="downloads_title">Λήψεις</string>
+    <string name="restore_add">Προσθέστε</string>
 </resources>

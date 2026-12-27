@@ -68,4 +68,6 @@
     <string name="convert_subtitle">Convertiți subtitrări</string>
     <string name="start">Pornire</string>
     <string name="ytdlp_update_action">Actualizează yt-dlp</string>
+    <string name="downloads_title">Descărcări</string>
+    <string name="restore_add">Adaugă</string>
 </resources>

@@ -91,4 +91,8 @@
     <string name="resume">استمرار</string>
     <string name="delete">حذف</string>
     <string name="trouble_shooting">استكشاف الأخطاء وإصلاحها</string>
+    <string name="downloads_title">التحميلات</string>
+    <string name="restore_add">إضافة</string>
+    <string name="archive_title">أرشيف التحميل</string>
+    <string name="backup_history">سجل التنزيلات</string>
 </resources>

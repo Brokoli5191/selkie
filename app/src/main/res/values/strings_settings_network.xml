@@ -14,7 +14,6 @@
 
     <string name="speed_limit">Speed limit</string>
     <!-- There is no speed limit -->
-    <string name="speed_limit_none">None</string>
     <string name="speed_limit_hint">Counts for each download. Empty means no limit.</string>
     <string name="speed_kilobytes">KB/s</string>
     <string name="speed_megabytes">MB/s</string>

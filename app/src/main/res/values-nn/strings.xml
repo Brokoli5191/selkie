@@ -62,4 +62,6 @@
     <string name="audio_quality">Ljodkvalitet</string>
     <string name="title">Namn</string>
     <string name="rename">Byt namn</string>
+    <string name="downloads_title">Hentingar</string>
+    <string name="restore_add">Legg til</string>
 </resources>

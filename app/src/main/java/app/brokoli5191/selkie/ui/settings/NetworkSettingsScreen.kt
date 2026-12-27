@@ -161,9 +161,7 @@ private fun RowPlace.SpeedLimitRow(settings: Settings) {
     val limit = settings[Connection.MaxRate].takeIf { settings[Connection.LimitRate] }
     ActionRow(
         title = stringResource(R.string.speed_limit),
-        text =
-            limit?.let { speedLimitText(it, locale()) }
-                ?: stringResource(R.string.speed_limit_none),
+        text = limit?.let { speedLimitText(it, locale()) } ?: stringResource(R.string.none),
         onClick = { isOpen = true },
     )
     if (isOpen) {

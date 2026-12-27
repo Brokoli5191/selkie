@@ -89,4 +89,8 @@
     <string name="delete">Eliminar</string>
     <string name="trouble_shooting">Solução de problemas</string>
     <string name="saved_urls">Links salvos</string>
+    <string name="downloads_title">Descargas</string>
+    <string name="restore_add">Adicionar</string>
+    <string name="archive_title">Arquivo de descarga</string>
+    <string name="backup_history">Histórico de descargas</string>
 </resources>

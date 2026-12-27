@@ -25,4 +25,5 @@
     <string name="ytdlp_update_action">अपडेट yt-dlp</string>
     <string name="close">बंद</string>
     <string name="open_settings">सेटिंग्ज उघडा</string>
+    <string name="downloads_title">डाउनलोड</string>
 </resources>

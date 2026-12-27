@@ -87,4 +87,8 @@
     <string name="delete">刪除</string>
     <string name="trouble_shooting">疑難排解</string>
     <string name="saved_urls">已儲存的連結</string>
+    <string name="downloads_title">下載</string>
+    <string name="restore_add">新增</string>
+    <string name="archive_title">下載封存</string>
+    <string name="backup_history">下載歷史記錄</string>
 </resources>

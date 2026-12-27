@@ -80,4 +80,6 @@
     <string name="every_week">Setmanalment</string>
     <string name="every_month">Mensualment</string>
     <string name="search">Cerca</string>
+    <string name="downloads_title">Baixades</string>
+    <string name="restore_add">Afegeix</string>
 </resources>
