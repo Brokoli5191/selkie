@@ -43,6 +43,7 @@ class AnnouncementTest(animations: AnimationLevel) {
     private val link = "https://example.com/1"
     private var state by
         mutableStateOf(SheetState(Step.Options, listOf(link), answer = Answer.Loading))
+    private var isStorageClosed by mutableStateOf(false)
     private lateinit var reader: ScreenReader
 
     @Before
@@ -55,7 +56,7 @@ class AnnouncementTest(animations: AnimationLevel) {
                     settings = settings,
                     templates = emptyList(),
                     willFit = false,
-                    isStorageClosed = false,
+                    isStorageClosed = isStorageClosed,
                     actions = nobody(),
                 )
             }
@@ -153,6 +154,14 @@ class AnnouncementTest(animations: AnimationLevel) {
             heardAfter { copy(withImages = post) },
         )
         assertEquals(emptyList<String>(), heardAfter { copy(withImages = null) })
+    }
+
+    @Test
+    fun `that Android does not let Selkie save anything`() {
+        isStorageClosed = true
+
+        val notice = reader.listen().single()
+        assertTrue(notice, notice.endsWith("Open settings"))
     }
 
     companion object {

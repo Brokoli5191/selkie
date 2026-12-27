@@ -42,6 +42,7 @@ import app.brokoli5191.selkie.ui.component.RowGroup
 import app.brokoli5191.selkie.ui.component.RowGroupScope
 import app.brokoli5191.selkie.ui.component.SwitchRow
 import app.brokoli5191.selkie.ui.component.icon
+import app.brokoli5191.selkie.ui.component.isLow
 import app.brokoli5191.selkie.ui.details.ErrorNotice
 import app.brokoli5191.selkie.ui.text.audioFormatText
 import app.brokoli5191.selkie.ui.text.videoFormatText
@@ -76,6 +77,11 @@ internal fun OptionsStep(
             }
         }
     }
+    val isLow = isLow
+    LaunchedEffect(isStorageClosed) {
+        // Then the notice about it stands at the top, see SheetPage.
+        if (isStorageClosed && isLow) scroll.scrollTo(0)
+    }
     val isCommand = state.kind == DownloadKind.Command
     SheetPage(
         button = {
@@ -83,8 +89,8 @@ internal fun OptionsStep(
         },
         modifier = modifier,
         scroll = scroll,
+        notices = { StorageNotice(isStorageClosed, actions) },
     ) {
-        if (isStorageClosed) StorageNotice(actions)
         val link = state.links.singleOrNull()
         if (link == null) LinkList(state, actions)
         else LinkPreview(link, state.answer, onFix = actions::fix, isSettingUp = isSettingUp)
@@ -133,17 +139,19 @@ internal fun OptionsStep(
     }
 }
 
-/** Android keeps Selkie from saving files. */
+/** @param isStorageClosed whether Android keeps Selkie from saving files */
 @Composable
-internal fun StorageNotice(actions: SheetActions) {
-    Notice(
-        text = stringResource(R.string.storage_permission_missing),
-        icon = R.drawable.ic_folder,
-        modifier = Modifier.padding(bottom = 16.dp),
-        kind = NoticeKind.Problem,
-        action = stringResource(R.string.open_settings),
-        onAction = actions::openAndroidSettings,
-    )
+internal fun StorageNotice(isStorageClosed: Boolean, actions: SheetActions) {
+    Arrival(isStorageClosed) {
+        Notice(
+            text = stringResource(R.string.storage_permission_missing),
+            icon = R.drawable.ic_folder,
+            modifier = Modifier.padding(bottom = 16.dp),
+            kind = NoticeKind.Problem,
+            action = stringResource(R.string.open_settings),
+            onAction = actions::openAndroidSettings,
+        )
+    }
 }
 
 /** The post has more than what stands above. */

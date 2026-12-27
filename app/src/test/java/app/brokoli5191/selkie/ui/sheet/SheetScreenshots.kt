@@ -79,6 +79,7 @@ class SheetScreenshots(look: Look) : ScreenshotTest(look) {
         state: SheetState,
         press: String? = null,
         isOpen: Boolean = false,
+        isStorageClosed: Boolean = false,
         above: @Composable () -> Unit = {},
     ) {
         show {
@@ -90,7 +91,7 @@ class SheetScreenshots(look: Look) : ScreenshotTest(look) {
                         templates =
                             listOf(CommandTemplate(1, "Songs as FLAC", "-x --audio-format flac")),
                         willFit = true,
-                        isStorageClosed = false,
+                        isStorageClosed = isStorageClosed,
                         actions = nobody<SheetActions>(),
                     )
                 }
@@ -121,6 +122,14 @@ class SheetScreenshots(look: Look) : ScreenshotTest(look) {
     @Test
     fun song() =
         sheet("song", options(Answer.Media(song, DownloadPreferences()), DownloadKind.Audio))
+
+    @Test
+    fun storageClosed() =
+        sheet(
+            "storageClosed",
+            options(Answer.Media(video, DownloadPreferences())),
+            isStorageClosed = true,
+        )
 
     @Test
     fun several() =
@@ -240,6 +249,8 @@ class SheetScreenshots(look: Look) : ScreenshotTest(look) {
         )
 
     @Test fun imagesMore() = sheet("imagesMore", allOf(images(3)), isOpen = true)
+
+    @Test fun imagesClosed() = sheet("imagesClosed", allOf(images(8)), isStorageClosed = true)
 
     @Test fun oneImage() = sheet("oneImage", allOf(images(1)))
 

@@ -14,17 +14,36 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import app.brokoli5191.selkie.ui.component.isLow
 
-/** One step on a sheet. Its button stays in view while everything above it scrolls. */
+/**
+ * One step on a sheet. Its button stays in view while everything above it scrolls.
+ *
+ * @param notices what somebody should know about the button. They stand right above it, but where
+ *   there is little height, that would leave no place for anything else.
+ */
 @Composable
 internal fun SheetPage(
     button: @Composable () -> Unit,
     modifier: Modifier = Modifier,
     scroll: ScrollState = rememberScrollState(),
+    notices: @Composable () -> Unit = {},
     content: @Composable ColumnScope.() -> Unit,
 ) {
-    SheetFrame(button, modifier) { place ->
-        Column(place.verticalScroll(scroll), content = content)
+    val isLow = isLow
+    SheetFrame(
+        button = {
+            Column {
+                if (!isLow) notices()
+                button()
+            }
+        },
+        modifier = modifier,
+    ) { place ->
+        Column(place.verticalScroll(scroll)) {
+            if (isLow) notices()
+            content()
+        }
     }
 }
 

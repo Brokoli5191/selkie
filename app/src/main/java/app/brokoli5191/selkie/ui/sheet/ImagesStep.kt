@@ -82,16 +82,22 @@ internal fun ImagesStep(
     val grid = rememberLazyGridState()
     val motion = LocalMotion.current
     LaunchedEffect(showsMore) { if (showsMore) grid.goToEnd(motion) }
-    // Above the images the hint could move them away from the finger that chooses them. But where
-    // there is little height, they would have no place at all beside it.
-    val isHintAbove = isLow
+    // Above the images the notices could move them away from the finger that chooses them. But
+    // beside them there is no place for anything where there is little height.
+    val areNoticesAbove = isLow
+    LaunchedEffect(isStorageClosed) {
+        if (isStorageClosed && areNoticesAbove) grid.scrollToItem(0)
+    }
+    val notices =
+        @Composable {
+            StorageNotice(isStorageClosed, actions)
+            SavedHint(savedFile, actions::open, Modifier.padding(bottom = 16.dp))
+        }
     val title = answer.post.toMediaInfo().title
     SheetFrame(
         button = {
             Column {
-                if (!isHintAbove) {
-                    SavedHint(savedFile, actions::open, Modifier.padding(bottom = 16.dp))
-                }
+                if (!areNoticesAbove) notices()
                 DownloadButton(
                     answer = answer,
                     isSaved = savedFile != null,
@@ -111,13 +117,8 @@ internal fun ImagesStep(
             horizontalArrangement = Arrangement.spacedBy(TileGap),
             verticalArrangement = Arrangement.spacedBy(TileGap),
         ) {
-            // It is there from the beginning, so the grid stays where it is when the hint comes in.
-            if (isHintAbove) {
-                wideItem("saved") {
-                    SavedHint(savedFile, actions::open, Modifier.padding(bottom = 12.dp))
-                }
-            }
-            if (isStorageClosed) wideItem("storage") { StorageNotice(actions) }
+            // It is there from the beginning, so the grid stays where it is when a notice comes in.
+            if (areNoticesAbove) wideItem("notices") { Column { notices() } }
             val only = answer.post.parts.singleOrNull()
             if (only != null) wideItem("header") { OnlyPart(answer.post, only) }
             else parts(answer, actions)
