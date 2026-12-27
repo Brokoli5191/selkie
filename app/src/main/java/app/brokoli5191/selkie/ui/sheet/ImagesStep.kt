@@ -4,6 +4,7 @@ import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -58,10 +59,15 @@ import coil3.network.NetworkHeaders
 import coil3.network.httpHeaders
 import coil3.request.ImageRequest
 
-/** Shows everything that is in a post and asks what of it somebody wants. */
+/**
+ * Shows everything that is in a post and asks what of it somebody wants.
+ *
+ * @param savedFile from an earlier download of the same
+ */
 @Composable
 internal fun ImagesStep(
     answer: Answer.Images,
+    savedFile: String?,
     settings: Settings,
     isStorageClosed: Boolean,
     actions: SheetActions,
@@ -73,7 +79,19 @@ internal fun ImagesStep(
         if (showsMore) grid.animateScrollToItem(grid.layoutInfo.totalItemsCount - 1)
     }
     SheetFrame(
-        button = { DownloadButton(answer, showsMore, { showsMore = it }, actions) },
+        button = {
+            Column {
+                // Above the images it would move them away from the finger that chooses them.
+                SavedHint(savedFile, actions::open, Modifier.padding(bottom = 16.dp))
+                DownloadButton(
+                    answer = answer,
+                    isSaved = savedFile != null,
+                    showsMore = showsMore,
+                    onShowMore = { showsMore = it },
+                    actions = actions,
+                )
+            }
+        },
         modifier = modifier,
     ) { place ->
         LazyVerticalGrid(
@@ -222,6 +240,7 @@ private fun ChosenMark(modifier: Modifier) {
 @Composable
 private fun DownloadButton(
     answer: Answer.Images,
+    isSaved: Boolean,
     showsMore: Boolean,
     onShowMore: (Boolean) -> Unit,
     actions: SheetActions,
@@ -230,7 +249,8 @@ private fun DownloadButton(
     val hasOnlyImages = answer.chosen.all { it.type == MediaType.Image }
     MainSplitButton(
         text =
-            if (count == 0 || answer.post.parts.size == 1) stringResource(R.string.download)
+            if (isSaved) stringResource(R.string.download_again)
+            else if (count == 0 || answer.post.parts.size == 1) stringResource(R.string.download)
             else if (hasOnlyImages) pluralStringResource(R.plurals.download_images, count, count)
             else pluralStringResource(R.plurals.download_files, count, count),
         onClick = actions::download,

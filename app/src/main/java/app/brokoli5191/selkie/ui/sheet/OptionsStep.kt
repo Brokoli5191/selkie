@@ -85,8 +85,10 @@ internal fun OptionsStep(
     ) {
         if (isStorageClosed) StorageNotice(actions)
         val link = state.links.singleOrNull()
-        if (link == null) LinkList(state.links, actions)
+        if (link == null) LinkList(state, actions)
         else LinkPreview(link, state.answer, onFix = actions::fix, isSettingUp = isSettingUp)
+        // It comes and goes with the type, and nothing below it moves because of that.
+        SavedHint(state.savedFile, actions::open, Modifier.padding(top = 16.dp))
         if (!isCommand) AboutImages(state, actions)
 
         val hasCommands = settings[Behavior.Commands] && templates.isNotEmpty()
@@ -226,6 +228,7 @@ private fun StartButton(
                 isCommand -> stringResource(R.string.start)
                 state.isPlaylist -> stringResource(R.string.choose_videos)
                 count > 1 -> pluralStringResource(R.plurals.download_links, count, count)
+                state.savedFile != null -> stringResource(R.string.download_again)
                 else -> stringResource(R.string.download)
             },
         onClick = if (state.isPlaylist) actions::showPlaylist else actions::download,
@@ -244,12 +247,18 @@ private fun StartButton(
 }
 
 @Composable
-private fun LinkList(links: List<String>, actions: SheetActions) {
+private fun LinkList(state: SheetState, actions: SheetActions) {
+    val links = state.links
     SheetTitle(pluralStringResource(R.plurals.links, links.size, links.size))
     val hidden = links.size - LINKS_IN_VIEW
     RowGroup {
         rows(links.take(LINKS_IN_VIEW), key = { it }) { link ->
-            LinkRow(link, onClick = actions::editLinks, onRemove = { actions.remove(link) })
+            LinkRow(
+                link = link,
+                onClick = actions::editLinks,
+                isSaved = state.isSaved(link),
+                onRemove = { actions.remove(link) },
+            )
         }
         row("edit") {
             ActionRow(

@@ -33,6 +33,7 @@
     <string name="link_saved">Link für später gemerkt</string>
     <string name="download_started">Download gestartet</string>
     <string name="try_again">Noch einmal versuchen</string>
+    <string name="already_saved">Das hast du schon</string>
     <string name="storage_permission_missing">Selkie darf keine Dateien speichern. Das kannst du in den Android-Einstellungen ändern.</string>
 
     <!-- The parts of a post -->

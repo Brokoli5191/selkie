@@ -17,10 +17,15 @@ import app.brokoli5191.selkie.ui.theme.selkieColors
 import org.junit.Test
 
 class PlaylistScreenshots(look: Look) : ScreenshotTest(look) {
-    private fun page(name: String, playlist: PlaylistResult, act: () -> Unit = {}) {
+    private fun page(
+        name: String,
+        playlist: PlaylistResult,
+        saved: Set<Int> = emptySet(),
+        act: () -> Unit = {},
+    ) {
         show {
             SelkieTheme(selkieColors(look.isDark)) {
-                PlaylistScreen(playlist, onDownload = {}, onBack = {})
+                PlaylistScreen(playlist, onDownload = {}, onBack = {}, saved = saved)
             }
         }
         act()
@@ -57,6 +62,9 @@ class PlaylistScreenshots(look: Look) : ScreenshotTest(look) {
         }
 
     @Test fun losses() = page("losses", PlaylistSamples.withLosses)
+
+    @Test
+    fun saved() = page("saved", PlaylistSamples.withLosses, saved = setOf(1, 3)) { scrollTo(1) }
 
     @Test fun nothingChosen() = page("nothingChosen", PlaylistSamples.playlist(248))
 

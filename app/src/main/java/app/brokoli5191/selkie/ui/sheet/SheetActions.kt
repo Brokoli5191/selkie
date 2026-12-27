@@ -39,6 +39,9 @@ interface SheetActions {
 
     fun download()
 
+    /** Shows a file from an earlier download in another app. */
+    fun open(file: String)
+
     fun saveForLater()
 
     fun openAndroidSettings()

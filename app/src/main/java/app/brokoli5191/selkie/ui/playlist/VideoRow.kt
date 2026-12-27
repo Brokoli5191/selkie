@@ -37,7 +37,12 @@ internal val PictureWidth = 96.dp
  * would be nothing but color.
  */
 @Composable
-internal fun RowPlace.VideoRow(video: ListedVideo, isChosen: Boolean, onToggle: () -> Unit) {
+internal fun RowPlace.VideoRow(
+    video: ListedVideo,
+    isChosen: Boolean,
+    isSaved: Boolean,
+    onToggle: () -> Unit,
+) {
     val haptics = LocalHapticFeedback.current
     val hasLargeText = hasLargeText
     // Beside a picture there would only be room for one word per line.
@@ -48,6 +53,11 @@ internal fun RowPlace.VideoRow(video: ListedVideo, isChosen: Boolean, onToggle: 
             // It would hide the whole picture.
             video.length?.takeIf { hasLargeText }?.let { lengthText(it) },
             video.uploader,
+        )
+    val lines =
+        listOfNotNull(
+            details.joinToString().ifEmpty { null },
+            if (isSaved) stringResource(R.string.already_saved) else null,
         )
     val picture: @Composable () -> Unit = {
         MediaPreview(
@@ -74,7 +84,7 @@ internal fun RowPlace.VideoRow(video: ListedVideo, isChosen: Boolean, onToggle: 
                 style = MaterialTheme.typography.labelMedium.counting(),
             )
         },
-        supportingContent = if (details.isEmpty()) null else ({ Text(details.joinToString()) }),
+        supportingContent = if (lines.isEmpty()) null else ({ Text(lines.joinToString("\n")) }),
         verticalAlignment = Alignment.CenterVertically,
         colors =
             ListItemDefaults.segmentedColors(

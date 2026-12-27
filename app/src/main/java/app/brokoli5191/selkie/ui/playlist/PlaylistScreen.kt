@@ -37,12 +37,17 @@ import app.brokoli5191.selkie.ui.component.animatedItem
 import app.brokoli5191.selkie.ui.component.group
 import app.brokoli5191.selkie.ui.theme.card
 
-/** All videos of a playlist, to choose some of them. */
+/**
+ * All videos of a playlist, to choose some of them.
+ *
+ * @param saved the positions of those that are on the phone already
+ */
 @Composable
 fun PlaylistScreen(
     playlist: PlaylistResult,
     onDownload: (positions: List<Int>) -> Unit,
     onBack: () -> Unit,
+    saved: Set<Int> = emptySet(),
 ) {
     val pictureWidth = with(LocalDensity.current) { PictureWidth.roundToPx() }
     val videos = remember(playlist, pictureWidth) { PlaylistVideos(playlist, pictureWidth) }
@@ -122,6 +127,7 @@ fun PlaylistScreen(
                 VideoRow(
                     video = video,
                     isChosen = video.position in chosen,
+                    isSaved = video.position in saved,
                     onToggle = { chosen = chosen.toggle(video.position) },
                 )
             }

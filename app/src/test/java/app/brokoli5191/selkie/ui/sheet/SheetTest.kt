@@ -1,0 +1,204 @@
+package app.brokoli5191.selkie.ui.sheet
+
+import android.app.Application
+import android.content.Intent
+import android.os.Environment
+import androidx.activity.ComponentActivity
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.test.assert
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.hasSetTextAction
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
+import androidx.compose.ui.test.onAllNodesWithContentDescription
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.performTextReplacement
+import androidx.core.content.FileProvider
+import androidx.lifecycle.Lifecycle
+import app.brokoli5191.selkie.history.HistoryFile
+import app.brokoli5191.selkie.history.SavedCopy
+import app.brokoli5191.selkie.history.Wanted
+import app.brokoli5191.selkie.media.MediaType
+import app.brokoli5191.selkie.settings.DownloadKind
+import app.brokoli5191.selkie.ui.fakeSettings
+import app.brokoli5191.selkie.ui.nobody
+import app.brokoli5191.selkie.ui.press
+import app.brokoli5191.selkie.ui.sheet.SheetState.Step
+import app.brokoli5191.selkie.ui.theme.SelkieTheme
+import java.io.File
+import org.junit.Assert.assertEquals
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.Shadows.shadowOf
+import org.robolectric.shadows.ShadowToast
+import org.robolectric.util.ReflectionHelpers
+
+@RunWith(RobolectricTestRunner::class)
+class SheetTest {
+    @get:Rule val compose = createAndroidComposeRule<ComponentActivity>()
+
+    private val link = "https://example.com/1"
+    private val otherLink = "https://example.com/2"
+    private var state by mutableStateOf(SheetState())
+    private val taken = mutableListOf<List<String>>()
+    private val removed = mutableListOf<String>()
+    private val opened = mutableListOf<String>()
+
+    private val actions =
+        object : SheetActions by nobody() {
+            override fun take(links: List<String>) {
+                taken += links
+            }
+
+            override fun remove(link: String) {
+                removed += link
+            }
+
+            override fun open(file: String) {
+                opened += file
+            }
+        }
+
+    private fun show(state: SheetState) {
+        this.state = state
+        compose.setContent {
+            SelkieTheme(fakeSettings()) {
+                SheetSteps(
+                    state = this.state,
+                    settings = fakeSettings(),
+                    templates = emptyList(),
+                    willFit = false,
+                    isStorageClosed = false,
+                    actions = actions,
+                )
+            }
+        }
+    }
+
+    private fun press(text: String) {
+        compose.onNodeWithText(text).press()
+        compose.waitForIdle()
+    }
+
+    private fun assertField(text: String) = compose.onNode(hasSetTextAction()).assert(hasText(text))
+
+    @Test
+    fun `finds several links in a text and shows them as a list`() {
+        show(SheetState(Step.Links))
+
+        compose
+            .onNode(hasSetTextAction())
+            .performTextInput("Look: $link, then $otherLink\nand $link again")
+        press("Continue")
+
+        assertEquals(listOf(listOf(link, otherLink)), taken)
+        assertField("$link\n$otherLink")
+    }
+
+    @Test
+    fun `the list can be edited as a text`() {
+        show(SheetState(Step.Links, listOf(link, otherLink)))
+        assertField("$link\n$otherLink")
+
+        compose
+            .onNode(hasSetTextAction())
+            .performTextReplacement("$otherLink https://example.com/3")
+        press("Continue")
+
+        assertEquals(listOf(listOf(otherLink, "https://example.com/3")), taken)
+    }
+
+    @Test
+    fun `says so if there is no link in the text`() {
+        show(SheetState(Step.Links))
+
+        compose.onNode(hasSetTextAction()).performTextInput("Look at this")
+        press("Continue")
+
+        assertEquals(emptyList<List<String>>(), taken)
+        compose.onNodeWithText("There is no link in this text.").assertIsDisplayed()
+    }
+
+    @Test
+    fun `each link can be taken out of the list`() {
+        show(SheetState(Step.Options, listOf(link, otherLink)))
+
+        compose.onAllNodesWithContentDescription("Remove this link")[1].press()
+
+        assertEquals(listOf(otherLink), removed)
+    }
+
+    private fun copy(vararg types: MediaType) = SavedCopy(types.map { HistoryFile("$it", it) })
+
+    @Test
+    fun `the hint opens the file and goes away with its type`() {
+        val copies = mapOf(Wanted(link) to listOf(copy(MediaType.Video)))
+        show(SheetState(Step.Options, listOf(link), DownloadKind.Video, copies = copies))
+
+        press("You already have this")
+        assertEquals(listOf("Video"), opened)
+        compose.onNodeWithText("Download again").assertIsDisplayed()
+
+        state = state.copy(kind = DownloadKind.Audio)
+        compose.waitForIdle()
+        compose.onNodeWithText("You already have this").assertDoesNotExist()
+        compose.onNodeWithText("Download again").assertDoesNotExist()
+    }
+
+    @Test
+    fun `there is no hint without a file`() {
+        show(SheetState(Step.Options, listOf(link)))
+
+        compose.onNodeWithText("You already have this").assertDoesNotExist()
+        compose.onNodeWithText("Download").assertIsDisplayed()
+    }
+
+    private var timesLeft = 0
+    private lateinit var open: (String) -> Unit
+
+    private fun showOpener() {
+        // It keeps the folders of the test before this one, and every test has its own.
+        ReflectionHelpers.getStaticField<MutableMap<*, *>>(FileProvider::class.java, "sCache")
+            .clear()
+        compose.setContent { open = rememberFileOpener { timesLeft++ } }
+    }
+
+    private fun openFile(file: File) {
+        compose.runOnIdle { open(file.path) }
+        val application = compose.activity.application
+        compose.waitUntil {
+            shadowOf(application).peekNextStartedActivity() != null ||
+                ShadowToast.getLatestToast() != null
+        }
+        compose.waitForIdle()
+    }
+
+    @Test
+    fun `nobody needs the sheet any more when the file is open`() {
+        showOpener()
+        val file = File(Environment.getExternalStorageDirectory(), "Otters.mp4")
+        openFile(file.apply { writeText("a") })
+
+        val application: Application = compose.activity.application
+        assertEquals(Intent.ACTION_VIEW, shadowOf(application).nextStartedActivity.action)
+        assertEquals("It must not disappear before the other app is there", 0, timesLeft)
+        compose.activityRule.scenario.moveToState(Lifecycle.State.CREATED)
+        assertEquals(1, timesLeft)
+    }
+
+    @Test
+    fun `the sheet stays if the file is gone or if somebody comes back`() {
+        showOpener()
+
+        openFile(File("/gone.mp4"))
+
+        assertEquals("This file is no longer available", ShadowToast.getTextOfLatestToast())
+        compose.activityRule.scenario.moveToState(Lifecycle.State.CREATED)
+        assertEquals(0, timesLeft)
+    }
+}

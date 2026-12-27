@@ -16,6 +16,9 @@ import app.brokoli5191.selkie.engine.Tool
 import app.brokoli5191.selkie.errors.ErrorCategory
 import app.brokoli5191.selkie.gallery.Post
 import app.brokoli5191.selkie.gallery.PostPart
+import app.brokoli5191.selkie.history.HistoryFile
+import app.brokoli5191.selkie.history.SavedCopy
+import app.brokoli5191.selkie.history.Wanted
 import app.brokoli5191.selkie.media.MediaType
 import app.brokoli5191.selkie.settings.Behavior
 import app.brokoli5191.selkie.settings.DownloadKind
@@ -267,6 +270,43 @@ class SheetScreenshots(look: Look) : ScreenshotTest(look) {
             )
         sheet("notInstalled", options(Answer.Failed(error)))
     }
+
+    /** With what the last download of all this has left. */
+    private fun SheetState.withCopy(vararg types: MediaType): SheetState {
+        val copy = SavedCopy(types.map { HistoryFile("file", it) })
+        return copy(copies = wanted.associateWith { listOf(copy) })
+    }
+
+    @Test
+    fun saved() =
+        sheet(
+            "saved",
+            options(Answer.Media(video, DownloadPreferences())).withCopy(MediaType.Video),
+        )
+
+    @Test
+    fun savedSong() =
+        sheet(
+            "savedSong",
+            options(Answer.Media(song, DownloadPreferences()), DownloadKind.Audio)
+                .withCopy(MediaType.Audio),
+        )
+
+    @Test fun savedLink() = sheet("savedLink", options(Answer.Loading).withCopy(MediaType.Video))
+
+    @Test
+    fun savedLinks() {
+        val links = listOf("https://example.net/3", link, "https://example.org/a/very/long/address")
+        val state = SheetState(Step.Options, links)
+        val copy = SavedCopy(listOf(HistoryFile("file", MediaType.Video)))
+        sheet("savedLinks", state.copy(copies = mapOf(Wanted(link) to listOf(copy))))
+    }
+
+    @Test
+    fun savedImages() =
+        sheet("savedImages", allOf(images(8)).withCopy(*Array(8) { MediaType.Image }))
+
+    @Test fun savedImage() = sheet("savedImage", allOf(images(1)).withCopy(MediaType.Image))
 
     @Test
     fun command() {

@@ -53,6 +53,7 @@ fun DownloadFlow(viewModel: SheetViewModel, settings: Settings, onClosed: () -> 
         viewModel.close()
         onClosed()
     }
+    val open = rememberFileOpener(::leave)
     fun fix(remedy: Remedy) {
         when (remedy) {
             Remedy.SignIn -> viewModel.showSignIn()
@@ -66,8 +67,8 @@ fun DownloadFlow(viewModel: SheetViewModel, settings: Settings, onClosed: () -> 
         Sheet(onClosed = { if (viewModel.state.value.step.isOnSheet) leave() }) { sheet ->
             LeaveWhenDone(state, settings, leave = sheet::close)
             val actions =
-                remember(viewModel, settings, storage, sheet) {
-                    Actions(viewModel, settings, storage, sheet, context, ::fix)
+                remember(viewModel, settings, storage, sheet, open) {
+                    Actions(viewModel, settings, storage, sheet, context, ::fix, open)
                 }
             SheetSteps(
                 state = state,
@@ -113,12 +114,14 @@ fun DownloadFlow(viewModel: SheetViewModel, settings: Settings, onClosed: () -> 
             else ->
                 AnswerPage(R.string.choose_videos, page.playlist, ::fix, viewModel::back) {
                     if (it is Answer.Playlist) {
+                        val saved = remember(page, it.playlist) { page.savedVideosOf(it.playlist) }
                         PlaylistScreen(
                             playlist = it.playlist,
                             onDownload = { positions ->
                                 storage.use { viewModel.download(positions) }
                             },
                             onBack = viewModel::back,
+                            saved = saved,
                         )
                     }
                 }
@@ -178,6 +181,7 @@ internal fun SheetSteps(
             Page.Images ->
                 ImagesStep(
                     answer = shown.answer as Answer.Images,
+                    savedFile = shown.savedFile,
                     settings = settings,
                     isStorageClosed = isStorageClosed,
                     actions = actions,
@@ -204,6 +208,7 @@ private class Actions(
     private val sheet: SheetScope,
     private val context: Context,
     private val fix: (Remedy) -> Unit,
+    private val open: (String) -> Unit,
 ) : SheetActions {
     override fun paste(): List<String> = context.linksInClipboard()
 
@@ -234,6 +239,8 @@ private class Actions(
     override fun showPlaylist() = sheet.close(viewModel::showPlaylist)
 
     override fun download() = storage.use(viewModel::download)
+
+    override fun open(file: String) = open.invoke(file)
 
     override fun saveForLater() {
         viewModel.saveForLater()
