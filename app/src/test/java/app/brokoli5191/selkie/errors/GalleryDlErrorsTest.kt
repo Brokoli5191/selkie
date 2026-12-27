@@ -1,0 +1,84 @@
+package app.brokoli5191.selkie.errors
+
+import kotlinx.serialization.Serializable
+import kotlinx.serialization.json.Json
+import org.junit.Assert.assertEquals
+import org.junit.Test
+
+class GalleryDlErrorsTest {
+    @Serializable
+    private data class Sample(
+        val category: ErrorCategory,
+        val exitCode: Int,
+        val text: String,
+        val source: String,
+        val note: String,
+    )
+
+    private val samples: List<Sample> =
+        javaClass
+            .getResource("/errors/gallery-dl.jsonl")!!
+            .readText()
+            .lines()
+            .filter(String::isNotBlank)
+            .map(Json::decodeFromString)
+
+    private fun assertAllRecognized(changed: (String) -> String = { it }) {
+        val deviations = samples.mapIndexedNotNull { i, sample ->
+            val actual = GalleryDlErrors.categoryOf(changed(sample.text), sample.exitCode)
+            if (actual == sample.category) null
+            else
+                "line ${i + 1}: expected ${sample.category}, got $actual (${sample.note})\n" +
+                    "    ${sample.text.trim().takeLast(300)}"
+        }
+        assertEquals(deviations.joinToString("\n"), 0, deviations.size)
+    }
+
+    @Test fun `knows all collected messages`() = assertAllRecognized()
+
+    @Test
+    fun `Windows line endings change nothing`() = assertAllRecognized {
+        it.replace("\n", "\r\n")
+    }
+
+    @Test
+    fun `colors change nothing`() = assertAllRecognized {
+        it.replace("][error]", "][error]\u001B[0m").replace("\u001B[0m", "").lines().joinToString(
+            "\n",
+        ) { line ->
+            if (line.startsWith("[")) "\u001B[1;31m$line" else line
+        }
+    }
+
+    @Test
+    fun `harmless output around the error changes nothing`() {
+        val before =
+            """
+            [gallery-dl][debug] Version 1.32.23
+            [gallery-dl][debug] Starting DownloadJob for 'https://example.com/private/404'
+            [cookies][debug] Loading cookies from '/data/cookies.txt'
+            [site][warning] Login required for videos of a higher quality
+            [site][info] Waiting for 5 seconds (429 Too Many Requests)
+            """
+                .trimIndent()
+
+        assertAllRecognized { if (it.startsWith("[")) "$before\n$it" else it }
+    }
+
+    @Test
+    fun `the message is about the errors and their reasons`() {
+        val log =
+            """
+            [site][warning] Something else
+            [downloader.http][warning] '404 Not Found' for 'https://example.com/a.png'
+            [download][error] Failed to download a.png
+            """
+                .trimIndent()
+
+        assertEquals(
+            "Failed to download a.png\n'404 Not Found' for 'https://example.com/a.png'",
+            GalleryDlErrors.messageOf(log),
+        )
+        assertEquals("only this", GalleryDlErrors.messageOf("only this\n"))
+    }
+}
