@@ -16,6 +16,7 @@ import androidx.compose.material3.RadioButton
 import androidx.compose.material3.SegmentedListItem
 import androidx.compose.material3.Slider
 import androidx.compose.material3.Switch
+import androidx.compose.material3.SwitchColors
 import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TriStateCheckbox
@@ -29,6 +30,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.painterResource
@@ -120,8 +122,27 @@ fun RowPlace.SwitchRow(
                 )
             },
             enabled = enabled,
+            colors = switchColors(color),
         )
     }
+}
+
+/**
+ * Material mixes the colors of a switch that is off for something as dark as the screen. On a row
+ * in the dark theme, nothing would be left of it.
+ */
+@Composable
+private fun switchColors(row: Color): SwitchColors {
+    val pale = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.3f).compositeOver(row)
+    return SwitchDefaults.colors(
+        disabledCheckedThumbColor = row,
+        disabledCheckedTrackColor = pale,
+        disabledCheckedIconColor = MaterialTheme.colorScheme.off,
+        disabledUncheckedThumbColor = pale,
+        disabledUncheckedTrackColor = row,
+        disabledUncheckedBorderColor = pale,
+        disabledUncheckedIconColor = row,
+    )
 }
 
 /**
