@@ -1,5 +1,7 @@
 package app.brokoli5191.selkie.engine
 
+import app.brokoli5191.selkie.net.DamagedException
+import app.brokoli5191.selkie.net.RefusedException
 import app.brokoli5191.selkie.net.send
 import java.io.IOException
 import okhttp3.OkHttpClient
@@ -29,12 +31,12 @@ class YtDlpReleases(
         val releases = "$project/${channel.repository}/releases"
         val request = Request.Builder().url("$releases/latest/download/$CHECKSUMS").build()
         return http.send(request) { response ->
-            if (!response.isSuccessful) throw IOException("GitHub answered ${response.code}")
-            val version = response.version() ?: throw IOException("No version in the answer")
+            if (!response.isSuccessful) throw RefusedException("GitHub", response.code)
+            val version = response.version() ?: throw DamagedException("No version in the answer")
             val sha256 =
                 response.body.string().lineSequence().firstNotNullOfOrNull { line ->
                     CHECKSUM.matchEntire(line.trim())?.groupValues?.get(1)
-                } ?: throw IOException("No checksum for $FILE in the answer")
+                } ?: throw DamagedException("No checksum for $FILE in the answer")
             YtDlpRelease(version, "$releases/download/$version/$FILE", sha256)
         }
     }

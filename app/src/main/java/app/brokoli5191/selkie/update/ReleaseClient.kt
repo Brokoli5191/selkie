@@ -1,9 +1,9 @@
 package app.brokoli5191.selkie.update
 
+import app.brokoli5191.selkie.net.RefusedException
 import app.brokoli5191.selkie.net.download
 import app.brokoli5191.selkie.net.send
 import java.io.File
-import java.io.IOException
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.channelFlow
 import kotlinx.serialization.json.Json
@@ -31,7 +31,7 @@ class ReleaseClient(
         return client.send(request) { response ->
             when {
                 response.code == HTTP_NOT_FOUND -> emptyList()
-                !response.isSuccessful -> throw IOException("GitHub answered ${response.code}")
+                !response.isSuccessful -> throw RefusedException("GitHub", response.code)
                 else -> json.decodeFromString(response.body.string())
             }
         }

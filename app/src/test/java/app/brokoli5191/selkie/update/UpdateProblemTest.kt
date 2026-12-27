@@ -1,0 +1,66 @@
+package app.brokoli5191.selkie.update
+
+import android.system.ErrnoException
+import android.system.OsConstants
+import app.brokoli5191.selkie.engine.DoesNotStartException
+import app.brokoli5191.selkie.net.DamagedException
+import app.brokoli5191.selkie.net.RefusedException
+import java.io.EOFException
+import java.io.FileNotFoundException
+import java.io.IOException
+import java.net.ConnectException
+import java.net.SocketTimeoutException
+import java.net.UnknownHostException
+import javax.net.ssl.SSLHandshakeException
+import kotlinx.serialization.SerializationException
+import org.junit.Assert.assertEquals
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+
+@RunWith(RobolectricTestRunner::class)
+class UpdateProblemTest {
+    private fun assertProblem(problem: UpdateProblem, vararg exceptions: Exception) {
+        for (e in exceptions) assertEquals(e.toString(), problem, UpdateProblem.of(e))
+    }
+
+    @Test
+    fun `knows a broken connection`() =
+        assertProblem(
+            UpdateProblem.Offline,
+            UnknownHostException("api.github.com"),
+            ConnectException("Connection refused"),
+            SocketTimeoutException("timeout"),
+            SSLHandshakeException("The certificate is not valid yet"),
+            IOException("unexpected end of stream", EOFException("\\n not found")),
+        )
+
+    @Test
+    fun `knows what GitHub has done wrong`() {
+        assertProblem(UpdateProblem.Refused, RefusedException("GitHub", 403))
+        assertProblem(
+            UpdateProblem.Damaged,
+            DamagedException("The checksum is wrong"),
+            SerializationException("Unexpected JSON token"),
+        )
+    }
+
+    @Test
+    fun `knows what is wrong with the phone`() {
+        assertProblem(UpdateProblem.DoesNotStart, DoesNotStartException("2026.12.12"))
+        assertProblem(
+            UpdateProblem.PhoneFull,
+            IOException("write failed", ErrnoException("write", OsConstants.ENOSPC)),
+            FileNotFoundException("/a/latest.apk: open failed: ENOSPC (No space left on device)"),
+        )
+    }
+
+    @Test
+    fun `repeats what the program says if nobody knows more`() {
+        assertProblem(UpdateProblem.Unknown("Something else"), IOException("Something else"))
+        assertProblem(
+            UpdateProblem.Unknown("java.lang.IllegalStateException"),
+            IllegalStateException(),
+        )
+    }
+}

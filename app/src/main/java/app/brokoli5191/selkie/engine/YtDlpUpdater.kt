@@ -16,6 +16,10 @@ import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withTimeoutOrNull
 import okhttp3.OkHttpClient
 
+/** This phone cannot run a new version of yt-dlp. */
+class DoesNotStartException(version: String) :
+    IOException("yt-dlp $version does not start on this device")
+
 /**
  * Replaces yt-dlp with a newer version.
  *
@@ -90,7 +94,7 @@ class YtDlpUpdater(
         try {
             http.download(release.url, candidate, release.sha256)
             if (withTimeoutOrNull(START_TIMEOUT) { starts(candidate) } != true) {
-                throw IOException("yt-dlp ${release.version} does not start on this device")
+                throw DoesNotStartException(release.version)
             }
             gate.replace { installed.replace(candidate, release.version) }
         } finally {

@@ -1,149 +1,363 @@
 package app.brokoli5191.selkie.update
 
+import android.app.Application
+import android.content.Intent
+import androidx.core.content.FileProvider
 import androidx.test.core.app.ApplicationProvider
 import app.brokoli5191.selkie.settings.Memory
 import app.brokoli5191.selkie.settings.Updates
 import app.brokoli5191.selkie.ui.fakeSettings
-import kotlin.time.Duration.Companion.hours
-import kotlin.time.Duration.Companion.minutes
+import app.brokoli5191.selkie.update.AppUpdates.Apk
+import app.brokoli5191.selkie.update.AppUpdates.Check
+import java.io.File
+import java.util.concurrent.TimeUnit
+import kotlin.time.Duration.Companion.days
+import kotlin.time.Duration.Companion.seconds
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withTimeout
 import okhttp3.mockwebserver.MockResponse
-import okhttp3.mockwebserver.MockWebServer
+import okhttp3.mockwebserver.SocketPolicy
+import org.junit.After
+import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.shadows.ShadowBuild
+import org.robolectric.shadows.ShadowEnvironment
+import org.robolectric.util.ReflectionHelpers
 
 @RunWith(RobolectricTestRunner::class)
 class AppUpdatesTest {
-    @get:Rule val server = MockWebServer()
+    @get:Rule val github = FakeReleases()
 
-    private var now = 1_800_000_000_000
+    private val context = ApplicationProvider.getApplicationContext<Application>()
     private val settings = fakeSettings()
+    private val scope = CoroutineScope(Dispatchers.Default)
+    private var now = 1_800_000_000_000
+    private var updates = updates()
 
-    @Before
-    fun choosePhone() {
-        ShadowBuild.setSupportedAbis(arrayOf("arm64-v8a", "armeabi-v7a"))
-        settings[Updates.AppPreReleases] = false
-    }
+    private val apkFile: File
+        get() = File(context.getExternalFilesDir("apk"), "latest.apk")
 
-    /** The app after a start. */
-    private fun start(installed: String = "1.0.0") =
+    /** As after a start of the app. */
+    private fun updates() =
         AppUpdates(
-            context = ApplicationProvider.getApplicationContext(),
+            context = context,
             settings = settings,
-            client = ReleaseClient(server.url("/releases").toString()),
-            installed = AppVersion.parse(installed),
+            client = ReleaseClient(github.url),
+            installed = AppVersion(1, 0, 0),
             now = { now },
         )
 
-    private fun release(version: String): String {
-        val assets =
-            listOf("universal", "arm64-v8a", "x86_64").joinToString { abi ->
-                """{"name":"Selkie-$version-$abi.apk","browser_download_url":"https://a.test"}"""
-            }
-        return """{"tag_name":"v$version","prerelease":${'-' in version},"assets":[$assets]}"""
+    /** On a phone, the folder of an app is a part of the shared storage. */
+    @Before
+    fun setUp() {
+        val folder = context.getExternalFilesDir(null)!!
+        ShadowEnvironment.setExternalStorageDirectory(folder.toPath())
+        forgetFolders()
     }
 
-    private fun publish(vararg versions: String) {
-        server.enqueue(
-            MockResponse().setBody(versions.joinToString(",", "[", "]", transform = ::release)),
-        )
+    @After
+    fun tearDown() {
+        scope.cancel()
+        forgetFolders()
     }
 
-    private fun AppUpdates.found(): String? = available.value?.version?.toString()
+    /** Every test has other ones, but the provider only looks once where they are. */
+    private fun forgetFolders() =
+        ReflectionHelpers.getStaticField<MutableMap<*, *>>(FileProvider::class.java, "sCache")
+            .clear()
+
+    private fun check() = runBlocking { withTimeout(20.seconds) { updates.check() } }
+
+    private suspend fun <T> Flow<T>.await(fits: (T) -> Boolean): T =
+        withTimeout(20.seconds) { first(fits) }
+
+    /** @return what has become of the download */
+    private fun download(): Apk = runBlocking {
+        updates.download(scope)
+        updates.apk.await { it !is Apk.Loading }
+    }
+
+    private fun availableVersion() = updates.available.value?.version?.toString()
 
     @Test
-    fun `finds the newest version and the file for this phone`() = runBlocking {
-        publish("1.0.1", "1.2.0", "1.1.0")
-        val updates = start()
+    fun `finds the newest version and the file for this phone`() {
+        ShadowBuild.setSupportedAbis(arrayOf("arm64-v8a", "armeabi-v7a"))
+        assertEquals(Check.NotYet, updates.check.value)
+        listOf("1.0.1", "1.2.0", "1.1.0").forEach(github::publish)
 
-        updates.check()
+        check()
 
-        assertEquals("1.2.0", updates.found())
+        assertEquals(Check.Done, updates.check.value)
+        assertEquals("1.2.0", availableVersion())
         assertEquals("Selkie-1.2.0-arm64-v8a.apk", updates.available.value?.asset?.name)
+        assertEquals(Apk.Missing, updates.apk.value)
     }
 
     @Test
-    fun `there is nothing to install if the app is up to date`() = runBlocking {
-        publish("1.0.0", "0.9.0")
-        val updates = start()
+    fun `remembers when there was nothing new`() {
+        github.publish("1.0.0")
 
-        updates.check()
+        check()
 
-        assertNull(updates.found())
+        assertEquals(Check.Done, updates.check.value)
+        assertNull(updates.available.value)
+        assertEquals(now, settings[Memory.AppCheck])
     }
 
-    // A new repository has no releases, and as long as it is private, GitHub says 404.
+    // GitHub answers like this as long as there is no release, or if the repository is private.
     @Test
-    fun `it is no problem if nothing has been released yet`() = runBlocking {
+    fun `it is no problem if nothing has been released yet`() {
         for (answer in listOf(MockResponse().setBody("[]"), MockResponse().setResponseCode(404))) {
             settings[Memory.AppCheck] = 0
-            server.enqueue(answer)
-            val updates = start()
+            github.answer = answer
 
-            updates.check()
+            check()
 
-            assertNull(updates.found())
-            assertEquals("This counts as an answer", now, settings[Memory.AppCheck])
+            assertEquals(Check.Done, updates.check.value)
+            assertNull(updates.available.value)
+            assertEquals(now, settings[Memory.AppCheck])
         }
     }
 
     @Test
-    fun `offers a pre-release only to those who want it`() = runBlocking {
-        val updates = start()
-        publish("1.1.0-rc1", "1.0.1")
-        updates.check()
-        assertEquals("1.0.1", updates.found())
+    fun `pre-releases are only offered to those who want them`() {
+        github.publish("1.1.0-rc1")
+        settings[Updates.AppPreReleases] = false
+        check()
+        assertNull(updates.available.value)
 
         settings[Updates.AppPreReleases] = true
-        publish("1.1.0-rc1", "1.0.1")
-        updates.check()
-        assertEquals("1.1.0-rc1", updates.found())
+        check()
+        assertEquals("1.1.0-rc1", availableVersion())
     }
 
     @Test
-    fun `asks once a day`() = runBlocking {
-        publish("1.0.0")
-        start().checkIfDue()
-        assertEquals(1, server.requestCount)
+    fun `says why it could not look, and keeps what it knows`() {
+        github.publish("1.1.0")
+        check()
 
-        now += 23.hours.inWholeMilliseconds
-        start().checkIfDue()
-        assertEquals(1, server.requestCount)
+        github.answer = MockResponse().setResponseCode(403)
+        check()
+        assertEquals(Check.Failed(UpdateProblem.Refused), updates.check.value)
 
-        now += 2.hours.inWholeMilliseconds
-        publish("1.0.1")
-        val updates = start()
+        github.answer = MockResponse().setBody("<html>")
+        check()
+        assertEquals(Check.Failed(UpdateProblem.Damaged), updates.check.value)
+
+        github.goOffline()
+        check()
+        assertEquals(Check.Failed(UpdateProblem.Offline), updates.check.value)
+        assertEquals("1.1.0", availableVersion())
+    }
+
+    @Test
+    fun `whoever leaves while it looks has not looked`() = runBlocking {
+        github.answer = MockResponse().setSocketPolicy(SocketPolicy.NO_RESPONSE)
+        val job = scope.launch { updates.check() }
+        updates.check.await { it == Check.Running }
+
+        job.cancel()
+
+        updates.check.await { it == Check.NotYet }
+        github.answer = null
+        github.publish("1.1.0")
+        check()
+        assertEquals(Check.Done, updates.check.value)
+    }
+
+    @Test
+    fun `downloads a new version and hands it to Android`() {
+        github.publish("1.1.0")
+        check()
+
+        assertEquals(Apk.Ready, download())
+
+        assertArrayEquals(github.apk, apkFile.readBytes())
+        val intent = updates.installIntent()!!
+        assertEquals("application/vnd.android.package-archive", intent.type)
+        assertEquals("content", intent.data?.scheme)
+        assertTrue(intent.flags and Intent.FLAG_GRANT_READ_URI_PERMISSION != 0)
+    }
+
+    @Test
+    fun `without a new version there is nothing to download`() {
+        updates.download(scope)
+
+        assertEquals(Apk.Missing, updates.apk.value)
+        assertNull(updates.installIntent())
+    }
+
+    @Test
+    fun `a broken download can be repeated`() {
+        github.publish("1.1.0")
+        check()
+
+        github.interruption = {
+            it.setSocketPolicy(SocketPolicy.DISCONNECT_DURING_RESPONSE_BODY)
+        }
+        assertEquals(Apk.Failed(UpdateProblem.Offline), download())
+        assertFalse(apkFile.exists())
+
+        github.interruption = {}
+        assertEquals(Apk.Ready, download())
+    }
+
+    @Test
+    fun `a damaged download is thrown away`() {
+        github.publish("1.1.0")
+        check()
+        github.interruption = { it.setBody("x".repeat(github.apk.size)) }
+
+        assertEquals(Apk.Failed(UpdateProblem.Damaged), download())
+        assertFalse(apkFile.exists())
+    }
+
+    @Test
+    fun `a stopped download can be repeated`() = runBlocking {
+        github.publish("1.1.0")
+        check()
+        github.interruption = { it.throttleBody(1_000, 50, TimeUnit.MILLISECONDS) }
+        updates.download(scope)
+        updates.apk.await { it is Apk.Loading && it.percent > 0 }
+        // The second tap of somebody who is in a hurry.
+        updates.download(scope)
+
+        updates.cancelDownload()
+        updates.apk.await { it == Apk.Missing }
+        assertFalse(apkFile.exists())
+        assertEquals(1, github.downloads)
+
+        github.interruption = {}
+        updates.download(scope)
+        updates.apk.await { it == Apk.Ready }
+        assertEquals(2, github.downloads)
+    }
+
+    @Test
+    fun `a finished download is found again after a restart`() {
+        github.publish("1.1.0")
+        check()
+        download()
+
+        updates = updates()
+        assertTrue(runBlocking { updates.hasDownload() })
+        check()
+
+        assertEquals(Apk.Ready, updates.apk.value)
+        assertEquals(1, github.downloads)
+    }
+
+    @Test
+    fun `a file of another version is not taken for the new one`() {
+        github.publish("1.1.0")
+        check()
+        download()
+
+        github.apk = ByteArray(github.apk.size)
+        github.publish("1.2.0")
+        check()
+
+        assertEquals("1.2.0", availableVersion())
+        assertEquals(Apk.Missing, updates.apk.value)
+    }
+
+    @Test
+    fun `a download stops when there is something even newer`() = runBlocking {
+        github.publish("1.1.0")
+        check()
+        github.interruption = { it.throttleBody(1_000, 50, TimeUnit.MILLISECONDS) }
+        updates.download(scope)
+        updates.apk.await { it is Apk.Loading && it.percent > 0 }
+
+        github.publish("1.2.0")
+        check()
+
+        assertEquals("1.2.0", availableVersion())
+        assertEquals(Apk.Missing, updates.apk.value)
+    }
+
+    @Test
+    fun `an APK that somebody has deleted cannot be installed`() {
+        github.publish("1.1.0")
+        check()
+        download()
+        apkFile.delete()
+
+        assertNull(updates.installIntent())
+        assertEquals(Apk.Missing, updates.apk.value)
+        assertEquals(Apk.Ready, download())
+        assertNotNull(updates.installIntent())
+    }
+
+    @Test
+    fun `looks once a day if the user wants that`() = runBlocking {
         updates.checkIfDue()
-        assertEquals("1.0.1", updates.found())
-    }
+        updates.checkIfDue()
+        assertEquals(1, github.checks)
 
-    @Test
-    fun `does not ask if the user does not want that`() = runBlocking {
+        now += 1.days.inWholeMilliseconds
         settings[Updates.App] = false
+        updates.checkIfDue()
+        assertEquals(1, github.checks)
 
-        start().checkIfDue()
+        settings[Updates.App] = true
+        updates.checkIfDue()
+        assertEquals(2, github.checks)
 
-        assertEquals(0, server.requestCount)
+        // The clock was wrong and somebody has set it back.
+        now -= 30.days.inWholeMilliseconds
+        updates.checkIfDue()
+        assertEquals(3, github.checks)
     }
 
     @Test
-    fun `without an answer it asks again at the next start`() = runBlocking {
-        server.enqueue(MockResponse().setResponseCode(403))
-        val updates = start()
+    fun `without an answer it asks again after a restart`() = runBlocking {
+        github.answer = MockResponse().setResponseCode(403)
         updates.checkIfDue()
-        assertNull(updates.found())
 
-        now += 1.minutes.inWholeMilliseconds
-        publish("1.0.1")
-        val next = start()
-        next.checkIfDue()
+        github.answer = null
+        updates = updates()
+        updates.checkIfDue()
 
-        assertEquals("1.0.1", next.found())
+        assertEquals(2, github.checks)
+        assertEquals(Check.Done, updates.check.value)
+    }
+
+    @Test
+    fun `an update that nobody has installed is found again after a restart`() = runBlocking {
+        github.publish("1.1.0")
+        updates.checkIfDue()
+        updates.checkIfDue()
+        assertEquals(1, github.checks)
+
+        updates = updates()
+        updates.checkIfDue()
+
+        assertEquals(2, github.checks)
+        assertEquals("1.1.0", availableVersion())
+    }
+
+    @Test
+    fun `a file that is no new version is deleted at the start`() {
+        apkFile.writeText("not an APK")
+
+        updates.deleteOutdatedApk()
+
+        assertFalse(apkFile.exists())
     }
 }

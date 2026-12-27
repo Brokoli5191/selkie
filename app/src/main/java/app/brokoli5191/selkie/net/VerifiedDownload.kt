@@ -34,7 +34,7 @@ suspend fun OkHttpClient.download(
             val digest = MessageDigest.getInstance("SHA-256")
             send(Request.Builder().url(url).build()) { response ->
                 if (!response.isSuccessful) {
-                    throw IOException("${response.request.url.host} answered ${response.code}")
+                    throw RefusedException(response.request.url.host, response.code)
                 }
                 val total = response.body.contentLength()
                 var written = 0L
@@ -60,12 +60,12 @@ suspend fun OkHttpClient.download(
                 }
                 val expected = size ?: total
                 if (expected > 0 && written != expected) {
-                    throw IOException("Expected $expected bytes, got $written")
+                    throw DamagedException("Expected $expected bytes, got $written")
                 }
             }
             val actual = digest.digest().joinToString("") { "%02x".format(it) }
             if (sha256 != null && !sha256.equals(actual, ignoreCase = true)) {
-                throw IOException("The checksum of ${target.name} does not match")
+                throw DamagedException("The checksum of ${target.name} does not match")
             }
             if (!partial.renameTo(target)) throw IOException("Could not write $target")
         } finally {

@@ -173,8 +173,8 @@ fun appModule(context: Context, scope: CoroutineScope): Module = module {
             scope = scope,
             settings = get(),
             updater = get(),
-            setup = get(),
-            downloader = get(),
+            prepare = { get<EngineSetup>().ensureReady() },
+            isBusy = { get<Downloader>().tasks.value.any { it.state.isRunning } },
             networks = context.networkStates(),
         )
     }

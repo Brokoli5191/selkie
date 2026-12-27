@@ -1,10 +1,9 @@
 package app.brokoli5191.selkie.settings
 
 import android.util.Log
-import app.brokoli5191.selkie.download.Downloader
-import app.brokoli5191.selkie.engine.EngineSetup
 import app.brokoli5191.selkie.engine.YtDlpUpdater
 import app.brokoli5191.selkie.net.NetworkState
+import app.brokoli5191.selkie.update.UpdateProblem
 import kotlin.coroutines.cancellation.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.Flow
@@ -12,6 +11,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
 /** Decides when yt-dlp is updated, following the settings. [YtDlpUpdater] knows how. */
@@ -19,8 +19,9 @@ class YtDlpUpdates(
     private val scope: CoroutineScope,
     private val settings: Settings,
     private val updater: YtDlpUpdater,
-    private val setup: EngineSetup,
-    private val downloader: Downloader,
+    /** Returns when there is a yt-dlp that can be replaced. */
+    private val prepare: suspend () -> Unit,
+    private val isBusy: () -> Boolean,
     private val networks: Flow<NetworkState>,
     private val now: () -> Long = System::currentTimeMillis,
 ) {
@@ -34,7 +35,7 @@ class YtDlpUpdates(
 
         data object Updated : State
 
-        data class Failed(val message: String) : State
+        data class Failed(val problem: UpdateProblem) : State
     }
 
     private val mutableState = MutableStateFlow<State>(State.Idle)
@@ -51,9 +52,15 @@ class YtDlpUpdates(
                 } catch (e: CancellationException) {
                     throw e
                 } catch (e: Exception) {
-                    State.Failed(e.message ?: e.toString())
+                    Log.w("YtDlpUpdates", "The update of yt-dlp failed", e)
+                    State.Failed(UpdateProblem.of(e))
                 }
         }
+    }
+
+    /** Forgets what became of the last update, because the user wants another kind of versions. */
+    fun forgetResult() {
+        mutableState.update { if (it == State.Running) it else State.Idle }
     }
 
     /**
@@ -62,7 +69,7 @@ class YtDlpUpdates(
      * @return false if the newest version is in use already
      */
     suspend fun update(): Boolean {
-        setup.ensureReady()
+        prepare()
         val isNewer = updater.update(settings[Updates.Channel])
         settings[Memory.YtDlpUpdate] = now()
         return isNewer
@@ -77,7 +84,7 @@ class YtDlpUpdates(
         if (!settings[Updates.YtDlp] || now() < settings[Memory.YtDlpUpdate] + interval) return
         val network = networks.first()
         if (!network.isConnected || network.isMetered && !settings[Connection.MobileData]) return
-        if (downloader.tasks.value.any { it.state.isRunning }) return
+        if (isBusy()) return
         try {
             update()
         } catch (e: CancellationException) {
