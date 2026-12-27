@@ -47,6 +47,7 @@ import app.brokoli5191.selkie.R
 import app.brokoli5191.selkie.ui.theme.CardGap
 import app.brokoli5191.selkie.ui.theme.counting
 import app.brokoli5191.selkie.ui.theme.dividingLongWords
+import app.brokoli5191.selkie.ui.theme.off
 import kotlin.math.roundToInt
 
 /**
@@ -339,10 +340,10 @@ fun RowPlace.SliderRow(
         )
     LaunchedEffect(value) { slider.value = value.toFloat() }
     val shown = label(slider.value.roundToInt())
-    PlainRow(modifier) {
+    PlainRow(modifier, enabled) {
         Column {
             Row {
-                Column(Modifier.weight(1f)) { RowTitle(title, text) }
+                Column(Modifier.weight(1f)) { RowTitle(title, text, enabled) }
                 Text(
                     text = shown,
                     modifier = Modifier.padding(start = 16.dp).clearAndSetSemantics {},
@@ -438,6 +439,8 @@ internal fun rowColors(container: Color): ListItemColors =
     ListItemDefaults.segmentedColors(
         containerColor = container,
         disabledContainerColor = container,
+        disabledContentColor = MaterialTheme.colorScheme.off,
+        disabledSupportingContentColor = MaterialTheme.colorScheme.off,
     )
 
 internal val RowPadding = PaddingValues(horizontal = 20.dp, vertical = 14.dp)

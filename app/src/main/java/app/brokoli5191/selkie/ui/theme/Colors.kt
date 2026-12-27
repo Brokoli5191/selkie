@@ -44,6 +44,13 @@ val ColorScheme.inset: Color
     get() = if (isDark) surfaceContainerHighest else surfaceContainerHigh
 
 /**
+ * Text on a [card] about something that is off. It is paler than any other text, but it often says
+ * why the thing is off, so everybody must be able to read it.
+ */
+val ColorScheme.off: Color
+    get() = onSurfaceVariant.copy(alpha = 0.8f).compositeOver(card)
+
+/**
  * Behind something that is wrong. In the dark, a large area in the red of Material would be louder
  * than everything else on the screen.
  */

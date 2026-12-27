@@ -29,6 +29,7 @@ import app.brokoli5191.selkie.ui.component.isNarrow
 import app.brokoli5191.selkie.ui.text.lengthText
 import app.brokoli5191.selkie.ui.theme.counting
 import app.brokoli5191.selkie.ui.theme.hasLargeText
+import app.brokoli5191.selkie.ui.theme.off
 
 internal val PictureWidth = 96.dp
 
@@ -93,6 +94,9 @@ internal fun RowPlace.VideoRow(
             ListItemDefaults.segmentedColors(
                 containerColor = color,
                 disabledContainerColor = color,
+                disabledContentColor = MaterialTheme.colorScheme.off,
+                disabledOverlineContentColor = MaterialTheme.colorScheme.off,
+                disabledSupportingContentColor = MaterialTheme.colorScheme.off,
                 selectedContainerColor = color,
                 selectedContentColor = MaterialTheme.colorScheme.onSurface,
             ),

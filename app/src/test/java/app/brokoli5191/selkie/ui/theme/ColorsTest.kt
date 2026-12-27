@@ -39,6 +39,7 @@ class ColorsTest {
             }
             .toMap() +
             mapOf(
+                "row that is off" to (off to card),
                 "link on card" to (primary to card),
                 "link on sheet" to (primary to sheet),
                 "error on card" to (error to card),
