@@ -1,0 +1,47 @@
+package app.brokoli5191.selkie.download
+
+import app.brokoli5191.selkie.engine.Tool
+import app.brokoli5191.selkie.errors.ErrorCategory
+import kotlinx.coroutines.CompletableDeferred
+
+/** An update goes on until the test ends it with [finish]. */
+class FakeToolRepair(tool: Tool = Tool.YtDlp) : ToolRepair {
+    override var version = "1"
+
+    /** Whether the user and the clock allow an update that nobody has asked for. */
+    var isAllowed = false
+
+    /** How many updates have begun. */
+    var updates = 0
+        private set
+
+    /** Why an update fails, if it does. */
+    val problem =
+        TaskError.of(ErrorCategory.Network, "No route to host", TaskError.Step.Install, tool)
+
+    private var update: CompletableDeferred<String?>? = null
+
+    override suspend fun repair(failedVersion: String, onUpdate: () -> Unit): ToolRepair.Result {
+        if (version != failedVersion) return ToolRepair.Result.Repaired
+        if (!isAllowed) return ToolRepair.Result.NotUpdated
+        onUpdate()
+        return when {
+            update() != null -> ToolRepair.Result.NotUpdated
+            version == failedVersion -> ToolRepair.Result.NothingNewer
+            else -> ToolRepair.Result.Repaired
+        }
+    }
+
+    override suspend fun update(): TaskError? {
+        val update = update ?: CompletableDeferred<String?>().also { updates++ }
+        this.update = update
+        version = update.await() ?: return problem
+        return null
+    }
+
+    /** @param version what is in use afterwards, null if the update fails */
+    fun finish(version: String?) {
+        checkNotNull(update).complete(version)
+        update = null
+    }
+}

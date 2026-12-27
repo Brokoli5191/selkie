@@ -1,0 +1,172 @@
+package app.brokoli5191.selkie.settings
+
+import android.util.Log
+import app.brokoli5191.selkie.download.TaskError
+import app.brokoli5191.selkie.download.ToolRepair
+import app.brokoli5191.selkie.engine.Tool
+import app.brokoli5191.selkie.errors.ErrorCategory
+import app.brokoli5191.selkie.net.NetworkState
+import app.brokoli5191.selkie.update.UpdateProblem
+import kotlin.time.Duration
+import kotlin.time.Duration.Companion.days
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.CoroutineStart
+import kotlinx.coroutines.Deferred
+import kotlinx.coroutines.async
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.update
+
+/**
+ * Decides when a program is updated, following the settings.
+ *
+ * There is one update at a time. Whoever wants one in the meantime gets the result of that, and it
+ * does not stop when nobody waits for it any more.
+ *
+ * @param installed the version in use, null if the program is not there
+ * @param installNewest puts the newest version in its place and returns whether that is another
+ * @param isBusy whether somebody would have to wait because of an update
+ */
+class ToolUpdates(
+    private val tool: Tool,
+    private val scope: CoroutineScope,
+    private val settings: Settings,
+    private val installed: StateFlow<String?>,
+    private val installNewest: suspend () -> Boolean,
+    private val isBusy: () -> Boolean,
+    private val networks: Flow<NetworkState>,
+    private val now: () -> Long = System::currentTimeMillis,
+) : ToolRepair {
+    /** Whether there is an update right now, or what became of the one that the user wanted. */
+    sealed interface State {
+        data object Idle : State
+
+        data object Running : State
+
+        data object UpToDate : State
+
+        data object Updated : State
+
+        data class Failed(val problem: UpdateProblem) : State
+    }
+
+    private val mutableState = MutableStateFlow<State>(State.Idle)
+    val state: StateFlow<State> = mutableState.asStateFlow()
+
+    private val lock = Any()
+    private var running: Deferred<Result<Boolean>>? = null
+    private var isResultWanted = false
+
+    override val version: String
+        get() = installed.value.orEmpty()
+
+    /** Updates because the user wants it. It goes on when the user leaves the screen. */
+    fun start() {
+        synchronized(lock) {
+            isResultWanted = true
+            begin()
+        }
+    }
+
+    /** Forgets what became of the last update, because nobody is interested in it any more. */
+    fun forgetResult() {
+        mutableState.update { if (it == State.Running) it else State.Idle }
+    }
+
+    /** Updates now, or as soon as the program is not in use. */
+    private fun begin(): Deferred<Result<Boolean>> =
+        synchronized(lock) {
+            running
+                ?: scope
+                    .async(start = CoroutineStart.LAZY) { install().also(::finish) }
+                    .also {
+                        running = it
+                        mutableState.value = State.Running
+                        it.start()
+                    }
+        }
+
+    private fun finish(result: Result<Boolean>) =
+        synchronized(lock) {
+            running = null
+            mutableState.value = if (isResultWanted) result.toState() else State.Idle
+            isResultWanted = false
+        }
+
+    private suspend fun install(): Result<Boolean> {
+        settings[Memory.lastTry(tool)] = now()
+        return try {
+            val isNew = installNewest()
+            settings[Memory.lastUpdate(tool)] = now()
+            Result.success(isNew)
+        } catch (e: Exception) {
+            currentCoroutineContext().ensureActive()
+            Log.w("ToolUpdates", "$tool could not be updated", e)
+            Result.failure(e)
+        }
+    }
+
+    private fun Result<Boolean>.toState(): State =
+        fold(
+            onSuccess = { isNew -> if (isNew) State.Updated else State.UpToDate },
+            onFailure = { State.Failed(UpdateProblem.of(it)) },
+        )
+
+    override suspend fun update(): TaskError? = begin().await().exceptionOrNull()?.toError()
+
+    private fun Throwable.toError(): TaskError {
+        val category =
+            when (UpdateProblem.of(this)) {
+                UpdateProblem.Offline,
+                UpdateProblem.Refused -> ErrorCategory.Network
+
+                UpdateProblem.PhoneFull -> ErrorCategory.StorageFull
+                UpdateProblem.DoesNotStart -> ErrorCategory.DoesNotStart
+                UpdateProblem.Damaged,
+                is UpdateProblem.Unknown -> ErrorCategory.Unknown
+            }
+        return TaskError.of(category, message ?: toString(), TaskError.Step.Install, tool)
+    }
+
+    override suspend fun repair(failedVersion: String, onUpdate: () -> Unit): ToolRepair.Result {
+        if (!settings[Updates.SelfHealing]) return ToolRepair.Result.NotUpdated
+        // It was updated for somebody else while this one was still trying.
+        if (version != failedVersion) return ToolRepair.Result.Repaired
+        // Several downloads can fail at the same time. All of them wait for the same update.
+        val isRunning = state.value == State.Running
+        val isAllowed = isRunning || hasPassed(Memory.lastTry(tool), 1.days) && mayUseNetwork()
+        if (!isAllowed) return ToolRepair.Result.NotUpdated
+        onUpdate()
+        return when {
+            begin().await().isFailure -> ToolRepair.Result.NotUpdated
+            version == failedVersion -> ToolRepair.Result.NothingNewer
+            else -> ToolRepair.Result.Repaired
+        }
+    }
+
+    /**
+     * Updates if the time has come and nobody has to wait for it. If it fails, nobody needs to
+     * know. A program that nobody has installed stays away.
+     */
+    suspend fun updateIfDue() {
+        val isDue =
+            installed.value != null &&
+                settings[Updates.Automatic] &&
+                hasPassed(Memory.lastUpdate(tool), settings[Updates.Interval].duration)
+        if (isDue && mayUseNetwork() && !isBusy()) begin().await()
+    }
+
+    /** Also if [time] lies in the future, because then the clock was wrong. */
+    private fun hasPassed(time: Setting<Long>, duration: Duration): Boolean =
+        now() - settings[time] !in 0 until duration.inWholeMilliseconds
+
+    private suspend fun mayUseNetwork(): Boolean {
+        val network = networks.first()
+        return network.isConnected && (!network.isMetered || settings[Connection.MobileData])
+    }
+}

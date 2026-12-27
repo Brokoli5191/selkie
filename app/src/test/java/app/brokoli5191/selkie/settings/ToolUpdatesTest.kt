@@ -2,25 +2,36 @@ package app.brokoli5191.selkie.settings
 
 import app.brokoli5191.selkie.download.MOBILE_DATA
 import app.brokoli5191.selkie.download.OFFLINE
+import app.brokoli5191.selkie.download.TaskError
 import app.brokoli5191.selkie.download.WIFI
+import app.brokoli5191.selkie.engine.DoesNotStartException
 import app.brokoli5191.selkie.engine.FakeGitHub
 import app.brokoli5191.selkie.engine.InstalledYtDlp
+import app.brokoli5191.selkie.engine.Tool
 import app.brokoli5191.selkie.engine.YtDlpChannel
 import app.brokoli5191.selkie.engine.YtDlpGate
 import app.brokoli5191.selkie.engine.YtDlpReleases
 import app.brokoli5191.selkie.engine.YtDlpUpdater
-import app.brokoli5191.selkie.settings.YtDlpUpdates.State
+import app.brokoli5191.selkie.errors.ErrorCategory
+import app.brokoli5191.selkie.net.DamagedException
+import app.brokoli5191.selkie.net.RefusedException
+import app.brokoli5191.selkie.settings.ToolUpdates.State
 import app.brokoli5191.selkie.ui.fakeSettings
 import app.brokoli5191.selkie.update.UpdateProblem
 import java.io.File
+import java.io.IOException
+import java.net.UnknownHostException
 import kotlin.time.Duration.Companion.days
 import kotlin.time.Duration.Companion.hours
 import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
@@ -35,7 +46,7 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 
 @RunWith(RobolectricTestRunner::class)
-class YtDlpUpdatesTest {
+class ToolUpdatesTest {
     @get:Rule val github = FakeGitHub()
     @get:Rule val folder = TemporaryFolder()
 
@@ -47,7 +58,7 @@ class YtDlpUpdatesTest {
     /** The check whether a new version runs on this phone. */
     private var starts: suspend () -> Boolean = { true }
     private lateinit var installed: InstalledYtDlp
-    private lateinit var updates: YtDlpUpdates
+    private lateinit var updates: ToolUpdates
 
     @Before
     fun setUp() {
@@ -55,26 +66,34 @@ class YtDlpUpdatesTest {
         installed.replace(folder.newFile(), "2026.11.01")
         settings[Updates.Channel] = YtDlpChannel.Stable
         val http = OkHttpClient()
-        updates =
-            YtDlpUpdates(
-                scope = scope,
-                settings = settings,
-                updater =
-                    YtDlpUpdater(
-                        http = http,
-                        releases = YtDlpReleases(http, github.project),
-                        installed = installed,
-                        gate = YtDlpGate(),
-                        folder = File(folder.root, "downloads"),
-                        starts = { starts() },
-                    ),
+        val updater =
+            YtDlpUpdater(
+                http = http,
+                releases = YtDlpReleases(http, github.project),
                 installed = installed,
-                prepare = {},
-                isBusy = { isBusy },
-                networks = network,
-                now = { now },
+                gate = YtDlpGate(),
+                folder = File(folder.root, "downloads"),
+                starts = { starts() },
             )
+        updates =
+            updatesOf(Tool.YtDlp, installed.version) { updater.update(settings[Updates.Channel]) }
     }
+
+    private fun updatesOf(
+        tool: Tool,
+        installed: StateFlow<String?>,
+        installNewest: suspend () -> Boolean,
+    ) =
+        ToolUpdates(
+            tool = tool,
+            scope = scope,
+            settings = settings,
+            installed = installed,
+            installNewest = installNewest,
+            isBusy = { isBusy },
+            networks = network,
+            now = { now },
+        )
 
     @After fun tearDown() = scope.cancel()
 
@@ -95,7 +114,7 @@ class YtDlpUpdatesTest {
 
         assertEquals(State.Updated, start())
         assertEquals("2026.12.12", installed.version.value)
-        assertEquals(now, settings[Memory.YtDlpUpdate])
+        assertEquals(now, settings[Memory.lastUpdate(Tool.YtDlp)])
         assertEquals(State.UpToDate, start())
     }
 
@@ -108,7 +127,7 @@ class YtDlpUpdatesTest {
         github.goOffline()
         assertEquals(State.Failed(UpdateProblem.Offline), start())
         assertEquals("2026.11.01", installed.version.value)
-        assertEquals(0L, settings[Memory.YtDlpUpdate])
+        assertEquals(0L, settings[Memory.lastUpdate(Tool.YtDlp)])
     }
 
     @Test
@@ -181,12 +200,12 @@ class YtDlpUpdatesTest {
             )
         for ((interval, age) in tooEarly) {
             settings[Updates.Interval] = interval
-            settings[Memory.YtDlpUpdate] = now - age.inWholeMilliseconds
+            settings[Memory.lastUpdate(Tool.YtDlp)] = now - age.inWholeMilliseconds
             updateIfDue()
             assertEquals("$interval", "2026.11.01", installed.version.value)
         }
 
-        settings[Memory.YtDlpUpdate] = now - 31.days.inWholeMilliseconds
+        settings[Memory.lastUpdate(Tool.YtDlp)] = now - 31.days.inWholeMilliseconds
         updateIfDue()
         assertEquals("2026.12.12", installed.version.value)
     }
@@ -207,10 +226,10 @@ class YtDlpUpdatesTest {
         isBusy = true
         assertNotUpdated()
         isBusy = false
-        settings[Updates.YtDlp] = false
+        settings[Updates.Automatic] = false
         assertNotUpdated()
 
-        settings[Updates.YtDlp] = true
+        settings[Updates.Automatic] = true
         network.value = MOBILE_DATA
         settings[Connection.MobileData] = true
         updateIfDue()
@@ -228,5 +247,80 @@ class YtDlpUpdatesTest {
         starts = { true }
         updateIfDue()
         assertEquals("2026.12.12", installed.version.value)
+    }
+
+    @Test
+    fun `a program that nobody has installed stays away`() {
+        var installs = 0
+        val component = MutableStateFlow<String?>(null)
+        val updates =
+            updatesOf(Tool.GalleryDl, component) {
+                component.value = "1.${++installs}"
+                true
+            }
+        fun updateIfDue() = runBlocking { withTimeout(20.seconds) { updates.updateIfDue() } }
+
+        updateIfDue()
+        assertEquals(null, component.value)
+
+        runBlocking { assertEquals(null, updates.update()) }
+        assertEquals("1.1", component.value)
+        now += 30.days.inWholeMilliseconds
+        updateIfDue()
+        assertEquals("1.2", component.value)
+    }
+
+    @Test
+    fun `the two programs have nothing to do with each other`() {
+        github.publish("2026.12.12", "new")
+        val other = updatesOf(Tool.GalleryDl, MutableStateFlow("1.0")) { true }
+
+        start()
+
+        assertEquals(State.Idle, other.state.value)
+        assertEquals(0L, settings[Memory.lastUpdate(Tool.GalleryDl)])
+        assertEquals(0L, settings[Memory.lastTry(Tool.GalleryDl)])
+    }
+
+    @Test
+    fun `an installation goes on when nobody waits for it any more`() = runBlocking {
+        val installation = CompletableDeferred<Boolean>()
+        var installs = 0
+        val updates =
+            updatesOf(Tool.GalleryDl, MutableStateFlow(null)) {
+                installs++
+                installation.await()
+            }
+        val first = async { updates.update() }
+        val second = async { updates.update() }
+        withTimeout(20.seconds) { updates.state.first { it == State.Running } }
+
+        first.cancelAndJoin()
+        installation.complete(true)
+
+        assertEquals(null, withTimeout(20.seconds) { second.await() })
+        assertEquals(1, installs)
+    }
+
+    @Test
+    fun `says in the words of the app why a program was not installed`() = runBlocking {
+        val problems =
+            mapOf(
+                UnknownHostException("pypi.org") to ErrorCategory.Network,
+                RefusedException("pypi.org", 503) to ErrorCategory.Network,
+                DamagedException("wrong checksum") to ErrorCategory.Unknown,
+                IOException("write failed: ENOSPC (No space left on device)") to
+                    ErrorCategory.StorageFull,
+                DoesNotStartException("gallery-dl 1.32.23") to ErrorCategory.DoesNotStart,
+            )
+        for ((exception, category) in problems) {
+            val updates = updatesOf(Tool.GalleryDl, MutableStateFlow(null)) { throw exception }
+
+            val error = withTimeout(20.seconds) { updates.update() }!!
+
+            assertEquals("$exception", category, error.category)
+            assertEquals(TaskError.Step.Install, error.step)
+            assertEquals(Tool.GalleryDl, error.tool)
+        }
     }
 }

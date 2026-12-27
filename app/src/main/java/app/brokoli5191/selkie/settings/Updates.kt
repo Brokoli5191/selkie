@@ -16,12 +16,13 @@ object Updates : SettingGroup() {
             AppVersion.parse(BuildConfig.VERSION_NAME)?.isPreRelease == true,
         )
 
-    /** Updates yt-dlp when a website has changed, and then tries once more. */
+    /** Whether the programs that do the work are updated by themselves. */
+    val Automatic = switch("tool_updates", true)
+    val Interval = choice("tool_update_interval", UpdateInterval.Week)
+    /** Updates a program when a website has changed, and then tries once more. */
     val SelfHealing = switch("self_healing", true)
 
-    val YtDlp = switch("yt_dlp_updates", true)
     val Channel = choice("yt_dlp_channel", YtDlpChannel.Nightly)
-    val Interval = choice("yt_dlp_interval", UpdateInterval.Week)
 }
 
 enum class UpdateInterval(val duration: Duration) {

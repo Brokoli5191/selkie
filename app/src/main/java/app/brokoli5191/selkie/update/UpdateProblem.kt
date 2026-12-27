@@ -13,15 +13,18 @@ import java.net.UnknownHostException
 import javax.net.ssl.SSLException
 import kotlinx.serialization.SerializationException
 
-/** Why an update of Selkie or yt-dlp did not work, as far as somebody can do something about it. */
+/**
+ * Why an update of Selkie or one of its programs did not work, as far as somebody can do something
+ * about it. They come from GitHub or from PyPI.
+ */
 sealed interface UpdateProblem {
-    /** GitHub cannot be reached, or the connection broke. */
+    /** The server cannot be reached, or the connection broke. */
     data object Offline : UpdateProblem
 
-    /** GitHub does not want to answer, for example because too many people ask at the same time. */
+    /** The server does not want to answer, for example because too many people ask it. */
     data object Refused : UpdateProblem
 
-    /** What GitHub has sent is not what it was supposed to be. */
+    /** What the server has sent is not what it was supposed to be. */
     data object Damaged : UpdateProblem
 
     data object PhoneFull : UpdateProblem
@@ -33,19 +36,19 @@ sealed interface UpdateProblem {
     data class Unknown(val message: String) : UpdateProblem
 
     companion object {
-        fun of(e: Exception): UpdateProblem =
+        fun of(e: Throwable): UpdateProblem =
             when {
                 e is RefusedException -> Refused
                 e is DamagedException || e is SerializationException -> Damaged
                 e is DoesNotStartException -> DoesNotStart
                 e.isBrokenConnection() -> Offline
-                FileErrors.categoryOf(e) == ErrorCategory.StorageFull -> PhoneFull
+                e is Exception && FileErrors.categoryOf(e) == ErrorCategory.StorageFull -> PhoneFull
                 else -> Unknown(e.message ?: e.toString())
             }
 
         /** OkHttp says some of it only in the cause. */
-        private fun Exception.isBrokenConnection(): Boolean =
-            generateSequence<Throwable>(this, Throwable::cause).any {
+        private fun Throwable.isBrokenConnection(): Boolean =
+            generateSequence(this, Throwable::cause).any {
                 it is UnknownHostException ||
                     it is SocketException ||
                     it is SocketTimeoutException ||

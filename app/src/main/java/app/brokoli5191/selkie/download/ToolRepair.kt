@@ -1,16 +1,16 @@
 package app.brokoli5191.selkie.download
 
 /**
- * Gets a newer yt-dlp when the one in use does not understand a website any more.
+ * Gets a newer version of a program when the one in use does not understand a website any more.
  *
- * Websites change all the time, and a new version of yt-dlp is mostly there within a day or two.
+ * Websites change all the time, and a new version is mostly there within a day or two.
  */
-interface YtDlpRepair {
-    /** The version in use. Whoever runs yt-dlp notes it before, for [repair]. */
+interface ToolRepair {
+    /** The version in use. Whoever runs the program notes it before, for [repair]. */
     val version: String
 
     /**
-     * Updates yt-dlp if the user allows that without being asked, and if nobody has tried it
+     * Updates the program if the user allows that without being asked, and if nobody has tried it
      * lately.
      *
      * @param failedVersion the version that did not understand the website
@@ -19,11 +19,11 @@ interface YtDlpRepair {
     suspend fun repair(failedVersion: String, onUpdate: () -> Unit): Result
 
     /**
-     * Updates yt-dlp because the user wants it.
+     * Updates the program because the user wants it, or installs it if it is not there yet.
      *
-     * @return false if that did not work, for example without a connection
+     * @return what went wrong, for example without a connection, or null
      */
-    suspend fun update(): Boolean
+    suspend fun update(): TaskError?
 
     enum class Result {
         /** Another version is in use now, so it is worth trying again. */

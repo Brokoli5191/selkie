@@ -1,12 +1,14 @@
 package app.brokoli5191.selkie.settings
 
-import app.brokoli5191.selkie.download.YtDlpRepair.Result
+import app.brokoli5191.selkie.download.ToolRepair.Result
 import app.brokoli5191.selkie.engine.FakeGitHub
 import app.brokoli5191.selkie.engine.InstalledYtDlp
+import app.brokoli5191.selkie.engine.Tool
 import app.brokoli5191.selkie.engine.YtDlpChannel
 import app.brokoli5191.selkie.engine.YtDlpGate
 import app.brokoli5191.selkie.engine.YtDlpReleases
 import app.brokoli5191.selkie.engine.YtDlpUpdater
+import app.brokoli5191.selkie.errors.ErrorCategory
 import app.brokoli5191.selkie.net.NetworkState
 import app.brokoli5191.selkie.ui.fakeSettings
 import java.io.File
@@ -24,6 +26,7 @@ import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
 import okhttp3.OkHttpClient
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
@@ -33,7 +36,7 @@ import org.robolectric.RobolectricTestRunner
 
 /** When a yt-dlp that does not understand a website is replaced without asking. */
 @RunWith(RobolectricTestRunner::class)
-class YtDlpRepairTest {
+class ToolRepairTest {
     @get:Rule val github = FakeGitHub()
     @get:Rule val folder = TemporaryFolder()
 
@@ -56,7 +59,7 @@ class YtDlpRepairTest {
     private fun publish(version: String) =
         github.publish(version, "content of $version", YtDlpChannel.Nightly)
 
-    private fun <T> test(block: suspend CoroutineScope.(YtDlpUpdates) -> T): T = runBlocking {
+    private fun <T> test(block: suspend CoroutineScope.(ToolUpdates) -> T): T = runBlocking {
         withTimeout(20.seconds) {
             val http = OkHttpClient()
             val updater =
@@ -69,12 +72,15 @@ class YtDlpRepairTest {
                     starts = { true },
                 )
             block(
-                YtDlpUpdates(
+                ToolUpdates(
+                    tool = Tool.YtDlp,
                     scope = this,
                     settings = settings,
-                    updater = updater,
-                    installed = installed,
-                    prepare = { prepare() },
+                    installed = installed.version,
+                    installNewest = {
+                        prepare()
+                        updater.update(settings[Updates.Channel])
+                    },
                     isBusy = { false },
                     networks = network,
                     now = { now },
@@ -104,7 +110,7 @@ class YtDlpRepairTest {
 
     @Test
     fun `an update that has just happened is good enough`() {
-        settings[Memory.YtDlpTry] = now
+        settings[Memory.lastTry(Tool.YtDlp)] = now
 
         assertEquals(Result.Repaired, repair(failedVersion = "2026.10.01.000000"))
         assertEquals(OLD, installed.version.value)
@@ -128,7 +134,7 @@ class YtDlpRepairTest {
     @Test
     fun `an update by the user counts as well`() {
         publish(OLD)
-        test { assertEquals(true, it.update()) }
+        test { assertNull(it.update()) }
         publish(NEW)
         now += 1.hours.inWholeMilliseconds
 
@@ -149,7 +155,7 @@ class YtDlpRepairTest {
 
     @Test
     fun `a clock that was wrong does not matter for long`() {
-        settings[Memory.YtDlpTry] = now + 1000.hours.inWholeMilliseconds
+        settings[Memory.lastTry(Tool.YtDlp)] = now + 1000.hours.inWholeMilliseconds
 
         assertEquals(Result.Repaired, repair())
     }
@@ -164,7 +170,7 @@ class YtDlpRepairTest {
 
     @Test
     fun `turning off the regular updates does not turn off the repair`() {
-        settings[Updates.YtDlp] = false
+        settings[Updates.Automatic] = false
 
         assertEquals(Result.Repaired, repair())
     }
@@ -215,10 +221,10 @@ class YtDlpRepairTest {
 
     @Test
     fun `the user can update at any time`() {
-        settings[Memory.YtDlpTry] = now - 1.minutes.inWholeMilliseconds
+        settings[Memory.lastTry(Tool.YtDlp)] = now - 1.minutes.inWholeMilliseconds
         settings[Updates.SelfHealing] = false
 
-        test { assertEquals(true, it.update()) }
+        test { assertNull(it.update()) }
 
         assertEquals(NEW, installed.version.value)
     }
@@ -227,7 +233,8 @@ class YtDlpRepairTest {
     fun `an update that is not possible is no reason to crash`() {
         github.goOffline()
 
-        test { assertEquals(false, it.update()) }
+        val error = test { it.update() }
+        assertEquals(ErrorCategory.Network, error?.category)
 
         assertEquals(OLD, installed.version.value)
     }
