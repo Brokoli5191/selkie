@@ -1,0 +1,240 @@
+package app.brokoli5191.selkie.settings
+
+import app.brokoli5191.selkie.download.YtDlpRepair.Result
+import app.brokoli5191.selkie.engine.FakeGitHub
+import app.brokoli5191.selkie.engine.InstalledYtDlp
+import app.brokoli5191.selkie.engine.YtDlpChannel
+import app.brokoli5191.selkie.engine.YtDlpGate
+import app.brokoli5191.selkie.engine.YtDlpReleases
+import app.brokoli5191.selkie.engine.YtDlpUpdater
+import app.brokoli5191.selkie.net.NetworkState
+import app.brokoli5191.selkie.ui.fakeSettings
+import java.io.File
+import java.io.IOException
+import java.util.concurrent.atomic.AtomicInteger
+import kotlin.time.Duration.Companion.hours
+import kotlin.time.Duration.Companion.minutes
+import kotlin.time.Duration.Companion.seconds
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withTimeout
+import okhttp3.OkHttpClient
+import org.junit.Assert.assertEquals
+import org.junit.Before
+import org.junit.Rule
+import org.junit.Test
+import org.junit.rules.TemporaryFolder
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+
+/** When a yt-dlp that does not understand a website is replaced without asking. */
+@RunWith(RobolectricTestRunner::class)
+class YtDlpRepairTest {
+    @get:Rule val github = FakeGitHub()
+    @get:Rule val folder = TemporaryFolder()
+
+    private val settings = fakeSettings()
+    private val network = MutableStateFlow(NetworkState(isConnected = true))
+    private var now = 1_800_000_000_000
+    private val announcements = AtomicInteger()
+
+    /** Something that has to happen before an update can begin. */
+    private var prepare: suspend () -> Unit = {}
+    private lateinit var installed: InstalledYtDlp
+
+    @Before
+    fun setUp() {
+        installed = InstalledYtDlp(File(folder.root, "engine/yt-dlp"))
+        installed.replace(folder.newFile().apply { writeText("old") }, OLD)
+        publish(NEW)
+    }
+
+    private fun publish(version: String) =
+        github.publish(version, "content of $version", YtDlpChannel.Nightly)
+
+    private fun <T> test(block: suspend CoroutineScope.(YtDlpUpdates) -> T): T = runBlocking {
+        withTimeout(20.seconds) {
+            val http = OkHttpClient()
+            val updater =
+                YtDlpUpdater(
+                    http = http,
+                    releases = YtDlpReleases(http, github.project),
+                    installed = installed,
+                    gate = YtDlpGate(),
+                    folder = File(folder.root, "downloads"),
+                    starts = { true },
+                )
+            block(
+                YtDlpUpdates(
+                    scope = this,
+                    settings = settings,
+                    updater = updater,
+                    installed = installed,
+                    prepare = { prepare() },
+                    isBusy = { false },
+                    networks = network,
+                    now = { now },
+                ),
+            )
+        }
+    }
+
+    private fun repair(failedVersion: String = OLD): Result = test {
+        it.repair(failedVersion, announcements::incrementAndGet)
+    }
+
+    @Test
+    fun `gets the newest version`() {
+        assertEquals(Result.Repaired, repair())
+
+        assertEquals(NEW, installed.version.value)
+        assertEquals(1, announcements.get())
+    }
+
+    @Test
+    fun `says so if it has the newest version already`() {
+        publish(OLD)
+
+        assertEquals(Result.NothingNewer, repair())
+    }
+
+    @Test
+    fun `an update that has just happened is good enough`() {
+        settings[Memory.YtDlpTry] = now
+
+        assertEquals(Result.Repaired, repair(failedVersion = "2026.10.01.000000"))
+        assertEquals(OLD, installed.version.value)
+        assertEquals(0, announcements.get())
+    }
+
+    @Test
+    fun `tries it once a day at most`() {
+        assertEquals(Result.Repaired, repair())
+        publish(NEWER)
+
+        now += 24.hours.inWholeMilliseconds - 1
+        assertEquals(Result.NotUpdated, repair(failedVersion = NEW))
+        assertEquals(NEW, installed.version.value)
+
+        now += 1
+        assertEquals(Result.Repaired, repair(failedVersion = NEW))
+        assertEquals(NEWER, installed.version.value)
+    }
+
+    @Test
+    fun `an update by the user counts as well`() {
+        publish(OLD)
+        test { assertEquals(true, it.update()) }
+        publish(NEW)
+        now += 1.hours.inWholeMilliseconds
+
+        assertEquals(Result.NotUpdated, repair())
+    }
+
+    @Test
+    fun `an attempt without success counts as well`() {
+        prepare = { throw IOException("no space left") }
+        assertEquals(Result.NotUpdated, repair())
+        prepare = {}
+
+        now += 1.hours.inWholeMilliseconds
+        assertEquals(Result.NotUpdated, repair())
+        assertEquals(1, announcements.get())
+        assertEquals(OLD, installed.version.value)
+    }
+
+    @Test
+    fun `a clock that was wrong does not matter for long`() {
+        settings[Memory.YtDlpTry] = now + 1000.hours.inWholeMilliseconds
+
+        assertEquals(Result.Repaired, repair())
+    }
+
+    @Test
+    fun `does nothing if it is turned off`() {
+        settings[Updates.SelfHealing] = false
+
+        assertEquals(Result.NotUpdated, repair())
+        assertEquals(OLD, installed.version.value)
+    }
+
+    @Test
+    fun `turning off the regular updates does not turn off the repair`() {
+        settings[Updates.YtDlp] = false
+
+        assertEquals(Result.Repaired, repair())
+    }
+
+    @Test
+    fun `respects the setting for mobile data`() {
+        network.value = NetworkState(isConnected = true, isMetered = true)
+        settings[Connection.MobileData] = false
+        assertEquals(Result.NotUpdated, repair())
+        assertEquals(0, announcements.get())
+
+        settings[Connection.MobileData] = true
+        assertEquals(Result.Repaired, repair())
+    }
+
+    @Test
+    fun `does not count an attempt that was not allowed`() {
+        network.value = NetworkState.Offline
+        assertEquals(Result.NotUpdated, repair())
+
+        network.value = NetworkState(isConnected = true)
+        assertEquals(Result.Repaired, repair())
+    }
+
+    @Test
+    fun `downloads that fail at the same time wait for the same update`() {
+        val gate = CompletableDeferred<Unit>()
+        prepare = { gate.await() }
+
+        val results = test { updates ->
+            val repairs =
+                List(3) {
+                    async {
+                        updates.repair(OLD) {
+                            if (announcements.incrementAndGet() == 3) gate.complete(Unit)
+                        }
+                    }
+                }
+            repairs.awaitAll()
+        }
+
+        assertEquals(List(3) { Result.Repaired }, results)
+        assertEquals(
+            listOf("yt-dlp"),
+            github.fetched.map { it.substringAfterLast('/') }.filter { it == "yt-dlp" },
+        )
+    }
+
+    @Test
+    fun `the user can update at any time`() {
+        settings[Memory.YtDlpTry] = now - 1.minutes.inWholeMilliseconds
+        settings[Updates.SelfHealing] = false
+
+        test { assertEquals(true, it.update()) }
+
+        assertEquals(NEW, installed.version.value)
+    }
+
+    @Test
+    fun `an update that is not possible is no reason to crash`() {
+        github.goOffline()
+
+        test { assertEquals(false, it.update()) }
+
+        assertEquals(OLD, installed.version.value)
+    }
+
+    private companion object {
+        const val OLD = "2026.11.01.000000"
+        const val NEW = "2026.12.12.000000"
+        const val NEWER = "2026.12.20.000000"
+    }
+}

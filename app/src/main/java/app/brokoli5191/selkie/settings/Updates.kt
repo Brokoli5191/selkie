@@ -16,6 +16,9 @@ object Updates : SettingGroup() {
             AppVersion.parse(BuildConfig.VERSION_NAME)?.isPreRelease == true,
         )
 
+    /** Updates yt-dlp when a website has changed, and then tries once more. */
+    val SelfHealing = switch("self_healing", true)
+
     val YtDlp = switch("yt_dlp_updates", true)
     val Channel = choice("yt_dlp_channel", YtDlpChannel.Nightly)
     val Interval = choice("yt_dlp_interval", UpdateInterval.Week)

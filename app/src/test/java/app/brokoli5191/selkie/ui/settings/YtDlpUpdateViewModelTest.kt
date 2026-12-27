@@ -79,6 +79,7 @@ class YtDlpUpdateViewModelTest {
                         scope = scope,
                         settings = settings,
                         updater = updater,
+                        installed = installed,
                         prepare = {},
                         isBusy = { false },
                         networks = flowOf(WIFI),

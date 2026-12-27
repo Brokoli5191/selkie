@@ -68,6 +68,7 @@ class YtDlpUpdatesTest {
                         folder = File(folder.root, "downloads"),
                         starts = { starts() },
                     ),
+                installed = installed,
                 prepare = {},
                 isBusy = { isBusy },
                 networks = network,
