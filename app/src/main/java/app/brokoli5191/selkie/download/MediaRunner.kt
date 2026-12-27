@@ -65,7 +65,13 @@ class MediaRunner(
         val missing = images?.missing ?: 0
         val info = attempt.info ?: attempt.task.info
         val result =
-            library.deliver(attempt.staging, info.isSound, attempt.preferences, missing) { files ->
+            library.deliver(
+                attempt.staging,
+                info.isSound,
+                attempt.preferences,
+                missing,
+                picturesLast = true,
+            ) { files ->
                 remember(attempt.task, info, files, missing)
             }
         return result ?: attempt.failed(attempt.output.whyNothingWasDone(), attempt.output.stdout)

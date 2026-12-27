@@ -2,6 +2,7 @@ package app.brokoli5191.selkie.download
 
 import app.brokoli5191.selkie.errors.ErrorCategory
 import app.brokoli5191.selkie.errors.FileErrors
+import app.brokoli5191.selkie.media.MediaType
 import app.brokoli5191.selkie.storage.MediaLibrary
 import app.brokoli5191.selkie.storage.Staging
 import java.io.IOException
@@ -16,6 +17,7 @@ typealias Remember = suspend (Task, MediaInfo, files: List<String>, missing: Int
  *
  * @param audioOnly the files have no picture, whatever their names say
  * @param missing how many files could not be downloaded
+ * @param picturesLast they stand next to a video, and "Open" takes the first file
  * @param remember writes the history
  * @return null if there are no files
  */
@@ -24,12 +26,13 @@ internal suspend fun MediaLibrary.deliver(
     audioOnly: Boolean,
     preferences: DownloadPreferences,
     missing: Int = 0,
+    picturesLast: Boolean = false,
     remember: suspend (files: List<String>) -> Unit,
 ): TaskRunner.Result? =
     // If the task is canceled now, it is too late: a file that is already in the folder of the user
     // has to be in the history as well.
     withContext(NonCancellable) {
-        val files =
+        val saved =
             try {
                 publish(staging, audioOnly, preferences.hiddenFolder)
             } catch (e: IOException) {
@@ -38,7 +41,9 @@ internal suspend fun MediaLibrary.deliver(
                 // The folder was chosen with the file picker, and Selkie may not use it any more.
                 return@withContext cannotSave(e)
             }
-        if (files.isEmpty()) return@withContext null
+        if (saved.isEmpty()) return@withContext null
+        val files =
+            if (picturesLast) saved.sortedBy { MediaType.ofFile(it) == MediaType.Image } else saved
         staging.delete()
         // The file is there. That counts more than a history that cannot be written.
         if (!preferences.incognito) runCatching { remember(files) }

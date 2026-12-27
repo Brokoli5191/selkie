@@ -215,13 +215,14 @@ class MediaRunnerTest {
         val result = oneVideo().run(task(images = images))
 
         assertEquals("2,3", galleryDl.calls.single().let { it[it.indexOf("--range") + 1] })
+        // "Open" takes the first one.
         assertEquals(
-            listOf("One [x1] 1.jpg", "One [x1] 2.jpg", "One [x1].mp4"),
+            listOf("One [x1].mp4", "One [x1] 1.jpg", "One [x1] 2.jpg"),
             result.names(),
         )
         val (info, files) = history.single()
         assertEquals(listOf(MediaType.Video, MediaType.Image, MediaType.Image), info.parts)
-        assertEquals(3, files.size)
+        assertEquals(info.parts, files.map(MediaType::ofFile))
         assertEquals("The list says it from the beginning", listOf(info), updates.found)
         assertEquals("It does not have to find them again", images, updates.images)
         // Once the video is there, nobody can tell how much is left.
@@ -290,7 +291,7 @@ class MediaRunnerTest {
                 .run(task(info = info, images = images))
 
             assertEquals(
-                listOf("One [x1] 1.jpg", "One [x1] 2.jpg", "One [x1].mp4"),
+                listOf("One [x1].mp4", "One [x1] 1.jpg", "One [x1] 2.jpg"),
                 result.names(),
             )
             assertEquals(info, history.single().first)
