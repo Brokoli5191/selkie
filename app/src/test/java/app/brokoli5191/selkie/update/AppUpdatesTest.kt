@@ -2,6 +2,7 @@ package app.brokoli5191.selkie.update
 
 import android.app.Application
 import android.content.Intent
+import android.content.pm.PackageInfo
 import androidx.core.content.FileProvider
 import androidx.test.core.app.ApplicationProvider
 import app.brokoli5191.selkie.settings.Memory
@@ -35,6 +36,7 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.Shadows.shadowOf
 import org.robolectric.shadows.ShadowBuild
 import org.robolectric.util.ReflectionHelpers
 
@@ -52,12 +54,12 @@ class AppUpdatesTest {
         get() = File(context.cacheDir, "apk/latest.apk")
 
     /** As after a start of the app. */
-    private fun updates() =
+    private fun updates(installed: AppVersion = AppVersion(1, 0, 0)) =
         AppUpdates(
             context = context,
             settings = settings,
             client = ReleaseClient(github.url),
-            installed = AppVersion(1, 0, 0),
+            installed = installed,
             now = { now },
         )
 
@@ -346,12 +348,75 @@ class AppUpdatesTest {
     }
 
     @Test
-    fun `a file that is no new version is deleted at the start`() {
-        apkFile.parentFile!!.mkdirs()
-        apkFile.writeText("not an APK")
+    fun `nobody asks for a skipped version, only for the next one`() = runBlocking {
+        github.publish("1.1.0")
+        updates.checkIfDue()
+        assertEquals(AppVersion(1, 1, 0), updates.skip())
 
-        updates.deleteOutdatedApk()
+        updates = updates()
+        updates.checkIfDue()
+        assertEquals(1, github.checks)
 
+        github.publish("1.2.0")
+        now += 1.days.inWholeMilliseconds
+        updates.checkIfDue()
+        assertEquals("1.2.0", availableVersion())
+        assertEquals("1.1.0", settings[Memory.SkippedApp])
+
+        // It is not the skipped one, so it is found again.
+        updates = updates()
+        updates.checkIfDue()
+        assertEquals(3, github.checks)
+    }
+
+    @Test
+    fun `after an installation there is nothing left to offer`() = runBlocking {
+        github.publish("1.1.0")
+        updates.checkIfDue()
+
+        updates = updates(installed = AppVersion(1, 1, 0))
+        updates.checkIfDue()
+
+        assertEquals(1, github.checks)
+    }
+
+    @Test
+    fun `skipping stops the download`() = runBlocking {
+        github.publish("1.1.0")
+        check()
+        github.interruption = { it.throttleBody(1_000, 50, TimeUnit.MILLISECONDS) }
+        updates.download(scope)
+        updates.apk.await { it is Apk.Loading && it.percent > 0 }
+
+        updates.skip()
+
+        updates.apk.await { it == Apk.Missing }
         assertFalse(apkFile.exists())
+    }
+
+    @Test
+    fun `without a new version there is nothing to skip`() {
+        assertNull(updates.skip())
+        assertEquals("", settings[Memory.SkippedApp])
+    }
+
+    @Test
+    fun `only a new version that the user wants is kept at the start`() {
+        fun isKept(version: String?): Boolean {
+            apkFile.parentFile!!.mkdirs()
+            apkFile.writeText("APK")
+            val info = version?.let { PackageInfo().apply { versionName = it } }
+            shadowOf(context.packageManager).setPackageArchiveInfo(apkFile.path, info)
+            updates.deleteOutdatedApk()
+            return apkFile.exists()
+        }
+
+        assertTrue(isKept("1.1.0"))
+        assertFalse(isKept("1.0.0"))
+        assertFalse(isKept(null))
+
+        settings[Memory.SkippedApp] = "1.1.0"
+        assertFalse(isKept("1.1.0"))
+        assertTrue(isKept("1.2.0"))
     }
 }

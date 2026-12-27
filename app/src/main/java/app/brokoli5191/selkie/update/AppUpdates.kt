@@ -63,7 +63,7 @@ class AppUpdates(
 
     private val mutableAvailable = MutableStateFlow<AvailableUpdate?>(null)
 
-    /** What the last check has found. */
+    /** What the last check has found, also if the user does not want it. */
     val available: StateFlow<AvailableUpdate?> = mutableAvailable.asStateFlow()
 
     private val mutableApk = MutableStateFlow<Apk>(Apk.Missing)
@@ -74,7 +74,6 @@ class AppUpdates(
 
     // The page and the start of the app work in different threads.
     @Volatile private var loading: Job? = null
-    @Volatile private var lastCheck = settings[Memory.AppCheck]
 
     /** Looks for a new version. The answer is in [check] and [available]. */
     suspend fun check() {
@@ -93,10 +92,42 @@ class AppUpdates(
             }
     }
 
-    /** Checks once a day if the user wants that. If it fails, nobody needs to know. */
+    /**
+     * Checks once a day if the user wants that, and after a start if there was something to offer
+     * before it. If it fails, nobody needs to know.
+     */
     suspend fun checkIfDue() {
-        val age = now() - lastCheck
-        if (settings[Updates.App] && age !in 0 until 1.days.inWholeMilliseconds) check()
+        val age = now() - settings[Memory.AppCheck]
+        val isDue = age !in 0 until 1.days.inWholeMilliseconds
+        if (settings[Updates.App] && (isDue || hasForgottenOffer())) check()
+    }
+
+    /** Only its number is remembered, not where to get it. */
+    private fun hasForgottenOffer(): Boolean {
+        val found = AppVersion.parse(settings[Memory.FoundApp]) ?: return false
+        return available.value == null &&
+            installed != null &&
+            found > installed &&
+            !isSkipped(found)
+    }
+
+    private fun isSkipped(version: AppVersion) = version.toString() == settings[Memory.SkippedApp]
+
+    /**
+     * Nobody hears about the [available] version any more, only about the next one.
+     *
+     * @return the version that is skipped now
+     */
+    fun skip(): AppVersion? {
+        val version = available.value?.version ?: return null
+        settings[Memory.SkippedApp] = version.toString()
+        cancelDownload()
+        return version
+    }
+
+    /** Offers a version again that was skipped. */
+    fun forgetSkipped() {
+        settings[Memory.SkippedApp] = ""
     }
 
     /** Null if the app is up to date or nothing has been released yet. */
@@ -110,9 +141,8 @@ class AppUpdates(
     }
 
     private suspend fun offer(update: AvailableUpdate?) {
-        lastCheck = now()
-        // An update that nobody has installed is found again after the next start.
-        if (update == null) settings[Memory.AppCheck] = lastCheck
+        settings[Memory.AppCheck] = now()
+        settings[Memory.FoundApp] = update?.version?.toString().orEmpty()
         if (update?.asset != available.value?.asset) {
             loading?.cancelAndJoin()
             mutableApk.value =
@@ -165,12 +195,17 @@ class AppUpdates(
     /** Whether there is an APK that somebody has downloaded but not installed. */
     suspend fun hasDownload(): Boolean = withContext(Dispatchers.IO) { file.exists() }
 
-    /** Removes the downloaded APK once it is installed or of no use any more. */
+    /** Removes the downloaded APK once it is installed, skipped or of no use any more. */
     fun deleteOutdatedApk() {
         val file = file
         if (!file.exists()) return
         val downloaded = versionOf(file)
-        if (downloaded == null || installed == null || downloaded <= installed) file.delete()
+        val isWanted =
+            downloaded != null &&
+                installed != null &&
+                downloaded > installed &&
+                !isSkipped(downloaded)
+        if (!isWanted) file.delete()
     }
 
     private fun versionOf(apk: File): AppVersion? =

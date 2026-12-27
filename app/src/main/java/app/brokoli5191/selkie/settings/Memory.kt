@@ -4,8 +4,8 @@ import app.brokoli5191.selkie.engine.Tool
 import app.brokoli5191.selkie.media.MediaType
 
 /**
- * What Selkie remembers by itself. Nothing here is a wish of the user, except [SavedLinks]. Most of
- * it is only true for one phone, see [forgetOtherPhone].
+ * What Selkie remembers by itself. Nothing here is a wish of the user, except [SavedLinks] and
+ * [SkippedApp]. Most of it is only true for one phone, see [forgetOtherPhone].
  */
 object Memory : SettingGroup() {
     val LastType = choice("last_type", DownloadKind.Video)
@@ -15,7 +15,12 @@ object Memory : SettingGroup() {
     /** After the second no, Android neither asks again nor says that there was one. */
     val RefusedLocalNetwork = switch("refused_local_network", false)
 
+    /** When Selkie has looked for a new version of itself for the last time. */
     val AppCheck = time("last_app_check")
+    /** The new version that it has found then, or nothing. */
+    val FoundApp = text("found_app")
+    /** The new version that the user does not want. */
+    val SkippedApp = text("skipped_app")
 
     /** Links for later. */
     val SavedLinks = list("saved_links")
