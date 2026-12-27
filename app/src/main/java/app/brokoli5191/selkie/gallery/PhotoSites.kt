@@ -28,6 +28,13 @@ object PhotoSites {
      */
     fun hasPicturesWithMusic(url: String): Boolean = url.isOn(setOf("tiktok.com", "tiktokv.com"))
 
+    /**
+     * VK opens posts and pictures above another page, such as `vk.com/somebody?w=wall1_2`.
+     * gallery-dl only sees the page behind them and would take all pictures of that person. This is
+     * the address of what lies above, and [url] itself everywhere else.
+     */
+    fun addressOfPost(url: String): String = url.replace(ABOVE_A_PAGE, "$1/$2")
+
     private fun String.isOn(hosts: Set<String>): Boolean {
         val host = host.lowercase()
         return hosts.any { host == it || host.endsWith(".$it") }
@@ -38,8 +45,8 @@ object PhotoSites {
 
     private val MIXED_HOSTS =
         TWITTER +
-            setOf("instagram.com", "facebook.com", "vk.com", "bsky.app", "tumblr.com") +
-            setOf("weibo.com", "weibo.cn")
+            setOf("instagram.com", "facebook.com", "bsky.app", "tumblr.com") +
+            setOf("vk.com", "vk.ru", "weibo.com", "weibo.cn")
 
     // gallery-dl has to know each one of these. Otherwise people would install it for nothing.
     private val PHOTO_HOSTS =
@@ -58,6 +65,13 @@ object PhotoSites {
             RegexOption.IGNORE_CASE,
         )
 
+    // What lies above a post or an album is a part of it.
+    private val ABOVE_A_PAGE =
+        Regex(
+            """^(https?://(?:\w+\.)?vk\.(?:com|ru))/(?!(?:wall|album)-?\d)[^?#]*""" +
+                """\?(?:[^#]*&)?[wz]=([a-z]+-?\d+_\d+).*$""",
+        )
+
     // All of these begin after "https://" and "www."
 
     /** Where these lead, there is one video and nothing next to it. */
@@ -65,7 +79,8 @@ object PhotoSites {
         listOf(
             Regex("""instagram\.com/(?:[^/?#]+/)?(?:reels?|tv)/"""),
             Regex("""(?:\w+\.)?facebook\.com/(?:reel/|watch/?\?|share/[rv]/|[^/?#]+/videos/)"""),
-            Regex("""(?:\w+\.)?vk\.com/(?:video|clip)"""),
+            // The video can lie above another page: vk.com/somebody?z=video1_2
+            Regex("""(?:\w+\.)?vk\.(?:com|ru)/(?:[^?#]*\?(?:[^#]*&)?z=)?(?:video|clip)"""),
         )
 
     private val PHOTO_LINKS =
@@ -81,7 +96,7 @@ object PhotoSites {
             Regex("""pixiv\.net/(?:\w\w/)?artworks/\d"""),
             Regex("""(?:\w+\.)?facebook\.com/(?:photo/?\?|photo\.php\?|[^/?#]+/photos/)"""),
             Regex("""behance\.net/gallery/\d"""),
-            Regex("""vk\.com/(?:album|photo)-?\d"""),
+            Regex("""(?:m\.)?vk\.(?:com|ru)/album-?\d"""),
             Regex("""unsplash\.com/photos/."""),
             Regex("""pexels\.com/(?:\w\w-\w\w/)?photo/."""),
             Regex("""500px\.com/photo/\d"""),

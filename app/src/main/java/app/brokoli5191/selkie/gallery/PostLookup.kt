@@ -31,10 +31,11 @@ class PostLookup(
      */
     suspend fun lookUp(url: String, onLine: (String) -> Unit = {}): Result =
         withContext(dispatcher) {
-            val reader = PostReader(url)
+            val address = PhotoSites.addressOfPost(url)
+            val reader = PostReader(address)
             try {
                 val output = connections.use { connection ->
-                    galleryDl.run(arguments.lookUp(url, connection), LIMIT, reader::add) {
+                    galleryDl.run(arguments.lookUp(address, connection), LIMIT, reader::add) {
                         onLine(it)
                         true
                     }

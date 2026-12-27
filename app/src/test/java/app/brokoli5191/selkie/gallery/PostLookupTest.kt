@@ -74,6 +74,23 @@ class PostLookupTest {
     }
 
     @Test
+    fun `a post on VK is asked for under its own address`() {
+        lateinit var asked: String
+        val galleryDl = FakeGalleryDl {
+            asked = arguments.last()
+            answer("""[[3, "https://site.test/1.jpg", {"category": "vk", "extension": "jpg"}]]""")
+            end()
+        }
+
+        val result = runBlocking {
+            lookup(galleryDl).lookUp("https://vk.com/somebody?w=wall1_45616")
+        }
+
+        assertEquals("https://vk.com/wall1_45616", asked)
+        assertEquals("https://vk.com/wall1_45616", (result as PostLookup.Result.Found).post.url)
+    }
+
+    @Test
     fun `everything that was said is there for whoever wants to know more`() {
         val result = lookUp {
             print("[site][warning] No cookies")

@@ -1,5 +1,6 @@
 package app.brokoli5191.selkie.gallery
 
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -34,7 +35,7 @@ class PhotoSitesTest {
                 "https://www.facebook.com/somebody/photos/p.1221819236621541/1221819236621541",
                 "https://www.behance.net/gallery/17386197/A-Short-Story",
                 "https://vk.com/album-165740836_281339889",
-                "https://vk.com/photo-165740836_456239017",
+                "https://m.vk.ru/album-165740836_281339889",
                 "https://unsplash.com/photos/lsoogGC_5dg",
                 "https://www.pexels.com/photo/food-healthy-vegetables-potatoes-14302/",
                 "https://500px.com/photo/222049255/queen-of-coasts",
@@ -63,6 +64,8 @@ class PhotoSitesTest {
                 "https://example.com/watch?picture=cover.jpg",
                 "https://example.com/video.mp4#cover.png",
                 "https://png.example.com",
+                // gallery-dl takes this for the name of somebody and finds nothing.
+                "https://vk.com/photo-165740836_456239017",
                 "",
             )
             .forEach { assertFalse(it, PhotoSites.isPhotoLink(it)) }
@@ -107,6 +110,8 @@ class PhotoSitesTest {
                 "https://www.facebook.com/somebody/posts/pfbid02mfFRpVkErLQxQ8cpD2f1h",
                 "https://www.facebook.com/share/p/1abcDEF/",
                 "https://vk.com/wall-165740836_281",
+                "https://vk.ru/wall-165740836_281",
+                "https://vk.com/somebody?w=wall-165740836_281",
             )
             .forEach { assertTrue(it, PhotoSites.mixesPicturesAndVideos(it)) }
         listOf(
@@ -120,8 +125,36 @@ class PhotoSitesTest {
                 "https://www.facebook.com/somebody/videos/1165557851291824/",
                 "https://vk.com/video-165740836_456239017",
                 "https://m.vk.com/clip-165740836_456239017",
+                "https://vk.ru/video-165740836_456239017",
+                "https://vk.com/somebody?z=video-165740836_456239017%2Fvideos1",
+                "https://vk.com/videos1?section=all&z=video-165740836_456239017",
             )
             .forEach { assertFalse(it, PhotoSites.mixesPicturesAndVideos(it)) }
+    }
+
+    @Test
+    fun `on VK a post can lie above another page`() {
+        fun address(url: String) = PhotoSites.addressOfPost(url)
+
+        assertEquals("https://vk.com/wall-1_2", address("https://vk.com/somebody?w=wall-1_2"))
+        assertEquals("https://m.vk.ru/wall1_2", address("https://m.vk.ru/id1?a=b&w=wall1_2&c=d#e"))
+        assertEquals("https://vk.com/wall1_2", address("https://vk.com/feed?w=wall1_2_r3"))
+        // gallery-dl finds nothing there, and that is better than all pictures of somebody.
+        assertEquals(
+            "https://vk.com/photo1_2",
+            address("https://vk.com/somebody?z=photo1_2%2Falbum1_0%2Frev"),
+        )
+        for (url in
+            listOf(
+                "https://vk.com/wall-1_2",
+                "https://vk.com/wall-1_2?z=photo1_2",
+                "https://vk.com/album1_2?z=photo1_2%2Falbum1_2",
+                "https://vk.com/somebody",
+                "https://vk.com/somebody?w=page",
+                "https://example.com/?next=https://vk.com/somebody?w=wall-1_2",
+            )) {
+            assertEquals(url, address(url))
+        }
     }
 
     @Test
