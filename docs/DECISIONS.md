@@ -70,3 +70,82 @@ One line per decision that the task left open. Newest milestone last.
 - `LoadingIndicator`, bottom sheets and tooltips are still experimental in Material 3 1.5.0. Each has one wrapper in `ui/component/experimental`. `MaterialShapes` is not used.
 - New strings go into one file for each area, such as `strings_appearance.xml`.
 - Screenshot tests draw their sample pictures themselves, so no picture in the repository belongs to somebody else.
+
+## Milestone 6: redesign
+
+General
+
+- There is no navigation bar at the bottom. Home is the list, history and settings are two buttons at its top, and the one floating button adds a link.
+- A picture, a title and one line of facts make up every download, on Home, in the history and in playlists. What can be done with it stands behind the button at the end of the row.
+- Two entry points are enough: the icon opens Home, and everything that is shared or opened as a link goes to a transparent page of its own, so the app that shared it stays in view.
+- The sheet has its main action always at the same place: Paste, then Continue, then Download. The clipboard is only read after a tap on "Paste".
+- Changing the type or the format in the sheet does not ask the website again.
+- Format selection, clips and several audio tracks have no switch in the settings any more, because they are always there.
+- Titles of pages are divided between syllables if a long word does not fit in large letters. Other text is not, because Android would then divide words only to fill the lines.
+- A number and its unit never stand on two lines.
+
+Home and history
+
+- Order on Home: running, waiting (four of them, then "more"), stopped, then the finished ones by day.
+- Removing an entry from the history also takes the task with the same files out of the queue.
+- Removing can be undone if the files were kept, but tasks do not come back into the queue.
+- The search in the history ignores accents, and finds what stands in the title, uploader, website, link and name of the file. Whatever it hides is no longer selected, so nobody removes something out of sight.
+- Up to 100 files can be shared at once, because Android passes only about one megabyte between two apps.
+- A website that yt-dlp only calls "Generic" goes by its address.
+
+Format and playlist selection
+
+- If nobody changes the suggestion, the settings decide when the download starts. The page says so if the settings were changed after the lookup.
+- A video picked by hand brings the suggested sound with it. Without any sound it is silent, and the page says that.
+- A group shows its six best formats and offers the rest behind "Show all".
+- Languages of subtitles are remembered for other videos only if somebody turns that on, and only when the download starts.
+- In playlists of up to 50 videos all of them are selected at first, in longer ones none, so nobody starts hundreds of downloads with one tap.
+
+Commands and logs
+
+- Commands are only offered in the sheet if there is a template. While they are switched off, templates are hidden but not deleted.
+- An export contains templates word for word and goes through the clipboard as in Seal. A password that somebody wrote into a template is in it too.
+- There is one example template, "Sound as WAV", because the app cannot do that by itself. It is offered and not created without asking.
+- Copying a log takes at most 200,000 characters and sharing 100,000, because Android does not deliver more. The middle is left out.
+
+Folders
+
+- A folder is tested by creating and deleting a small hidden file, because its path does not tell what Android allows there. Android 11 and later refuses some types of files in Pictures, Movies and Music.
+- A folder nobody has chosen is stored as "nothing set", so a later change of the usual place reaches everybody.
+- The hidden folder wins over the SD card, and the row for the SD card is only there if the phone has one.
+
+Formats and subtitles
+
+- An own order of formats has to be one that yt-dlp can read. The page starts it with the formats that the settings choose now.
+- Translated subtitles need automatic ones and come with a warning, because YouTube may block somebody who asks for too many.
+- An own template for file names needs a limit for the title, because Android allows only 255 bytes for a name.
+
+Network and updates
+
+- With a speed limit, the parts of a video are loaded one after the other, because yt-dlp applies the limit to each part.
+- aria2c is left out while a SOCKS proxy is in use, because it does not know SOCKS.
+- Proxies with https:// are refused with an explanation, because the Python in the app lacks what yt-dlp needs for them.
+- The proxy counts for downloads only. Pictures, sign-ins and updates do not use it, and the page says so.
+- Entries of the download archive are removed by writing spaces over them. yt-dlp may add a line at the same moment, so the file is never replaced.
+- Release notes are drawn without a library and end after 10,000 characters. Pictures and HTML are left out.
+
+Cookies
+
+- The built-in browser only opens encrypted pages with a valid certificate, because people type passwords there. Links to other apps open only after a tap.
+- "Done" saves the login and turns cookies on. Whoever closes the browser without it keeps the website on the list, so it can be removed.
+- Removing one website deletes only its cookies, because Android cannot delete the other data of a single website. Removing the last one empties the browser completely.
+- The browser sends no diagnostic data to Google, whatever is set in Android.
+
+Welcome, crash report and About
+
+- The welcome page is a single page and nothing on it is mandatory.
+- The welcome page asks for the storage permission up to Android 10, because saving with a path needs it there.
+- A crash report replaces names of files, links and hosts. It is never sent anywhere: somebody can copy it or open a form on GitHub that is already filled in.
+- The crash page uses none of the settings, because one of them could be the reason for the crash.
+- The credits name the 69 libraries inside of Python, FFmpeg and aria2 as well, behind "Show all".
+
+Technology
+
+- The settings are typed objects in one registry with their default next to them. It is the only place that knows the keys, so a backup can go through all of them.
+- Files of a history entry got a table of their own (database version 6), because one post can have many.
+- Every group of pages has its own file for strings, and names of strings are unique in the whole app.

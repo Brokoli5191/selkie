@@ -15,8 +15,20 @@ All notable changes to Selkie are documented here. The format is based on
   codec or resolution.
 - Downloads wait when the connection is lost and go on by themselves when it is back.
 - Settings for contrast, animations and vibration, and more colors for phones without dynamic color.
+- Home shows running, waiting, stopped and finished downloads in one list, with filters.
+- A page for all downloads with search, filters and a selection, which can be shared, downloaded
+  again or removed. Removed entries can be brought back.
+- Folders for images, and a check whether Selkie can save in a chosen folder.
+- Release notes, and installing a new version, on a page for updates.
+- A page with steps for when something does not work.
+- A page that shows and edits the download archive.
+- The list of signed-in websites says how many cookies there are and when somebody was there last.
 
 ### Changed
+
+- Every page is new. The design follows Material 3 Expressive.
+- Subtitles, formats and names of files have settings that explain themselves, with fewer dialogs.
+- A crash report no longer contains links or names of files.
 
 - The app is now called Selkie and has its own application ID, so it installs next to Seal.
 - A new app icon and notification icon.
@@ -41,6 +53,9 @@ All notable changes to Selkie are documented here. The format is based on
 - The list of tasks is no longer written again with every step of the progress.
 - A link that is shared while the app is closed or while another sheet is open is not lost.
 - Cookies that belong to a website inside of another one no longer replace its own.
+- Importing command templates adds them. The import compared the wrong list, so it never added
+  anything. Shortcuts that are there already are not added twice.
+- Subtitles that are chosen for a single video are embedded and converted as the settings say.
 
 ### Removed
 
