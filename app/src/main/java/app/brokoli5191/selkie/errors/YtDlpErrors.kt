@@ -131,8 +131,10 @@ object YtDlpErrors {
         when (n) {
             28,
             122 -> ErrorCategory.StorageFull // ENOSPC, EDQUOT
+            // EFBIG (more than 4 GB do not fit into a file on many SD cards), EROFS, ENAMETOOLONG
+            27,
             30,
-            36 -> ErrorCategory.FolderProblem // EROFS, ENAMETOOLONG
+            36 -> ErrorCategory.FolderProblem
             1,
             13 ->
                 if (USER_PATH.containsMatchIn(e)) ErrorCategory.FolderProblem
@@ -297,7 +299,10 @@ object YtDlpErrors {
     // The reason stands at the end of a line. Elsewhere, the words can come from a title.
     private val TOOL_NO_SPACE = Regex(": No space left on device\\.?$", RegexOption.MULTILINE)
     private val TOOL_BAD_TARGET =
-        Regex(": (?:Read-only file system|File name too long)\\.?$", RegexOption.MULTILINE)
+        Regex(
+            ": (?:Read-only file system|File name too long|File too large)\\.?$",
+            RegexOption.MULTILINE,
+        )
     private val AMBIGUOUS =
         rx(
             "Playback on other websites has been disabled",

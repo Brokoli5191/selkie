@@ -2,6 +2,7 @@ package app.brokoli5191.selkie.gallery
 
 import app.brokoli5191.selkie.download.FakeConnections
 import app.brokoli5191.selkie.engine.ProcessOutput
+import app.brokoli5191.selkie.engine.Tool
 import app.brokoli5191.selkie.errors.ErrorCategory
 import app.brokoli5191.selkie.media.MediaType
 import java.io.File
@@ -44,6 +45,14 @@ class PostLookupTest {
         assertEquals(1, post.count(MediaType.Audio))
         assertEquals(listOf("[tiktok][info] Solving JavaScript challenge"), lines)
         assertEquals(0, connections.borrowed)
+    }
+
+    @Test
+    fun `a phone that is too full for Python is recognized`() {
+        val error = lookUp { throw IOException("No space left on device") }.error()
+
+        assertEquals(ErrorCategory.StorageFull, error.category)
+        assertEquals(Tool.GalleryDl, error.tool)
     }
 
     @Test

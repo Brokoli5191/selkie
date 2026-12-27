@@ -191,7 +191,7 @@ class DownloadNotificationsTest {
         val notification = manager.allNotifications.single()
         assertEquals("No space left", notification.text)
         val all = notification.extras.getCharSequence(Notification.EXTRA_BIG_TEXT).toString()
-        assertTrue(all, all.startsWith("No space left. Make some room on your phone."))
+        assertTrue(all, all.startsWith("No space left. Make some room on your phone, then"))
     }
 
     @Test

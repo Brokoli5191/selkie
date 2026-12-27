@@ -53,7 +53,7 @@ class PostLookup(
                 failed(ErrorCategory.ComponentMissing, e.message.orEmpty())
             } catch (e: Exception) {
                 currentCoroutineContext().ensureActive()
-                failed(ErrorCategory.Unknown, e.toString())
+                Result.Failed(TaskError.of(e, TaskError.Step.LookUp, Tool.GalleryDl))
             }
         }
 

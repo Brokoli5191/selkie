@@ -18,7 +18,7 @@
     <string name="problem_network">Verbindungsproblem</string>
     <string name="problem_network_msg">Die Website ist nicht erreichbar oder überlastet. Versuch es in ein paar Minuten noch einmal.</string>
     <string name="problem_storage">Kein Platz mehr</string>
-    <string name="problem_storage_msg">Mach auf deinem Handy Platz. Der Download geht danach dort weiter, wo er aufgehört hat.</string>
+    <string name="problem_storage_msg">Mach auf deinem Handy Platz und versuch es dann noch einmal. Der Download geht dort weiter, wo er aufgehört hat.</string>
     <string name="problem_folder">Datei lässt sich nicht speichern</string>
     <string name="problem_folder_msg">Den Ordner gibt es nicht mehr, oder Android lässt Selkie das dort nicht speichern. Wähl einen anderen.</string>
     <string name="problem_no_video">Nichts zum Herunterladen</string>

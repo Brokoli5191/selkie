@@ -19,7 +19,7 @@
     <string name="problem_network">Connection problem</string>
     <string name="problem_network_msg">The website cannot be reached or has too much to do. Try it again in a few minutes.</string>
     <string name="problem_storage">No space left</string>
-    <string name="problem_storage_msg">Make some room on your phone. The download then goes on where it stopped.</string>
+    <string name="problem_storage_msg">Make some room on your phone, then try it again. The download goes on where it stopped.</string>
     <string name="problem_folder">Cannot save the file</string>
     <string name="problem_folder_msg">The folder is gone, or Android does not let Selkie save this there. Choose another one.</string>
     <string name="problem_no_video">Nothing to download</string>

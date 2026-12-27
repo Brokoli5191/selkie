@@ -108,6 +108,7 @@ object GalleryDlErrors {
             20, // ENOTDIR
             21, // EISDIR
             22, // EINVAL
+            27, // EFBIG
             30, // EROFS
             36 -> ErrorCategory.FolderProblem // ENAMETOOLONG
 

@@ -44,7 +44,7 @@ class MediaLookup(
             } catch (e: Exception) {
                 currentCoroutineContext().ensureActive()
                 // yt-dlp could not be started, or its answer makes no sense.
-                failed(ErrorCategory.Unknown, e.toString())
+                Result.Failed(TaskError.of(e, TaskError.Step.LookUp))
             }
         }
 

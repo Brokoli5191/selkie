@@ -20,13 +20,12 @@ object FileErrors {
             "Is a directory",
             "File name too long",
             "Invalid argument",
+            // More than 4 GB do not fit into a file on many SD cards.
+            "File too large",
         )
 
-    private const val MOST_CAUSES = 20
-
     fun categoryOf(exception: Exception): ErrorCategory {
-        // Somebody could have made an exception its own cause.
-        val causes = generateSequence<Throwable>(exception) { it.cause }.take(MOST_CAUSES).toList()
+        val causes = exception.causes()
         causes
             .firstNotNullOfOrNull { it as? ErrnoException }
             ?.let {
@@ -54,10 +53,23 @@ object FileErrors {
             OsConstants.ENOTDIR,
             OsConstants.EISDIR,
             OsConstants.ENAMETOOLONG,
-            OsConstants.EINVAL -> ErrorCategory.FolderProblem
+            OsConstants.EINVAL,
+            OsConstants.EFBIG -> ErrorCategory.FolderProblem
             else -> ErrorCategory.Unknown
         }
 
     private fun reason(vararg texts: String) =
         Regex(texts.joinToString("|", prefix = "(?:^|[ (])(?:", postfix = ")\\)?$"))
 }
+
+/**
+ * What an exception says together with its causes. The first one often does not know the reason.
+ */
+fun Throwable.withCauses(): String =
+    causes().map(Throwable::toString).distinct().joinToString("\nCaused by: ")
+
+private fun Throwable.causes(): List<Throwable> =
+    // Somebody could have made an exception its own cause.
+    generateSequence(this) { it.cause }.take(MOST_CAUSES).toList()
+
+private const val MOST_CAUSES = 20

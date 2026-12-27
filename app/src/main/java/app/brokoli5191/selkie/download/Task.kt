@@ -3,8 +3,10 @@ package app.brokoli5191.selkie.download
 import app.brokoli5191.selkie.database.objects.CommandTemplate
 import app.brokoli5191.selkie.engine.Tool
 import app.brokoli5191.selkie.errors.ErrorCategory
+import app.brokoli5191.selkie.errors.FileErrors
 import app.brokoli5191.selkie.errors.Remedy
 import app.brokoli5191.selkie.errors.remedy
+import app.brokoli5191.selkie.errors.withCauses
 import app.brokoli5191.selkie.gallery.PhotoSites
 import app.brokoli5191.selkie.gallery.PostPart
 import app.brokoli5191.selkie.media.MediaType
@@ -198,6 +200,17 @@ data class TaskError(
 
         fun of(category: ErrorCategory, message: String, step: Step, tool: Tool = Tool.YtDlp) =
             TaskError(category, message.withoutSecrets().trim().shorten(), step, tool)
+
+        /**
+         * For something that nobody has expected. A full phone can be the reason everywhere. The
+         * other problems with files that Selkie knows are about the folder of the user, and nobody
+         * can tell whether this one is.
+         */
+        fun of(exception: Exception, step: Step, tool: Tool = Tool.YtDlp): TaskError {
+            val isFull = FileErrors.categoryOf(exception) == ErrorCategory.StorageFull
+            val category = if (isFull) ErrorCategory.StorageFull else ErrorCategory.Unknown
+            return of(category, exception.withCauses(), step, tool)
+        }
 
         // The end tells more than the beginning, there may be many warnings before the error.
         private fun String.shorten() =

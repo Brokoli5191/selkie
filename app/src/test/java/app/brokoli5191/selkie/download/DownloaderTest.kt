@@ -335,6 +335,24 @@ class DownloaderTest {
     }
 
     @Test
+    fun `a full phone is recognized wherever it gets in the way`() = runTest {
+        val queue = TestQueue(this)
+        queue.enqueue(1)
+
+        val full = IOException("write failed: ENOSPC (No space left on device)")
+        queue.runner.latest(1).result.completeExceptionally(IOException("Not unpacked", full))
+        runCurrent()
+
+        val error = (queue.stateOf(1) as TaskState.Failed).error
+        assertEquals(ErrorCategory.StorageFull, error.category)
+        assertEquals(
+            "java.io.IOException: Not unpacked\nCaused by: " +
+                "java.io.IOException: write failed: ENOSPC (No space left on device)",
+            error.message,
+        )
+    }
+
+    @Test
     fun `an exception after the lookup is a failed download`() = runTest {
         val queue = TestQueue(this)
         queue.enqueue(1, 2, 3, 4)

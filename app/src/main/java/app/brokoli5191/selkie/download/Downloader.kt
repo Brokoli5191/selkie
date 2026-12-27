@@ -337,7 +337,7 @@ class Downloader(
             val state = tasks.value.firstOrNull { it.id == task.id }?.state
             val step =
                 if (state == TaskState.LookingUp) TaskError.Step.LookUp else TaskError.Step.Download
-            TaskRunner.Result.Failed(TaskError.of(ErrorCategory.Unknown, e.toString(), step))
+            TaskRunner.Result.Failed(TaskError.of(e, step))
         }
 
     private fun TaskRunner.Result.toState(): TaskState =
