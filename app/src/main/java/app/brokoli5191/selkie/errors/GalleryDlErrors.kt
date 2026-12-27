@@ -157,6 +157,9 @@ object GalleryDlErrors {
                 "temporarily blocked from",
                 "'InternalServerError",
             ) to ErrorCategory.Network,
+            // This one belongs to the post and not to an account, so signing in does not help.
+            rx("^AuthRequired: password needed", "^AuthorizationError: Password required") to
+                ErrorCategory.Unknown,
             rx(
                 "^AuthRequired\\b",
                 "^Auth(?:entication|orization)Error\\b",
