@@ -16,6 +16,7 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performScrollToIndex
 import app.brokoli5191.selkie.history.HistoryEntry
+import app.brokoli5191.selkie.media.MediaType
 import app.brokoli5191.selkie.ui.Samples
 import app.brokoli5191.selkie.ui.nobody
 import app.brokoli5191.selkie.ui.theme.SelkieTheme
@@ -61,6 +62,21 @@ class HistoryScreenTest {
         compose.onNodeWithText("All downloads").assertIsDisplayed()
         compose.onNodeWithText("Your downloads show up here.").assertDoesNotExist()
         compose.onNodeWithContentDescription("Search").assertDoesNotExist()
+    }
+
+    @Test
+    fun `says what hides everything`() {
+        fun find(filter: HistoryFilter) = HistorySamples.state(filter = filter)
+
+        show(find(HistoryFilter("trumpet")))
+        compose.onNodeWithText("No download fits these words.").assertIsDisplayed()
+
+        // There is one, but it is a video.
+        state = find(HistoryFilter("otters", type = MediaType.Audio))
+        compose.onNodeWithText("No download fits these words and this filter.").assertIsDisplayed()
+
+        state = find(HistoryFilter(type = MediaType.Image, website = "Bandcamp"))
+        compose.onNodeWithText("Nothing here fits this filter.").assertIsDisplayed()
     }
 
     @Test

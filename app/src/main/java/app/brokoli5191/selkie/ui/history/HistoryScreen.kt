@@ -1,6 +1,7 @@
 package app.brokoli5191.selkie.ui.history
 
 import androidx.activity.compose.BackHandler
+import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
@@ -199,10 +200,7 @@ private fun LazyListScope.history(state: HistoryState, actions: HistoryActions) 
     }
     if (list.rows.isEmpty()) {
         item(key = "nothing") {
-            val text =
-                if (list.filter.words.isBlank()) R.string.nothing_matches
-                else R.string.history_nothing_found
-            EmptyState(stringResource(text), animatedItem())
+            EmptyState(stringResource(list.filter.whyNothingFits), animatedItem())
         }
     }
     items(
@@ -216,6 +214,16 @@ private fun LazyListScope.history(state: HistoryState, actions: HistoryActions) 
         }
     }
 }
+
+/** The words are not to blame if a filter hides what they would find. */
+@get:StringRes
+private val HistoryFilter.whyNothingFits: Int
+    get() =
+        when {
+            words.isBlank() -> R.string.nothing_matches
+            type == null && website == null -> R.string.history_nothing_found
+            else -> R.string.history_nothing_found_filtered
+        }
 
 @Composable
 private fun Filters(list: HistoryList, actions: HistoryActions, modifier: Modifier) {
@@ -263,7 +271,7 @@ private fun SearchBar(words: TextFieldState, listState: LazyListState, onBack: (
                             WindowInsetsSides.Top + WindowInsetsSides.Horizontal,
                         ),
                     )
-                    .padding(vertical = 4.dp),
+                    .padding(top = 4.dp, bottom = 8.dp),
             contentAlignment = Alignment.CenterStart,
         ) {
             Box(Modifier.padding(start = 4.dp)) { BackAction(onBack) }

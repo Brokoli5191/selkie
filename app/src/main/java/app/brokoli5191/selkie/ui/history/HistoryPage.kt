@@ -1,6 +1,7 @@
 package app.brokoli5191.selkie.ui.history
 
 import android.content.res.Resources
+import androidx.annotation.StringRes
 import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.foundation.text.input.clearText
 import androidx.compose.foundation.text.input.rememberTextFieldState
@@ -121,7 +122,7 @@ private class Messages(
     private val resources: Resources,
     private val scope: CoroutineScope,
 ) {
-    fun say(text: Int, vararg values: Any) {
+    fun say(@StringRes text: Int, vararg values: Any) {
         scope.launch { snackbars.showSnackbar(resources.getString(text, *values)) }
     }
 
@@ -226,7 +227,7 @@ private class Actions(
 
     override fun removeChosen() = onRemove(chosen)
 
-    /** The files stay where they are unless [withFiles], and then nothing is lost for good. */
+    /** Can be undone as long as the files are still there. */
     fun remove(entries: List<HistoryEntry>, withFiles: Boolean) {
         viewModel.remove(entries, withFiles)
         if (!withFiles) messages.sayRemoved(entries.size) { viewModel.restore(entries) }

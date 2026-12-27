@@ -109,6 +109,19 @@ class HistoryTest {
     }
 
     @Test
+    fun `a website without a name is called by its address`() {
+        val link = "https://www.example.com/clips/7"
+        fun nameOf(website: String, url: String = link) =
+            HistoryEntry(1, "a", website = website, url = url).websiteName
+
+        assertEquals("Vimeo", nameOf("Vimeo"))
+        assertEquals("example.com", nameOf("Generic"))
+        assertEquals("example.com", nameOf("Unknown"))
+        assertEquals("", nameOf("Generic", url = ""))
+        assertEquals("", nameOf(""))
+    }
+
+    @Test
     fun `the latest one comes first`() = runTest {
         listOf("a", "b", "c").forEach { add(it, file("$it.mp4")) }
 

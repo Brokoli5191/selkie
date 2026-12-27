@@ -197,6 +197,21 @@ class HistoryListTest {
     }
 
     @Test
+    fun `websites without a name are not thrown together`() {
+        val entries =
+            listOf(
+                entry(3, website = "Generic", url = "https://www.example.com/a"),
+                entry(2, website = "Generic", url = "https://example.org/b"),
+                entry(1, website = "Generic", url = "https://example.com/c"),
+            )
+
+        assertEquals(listOf("example.com", "example.org"), find(entries).websites)
+        val found = find(entries, HistoryFilter(website = "example.com")).entries
+        assertEquals(listOf(3, 1), found.keys.toList())
+        assertFalse(isFound(entries.last(), "generic"))
+    }
+
+    @Test
     fun `everything that was chosen has to fit`() {
         val entries =
             listOf(

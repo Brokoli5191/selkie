@@ -2,6 +2,7 @@
 <resources>
     <string name="history_empty">Deine Downloads erscheinen hier.</string>
     <string name="history_nothing_found">Zu diesen Wörtern passt kein Download.</string>
+    <string name="history_nothing_found_filtered">Zu diesen Wörtern und diesem Filter passt kein Download.</string>
     <string name="history_clear_search">Suche leeren</string>
 
     <string name="history_select">Auswählen</string>

@@ -87,10 +87,10 @@ class HistoryPageTest {
 
     private fun linkTo(title: String) = "https://example.com/$title"
 
-    private fun add(title: String) = runBlocking {
+    private fun add(title: String, link: String = linkTo(title)) = runBlocking {
         val file = fileOf(title).apply { writeText(title) }
-        val info = MediaInfo(title = title, webpageUrl = linkTo(title))
-        history.add(info, listOf(file.path), sharedUrl = linkTo(title), taskId = title)
+        val info = MediaInfo(title = title, webpageUrl = link)
+        history.add(info, listOf(file.path), sharedUrl = link, taskId = title)
     }
 
     private fun row(title: String) = compose.onNode(hasText(title) and hasClickAction())
@@ -252,6 +252,19 @@ class HistoryPageTest {
     }
 
     @Test
+    fun `says so if there are too many files to share`() {
+        repeat(98) { add("Lesson $it") }
+        choose("Lesson 97")
+        button("Select all").performClick()
+
+        button("Share").performClick()
+
+        compose.onNodeWithText("You can share up to 100 files at once.").assertIsDisplayed()
+        assertTitle("101 selected")
+        assertEquals(null, shadowOf(application).nextStartedActivity)
+    }
+
+    @Test
     fun `copies one link per line`() {
         choose("Rain", "Otters")
 
@@ -260,6 +273,18 @@ class HistoryPageTest {
         val clip = application.getSystemService<ClipboardManager>()!!.primaryClip
         assertEquals("${linkTo("Otters")}\n${linkTo("Rain")}", clip?.getItemAt(0)?.text)
         assertTitle("All downloads")
+    }
+
+    @Test
+    fun `says so if there are too many links to copy`() {
+        listOf("One", "Two").forEach { add(it, link = linkTo(it).padEnd(130_000, 'x')) }
+        choose("One", "Two")
+
+        button("Copy links").performClick()
+
+        compose.onNodeWithText("That is too many links to copy at once.").assertIsDisplayed()
+        assertTitle("2 selected")
+        assertEquals(null, application.getSystemService<ClipboardManager>()!!.primaryClip)
     }
 
     @Test

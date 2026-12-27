@@ -100,7 +100,7 @@ fun EntryDetails(
         facts =
             factsOf(
                 R.string.date to entry.finishedAt?.let { timestampText(it) },
-                R.string.website to entry.website,
+                R.string.website to entry.websiteName,
                 R.string.duration to entry.duration?.let(::lengthText),
                 R.string.size to entry.size?.let { sizeText(it) },
                 R.string.saved_as to files.joinToString("\n"),

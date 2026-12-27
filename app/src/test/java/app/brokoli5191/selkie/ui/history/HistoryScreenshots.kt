@@ -1,7 +1,13 @@
 package app.brokoli5191.selkie.ui.history
 
 import androidx.compose.foundation.text.input.TextFieldState
+import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHostState
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.remember
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
+import app.brokoli5191.selkie.R
 import app.brokoli5191.selkie.ui.Look
 import app.brokoli5191.selkie.ui.ScreenshotTest
 import app.brokoli5191.selkie.ui.nobody
@@ -30,4 +36,32 @@ class HistoryScreenshots(look: Look) : ScreenshotTest(look) {
     @Test fun empty() = history("empty", HistorySamples.state(entries = emptyList()))
 
     @Test fun selection() = history("selection", HistorySamples.state(chosen = setOf(12, 10, 9)))
+
+    @Test
+    fun remove() =
+        photograph("history/remove") {
+            RemoveEntries(
+                entries = HistorySamples.entries.take(3),
+                withoutFiles = setOf(11),
+                onConfirm = {},
+                onDismiss = {},
+            )
+        }
+
+    @Test
+    fun undo() =
+        photograph("history/undo") {
+            val snackbars = remember { SnackbarHostState() }
+            HistoryScreen(
+                state = HistorySamples.state(HistorySamples.entries.drop(2)),
+                search = null,
+                actions = nobody<HistoryActions>(),
+                snackbars = snackbars,
+            )
+            val message = pluralStringResource(R.plurals.history_removed, 2, 2)
+            val undo = stringResource(R.string.history_undo)
+            LaunchedEffect(snackbars) {
+                snackbars.showSnackbar(message, undo, duration = SnackbarDuration.Indefinite)
+            }
+        }
 }

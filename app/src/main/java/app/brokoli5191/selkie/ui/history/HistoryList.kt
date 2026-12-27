@@ -6,7 +6,11 @@ import app.brokoli5191.selkie.ui.home.toDay
 import java.text.Normalizer
 import java.util.TimeZone
 
-/** What somebody wants to see of the history. Null and an empty text stand for everything. */
+/**
+ * What somebody wants to see of the history. Null and an empty text stand for everything.
+ *
+ * @param website see [HistoryEntry.websiteName]
+ */
 data class HistoryFilter(
     val words: String = "",
     val type: MediaType? = null,
@@ -63,7 +67,7 @@ class HistoryIndex(
     /** The one with the most downloads comes first. */
     private val websites =
         entries
-            .groupingBy(HistoryEntry::website)
+            .groupingBy(HistoryEntry::websiteName)
             .eachCount()
             .toList()
             .filter { (website, _) -> website.isNotBlank() }
@@ -79,7 +83,7 @@ class HistoryIndex(
 
     private fun searchText(entry: HistoryEntry): String =
         with(entry) {
-            (listOf(title, uploader, website, url, sharedUrl) + files.map { nameOf(it.path) })
+            (listOf(title, uploader, websiteName, url, sharedUrl) + files.map { nameOf(it.path) })
                 .joinToString("\n")
                 .simplified()
         }
@@ -94,7 +98,7 @@ class HistoryIndex(
         val words = filter.words.simplified().split(' ', '\n', '\t').filter { it.isNotEmpty() }
         val found = entries.filterIndexed { index, entry ->
             (possible.type == null || possible.type in entry.types) &&
-                (possible.website == null || possible.website == entry.website) &&
+                (possible.website == null || possible.website == entry.websiteName) &&
                 words.all { it in texts[index] }
         }
         return HistoryList(

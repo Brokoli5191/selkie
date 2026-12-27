@@ -5,6 +5,7 @@ import app.brokoli5191.selkie.database.StoredEntry
 import app.brokoli5191.selkie.database.objects.DownloadedFile
 import app.brokoli5191.selkie.database.objects.DownloadedVideoInfo
 import app.brokoli5191.selkie.download.MediaInfo
+import app.brokoli5191.selkie.links.host
 import app.brokoli5191.selkie.media.MediaType
 import app.brokoli5191.selkie.storage.SavedFiles
 import kotlinx.coroutines.CoroutineDispatcher
@@ -39,6 +40,10 @@ data class HistoryEntry(
     val link: String
         get() = url.ifEmpty { sharedUrl }
 
+    /** What to call the website, for example "Vimeo", or "example.com" if it has no name. */
+    val websiteName: String
+        get() = if (website in WithoutName) link.host else website
+
     val types: Set<MediaType>
         get() = files.mapTo(mutableSetOf(), HistoryFile::type)
 
@@ -46,6 +51,9 @@ data class HistoryEntry(
     val size: Long?
         get() = files.sumOf(HistoryFile::size).takeIf { it > 0 }
 }
+
+/** What yt-dlp says about every website that it does not know, and what very old entries say. */
+private val WithoutName = setOf("Generic", "Unknown")
 
 /** @param path a path, or a `content:` link if the file is on an SD card */
 data class HistoryFile(val path: String, val type: MediaType, val size: Long = 0)

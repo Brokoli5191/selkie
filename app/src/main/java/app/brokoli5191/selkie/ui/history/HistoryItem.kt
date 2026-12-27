@@ -89,7 +89,7 @@ internal fun HistoryItem(
                 if (isChosen == null) Modifier.opensOrStarts(entry, actions, interactions)
                 else Modifier.toggles(entry, isChosen, actions, interactions),
         ) {
-            if (showsUploader && entry.uploader.isNotEmpty()) Fact(entry.uploader, maxLines = 1)
+            if (showsUploader && entry.uploader.isNotEmpty()) Fact(entry.uploader, maxLines = 2)
             Fact(if (isFileGone) stringResource(R.string.file_deleted) else entry.summary())
         }
     }
