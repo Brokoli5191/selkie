@@ -20,7 +20,18 @@ class YtDlpArgumentsTest {
         connection: ConnectionSettings = ConnectionSettings(),
         known: File? = null,
         extractors: String? = null,
-    ) = arguments.download(url, item, preferences, connection, staging, known, extractors)
+        allowsGaps: Boolean = false,
+    ) =
+        arguments.download(
+            url,
+            item,
+            preferences,
+            connection,
+            staging,
+            known,
+            extractors,
+            allowsGaps,
+        )
 
     private fun lookUp(
         preferences: DownloadPreferences = DownloadPreferences(),
@@ -128,6 +139,31 @@ class YtDlpArgumentsTest {
         val connection = ConnectionSettings(archive = File("/a.txt"))
 
         assertFalse("--download-archive" in lookUp(connection = connection))
+    }
+
+    // Without an end of the attempts, a video would be over where the connection has broken.
+    @Test
+    fun `yt-dlp gives up if a part of a video is missing`() {
+        val command = download(connection = ConnectionSettings(concurrentFragments = 8))
+
+        assertTrue("--abort-on-unavailable-fragments" in command)
+        assertEquals(
+            setOf("http:linear=1:5", "fragment:linear=1:5"),
+            command.valuesOf("--retry-sleep").toSet(),
+        )
+        assertEquals("8", command.valueOf("--concurrent-fragments"))
+    }
+
+    @Test
+    fun `yt-dlp takes one fragment after the other if it may leave some out`() {
+        val connection = ConnectionSettings(concurrentFragments = 8, maxRate = 500)
+
+        val command = download(connection = connection, allowsGaps = true)
+
+        assertFalse("--abort-on-unavailable-fragments" in command)
+        assertFalse("--concurrent-fragments" in command)
+        assertEquals("http:linear=1:5", command.valueOf("--retry-sleep"))
+        assertEquals("500K", command.valueOf("--limit-rate"))
     }
 
     @Test
@@ -352,6 +388,7 @@ class YtDlpArgumentsTest {
         val config = arguments.commandConfig("--limit-rate 1M", connection, null, false)
 
         val (defaults, template) = config.trim().lines()
+        assertTrue(defaults, "'--retry-sleep' 'http:linear=1:5'" in defaults)
         assertTrue(defaults, "'--concurrent-fragments' '8'" in defaults)
         assertTrue(defaults, "'--limit-rate' '500K'" in defaults)
         assertEquals("What comes last counts", "--limit-rate 1M", template)

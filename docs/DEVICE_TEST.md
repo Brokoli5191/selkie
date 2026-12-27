@@ -66,11 +66,13 @@ check that items 2 and 3 work all the same.
 
 ## 7. From Wi-Fi to mobile data
 
-- [ ] Start a large download over Wi-Fi and turn Wi-Fi off. The download says "Waiting for Wi-Fi" and
-      offers "Use mobile data".
+- [ ] Start a large download over Wi-Fi, best a recording from Twitch, and turn Wi-Fi off. The
+      download says "Waiting for Wi-Fi" and offers "Use mobile data".
 - [ ] Tap that. It goes on from where it was.
 - [ ] Turn on airplane mode. It says "Waiting for network". Turn airplane mode off again, and it goes
       on without you.
+- [ ] The finished video is as long as on its website, and it plays over the places where you have
+      interrupted it.
 
 ## 8. A backup with logins
 

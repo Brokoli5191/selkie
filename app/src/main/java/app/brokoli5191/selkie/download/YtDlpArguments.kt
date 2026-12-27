@@ -74,6 +74,9 @@ class YtDlpArguments(private val certificates: String, private val decodesAv1: (
      * @param known the answer to an earlier [lookUp] for the same link, which saves asking again
      * @param extractors the only ones that may work on the link, as a pattern for their names.
      *   yt-dlp takes a page that they are not made for as one that it does not support.
+     * @param allowsGaps whether yt-dlp goes on without the fragments of a video that it does not
+     *   get, whatever the reason is. Without this it gives up, and the next attempt goes on from
+     *   there.
      */
     fun download(
         url: String,
@@ -83,6 +86,7 @@ class YtDlpArguments(private val certificates: String, private val decodesAv1: (
         staging: Staging,
         known: File? = null,
         extractors: String? = null,
+        allowsGaps: Boolean = false,
     ): List<String> = buildList {
         this += "--newline"
         this += listOf("--progress-template", "download:${ProgressParser.TEMPLATE}")
@@ -101,7 +105,16 @@ class YtDlpArguments(private val certificates: String, private val decodesAv1: (
         if (extractors != null) this += listOf("--use-extractors", "$extractors,end")
 
         addConnection(connection)
-        addSpeed(connection)
+        if (allowsGaps) {
+            // With several connections, yt-dlp mixes up the fragments around a missing one.
+            addTransfer(connection.copy(concurrentFragments = 1))
+        } else {
+            addTransfer(connection)
+            this += "--abort-on-unavailable-fragments"
+            // The other connections need the time for the fragments before the one that fails.
+            // yt-dlp can lose one of them if it gives up any sooner.
+            this += listOf("--retry-sleep", "fragment:$PAUSES")
+        }
         connection.archive
             ?.takeUnless { preferences.incognito || preferences.again }
             ?.let { this += listOf("--download-archive", it.path) }
@@ -156,7 +169,7 @@ class YtDlpArguments(private val certificates: String, private val decodesAv1: (
         val defaults = buildList {
             folder?.let { addAll(listOf("--paths", it.path)) }
             addConnection(connection)
-            addSpeed(connection)
+            addTransfer(connection)
             connection.archive?.let { addAll(listOf("--download-archive", it.path)) }
             if (restrictFilenames) this += "--restrict-filenames"
         }
@@ -174,7 +187,9 @@ class YtDlpArguments(private val certificates: String, private val decodesAv1: (
         if (connection.verbose) this += "--verbose"
     }
 
-    private fun MutableList<String>.addSpeed(connection: ConnectionSettings) {
+    private fun MutableList<String>.addTransfer(connection: ConnectionSettings) {
+        // All attempts would be over in a moment while the phone changes the network.
+        this += listOf("--retry-sleep", "http:$PAUSES")
         if (connection.useAria2c) {
             this += listOf("--downloader", "libaria2c.so")
             this += "--downloader-args"
@@ -318,6 +333,8 @@ class YtDlpArguments(private val certificates: String, private val decodesAv1: (
     private fun String.quoted() = "'" + replace("'", "'\"'\"'") + "'"
 
     private companion object {
+        /** In seconds. They get longer from one attempt to the next, all ten take 40 seconds. */
+        const val PAUSES = "linear=1:5"
         const val CHAPTER_NAME =
             OutputTemplate.BASENAME +
                 "/%(section_number)d - %(section_title).200B" +

@@ -1,0 +1,185 @@
+package app.brokoli5191.selkie.download
+
+import app.brokoli5191.selkie.errors.ErrorCategory
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+/** The lines are from real runs of yt-dlp 2026.12.12 and of the ffmpeg 7.1.1 in the app. */
+class GapWatcherTest {
+    /** Why the program is stopped, or null if it may go on to its end. */
+    private fun follow(lines: List<String>): ErrorCategory? {
+        val gaps = GapWatcher()
+        return try {
+            lines.forEach(gaps::follow)
+            null
+        } catch (e: GapException) {
+            assertEquals("The last line is the reason", lines.last(), e.message)
+            e.category
+        }
+    }
+
+    private fun total(fragments: Int) = "[hlsnative] Total fragments: $fragments"
+
+    /** yt-dlp goes on without the fragment. */
+    private fun withoutFragment(number: Int, error: String) =
+        listOf(
+            "[download] Got error: $error. Retrying fragment $number (10/10)...",
+            "[download] fragment not found; Skipping fragment $number ...",
+        )
+
+    private fun opening(number: Int) =
+        "[hls @ 0x561601f7b740] Opening 'https://odd.test/clip$number.ts' for reading"
+
+    /** ffmpeg goes on without the fragment. */
+    private fun withoutSegment(number: Int, vararg reason: String) =
+        listOf(opening(number)) +
+            reason +
+            listOf(
+                "[hls @ 0x561601f7b740] Failed to open segment $number of playlist 0",
+                "[hls @ 0x561601f7b740] Segment $number of playlist 0 failed too many times, " +
+                    "skipping",
+            )
+
+    // yt-dlp
+
+    @Test
+    fun `a gap because of the connection is one too many`() {
+        val broken =
+            "('Connection aborted.', RemoteDisconnected('Remote end closed connection without " +
+                "response'))"
+
+        for (error in listOf(broken, "HTTP Error 503: Service Unavailable")) {
+            val lines = listOf(total(800)) + withoutFragment(5, error)
+            assertEquals(error, ErrorCategory.Network, follow(lines))
+        }
+    }
+
+    @Test
+    fun `a website may lack one fragment and some more of a long video`() {
+        fun lacking(count: Int, of: Int) =
+            listOf(total(of)) + (1..count).flatMap { withoutFragment(it, NOT_FOUND) }
+
+        assertNull(follow(lacking(1, of = 8)))
+        assertEquals(ErrorCategory.Unknown, follow(lacking(2, of = 8)))
+        assertNull(follow(lacking(5, of = 200)))
+        assertEquals(ErrorCategory.Unknown, follow(lacking(6, of = 200)))
+    }
+
+    @Test
+    fun `picture and sound may lack a fragment each`() {
+        val each = listOf(total(8)) + withoutFragment(8, NOT_FOUND)
+
+        assertNull(follow(each + each))
+    }
+
+    @Test
+    fun `a missing fragment does not excuse a broken connection`() {
+        val lines =
+            listOf(total(800)) +
+                withoutFragment(5, NOT_FOUND) +
+                "[download] fragment not found; Skipping fragment 6 ..."
+
+        assertEquals(ErrorCategory.Network, follow(lines))
+    }
+
+    @Test
+    fun `not every refusal means that there is nothing`() {
+        val gone = listOf(400, 403, 404, 410, 451)
+        val later = listOf(401, 407, 408, 425, 429, 500, 502)
+
+        for (code in gone + later) {
+            val lines = listOf(total(8)) + withoutFragment(5, "HTTP Error $code: Whatever")
+            assertEquals("$code", ErrorCategory.Network.takeIf { code in later }, follow(lines))
+        }
+    }
+
+    // ffmpeg
+
+    @Test
+    fun `ffmpeg does not go on without a part of a clip`() {
+        val lines = listOf(opening(6)) + withoutSegment(7)
+
+        assertEquals(ErrorCategory.Network, follow(lines))
+    }
+
+    @Test
+    fun `ffmpeg may leave out what a website does not have`() {
+        val gone = "[http @ 0x557fdcfd0540] HTTP error 404 Not Found"
+
+        assertNull(follow(withoutSegment(7, gone) + withoutSegment(8, gone) + opening(9)))
+        assertNull(follow(listOf(gone, DASH)))
+        assertEquals(ErrorCategory.Network, follow(listOf(DASH)))
+    }
+
+    @Test
+    fun `ffmpeg does not take the first half of a file for all of it`() {
+        val lines =
+            listOf(
+                "[http @ 0x557fdcfd0540] Stream ends prematurely at 1503405, should be 3432648",
+                "[https @ 0x557fdcfd0540] Stream ends prematurely at 1503405, should be 3432648",
+                "[in#0/mov,mp4,m4a,3gp,3g2,mj2 @ 0x557fdd01e640] Error during demuxing: I/O error",
+                "[in#1/mov,mp4,m4a,3gp,3g2,mj2 @ 0x557fdd01e640] Error during demuxing: " +
+                    "Input/output error",
+                "[in#0/hls @ 0x557fdd01e640] Error during demuxing: Connection reset by peer",
+                "[in#0/hls @ 0x557fdd01e640] Error during demuxing: Software caused connection " +
+                    "abort",
+            )
+
+        for (line in lines) assertEquals(line, ErrorCategory.Network, follow(listOf(line)))
+    }
+
+    @Test
+    fun `nothing is missing as long as a new attempt succeeds`() {
+        val lines =
+            listOf(
+                "[info] x: Downloading 1 format(s): 0",
+                total(8),
+                "[download] Destination: /tasks/1/parts/Skipping fragment 5 .mp4",
+                "[download] Got error: HTTP Error 404: Not Found. Retrying fragment 5 (1/10)...",
+                "[hls @ 0x561601f7b740] Skip ('#EXT-X-VERSION:3')",
+                opening(7),
+                "[hls @ 0x561601f7b740] Failed to open segment 7 of playlist 0",
+                "[mpegts @ 0x561601f8a100] Packet corrupt (stream = 0, dts = 1206000).",
+                "[in#0/hls @ 0x561601f7b740] Error during demuxing: Invalid data found when " +
+                    "processing input",
+                "ERROR: unable to download video data: HTTP Error 404: Not Found",
+            )
+
+        assertNull(follow(lines))
+    }
+
+    // What yt-dlp says when it gives up
+
+    @Test
+    fun `yt-dlp can go on without a fragment that a website lacks`() {
+        fun gaveUp(error: String) =
+            "ERROR: \n[download] Got error: $error. Giving up after 10 retries\n" +
+                "ERROR: fragment 8 not found, unable to continue\n"
+
+        assertTrue(GapWatcher.lacksFragment(gaveUp(NOT_FOUND)))
+        assertTrue(GapWatcher.lacksFragment(gaveUp("HTTP Error 403: Forbidden")))
+        assertFalse(GapWatcher.lacksFragment(gaveUp("HTTP Error 429: Too Many Requests")))
+        assertFalse(GapWatcher.lacksFragment(gaveUp("The read operation timed out")))
+        // This is about all of the video.
+        assertFalse(
+            GapWatcher.lacksFragment("ERROR: unable to download video data: $NOT_FOUND\n"),
+        )
+    }
+
+    @Test
+    fun `an unfinished file is worth nothing if yt-dlp has lost count`() {
+        val traceback = "Traceback (most recent call last):\nValueError: write to closed file\n"
+
+        assertTrue(GapWatcher.hasLostCount("ERROR: write to closed file\n"))
+        assertTrue(GapWatcher.hasLostCount(traceback))
+        assertFalse(GapWatcher.hasLostCount("ERROR: fragment 8 not found, unable to continue\n"))
+    }
+
+    private companion object {
+        const val NOT_FOUND = "HTTP Error 404: Not Found"
+        const val DASH = "[dash @ 0x55c791399740] Failed to open fragment of playlist"
+    }
+}

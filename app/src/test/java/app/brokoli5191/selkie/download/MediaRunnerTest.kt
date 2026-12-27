@@ -407,6 +407,132 @@ class MediaRunnerTest {
         assertEquals(ErrorCategory.Unavailable, result.error().category)
     }
 
+    /** An unfinished file, as yt-dlp leaves it behind. */
+    private fun leaveParts() {
+        File(library.staging("1", hidden = false).parts, "One.mp4.part").writeText("On")
+    }
+
+    private fun parts() = library.staging("1", hidden = false).parts.list().orEmpty().toList()
+
+    private val lacksFragment =
+        "ERROR: [download] Got error: HTTP Error 404: Not Found. Giving up after 10 retries"
+
+    @Test
+    fun `goes on without a fragment that the website does not have`() = runTest {
+        known[false] = temporary.newFile("known.json")
+        val left = mutableListOf<List<String>>()
+        val ytDlp = FakeYtDlp { arguments, onLine ->
+            with(Run(arguments, onLine)) {
+                announce(video())
+                if ("--abort-on-unavailable-fragments" in arguments) {
+                    leaveParts()
+                    fail(lacksFragment)
+                } else {
+                    left += parts()
+                    finish("One.mp4")
+                    ProcessOutput(0)
+                }
+            }
+        }
+
+        val result = runner(ytDlp).run()
+
+        assertEquals(listOf("One.mp4"), result.names())
+        assertEquals("It goes on from there", listOf(listOf("One.mp4.part")), left)
+        assertEquals(
+            "The old links may be the reason",
+            listOf(true, false),
+            ytDlp.calls.map { "--load-info-json" in it },
+        )
+    }
+
+    @Test
+    fun `goes on only once and still without SponsorBlock`() = runTest {
+        val ytDlp = FakeYtDlp { arguments, onLine ->
+            with(Run(arguments, onLine)) {
+                announce(video())
+                if ("--sponsorblock-remove" in arguments) {
+                    fail("ERROR: Preprocessing: Unable to communicate with SponsorBlock API: x")
+                } else {
+                    fail(lacksFragment)
+                }
+            }
+        }
+
+        val result = runner(ytDlp).run(task(DownloadPreferences(sponsorBlock = "sponsor")))
+
+        assertEquals(ErrorCategory.Unknown, result.error().category)
+        assertEquals(
+            listOf(true, false, false),
+            ytDlp.calls.map { "--sponsorblock-remove" in it },
+        )
+        assertEquals(
+            listOf(true, true, false),
+            ytDlp.calls.map { "--abort-on-unavailable-fragments" in it },
+        )
+    }
+
+    @Test
+    fun `stops the program as soon as a part of the video is missing`() = runTest {
+        val gap = "[hls @ 0x561601f7b740] Segment 7 of playlist 0 failed too many times, skipping"
+        val runner = runner {
+            announce(video())
+            leaveParts()
+            print(gap)
+            finish("One.mp4")
+            ProcessOutput(0)
+        }
+
+        val error = runner.run().error()
+
+        assertEquals(ErrorCategory.Network, error.category)
+        assertEquals(TaskError.Step.Download, error.step)
+        assertEquals(gap, error.message)
+        assertEquals(emptyList<String>(), parts())
+        assertTrue(library.staging("1", hidden = false).media.list().orEmpty().isEmpty())
+        assertTrue(history.isEmpty())
+    }
+
+    @Test
+    fun `a live stream may have gaps`() = runTest {
+        val runner = runner {
+            announce(video().replace("\"ext\"", "\"is_live\": true, \"ext\""))
+            print("[hls @ 0x561601f7b740] Segment 7 of playlist 0 failed too many times, skipping")
+            finish("One.mp4")
+            ProcessOutput(0)
+        }
+
+        assertEquals(listOf("One.mp4"), runner.run().names())
+    }
+
+    @Test
+    fun `begins anew if yt-dlp has lost count of the fragments`() = runTest {
+        val runner = runner {
+            announce(video())
+            leaveParts()
+            fail(
+                "ERROR: [download] Got error: ('Connection aborted.', TimeoutError()). " +
+                    "Giving up after 10 retries",
+                "ERROR: write to closed file",
+            )
+        }
+
+        assertEquals(ErrorCategory.Network, runner.run().error().category)
+        assertEquals(emptyList<String>(), parts())
+    }
+
+    @Test
+    fun `keeps what there is of a video if the connection breaks`() = runTest {
+        val runner = runner {
+            announce(video())
+            leaveParts()
+            fail("ERROR: unable to download video data: The read operation timed out")
+        }
+
+        assertEquals(ErrorCategory.Network, runner.run().error().category)
+        assertEquals(listOf("One.mp4.part"), parts())
+    }
+
     @Test
     fun `asks again if the connection breaks before the download has begun`() = runTest {
         val broken =

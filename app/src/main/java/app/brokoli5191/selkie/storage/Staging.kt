@@ -26,6 +26,12 @@ class Staging(val root: File) {
         File(root, ".nomedia").createNewFile()
     }
 
+    /** For unfinished files that are not what they seem. */
+    fun clearParts() {
+        parts.deleteRecursively()
+        parts.mkdirs()
+    }
+
     fun delete() {
         root.deleteRecursively()
     }

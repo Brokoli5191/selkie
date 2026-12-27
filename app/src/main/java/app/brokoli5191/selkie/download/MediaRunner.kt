@@ -37,11 +37,11 @@ class MediaRunner(
             return cannotSave(e)
         }
         return logs.open(task.id).use { log ->
-            suspend fun attempt(preferences: DownloadPreferences) =
+            suspend fun attempt(preferences: DownloadPreferences, allowsGaps: Boolean = false) =
                 retries.askUntilAnswered(
                     outputOf = { it.output.takeIf { _ -> it.media == null } },
                 ) {
-                    Attempt(task, preferences, staging, updates, log).also { it.run() }
+                    Attempt(task, preferences, allowsGaps, staging, updates, log).also { it.run() }
                 }
             var attempt = attempt(preferences)
             if (!attempt.output.succeeded && SPONSORBLOCK_IS_DOWN in attempt.output.stderr) {
@@ -49,9 +49,12 @@ class MediaRunner(
                 log.add("[selkie] SponsorBlock does not answer, trying again without it")
                 attempt = attempt(preferences.copy(sponsorBlock = ""))
             }
-            val output = attempt.output
-            if (output.succeeded) save(attempt)
-            else attempt.failed(YtDlpErrors.categoryOf(output.stderr), output.errorMessage())
+            if (!attempt.output.succeeded && GapWatcher.lacksFragment(attempt.output.stderr)) {
+                log.add("[selkie] The website lacks a part of the video, trying again without it")
+                attempt = attempt(attempt.preferences, allowsGaps = true)
+            }
+            if (attempt.output.succeeded) save(attempt)
+            else attempt.failed(attempt.category, attempt.output.errorMessage())
         }
     }
 
@@ -82,11 +85,14 @@ class MediaRunner(
     private inner class Attempt(
         val task: Task,
         val preferences: DownloadPreferences,
+        private val allowsGaps: Boolean,
         val staging: Staging,
         private val updates: TaskRunner.Updates,
         private val log: TaskLogs.Log,
     ) {
         private val tracker = ProgressTracker(preferences.clips.map(VideoClip::seconds))
+        private val gaps = GapWatcher()
+        private var gap: GapException? = null
 
         // A post with several videos has an announcement for each of them.
         private var announced = 0
@@ -103,13 +109,19 @@ class MediaRunner(
         lateinit var output: ProcessOutput
             private set
 
+        /** Why there is no video. */
+        val category: ErrorCategory
+            get() = gap?.category ?: YtDlpErrors.categoryOf(output.stderr)
+
         /** The answer to an earlier lookup, if yt-dlp got one. */
         private var known: File? = null
 
         suspend fun run() {
             staging.info.delete()
-            // An old answer has nothing in it that a new yt-dlp has learned.
-            output = download(asks = task.media.item?.isPicked == true || task.wasRepaired)
+            // An old answer has nothing in it that a new yt-dlp has learned, and its links can be
+            // too old for the rest of a video.
+            val asks = task.media.item?.isPicked == true || task.wasRepaired || allowsGaps
+            output = download(asks)
             // Signing out deletes the answers, and so does Android when it needs the space.
             if (!output.succeeded && announced == 0 && known?.exists() == false) {
                 log.add("[selkie] The earlier answer is gone, asking the website again")
@@ -139,8 +151,19 @@ class MediaRunner(
                     staging = staging,
                     known = known,
                     extractors = extractors,
+                    allowsGaps = allowsGaps,
                 )
-            ytDlp.run(command, ::follow)
+            try {
+                val output = ytDlp.run(command, ::follow)
+                if (GapWatcher.hasLostCount(output.stderr)) staging.clearParts()
+                output
+            } catch (e: GapException) {
+                log.add("[selkie] A part of the video is missing, stopping here")
+                gap = e
+                // What comes after the gap can be in the unfinished file already.
+                staging.clearParts()
+                ProcessOutput(exitCode = 1, stderr = e.message.orEmpty())
+            }
         }
 
         /** Returns false for lines that nobody wants to read afterwards. */
@@ -154,6 +177,8 @@ class MediaRunner(
             tracker.update(line)?.let(updates::progress)
             if (ProgressParser.parse(line) != null) return false
             log.add(line)
+            // A live stream does not come back, so whatever there is of it is worth having.
+            if (media?.info?.isLive != true) gaps.follow(line)
             return true
         }
 

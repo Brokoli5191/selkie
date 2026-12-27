@@ -223,6 +223,8 @@ object YtDlpErrors {
     private val FOLLOW_UP =
         rx(
             "^fragment \\d+ not found, unable to continue",
+            "^Unable to download video: \\[Errno 2\\] [^\\n]*-Frag\\d+",
+            "^(?:write to|flush of) closed file",
             "^The downloaded file is empty",
             "^Did not get any data blocks",
         )

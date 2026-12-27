@@ -42,6 +42,11 @@ One line per decision that the task left open. Newest milestone last.
 - A format that is suggested and kept is not passed on as a fixed ID, so the settings for conversion still apply. Formats picked by hand are taken as they are.
 - If a website does not answer although the phone is online, that is an error. If the phone has lost its connection, or loses it within a second, the task waits and goes on by itself.
 - After a restart, tasks that waited for a network go on. Tasks that ran or were queued come back as interrupted.
+- Many websites hand out a video in hundreds of fragments. yt-dlp leaves out those that it does not get, so a video that ends where the connection has broken would count as done. Selkie makes yt-dlp give up instead (`--abort-on-unavailable-fragments`), and the next attempt goes on from there.
+- If the website itself does not have a fragment, a second attempt goes on without it. More than one fragment, or two percent of a long video, may not be missing. Otherwise links that have become too old would cut off the rest.
+- ffmpeg downloads the clips and has no such option. Selkie reads what it says and stops it when it leaves something out because of the connection (`GapWatcher`). A clip then begins anew, because ffmpeg cannot go on.
+- yt-dlp waits up to five seconds between its ten attempts. Without that they would all be over in a moment while the phone changes the network. Commands wait as well, but they decide on their own what may be missing.
+- Live streams may have gaps, because what is missing does not come back.
 - Unfinished files lie in `Download/Selkie/.tmp`. The dot hides them from galleries and file managers.
 - The notification also has "Cancel all" if more than one download is active, and at most 20 results stay visible, because Android ignores an app's notifications after the fiftieth.
 - An exported `cookies.txt` stays as it is if WebView's database cannot be read, so nobody is logged out by that.
