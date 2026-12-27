@@ -30,6 +30,7 @@ import app.brokoli5191.selkie.history.HistoryEntry
 import app.brokoli5191.selkie.ui.component.IconAction
 import app.brokoli5191.selkie.ui.component.MediaRow
 import app.brokoli5191.selkie.ui.component.animatedShape
+import app.brokoli5191.selkie.ui.component.picture
 import app.brokoli5191.selkie.ui.text.summary
 import app.brokoli5191.selkie.ui.theme.SelkieShape
 import app.brokoli5191.selkie.ui.theme.SelkieShapes
@@ -70,7 +71,7 @@ internal fun HistoryItem(
     ) {
         MediaRow(
             title = entry.title,
-            picture = entry.thumbnailUrl,
+            picture = entry.picture,
             type = entry.types.firstOrNull(),
             trailing = {
                 if (isChosen == null) {

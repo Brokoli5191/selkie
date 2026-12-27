@@ -22,7 +22,7 @@ import app.brokoli5191.selkie.ui.theme.hasLargeText
 /**
  * A download in a list: its picture, its title and what else there is to say about it.
  *
- * @param picture the address of the picture, empty if there is none
+ * @param picture the same as for [MediaPreview]
  * @param trailing something as large as an [IconAction]
  * @param pictureModifier what the picture does apart from its size
  * @param details below the title
@@ -30,7 +30,7 @@ import app.brokoli5191.selkie.ui.theme.hasLargeText
 @Composable
 fun MediaRow(
     title: String,
-    picture: String,
+    picture: Any?,
     type: MediaType?,
     trailing: @Composable () -> Unit,
     modifier: Modifier = Modifier,
@@ -42,7 +42,7 @@ fun MediaRow(
         verticalAlignment = Alignment.CenterVertically,
     ) {
         MediaPreview(
-            picture = picture.ifEmpty { null },
+            picture = picture,
             type = type,
             modifier = pictureModifier.width(smallPictureWidth()).aspectRatio(16f / 9),
         )

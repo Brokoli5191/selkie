@@ -122,6 +122,13 @@ class TextsTest {
     }
 
     @Test
+    fun `a post tells how much of it is missing`() {
+        val one = TaskState.Completed(listOf("/a/1.jpg"), missing = 1)
+        assertStatus("Images, 1 missing", "Bilder, 1 fehlt", one)
+        assertStatus("Images, 3 missing", "Bilder, 3 fehlen", one.copy(missing = 3))
+    }
+
+    @Test
     fun `an entry of the history has the size of all its files`() {
         val pictures =
             Samples.entry(3, "Snow", "Pictures of Linz", MediaType.Image, megabytes = 3, files = 4)

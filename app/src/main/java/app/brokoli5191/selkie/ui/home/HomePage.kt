@@ -153,10 +153,11 @@ private class Actions(
     override fun fix(task: Task, remedy: Remedy) {
         when (remedy) {
             Remedy.SignIn -> navigator.open(Route.SignIn(loginPageOf(task.pageUrl), task.id))
-            Remedy.UpdateAndRetry -> viewModel.updateAndRestart(task)
+            Remedy.UpdateAndRetry,
+            Remedy.InstallComponent -> viewModel.updateAndRestart(task)
+
             Remedy.ChooseFormat,
             Remedy.ChooseVideos -> navigator.chooseAgain(task)
-
             Remedy.Retry -> viewModel.restart(task)
             Remedy.FreeSpace -> apps.openStorageSettings()
             Remedy.ChooseFolder -> navigator.open(Route.Folders)

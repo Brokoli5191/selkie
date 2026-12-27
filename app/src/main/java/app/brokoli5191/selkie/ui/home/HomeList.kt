@@ -119,7 +119,7 @@ fun homeSections(
 private fun List<Task>.toItems() = map(HomeItem::InQueue)
 
 private val Task.waitsForUpdate: Boolean
-    get() = (state as? TaskState.UpdatingYtDlp)?.isWaiting == true
+    get() = (state as? TaskState.Updating)?.isWaiting == true
 
 private val HomeSection.Kind.filter: HomeFilter.StateFilter
     get() =

@@ -11,6 +11,14 @@
     <string name="state_processing">Wird verarbeitet</string>
     <string name="state_interrupted">Unterbrochen</string>
     <string name="speed">%s/s</string>
+    <plurals name="missing_count">
+        <item quantity="one">%d fehlt</item>
+        <item quantity="other">%d fehlen</item>
+    </plurals>
+    <plurals name="files_not_downloaded">
+        <item quantity="one">%d Datei dieses Beitrags konnte nicht heruntergeladen werden.</item>
+        <item quantity="other">%d Dateien dieses Beitrags konnten nicht heruntergeladen werden.</item>
+    </plurals>
     <string name="retry">Nochmal versuchen</string>
     <string name="cancel_all">Alle abbrechen</string>
     <string name="prefer_original_audio">Originalton bevorzugen</string>

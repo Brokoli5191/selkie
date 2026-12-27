@@ -12,6 +12,15 @@
     <string name="state_interrupted">Interrupted</string>
     <!-- The size of what is transferred within one second, for example "1.2 MB/s" -->
     <string name="speed">%s/s</string>
+    <!-- Files of a post, for example behind "Images, 3 MB" -->
+    <plurals name="missing_count">
+        <item quantity="one">%d missing</item>
+        <item quantity="other">%d missing</item>
+    </plurals>
+    <plurals name="files_not_downloaded">
+        <item quantity="one">%d file of this post could not be downloaded.</item>
+        <item quantity="other">%d files of this post could not be downloaded.</item>
+    </plurals>
     <string name="retry">Retry</string>
     <string name="cancel_all">Cancel all</string>
     <string name="prefer_original_audio">Prefer original audio</string>

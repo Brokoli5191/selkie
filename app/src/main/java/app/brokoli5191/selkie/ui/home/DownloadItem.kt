@@ -41,7 +41,7 @@ import app.brokoli5191.selkie.download.TaskState
 import app.brokoli5191.selkie.errors.Remedy
 import app.brokoli5191.selkie.service.label
 import app.brokoli5191.selkie.service.title
-import app.brokoli5191.selkie.service.ytDlpUpdateText
+import app.brokoli5191.selkie.service.updateText
 import app.brokoli5191.selkie.ui.component.DownloadProgress
 import app.brokoli5191.selkie.ui.component.IconAction
 import app.brokoli5191.selkie.ui.component.InlineButton
@@ -49,6 +49,7 @@ import app.brokoli5191.selkie.ui.component.MediaPreview
 import app.brokoli5191.selkie.ui.component.MediaRow
 import app.brokoli5191.selkie.ui.component.MediaTitle
 import app.brokoli5191.selkie.ui.component.animatedShape
+import app.brokoli5191.selkie.ui.component.picture
 import app.brokoli5191.selkie.ui.component.smallPictureWidth
 import app.brokoli5191.selkie.ui.text.percentText
 import app.brokoli5191.selkie.ui.text.sizeText
@@ -193,6 +194,10 @@ private fun Suggestion(task: Task, actions: DownloadActions) {
                 R.string.use_mobile_data to { actions.allowMobileData(task) }
 
             remedy == null || remedy == Remedy.Retry || remedy == Remedy.ShowDetails -> return
+            // They say what will be installed, and how large it is.
+            remedy == Remedy.InstallComponent ->
+                remedy.label to { actions.showDetails(HomeItem.InQueue(task)) }
+
             else -> remedy.label to { actions.fix(task, remedy) }
         }
     InlineButton(stringResource(label), action)
@@ -330,7 +335,7 @@ private fun RunningStatus(state: TaskState, progress: () -> Progress?) {
                         when {
                             isProcessing -> R.string.state_processing
                             state == TaskState.LookingUp -> R.string.status_fetching_video_info
-                            state is TaskState.UpdatingYtDlp -> ytDlpUpdateText(state.isWaiting)
+                            state is TaskState.Updating -> updateText(state.error, state.isWaiting)
                             else -> R.string.status_downloading
                         },
                     ),
@@ -374,7 +379,7 @@ private fun Fact(text: String) {
 
 @Composable
 private fun ItemPicture(item: HomeItem, modifier: Modifier) {
-    MediaPreview(item.picture.ifEmpty { null }, item.types.firstOrNull(), modifier)
+    MediaPreview(item.picture, item.types.firstOrNull(), modifier)
 }
 
 val HomeItem.title: String
@@ -384,10 +389,9 @@ val HomeItem.title: String
             is HomeItem.InHistory -> entry.title
         }
 
-/** The address of its picture, empty if there is none. */
-private val HomeItem.picture: String
+private val HomeItem.picture: Any?
     get() =
         when (this) {
-            is HomeItem.InQueue -> task.info.thumbnailUrl
-            is HomeItem.InHistory -> entry.thumbnailUrl
+            is HomeItem.InQueue -> task.info.thumbnailUrl.ifEmpty { null }
+            is HomeItem.InHistory -> entry.picture
         }

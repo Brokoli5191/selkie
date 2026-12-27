@@ -89,7 +89,7 @@ class HomeListTest {
 
     @Test
     fun `an update runs or waits like everything else`() {
-        fun updating(isWaiting: Boolean) = TaskState.UpdatingYtDlp(TestQueue.ERROR, isWaiting)
+        fun updating(isWaiting: Boolean) = TaskState.Updating(TestQueue.ERROR, isWaiting)
 
         assertEquals(
             listOf(Kind.Running to listOf("a"), Kind.Waiting to listOf("b")),

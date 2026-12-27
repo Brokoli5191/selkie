@@ -9,6 +9,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import app.brokoli5191.selkie.R
 import app.brokoli5191.selkie.download.Task
@@ -18,7 +19,7 @@ import app.brokoli5191.selkie.links.host
 import app.brokoli5191.selkie.media.MediaType
 import app.brokoli5191.selkie.service.title
 import app.brokoli5191.selkie.service.toSizeText
-import app.brokoli5191.selkie.service.ytDlpUpdateText
+import app.brokoli5191.selkie.service.updateText
 import java.text.NumberFormat
 import java.util.Locale
 
@@ -71,7 +72,7 @@ fun timeText(seconds: Int): String {
 }
 
 /** What a download is and how large, for example "Video, 84 MB". */
-@Composable @ReadOnlyComposable fun HistoryEntry.summary(): String = summary(types, size)
+@Composable @ReadOnlyComposable fun HistoryEntry.summary(): String = summary(types, size, missing)
 
 /** What there is to say about a task that is not running. */
 @Composable
@@ -82,11 +83,11 @@ fun Task.status(): String =
         TaskState.Queued -> info.uploader.ifEmpty { url.host }
         TaskState.LookingUp -> stringResource(R.string.status_fetching_video_info)
         TaskState.Downloading -> stringResource(R.string.status_downloading)
-        is TaskState.UpdatingYtDlp -> stringResource(ytDlpUpdateText(state.isWaiting))
+        is TaskState.Updating -> stringResource(updateText(state.error, state.isWaiting))
         is TaskState.WaitingForNetwork -> stringResource(state.reason.message)
         is TaskState.Canceled -> state.status()
         is TaskState.Failed -> stringResource(state.error.title)
-        is TaskState.Completed -> summary(types, info.size)
+        is TaskState.Completed -> summary(types, info.size, state.missing)
     }
 
 @Composable
@@ -103,10 +104,14 @@ private fun TaskState.Canceled.status(): String {
 
 @Composable
 @ReadOnlyComposable
-private fun summary(types: Set<MediaType>, size: Long?): String {
+private fun summary(types: Set<MediaType>, size: Long?, missing: Int): String {
     val names = MediaType.entries.filter { it in types }.map { stringResource(it.label) }
-    val parts = names + listOfNotNull(size?.let { sizeText(it) })
-    return parts.joinToString().ifEmpty { stringResource(R.string.status_completed) }
+    val numbers =
+        listOfNotNull(
+            size?.let { sizeText(it) },
+            pluralStringResource(R.plurals.missing_count, missing, missing).takeIf { missing > 0 },
+        )
+    return (names + numbers).joinToString().ifEmpty { stringResource(R.string.status_completed) }
 }
 
 @get:StringRes

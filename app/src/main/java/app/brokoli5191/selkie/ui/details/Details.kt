@@ -47,7 +47,6 @@ import app.brokoli5191.selkie.ui.component.DialogButton
 import app.brokoli5191.selkie.ui.component.DialogCheck
 import app.brokoli5191.selkie.ui.component.MediaPreview
 import app.brokoli5191.selkie.ui.component.Notice
-import app.brokoli5191.selkie.ui.component.NoticeKind
 import app.brokoli5191.selkie.ui.component.QuietButton
 import app.brokoli5191.selkie.ui.component.RowGroup
 import app.brokoli5191.selkie.ui.component.RowGroupScope
@@ -55,6 +54,7 @@ import app.brokoli5191.selkie.ui.component.StrongButton
 import app.brokoli5191.selkie.ui.component.TextRow
 import app.brokoli5191.selkie.ui.component.experimental.SheetScope
 import app.brokoli5191.selkie.ui.component.isLow
+import app.brokoli5191.selkie.ui.component.picture
 import app.brokoli5191.selkie.ui.text.lengthText
 import app.brokoli5191.selkie.ui.text.sizeText
 
@@ -103,10 +103,11 @@ fun EntryDetails(
     val hasFile = files.isNotEmpty() && !isFileGone
     val url = entry.link
     DetailsPage(
-        picture = entry.thumbnailUrl,
+        picture = entry.picture,
         type = entry.types.firstOrNull(),
         title = entry.title,
         uploader = entry.uploader,
+        notice = { MissingFiles(entry.missing) },
         facts =
             factsOf(
                 R.string.date to entry.finishedAt?.let { timestampText(it) },
@@ -146,20 +147,21 @@ fun TaskDetails(task: Task, actions: DetailsActions, sheet: SheetScope) {
     val state = task.state
     val info = task.info
     DetailsPage(
-        picture = info.thumbnailUrl,
+        picture = info.thumbnailUrl.ifEmpty { null },
         type = task.types.firstOrNull(),
         title = task.title,
         uploader = info.uploader,
-        problem = {
+        notice = {
             if (state is TaskState.Failed) {
                 Notice(
                     text = stringResource(state.error.advice(task.wasRepaired)),
-                    icon = R.drawable.ic_error,
+                    icon = state.error.icon,
                     modifier = Modifier.padding(bottom = 16.dp),
                     title = stringResource(state.error.title),
-                    kind = NoticeKind.Problem,
+                    kind = state.error.kind,
                 )
             }
+            if (state is TaskState.Completed) MissingFiles(state.missing)
         },
         facts =
             factsOf(
@@ -234,22 +236,33 @@ private fun timestampText(time: Long): String =
         DateUtils.FORMAT_SHOW_DATE or DateUtils.FORMAT_SHOW_YEAR or DateUtils.FORMAT_SHOW_TIME,
     )
 
+/** Nobody would notice otherwise that a post had more to offer. */
+@Composable
+private fun MissingFiles(count: Int) {
+    if (count == 0) return
+    Notice(
+        text = pluralStringResource(R.plurals.files_not_downloaded, count, count),
+        icon = R.drawable.ic_error,
+        modifier = Modifier.padding(bottom = 16.dp),
+    )
+}
+
 @Composable
 private fun DetailsPage(
-    picture: String,
+    picture: Any?,
     type: MediaType?,
     title: String,
     uploader: String,
     facts: List<Pair<Int, String>>,
     mainActions: @Composable FlowRowScope.() -> Unit,
-    problem: @Composable () -> Unit = {},
+    notice: @Composable () -> Unit = {},
     actions: RowGroupScope.() -> Unit,
 ) {
     Column(
         Modifier.verticalScroll(rememberScrollState())
             .padding(start = 16.dp, end = 16.dp, bottom = 16.dp),
     ) {
-        if (picture.isEmpty()) {
+        if (picture == null) {
             Title(title, uploader, Modifier.padding(horizontal = 4.dp, vertical = 16.dp))
         } else if (isLow) {
             Row(Modifier.padding(bottom = 16.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -260,7 +273,7 @@ private fun DetailsPage(
             MediaPreview(picture, type, Modifier.fillMaxWidth().aspectRatio(16f / 9))
             Title(title, uploader, Modifier.padding(horizontal = 4.dp, vertical = 16.dp))
         }
-        problem()
+        notice()
         FlowRow(
             modifier = Modifier.fillMaxWidth().padding(bottom = 12.dp),
             horizontalArrangement = Arrangement.spacedBy(8.dp),

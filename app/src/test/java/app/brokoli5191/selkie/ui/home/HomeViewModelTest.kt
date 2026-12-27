@@ -10,6 +10,7 @@ import app.brokoli5191.selkie.download.Task
 import app.brokoli5191.selkie.download.TaskLogs
 import app.brokoli5191.selkie.download.TaskState
 import app.brokoli5191.selkie.engine.InstalledYtDlp
+import app.brokoli5191.selkie.gallery.InstalledGalleryDl
 import app.brokoli5191.selkie.history.History
 import app.brokoli5191.selkie.media.MediaType
 import app.brokoli5191.selkie.service.TestQueue
@@ -54,7 +55,11 @@ class HomeViewModelTest {
             history = history,
             savedFiles = savedFiles,
             logs = logs,
-            reports = Reports(InstalledYtDlp(File(folder.root, "yt-dlp"))),
+            reports =
+                Reports(
+                    InstalledYtDlp(File(folder.root, "yt-dlp")),
+                    InstalledGalleryDl(File(folder.root, "gallery-dl")),
+                ),
             updates = AppUpdates(app, fakeSettings()),
         )
     }

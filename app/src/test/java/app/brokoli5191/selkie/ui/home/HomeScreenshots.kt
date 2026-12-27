@@ -76,7 +76,7 @@ class HomeScreenshots(look: Look) : ScreenshotTest(look) {
             Samples.task(
                 title = "Tidal clocks",
                 uploader = "Coast and Tide",
-                state = TaskState.UpdatingYtDlp(Samples.failure.error, isWaiting = true),
+                state = TaskState.Updating(Samples.failure.error, isWaiting = true),
             )
         home(
             "failures",
@@ -90,7 +90,7 @@ class HomeScreenshots(look: Look) : ScreenshotTest(look) {
 
     @Test
     fun updating() {
-        val state = TaskState.UpdatingYtDlp(Samples.failure.error)
+        val state = TaskState.Updating(Samples.failure.error)
         photograph("home/updating") {
             HomeScreen(
                 state =
@@ -113,6 +113,19 @@ class HomeScreenshots(look: Look) : ScreenshotTest(look) {
             Sheet(onClosed = {}) { sheet ->
                 EntryDetails(
                     entry = Samples.done.first().copy(finishedAt = 1_798_360_860_000),
+                    isFileGone = false,
+                    actions = nobody(),
+                    sheet = sheet,
+                )
+            }
+        }
+
+    @Test
+    fun incomplete() =
+        photograph("home/incomplete") {
+            Sheet(onClosed = {}) { sheet ->
+                EntryDetails(
+                    entry = Samples.done[2].copy(finishedAt = 1_798_360_860_000, missing = 2),
                     isFileGone = false,
                     actions = nobody(),
                     sheet = sheet,
