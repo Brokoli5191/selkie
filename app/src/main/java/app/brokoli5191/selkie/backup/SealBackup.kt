@@ -1,0 +1,136 @@
+package app.brokoli5191.selkie.backup
+
+import app.brokoli5191.selkie.database.objects.CommandTemplate
+import app.brokoli5191.selkie.database.objects.OptionShortcut
+import kotlinx.serialization.Serializable
+import kotlinx.serialization.SerializationException
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.contentOrNull
+import kotlinx.serialization.json.intOrNull
+import kotlinx.serialization.json.longOrNull
+
+/**
+ * What somebody can export from Seal. Selkie writes its own templates in the same way, so that each
+ * of the two apps can read what comes from the other.
+ *
+ * A list is null if it is no part of the export. Seal writes either [templates] and [shortcuts]
+ * together or only the [downloadHistory].
+ */
+@Serializable
+data class SealBackup(
+    val templates: List<CommandTemplate>? = null,
+    val shortcuts: List<OptionShortcut>? = null,
+    /** The latest one first. */
+    val downloadHistory: List<SealDownload>? = null,
+) {
+    fun write(): String = Format.encodeToString(this)
+
+    /**
+     * The templates that are not among the [existing] ones, each of them once and without an ID.
+     */
+    fun newTemplates(existing: List<CommandTemplate>): List<CommandTemplate> {
+        val known = existing.mapTo(mutableSetOf()) { it.name to it.template }
+        return templates
+            .orEmpty()
+            .filter { known.add(it.name to it.template) }
+            .map { it.copy(id = 0) }
+    }
+
+    /** The same for shortcuts. */
+    fun newShortcuts(existing: List<OptionShortcut>): List<OptionShortcut> {
+        val known = existing.mapTo(mutableSetOf(), OptionShortcut::option)
+        return shortcuts.orEmpty().filter { known.add(it.option) }.map { it.copy(id = 0) }
+    }
+
+    companion object {
+        private val Format = Json { prettyPrint = true }
+
+        /**
+         * Takes what it can get: fields that nobody knows are ignored, and entries that say nothing
+         * are left out.
+         *
+         * @return null if [text] is something else
+         */
+        fun read(text: String): SealBackup? {
+            val content =
+                try {
+                    Format.parseToJsonElement(text)
+                } catch (_: SerializationException) {
+                    return null
+                }
+            val backup =
+                when (content) {
+                    is JsonObject ->
+                        SealBackup(
+                            templates = content.list("templates") { it.toTemplate() },
+                            shortcuts = content.list("shortcuts") { it.toShortcut() },
+                            downloadHistory = content.list("downloadHistory") { it.toDownload() },
+                        )
+                    // Until the beginning of 2023, an export was nothing but a list of templates.
+                    is JsonArray -> SealBackup(content.entries { it.toTemplate() }.ifEmpty { null })
+                    is JsonPrimitive -> SealBackup()
+                }
+            return backup.takeIf { it != SealBackup() }
+        }
+    }
+}
+
+/** Something in the history of Seal. If a download has several files, each has its own entry. */
+@Serializable
+data class SealDownload(
+    val id: Int,
+    val videoTitle: String,
+    val videoAuthor: String,
+    val videoUrl: String,
+    val thumbnailUrl: String,
+    /** A path, or a `content:` link if the file is on an SD card. */
+    val videoPath: String,
+    /** The name that yt-dlp has for the website. */
+    val extractor: String = "Unknown",
+)
+
+private fun <T : Any> JsonObject.list(name: String, read: (JsonObject) -> T?): List<T>? =
+    (get(name) as? JsonArray)?.entries(read)
+
+private fun <T : Any> JsonArray.entries(read: (JsonObject) -> T?): List<T> = mapNotNull {
+    (it as? JsonObject)?.let(read)
+}
+
+private fun JsonObject.toTemplate(): CommandTemplate? {
+    val template = text("template")
+    if (template.isBlank()) return null
+    return CommandTemplate(
+        id = value("id")?.intOrNull ?: 0,
+        // Nobody could find it in a list without a name.
+        name = text("name").ifBlank { template.trim().lineSequence().first() },
+        template = template,
+    )
+}
+
+private fun JsonObject.toShortcut(): OptionShortcut? {
+    val option = text("option")
+    return if (option.isBlank()) null else OptionShortcut(value("id")?.longOrNull ?: 0, option)
+}
+
+private fun JsonObject.toDownload(): SealDownload? {
+    val title = text("videoTitle")
+    val url = text("videoUrl")
+    val path = text("videoPath")
+    if (title.isBlank() && url.isBlank() && path.isBlank()) return null
+    return SealDownload(
+        id = value("id")?.intOrNull ?: 0,
+        videoTitle = title,
+        videoAuthor = text("videoAuthor"),
+        videoUrl = url,
+        thumbnailUrl = text("thumbnailUrl"),
+        videoPath = path,
+        extractor = text("extractor").ifBlank { "Unknown" },
+    )
+}
+
+private fun JsonObject.value(name: String): JsonPrimitive? = get(name) as? JsonPrimitive
+
+private fun JsonObject.text(name: String): String = value(name)?.contentOrNull.orEmpty()
