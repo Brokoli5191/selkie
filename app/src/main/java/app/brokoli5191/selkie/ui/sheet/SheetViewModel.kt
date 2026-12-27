@@ -144,7 +144,7 @@ class SheetViewModel(
         val isNew = links != state.value.links
         if (isNew) stopAsking()
         mutableState.update {
-            if (isNew) SheetState(Step.Options, links, it.kind, copies = it.copies)
+            if (isNew) SheetState(Step.Options, links, it.chosenKind, copies = it.copies)
             else it.copy(step = Step.Options)
         }
         askIfUseful()
@@ -157,7 +157,7 @@ class SheetViewModel(
     }
 
     fun choose(kind: DownloadKind) {
-        mutableState.update { it.copy(kind = kind) }
+        mutableState.update { it.copy(kind = kind, chosenKind = kind) }
         askIfUseful()
     }
 
@@ -306,8 +306,7 @@ class SheetViewModel(
         if (this is Answer.Media) copy(withoutImages = problem) else problem
 
     private suspend fun lookUp(wholePlaylist: Boolean, isNewest: Boolean): Answer {
-        val kind = state.value.kind
-        val preferences = preferences(kind)
+        val preferences = preferences(state.value.kind)
         val link = state.value.links.single()
         val result =
             if (wholePlaylist) lookup.lookUpPlaylist(link, preferences)
@@ -321,7 +320,8 @@ class SheetViewModel(
                 )
 
             is LinkLookup.Result.Playlist -> Answer.Playlist(result.playlist)
-            is LinkLookup.Result.Pictures -> Answer.Images.of(result.post, kind)
+            // Somebody may have chosen another type in the meantime.
+            is LinkLookup.Result.Pictures -> Answer.Images.of(result.post, state.value.kind)
             is LinkLookup.Result.Failed -> Answer.Failed(result.error, isNewest)
         }
     }
@@ -449,7 +449,7 @@ class SheetViewModel(
         if (tasks.isEmpty() || isOver) return
         downloader.enqueue(tasks)
         state.value.replaces?.let(downloader::remove)
-        settings[Memory.LastType] = state.value.kind
+        settings[Memory.LastType] = state.value.chosenKind
         settings[Memory.SavedLinks] -= state.value.links.toSet()
         done()
     }

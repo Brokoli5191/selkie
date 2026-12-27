@@ -33,6 +33,8 @@ data class SheetState(
     val replaces: String? = null,
     /** Everything is said and done, the sheet only has to slide out. */
     val isDone: Boolean = false,
+    /** What somebody wants. A link that only has sound changes [kind], but not this. */
+    val chosenKind: DownloadKind = kind,
 ) {
     enum class Step {
         Closed,

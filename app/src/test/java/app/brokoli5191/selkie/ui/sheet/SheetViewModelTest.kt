@@ -249,6 +249,22 @@ class SheetViewModelTest {
     }
 
     @Test
+    fun `one song does not turn the next videos into songs`() = runSheetTest {
+        open(link)
+        answer(foundVideo(formats = SOUND))
+        viewModel.take(listOf(otherLink))
+        assertEquals(DownloadKind.Video, state.kind)
+
+        open(link)
+        answer(foundVideo(formats = SOUND))
+        viewModel.download()
+
+        assertEquals(DownloadKind.Video, settings[Memory.LastType])
+        open(otherLink)
+        assertEquals(DownloadKind.Video, state.kind)
+    }
+
+    @Test
     fun `asking again after an error can help`() = runSheetTest {
         open(link)
         answer(failed("[example] 1: This video is DRM protected"))
@@ -780,6 +796,17 @@ class SheetViewModelTest {
 
         openPost("jpg", "jpg")
         assertEquals(2, images.chosen.size)
+    }
+
+    @Test
+    fun `the type can change while the website thinks about a post`() = runSheetTest {
+        postFiles = listOf("jpg", "mp3")
+        open(tweet)
+        viewModel.choose(DownloadKind.Audio)
+
+        answer(failed("[twitter] 20: No video could be found in this tweet"), tweet)
+
+        assertEquals(listOf(MediaType.Audio), images.chosenParts.map { it.type })
     }
 
     @Test
