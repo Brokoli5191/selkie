@@ -276,7 +276,12 @@ private fun LazyListScope.folders(
         }
         rows(broken, key = { "folder ${it.use}" }) { folder ->
             ActionRow(
-                title = "${stringResource(folder.use.label)}: ${folder.name}",
+                title =
+                    stringResource(
+                        R.string.restore_folder,
+                        stringResource(folder.use.label),
+                        folder.name,
+                    ),
                 onClick = { actions.chooseFolder(folder.use) },
                 text = stringResource(folder.problem.explanation(folder.use)),
             )

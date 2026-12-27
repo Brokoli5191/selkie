@@ -41,6 +41,7 @@ import app.brokoli5191.selkie.ui.component.TextDialog
 import app.brokoli5191.selkie.ui.component.TextInput
 import app.brokoli5191.selkie.ui.component.group
 import app.brokoli5191.selkie.ui.component.heading
+import app.brokoli5191.selkie.ui.text.numberText
 import java.util.Locale
 
 /** @param onProxyChosen is called when a proxy will be used from now on, or another one */
@@ -135,7 +136,7 @@ private fun RowPlace.PartsRow(settings: Settings) {
         value = settings[Connection.Fragments],
         onValueChange = { settings[Connection.Fragments] = it },
         range = 1..32,
-        label = { it.toString() },
+        label = { numberText(it) },
         enabled = !usesAria2c && !isLimited,
     )
 }

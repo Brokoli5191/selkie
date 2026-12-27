@@ -65,6 +65,7 @@ import app.brokoli5191.selkie.ui.component.QuietButton
 import app.brokoli5191.selkie.ui.component.ScreenFrame
 import app.brokoli5191.selkie.ui.component.StrongButton
 import app.brokoli5191.selkie.ui.component.contentMargin
+import app.brokoli5191.selkie.ui.text.joined
 import app.brokoli5191.selkie.ui.text.percentText
 import app.brokoli5191.selkie.ui.text.sizeText
 import app.brokoli5191.selkie.ui.text.status
@@ -255,7 +256,7 @@ private fun Progress.numbers(): String =
             bytesPerSecond?.let { stringResource(R.string.speed, sizeText(it)) },
             secondsLeft?.let { stringResource(R.string.time_left, timeText(it)) },
         )
-        .joinToString()
+        .joined()
 
 @Composable
 private fun TaskAction(state: TaskState, actions: LogActions, modifier: Modifier) {

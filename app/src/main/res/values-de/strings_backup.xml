@@ -72,4 +72,5 @@
     <string name="restore_damaged_desc">Ein Teil der Datei fehlt oder wurde verändert. Wiederhergestellt wurde nichts.</string>
     <string name="restore_too_new">Das Backup stammt aus einer neueren Version</string>
     <string name="restore_too_new_desc">Aktualisiere zuerst Selkie.</string>
+    <string name="restore_folder">%1$s: %2$s</string>
 </resources>

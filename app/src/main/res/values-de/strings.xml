@@ -91,4 +91,5 @@
     <string name="nothing_found">Nichts gefunden</string>
     <string name="allowed">Erlaubt</string>
     <string name="not_allowed">In den Android-Einstellungen ausgeschaltet</string>
+    <string name="list_separator">,\u0020</string>
 </resources>

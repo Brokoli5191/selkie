@@ -29,6 +29,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import app.brokoli5191.selkie.R
+import app.brokoli5191.selkie.ui.text.numberText
 import app.brokoli5191.selkie.ui.theme.LocalMotion
 import app.brokoli5191.selkie.ui.theme.Motion
 import app.brokoli5191.selkie.ui.theme.counting
@@ -77,7 +78,7 @@ private fun ChosenCount(count: Int) {
     val description = stringResource(R.string.selected_item_count, count)
     val style = MaterialTheme.typography.titleLarge.counting()
     Text(
-        text = "$count",
+        text = numberText(count),
         modifier =
             Modifier.widthIn(max = 80.dp).padding(start = 14.dp, end = 6.dp).semantics {
                 contentDescription = description

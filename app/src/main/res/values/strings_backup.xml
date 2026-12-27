@@ -80,4 +80,6 @@
     <string name="restore_damaged_desc">Part of the file is missing or was changed. Nothing has been restored.</string>
     <string name="restore_too_new">This backup comes from a newer version</string>
     <string name="restore_too_new_desc">Update Selkie first.</string>
+    <!-- A folder that has to be chosen again, for example: Video: Movies/Trip -->
+    <string name="restore_folder">%1$s: %2$s</string>
 </resources>

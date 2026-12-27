@@ -98,4 +98,6 @@
     <string name="allowed">Allowed</string>
     <!-- Android does not let Selkie do something, and only the settings of Android can change that -->
     <string name="not_allowed">Turned off in Android\'s settings</string>
+    <!-- Between the parts of a list in one line: Video, 84 MB -->
+    <string name="list_separator">,\u0020</string>
 </resources>

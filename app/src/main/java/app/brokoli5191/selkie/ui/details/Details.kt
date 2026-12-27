@@ -58,6 +58,7 @@ import app.brokoli5191.selkie.ui.component.experimental.SheetScope
 import app.brokoli5191.selkie.ui.component.isLow
 import app.brokoli5191.selkie.ui.component.isNarrow
 import app.brokoli5191.selkie.ui.component.picture
+import app.brokoli5191.selkie.ui.text.joined
 import app.brokoli5191.selkie.ui.text.lengthText
 import app.brokoli5191.selkie.ui.text.sizeText
 
@@ -173,7 +174,7 @@ fun TaskDetails(task: Task, actions: DetailsActions, sheet: SheetScope) {
             factsOf(
                 R.string.website to websiteName(info.extractor, task.url),
                 R.string.duration to info.duration?.let(::lengthText),
-                R.string.format to info.streams.joinToString("\n") { it.describe() },
+                R.string.format to info.streams.map { it.describe() }.joinToString("\n"),
                 R.string.size to info.size?.let { sizeText(it) },
             ),
         mainActions = {
@@ -350,6 +351,8 @@ private fun RowGroupScope.action(
 }
 
 /** For example "1080p, vp09, webm". */
+@Composable
+@ReadOnlyComposable
 private fun MediaStream.describe(): String =
     listOfNotNull(
             resolution?.let { "${it}p" },
@@ -357,7 +360,7 @@ private fun MediaStream.describe(): String =
             audioCodec?.shortCodec(),
             extension.ifEmpty { null },
         )
-        .joinToString()
+        .joined()
 
 /** The part behind the dot describes the profile, for example in `avc1.640028`. */
 private fun String.shortCodec(): String? = substringBefore('.').ifEmpty { null }

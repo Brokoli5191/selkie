@@ -6,6 +6,7 @@ import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import app.brokoli5191.selkie.R
+import app.brokoli5191.selkie.ui.text.joined
 
 /**
  * What SponsorBlock can cut out of a video.
@@ -92,7 +93,7 @@ fun SponsorChoice.summary(): String {
             SponsorCategory.entries
                 .filter { it in categories }
                 .map { stringResource(it.label) }
-                .joinToString()
+                .joined()
         else -> {
             val all = SponsorCategory.entries.size
             pluralStringResource(R.plurals.sponsor_some, all, categories.size, all)

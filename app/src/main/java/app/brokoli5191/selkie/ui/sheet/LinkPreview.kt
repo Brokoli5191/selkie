@@ -47,6 +47,7 @@ import app.brokoli5191.selkie.ui.component.experimental.Loading
 import app.brokoli5191.selkie.ui.component.isLow
 import app.brokoli5191.selkie.ui.component.isNarrow
 import app.brokoli5191.selkie.ui.details.ErrorNotice
+import app.brokoli5191.selkie.ui.text.joined
 import app.brokoli5191.selkie.ui.theme.hasLargeText
 import kotlin.math.roundToInt
 
@@ -211,7 +212,7 @@ internal fun MediaTitle(info: MediaInfo, label: String?, modifier: Modifier) {
         )
         val source = listOf(info.uploader, info.webpageUrl.host).filter(String::isNotEmpty)
         Text(
-            text = (source + listOfNotNull(label)).joinToString(),
+            text = (source + listOfNotNull(label)).joined(),
             modifier = Modifier.padding(top = 2.dp),
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             maxLines = 2,

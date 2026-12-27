@@ -26,7 +26,9 @@ import app.brokoli5191.selkie.ui.component.PictureGap
 import app.brokoli5191.selkie.ui.component.RowPlace
 import app.brokoli5191.selkie.ui.component.SmallPicture
 import app.brokoli5191.selkie.ui.component.isNarrow
+import app.brokoli5191.selkie.ui.text.joined
 import app.brokoli5191.selkie.ui.text.lengthText
+import app.brokoli5191.selkie.ui.text.numberText
 import app.brokoli5191.selkie.ui.theme.counting
 import app.brokoli5191.selkie.ui.theme.hasLargeText
 import app.brokoli5191.selkie.ui.theme.off
@@ -59,7 +61,7 @@ internal fun RowPlace.VideoRow(
         )
     val lines =
         listOfNotNull(
-            details.joinToString().ifEmpty { null },
+            details.joined().ifEmpty { null },
             if (isSaved) stringResource(R.string.already_saved) else null,
         )
     val picture: @Composable () -> Unit = {
@@ -84,7 +86,7 @@ internal fun RowPlace.VideoRow(
         trailingContent = { Checkbox(isChosen, onCheckedChange = null, enabled = isAvailable) },
         overlineContent = {
             Text(
-                text = video.position.toString(),
+                text = numberText(video.position),
                 style = MaterialTheme.typography.labelMedium.counting(),
             )
         },

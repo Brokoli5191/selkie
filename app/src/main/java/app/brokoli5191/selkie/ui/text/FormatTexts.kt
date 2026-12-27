@@ -70,7 +70,7 @@ fun audioFormatText(settings: Settings, suggestion: MediaInfo? = null): String {
     val quality = settings[Formats.Quality]
     return when {
         quality == AudioQuality.Highest -> format ?: stringResource(R.string.best_quality)
-        isConverted -> "$format, ${quality.label}"
+        isConverted -> listOfNotNull(format, quality.label).joined()
         // Among several streams yt-dlp takes the one that comes close.
         format == null -> stringResource(R.string.up_to, quality.label)
         else -> stringResource(R.string.and_up_to, format, quality.label)
@@ -126,7 +126,7 @@ private fun MediaInfo.audioText(): String? {
 @ReadOnlyComposable
 private fun MediaInfo.withSize(name: String): String? {
     val size = size?.let { stringResource(R.string.about_size, sizeText(it)) }
-    return listOfNotNull(name.ifEmpty { null }, size).joinToString().ifEmpty { null }
+    return listOfNotNull(name.ifEmpty { null }, size).joined().ifEmpty { null }
 }
 
 /**

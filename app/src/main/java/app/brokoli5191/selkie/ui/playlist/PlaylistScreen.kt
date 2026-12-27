@@ -36,6 +36,7 @@ import app.brokoli5191.selkie.ui.component.Screen
 import app.brokoli5191.selkie.ui.component.TextInput
 import app.brokoli5191.selkie.ui.component.animatedItem
 import app.brokoli5191.selkie.ui.component.group
+import app.brokoli5191.selkie.ui.text.joined
 import app.brokoli5191.selkie.ui.theme.card
 
 /**
@@ -165,7 +166,7 @@ private fun Header(title: String, videos: PlaylistVideos, modifier: Modifier = M
             )
         }
         Text(
-            text = facts.joinToString(),
+            text = facts.joined(),
             modifier = Modifier.padding(top = 2.dp),
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             style = MaterialTheme.typography.bodyMedium,

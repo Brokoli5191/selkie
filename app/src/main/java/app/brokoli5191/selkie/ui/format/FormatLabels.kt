@@ -28,7 +28,7 @@ class FormatLabels(private val context: Context, private val locale: Locale) {
             if (counts.getValue(label) == 1) label
             else
                 label.copy(
-                    details = listOf(label.details, id).filter(String::isNotEmpty).joinToString(),
+                    details = listOf(label.details, id).filter(String::isNotEmpty).joined(),
                 )
         }
     }
@@ -77,7 +77,7 @@ class FormatLabels(private val context: Context, private val locale: Locale) {
     /** @param language what to call the language, or null if it does not need to be named */
     private fun describe(option: FormatOption, language: String?): FormatLabel {
         val quality =
-            listOfNotNull(language?.let { option.withKind(it) }, qualityOf(option)).joinToString()
+            listOfNotNull(language?.let { option.withKind(it) }, qualityOf(option)).joined()
         val amount =
             option.stream.size?.let(::sizeText)
                 ?: option.bitrate?.takeIf { option.resolution != null }?.let(::bitrateText)
@@ -106,7 +106,9 @@ class FormatLabels(private val context: Context, private val locale: Locale) {
             .filterNotNull()
             .filterNot { it.isEmpty() || it.equals(quality, ignoreCase = true) }
             .distinctBy { it.lowercase() }
-            .joinToString()
+            .joined()
+
+    private fun List<String>.joined() = joinToString(context.getString(R.string.list_separator))
 
     /** Adds to the name of a language what sets this sound apart from others in it. */
     private fun FormatOption.withKind(language: String): String =

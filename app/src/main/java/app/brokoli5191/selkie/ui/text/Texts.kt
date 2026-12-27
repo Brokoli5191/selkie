@@ -36,6 +36,18 @@ val MediaType.label: Int
             MediaType.Image -> R.string.images
         }
 
+/**
+ * Several things in one line, for example "Video, 84 MB". Not all languages have the same comma.
+ */
+@Composable
+@ReadOnlyComposable
+fun List<String>.joined(): String = joinToString(stringResource(R.string.list_separator))
+
+/** A number in the digits of the language. */
+@Composable
+@ReadOnlyComposable
+fun numberText(number: Int): String = String.format(locale, "%d", number)
+
 /** For example "40 %". */
 @Composable
 @ReadOnlyComposable
@@ -111,7 +123,7 @@ private fun summary(types: Set<MediaType>, size: Long?, missing: Int): String {
             size?.let { sizeText(it) },
             pluralStringResource(R.plurals.missing_count, missing, missing).takeIf { missing > 0 },
         )
-    return (names + numbers).joinToString().ifEmpty { stringResource(R.string.status_completed) }
+    return (names + numbers).joined().ifEmpty { stringResource(R.string.status_completed) }
 }
 
 @get:StringRes

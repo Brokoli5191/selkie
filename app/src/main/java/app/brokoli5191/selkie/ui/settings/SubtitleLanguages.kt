@@ -8,6 +8,7 @@ import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import app.brokoli5191.selkie.R
 import app.brokoli5191.selkie.ui.component.MultiChoiceDialog
+import app.brokoli5191.selkie.ui.text.joined
 import java.text.Collator
 import java.util.Locale
 
@@ -82,8 +83,8 @@ internal fun subtitleLanguagesText(patterns: String): String {
     val more = names.size - shown.size
     return when {
         names.isEmpty() -> stringResource(R.string.subtitles_no_language)
-        more == 0 -> shown.joinToString()
-        else -> pluralStringResource(R.plurals.subtitles_and_more, more, shown.joinToString(), more)
+        more == 0 -> shown.joined()
+        else -> pluralStringResource(R.plurals.subtitles_and_more, more, shown.joined(), more)
     }
 }
 
