@@ -27,4 +27,6 @@ data class DownloadedVideoInfo(
     @ColumnInfo(defaultValue = "0") val finishedAt: Long = 0,
     /** The task in the queue that did it. */
     val taskId: String? = null,
+    /** How many files of a post could not be downloaded. */
+    @ColumnInfo(defaultValue = "0") val missing: Int = 0,
 )

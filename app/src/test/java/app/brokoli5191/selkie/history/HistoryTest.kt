@@ -187,6 +187,19 @@ class HistoryTest {
     }
 
     @Test
+    fun `remembers how much of a post is missing`() = runTest {
+        val files = listOf(file("1.jpg").path, file("3.jpg").path)
+        history.add(MediaInfo(title = "a"), files, "https://t.co/a", taskId = "a", missing = 2)
+        val post = entries().single()
+        assertEquals(2, post.missing)
+
+        history.remove(listOf(post), withFiles = false)
+        history.restore(listOf(post))
+
+        assertEquals(post, entries().single())
+    }
+
+    @Test
     fun `a download without a date is still without one after it came back`() = runTest {
         val old =
             HistoryEntry(id = 7, title = "old", files = listOf(HistoryFile("/a", MediaType.Video)))

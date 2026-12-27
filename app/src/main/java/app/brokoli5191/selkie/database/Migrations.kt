@@ -23,7 +23,8 @@ internal object FilesGetTheirOwnTable : Migration(5, 6) {
                 `sharedUrl` TEXT NOT NULL DEFAULT '',
                 `duration` INTEGER,
                 `finishedAt` INTEGER NOT NULL DEFAULT 0,
-                `taskId` TEXT
+                `taskId` TEXT,
+                `missing` INTEGER NOT NULL DEFAULT 0
             )
             """,
         )

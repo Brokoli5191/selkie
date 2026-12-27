@@ -35,6 +35,8 @@ data class HistoryEntry(
     val finishedAt: Long? = null,
     val taskId: String? = null,
     val files: List<HistoryFile> = emptyList(),
+    /** How many files of a post could not be downloaded. */
+    val missing: Int = 0,
 ) {
     /** Where to get it again, or nothing if nobody knows. */
     val link: String
@@ -72,8 +74,17 @@ class History(
     }
         .flowOn(dispatcher)
 
-    /** @param sharedUrl the link that led to the download */
-    suspend fun add(info: MediaInfo, files: List<String>, sharedUrl: String, taskId: String) =
+    /**
+     * @param sharedUrl the link that led to the download
+     * @param missing how many files could not be downloaded
+     */
+    suspend fun add(
+        info: MediaInfo,
+        files: List<String>,
+        sharedUrl: String,
+        taskId: String,
+        missing: Int = 0,
+    ) =
         withContext(dispatcher) {
             dao.add(
                 StoredEntry(
@@ -89,6 +100,7 @@ class History(
                             duration = info.duration,
                             finishedAt = now(),
                             taskId = taskId,
+                            missing = missing,
                         ),
                     files =
                         files.map {
@@ -147,6 +159,7 @@ private fun StoredEntry.toEntry() =
         finishedAt = info.finishedAt.takeIf { it > 0 },
         taskId = info.taskId,
         files = files.sortedBy { it.id }.map { HistoryFile(it.path, it.type, it.size) },
+        missing = info.missing,
     )
 
 private fun HistoryEntry.toStored() =
@@ -164,6 +177,7 @@ private fun HistoryEntry.toStored() =
                 duration = duration,
                 finishedAt = finishedAt ?: 0,
                 taskId = taskId,
+                missing = missing,
             ),
         files =
             files.map {
