@@ -23,14 +23,19 @@ class Reports(private val ytDlp: InstalledYtDlp) {
             .trimIndent()
     }
 
-    fun about(e: Throwable): String =
-        "${versions()}\n\n${e.stackTraceToString().withoutSecrets().shorten()}"
+    /**
+     * About a crash. Everybody can read that later on, so there is nothing about the user in it.
+     */
+    fun about(e: Throwable): String {
+        val trace = e.stackTraceToString().withoutSecrets().withoutPersonalData()
+        return "${versions()}\n\n${trace.shorten()}"
+    }
 
     /** @param log what the programs have printed, empty if nobody knows any more */
     fun about(task: Task, log: List<String>): String {
         val message = (task.state as? TaskState.Failed)?.error?.message.orEmpty()
         val output = log.joinToString("\n").ifBlank { message }
-        return "${versions()}\nLink: ${task.url}\n\n${output.shorten()}"
+        return "${versions()}\nLink: ${task.url.withoutSecrets()}\n\n${output.shorten()}"
     }
 
     // The beginning says what happened, and the end where it began. An intent cannot carry more

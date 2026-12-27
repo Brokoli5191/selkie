@@ -1,9 +1,11 @@
 package app.brokoli5191.selkie.crash
 
+import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.os.Bundle
-import androidx.activity.ComponentActivity
+import androidx.appcompat.app.AppCompatActivity
+import app.brokoli5191.selkie.MainActivity
 import app.brokoli5191.selkie.settings.SettingStore
 import app.brokoli5191.selkie.settings.Settings
 import app.brokoli5191.selkie.ui.crash.CrashReportScreen
@@ -13,21 +15,22 @@ import app.brokoli5191.selkie.ui.theme.setSelkieContent
  * Tells about a crash. It runs in a process of its own and uses nothing of the rest of the app, not
  * even the settings, because any of it could be the reason for the crash.
  */
-class CrashReportActivity : ComponentActivity() {
+class CrashReportActivity : AppCompatActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         val report = intent.getStringExtra(REPORT).orEmpty()
         setSelkieContent(Settings(NothingStored)) {
-            CrashReportScreen(
-                report = report,
-                onRestart = {
-                    packageManager.getLaunchIntentForPackage(packageName)?.let(::startActivity)
-                    finish()
-                },
-                onClose = ::finishAndRemoveTask,
-            )
+            CrashReportScreen(report, onStartAgain = ::startAgain)
         }
     }
+
+    /**
+     * This page goes away with its task, otherwise Android would open it again from the recents.
+     */
+    private fun startAgain() =
+        startActivity(
+            Intent.makeRestartActivityTask(ComponentName(this, MainActivity::class.java)),
+        )
 
     private object NothingStored : SettingStore {
         override fun read(key: String): String? = null

@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="crash_title">Selkie ist abgestürzt</string>
+    <string name="crash_what_now">Downloads, die gerade liefen, kannst du nach dem Neustart fortsetzen.</string>
+    <string name="crash_start_again">Neu starten</string>
+    <string name="crash_report_on_github">Auf GitHub melden</string>
+    <string name="crash_report_on_github_desc">Öffnet ein Formular mit diesem Bericht</string>
+    <string name="crash_show_report">Bericht anzeigen</string>
+    <string name="crash_hide_report">Bericht ausblenden</string>
+</resources>

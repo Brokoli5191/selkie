@@ -2,6 +2,7 @@ package app.brokoli5191.selkie
 
 import android.os.Bundle
 import androidx.appcompat.app.AppCompatActivity
+import app.brokoli5191.selkie.crash.showKeptReport
 import app.brokoli5191.selkie.service.QueueObserver
 import app.brokoli5191.selkie.settings.Settings
 import app.brokoli5191.selkie.settings.YtDlpUpdates
@@ -24,6 +25,7 @@ class MainActivity : AppCompatActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        if (showKeptReport()) return finish()
         // Otherwise somebody has only turned the phone or comes back.
         if (savedInstanceState == null) {
             appScope.launch { ytDlpUpdates.updateIfDue() }
