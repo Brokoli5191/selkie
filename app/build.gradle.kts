@@ -12,11 +12,15 @@ plugins {
     alias(libs.plugins.ktfmt.gradle)
 }
 
-val keystoreProperties: Properties? =
-    rootProject
-        .file("keystore.properties")
-        .takeIf { it.exists() }
-        ?.let { file -> Properties().apply { file.inputStream().use(::load) } }
+val keystoreProperties =
+    Properties().apply {
+        val file = rootProject.file("keystore.properties")
+        if (file.exists()) file.inputStream().use(::load)
+    }
+
+/** Comes from the environment in the release workflow and from a file on the own computer. */
+fun signingValue(variable: String, property: String): String? =
+    providers.environmentVariable(variable).orNull ?: keystoreProperties.getProperty(property)
 
 val splitApks = !providers.gradleProperty("noSplits").isPresent
 
@@ -63,12 +67,12 @@ android {
     }
 
     signingConfigs {
-        keystoreProperties?.let { properties ->
+        signingValue("SIGNING_STORE_FILE", "storeFile")?.let { keystore ->
             create("release") {
-                keyAlias = properties.getProperty("keyAlias")
-                keyPassword = properties.getProperty("keyPassword")
-                storeFile = file(properties.getProperty("storeFile"))
-                storePassword = properties.getProperty("storePassword")
+                storeFile = file(keystore)
+                storePassword = signingValue("SIGNING_STORE_PASSWORD", "storePassword")
+                keyAlias = signingValue("SIGNING_KEY_ALIAS", "keyAlias")
+                keyPassword = signingValue("SIGNING_KEY_PASSWORD", "keyPassword")
             }
         }
     }
