@@ -60,8 +60,6 @@ jobs:
           path: |
             app/build/reports
             app/build/outputs/roborazzi
-            app/src/test/screenshots/*_compare.png
-            app/src/test/screenshots/*_actual.png
           retention-days: 7
 
   apk:

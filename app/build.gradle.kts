@@ -43,8 +43,6 @@ android {
         targetSdk = libs.versions.targetSdk.get().toInt()
         versionCode = selkieVersion.code
         versionName = selkieVersion.name
-        testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
-        vectorDrawables { useSupportLibrary = true }
         buildConfigField("String", "YT_DLP_VERSION", "\"${libs.versions.ytDlp.get()}\"")
 
         if (!splitApks) {
@@ -199,7 +197,6 @@ dependencies {
 
     implementation(platform(libs.androidx.compose.bom))
     implementation(libs.bundles.androidxCompose)
-    debugImplementation(libs.androidx.compose.ui.tooling)
     debugImplementation(libs.androidx.compose.ui.test.manifest)
 
     implementation(libs.coil.compose)
@@ -223,9 +220,4 @@ dependencies {
 
     testImplementation(platform(libs.androidx.compose.bom))
     testImplementation(libs.bundles.unitTest)
-
-    androidTestImplementation(platform(libs.androidx.compose.bom))
-    androidTestImplementation(libs.androidx.test.ext)
-    androidTestImplementation(libs.androidx.test.runner)
-    androidTestImplementation(libs.androidx.test.espresso.core)
 }
