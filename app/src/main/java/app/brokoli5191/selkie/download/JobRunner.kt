@@ -1,17 +1,21 @@
 package app.brokoli5191.selkie.download
 
+import app.brokoli5191.selkie.errors.ErrorCategory
 import app.brokoli5191.selkie.gallery.PhotoSites
+import app.brokoli5191.selkie.history.SavedMedia
 import app.brokoli5191.selkie.media.MediaType
 
 /**
  * Passes every task on to the runner that knows how to do its job. Nobody has looked at some of the
- * links before, and then it shows only during the work that there are pictures behind one.
+ * links before, and then it shows only during the work that there are pictures behind one, or that
+ * the same is on the phone already.
  */
 class JobRunner(
     private val media: TaskRunner,
     private val posts: PostRunner,
     private val commands: TaskRunner,
     private val logs: TaskLogs,
+    private val savedMedia: suspend () -> SavedMedia,
 ) : TaskRunner {
 
     override suspend fun run(task: Task, updates: TaskRunner.Updates): TaskRunner.Result {
@@ -21,19 +25,42 @@ class JobRunner(
             is Task.Job.Command -> commands.run(task, updates)
             is Task.Job.Post -> posts.run(task, updates)
             is Task.Job.Media ->
-                when {
-                    !task.mayBePost -> media.run(task, updates)
-                    task.info.parts.isNotEmpty() -> posts.run(task, updates)
-                    PhotoSites.isPhotoLink(task.ownUrl) ->
-                        // If there are no pictures after all, yt-dlp may know what it is.
-                        posts.run(task, updates).orElse { media.run(task, updates) }
-
-                    else -> runMedia(task, updates)
-                }
+                if (task.isUnseen) runUnlessSaved(task, updates) else runMedia(task, updates)
         }
     }
 
-    private suspend fun runMedia(task: Task, updates: TaskRunner.Updates): TaskRunner.Result {
+    /** Two links can lead to the same, and that shows only when the website has answered. */
+    private suspend fun runUnlessSaved(
+        task: Task,
+        updates: TaskRunner.Updates,
+    ): TaskRunner.Result =
+        try {
+            runMedia(task, CopyWatcher(task, savedMedia(), updates))
+        } catch (_: IsSaved) {
+            TaskRunner.Result.Failed(
+                TaskError(
+                    category = ErrorCategory.AlreadySaved,
+                    message = "It is in the history, and its files are still there.",
+                    step = TaskError.Step.Download,
+                ),
+            )
+        }
+
+    private suspend fun runMedia(task: Task, updates: TaskRunner.Updates): TaskRunner.Result =
+        when {
+            !task.mayBePost -> media.run(task, updates)
+            task.info.parts.isNotEmpty() -> posts.run(task, updates)
+            PhotoSites.isPhotoLink(task.ownUrl) ->
+                // If there are no pictures after all, yt-dlp may know what it is.
+                posts.run(task, updates).orElse { media.run(task, updates) }
+
+            else -> runMediaOrPost(task, updates)
+        }
+
+    private suspend fun runMediaOrPost(
+        task: Task,
+        updates: TaskRunner.Updates,
+    ): TaskRunner.Result {
         val result =
             try {
                 media.run(task, MusicWatcher(task, updates))
@@ -63,6 +90,16 @@ class JobRunner(
             is Task.Job.Media -> media.cleanUp(task)
         }
 
+    /** The sheet did not know what is behind the link, so it could not say that it is there. */
+    private val Task.isUnseen: Boolean
+        get() {
+            val job = job as? Task.Job.Media ?: return false
+            return info.streams.isEmpty() &&
+                info.parts.isEmpty() &&
+                job.item == null &&
+                !job.preferences.again
+        }
+
     /** False if somebody has seen that there is a video, and has chosen one of its formats. */
     private val Task.mayBePost: Boolean
         get() = ownUrl.isNotEmpty() && preferences?.formatId.isNullOrEmpty()
@@ -84,4 +121,20 @@ class JobRunner(
     }
 
     private class PicturesAreMissing : Exception()
+
+    /** Stops everything if the files are there already. The exception ends the program here too. */
+    private class CopyWatcher(
+        private val task: Task,
+        private val saved: SavedMedia,
+        private val updates: TaskRunner.Updates,
+    ) : TaskRunner.Updates by updates {
+        override fun found(info: MediaInfo) {
+            // The list shall show what it is in any case.
+            updates.found(info)
+            val type = task.preferences?.type ?: MediaType.Video
+            if (saved.has(task.url, info, type)) throw IsSaved()
+        }
+    }
+
+    private class IsSaved : Exception()
 }

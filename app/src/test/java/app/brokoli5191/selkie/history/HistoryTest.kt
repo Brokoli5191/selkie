@@ -345,6 +345,46 @@ class HistoryTest {
         assertEquals(emptyList<String>(), history.filesOf(listOf(pictures)))
     }
 
+    private suspend fun isSaved(info: MediaInfo, type: MediaType = MediaType.Video) =
+        history.savedMedia().has("https://other.link/x", info, type)
+
+    @Test
+    fun `knows what is there by the answer of the website`() = runTest {
+        val video = MediaInfo(id = "7", extractor = "Vimeo", duration = 60, streams = streams())
+        assertFalse(isSaved(video))
+
+        val file = file("Lanterns.mp4")
+        addLanterns(file)
+
+        assertTrue(isSaved(video))
+        assertFalse("The music is something else", isSaved(video, MediaType.Audio))
+        assertFalse(isSaved(video.copy(id = "8")))
+        assertFalse(isSaved(video.copy(extractor = "Youtube")))
+        assertTrue(file.delete())
+        assertFalse("Whoever has deleted it wants it again", isSaved(video))
+    }
+
+    @Test
+    fun `a post is there if all of its parts are`() = runTest {
+        val parts = listOf(MediaType.Image, MediaType.Image, MediaType.Audio)
+        val post = MediaInfo(id = "7", extractor = "Vimeo", parts = parts)
+        addLanterns(file("1.jpg"), file("2.jpg"))
+        assertFalse(isSaved(post))
+
+        addLanterns(file("3.jpg"), file("4.jpg"), file("5.mp3"))
+        assertTrue(isSaved(post))
+    }
+
+    @Test
+    fun `nobody can tell whether a live stream is there already`() = runTest {
+        addLanterns(file("Lanterns.mp4"))
+
+        assertFalse(isSaved(MediaInfo(id = "7", extractor = "Vimeo", streams = streams())))
+        assertFalse(isSaved(MediaInfo(id = "7", extractor = "Vimeo", duration = 60)))
+    }
+
+    private fun streams() = listOf(MediaStream("22", videoCodec = "avc1", audioCodec = "mp4a"))
+
     private val lanterns = Wanted(setOf("https://example.com/7"), website = "Vimeo", id = "7")
 
     /** The names of the files that are there for [lanterns], one list for each download. */

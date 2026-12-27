@@ -38,6 +38,9 @@ enum class ErrorCategory {
     /** The file with the names of earlier downloads says that this is one of them. */
     AlreadyInArchive,
 
+    /** The history says so, and the files are still there. */
+    AlreadySaved,
+
     /** Everything else. A wrong explanation would be worse than none. */
     Unknown,
 }

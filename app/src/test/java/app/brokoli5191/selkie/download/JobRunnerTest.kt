@@ -6,6 +6,7 @@ import app.brokoli5191.selkie.gallery.FakeGalleryDl
 import app.brokoli5191.selkie.gallery.GalleryDlArguments
 import app.brokoli5191.selkie.gallery.PostLookup
 import app.brokoli5191.selkie.gallery.postJson
+import app.brokoli5191.selkie.history.SavedMedia
 import app.brokoli5191.selkie.media.MediaType
 import java.io.File
 import kotlinx.coroutines.runBlocking
@@ -62,7 +63,13 @@ class JobRunnerTest {
                 ),
             commands = NamedRunner("command") { DONE },
             logs = logs,
+            savedMedia = { SavedMedia { link, info, type -> saved(link, info, type) } },
         )
+    }
+
+    /** What the history says. */
+    private var saved: (link: String, info: MediaInfo, type: MediaType) -> Boolean = { _, _, _ ->
+        false
     }
 
     private val tikTok = "https://vm.tiktok.com/ZGdhVtER2/"
@@ -124,6 +131,59 @@ class JobRunnerTest {
             calls,
         )
         assertTrue(galleryDl.calls.isEmpty())
+    }
+
+    private val video = MediaInfo(id = "7", title = "Clip", streams = listOf(MediaStream("22")))
+
+    /** Finds a video and downloads it. */
+    private fun mediaHasVideo() {
+        media = {
+            it.found(video)
+            calls += "media downloads"
+            DONE
+        }
+    }
+
+    @Test
+    fun `stops as soon as it shows that the same is there already`() {
+        mediaHasVideo()
+        saved = { link, info, type ->
+            link == "https://odd.test/x1" && info == video && type == MediaType.Video
+        }
+
+        assertEquals(ErrorCategory.AlreadySaved, run(task()).error().category)
+        assertEquals(listOf("media runs"), calls)
+        assertEquals("The list says what it is", listOf(video), updates.found)
+
+        // The music of the same video is something else.
+        val music = DownloadPreferences(type = MediaType.Audio)
+        assertEquals(DONE, run(task(preferences = music)))
+    }
+
+    @Test
+    fun `whoever has seen that something is there gets it again`() {
+        mediaHasVideo()
+        saved = { _, _, _ -> true }
+
+        val item = PlaylistItem("Mix", index = 2, isPicked = false)
+        val tasks =
+            listOf(
+                task(preferences = DownloadPreferences(again = true)),
+                // These were chosen from a list or after a look at the video.
+                task(item = item),
+                task(info = video),
+            )
+
+        for (task in tasks) assertEquals(DONE, run(task))
+    }
+
+    @Test
+    fun `a post is not saved twice either`() {
+        galleryDlHas("jpg", "jpg")
+        saved = { _, info, _ -> info.parts == listOf(MediaType.Image, MediaType.Image) }
+
+        assertEquals(ErrorCategory.AlreadySaved, run(task(photo)).error().category)
+        assertEquals("Only the question what is there", 1, galleryDl.calls.size)
     }
 
     @Test

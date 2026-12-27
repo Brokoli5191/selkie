@@ -48,11 +48,14 @@ import app.brokoli5191.selkie.ui.component.InlineButton
 import app.brokoli5191.selkie.ui.component.MediaPreview
 import app.brokoli5191.selkie.ui.component.MediaRow
 import app.brokoli5191.selkie.ui.component.MediaTitle
+import app.brokoli5191.selkie.ui.component.NoticeKind
 import app.brokoli5191.selkie.ui.component.PictureGap
 import app.brokoli5191.selkie.ui.component.SmallPicture
 import app.brokoli5191.selkie.ui.component.animatedShape
 import app.brokoli5191.selkie.ui.component.picture
 import app.brokoli5191.selkie.ui.component.smallPictureWidth
+import app.brokoli5191.selkie.ui.details.icon
+import app.brokoli5191.selkie.ui.details.kind
 import app.brokoli5191.selkie.ui.text.percentText
 import app.brokoli5191.selkie.ui.text.sizeText
 import app.brokoli5191.selkie.ui.text.status
@@ -216,13 +219,13 @@ private fun Suggestion(task: Task, actions: DownloadActions) {
 
 @Composable
 private fun Status(item: HomeItem, isFileGone: Boolean) {
-    val isFailed = (item as? HomeItem.InQueue)?.task?.state is TaskState.Failed
+    val error = ((item as? HomeItem.InQueue)?.task?.state as? TaskState.Failed)?.error
     val colors = MaterialTheme.colorScheme
-    val color = if (isFailed) colors.error else colors.onSurfaceVariant
+    val color = if (error?.kind == NoticeKind.Problem) colors.error else colors.onSurfaceVariant
     Row(Modifier.padding(top = 2.dp)) {
-        if (isFailed) {
+        if (error != null) {
             Icon(
-                painterResource(R.drawable.ic_error),
+                painterResource(error.icon),
                 contentDescription = null,
                 modifier = Modifier.padding(top = 1.dp, end = 6.dp).size(18.dp),
                 tint = color,

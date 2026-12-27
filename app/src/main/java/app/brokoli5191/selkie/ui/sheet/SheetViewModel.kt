@@ -403,7 +403,9 @@ class SheetViewModel(
                         ?.let { answer.post.toTask(link, preferences, it) },
                 )
 
-            else -> state.links.map { Task(it, Task.Job.Media(preferences)) }
+            // The hint about it stands next to the link, and there it was left in the list.
+            else ->
+                state.links.map { Task(it, Task.Job.Media(preferences.againIf(state.isSaved(it)))) }
         }
     }
 

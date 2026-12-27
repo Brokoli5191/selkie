@@ -196,6 +196,7 @@ fun appModule(context: Context, scope: CoroutineScope): Module = module {
         }
         JobRunner(
             logs = get(),
+            savedMedia = history::savedMedia,
             media =
                 MediaRunner(
                     ytDlp = get(),

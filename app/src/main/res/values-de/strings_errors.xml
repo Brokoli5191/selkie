@@ -24,7 +24,7 @@
     <string name="problem_no_video">Nichts zum Herunterladen</string>
     <string name="problem_no_video_msg">In diesem Beitrag gibt es weder Video noch Ton.</string>
     <string name="problem_component">Für Bilder fehlt eine Komponente</string>
-    <string name="problem_component_msg">Falls dieser Beitrag Bilder hat, holt sie gallery-dl. Das ist ein freies Programm von pypi.org mit rund 2 MB.</string>
+    <string name="problem_component_msg">Falls dieser Beitrag Bilder hat, holt sie gallery-dl. Das ist ein freies Programm von pypi.org mit rund 2\u00A0MB.</string>
     <string name="problem_not_installed">gallery-dl konnte nicht installiert werden</string>
     <string name="problem_not_installed_msg">pypi.org ist gerade nicht erreichbar. Schau, ob du Internet hast, und versuch es dann noch einmal.</string>
     <string name="problem_does_not_start">gallery-dl läuft auf diesem Handy nicht</string>
@@ -33,6 +33,7 @@
     <string name="problem_playlist_msg">Such dir aus, welche Videos davon du haben willst.</string>
     <string name="problem_archive">Schon einmal heruntergeladen</string>
     <string name="problem_archive_msg">Es steht im Archiv, darum hat Selkie es ausgelassen.</string>
+    <string name="problem_saved_msg">Die Datei ist noch auf deinem Handy, darum hat Selkie sie ausgelassen.</string>
     <string name="problem_unknown_msg">In den Details steht, was genau passiert ist.</string>
 
     <string name="sign_in">Anmelden</string>

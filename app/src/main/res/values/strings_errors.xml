@@ -25,7 +25,7 @@
     <string name="problem_no_video">Nothing to download</string>
     <string name="problem_no_video_msg">There is neither a video nor sound in this post.</string>
     <string name="problem_component">Images need a component</string>
-    <string name="problem_component_msg">If this post has images, gallery-dl can get them. It is a free program from pypi.org, about 2 MB to download.</string>
+    <string name="problem_component_msg">If this post has images, gallery-dl can get them. It is a free program from pypi.org, about 2\u00A0MB to download.</string>
     <string name="problem_not_installed">gallery-dl could not be installed</string>
     <string name="problem_not_installed_msg">pypi.org cannot be reached right now. Check your connection and try it again.</string>
     <string name="problem_does_not_start">gallery-dl does not run on this phone</string>
@@ -34,6 +34,7 @@
     <string name="problem_playlist_msg">Choose which of its videos you want.</string>
     <string name="problem_archive">Downloaded before</string>
     <string name="problem_archive_msg">It is in the archive, so Selkie has left it out.</string>
+    <string name="problem_saved_msg">The file is still on your phone, so Selkie has left it out.</string>
     <string name="problem_unknown_msg">The details say what exactly has happened.</string>
 
     <!-- What helps, as the label of a button -->

@@ -47,6 +47,7 @@ class ErrorTextsTest {
                 ErrorCategory.DoesNotStart to null,
                 ErrorCategory.Playlist to Remedy.ChooseVideos,
                 ErrorCategory.AlreadyInArchive to Remedy.DownloadAnyway,
+                ErrorCategory.AlreadySaved to Remedy.DownloadAnyway,
                 ErrorCategory.Unknown to Remedy.ShowDetails,
             ),
             ErrorCategory.entries.associateWith { it.remedy },

@@ -76,11 +76,10 @@ private val SheetState.needed: Map<MediaType, Int>?
 internal val SheetState.savedFile: String?
     get() {
         val needed = needed ?: return null
-        val copy = saved.find { copy -> needed.all { (type, count) -> copy.has(type, count) } }
-        return copy?.files?.find { it.type in needed }?.path
+        return saved.find { it.has(needed) }?.files?.find { it.type in needed }?.path
     }
 
-/** Whether [link] is one of several of which nobody needs another copy in this format. */
+/** Whether there is a file from [link] already, in the format that is chosen. */
 internal fun SheetState.isSaved(link: String): Boolean {
     val type = kind.type ?: return false
     return copies[Wanted(link)].orEmpty().any { it.has(type) }

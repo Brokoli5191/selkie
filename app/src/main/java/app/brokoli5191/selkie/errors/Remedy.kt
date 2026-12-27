@@ -31,7 +31,8 @@ val ErrorCategory.remedy: Remedy?
             ErrorCategory.FolderProblem -> Remedy.ChooseFolder
             ErrorCategory.ComponentMissing -> Remedy.InstallComponent
             ErrorCategory.Playlist -> Remedy.ChooseVideos
-            ErrorCategory.AlreadyInArchive -> Remedy.DownloadAnyway
+            ErrorCategory.AlreadyInArchive,
+            ErrorCategory.AlreadySaved -> Remedy.DownloadAnyway
             ErrorCategory.Unknown -> Remedy.ShowDetails
             ErrorCategory.Unavailable,
             ErrorCategory.GeoBlocked,

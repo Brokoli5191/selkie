@@ -34,6 +34,7 @@ private fun ErrorCategory.title(step: TaskError.Step): Int =
         ErrorCategory.DoesNotStart -> R.string.problem_does_not_start
         ErrorCategory.Playlist -> R.string.problem_playlist
         ErrorCategory.AlreadyInArchive -> R.string.problem_archive
+        ErrorCategory.AlreadySaved -> R.string.already_saved
         ErrorCategory.Unknown ->
             when (step) {
                 TaskError.Step.LookUp -> R.string.fetch_info_error_msg
@@ -70,6 +71,7 @@ fun TaskError.advice(isNewest: Boolean): Int =
         ErrorCategory.DoesNotStart -> R.string.problem_does_not_start_msg
         ErrorCategory.Playlist -> R.string.problem_playlist_msg
         ErrorCategory.AlreadyInArchive -> R.string.problem_archive_msg
+        ErrorCategory.AlreadySaved -> R.string.problem_saved_msg
         ErrorCategory.Unknown -> R.string.problem_unknown_msg
     }
 

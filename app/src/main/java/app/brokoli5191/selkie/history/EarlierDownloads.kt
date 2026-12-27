@@ -1,5 +1,6 @@
 package app.brokoli5191.selkie.history
 
+import app.brokoli5191.selkie.download.MediaInfo
 import app.brokoli5191.selkie.links.UrlNormalizer
 import app.brokoli5191.selkie.media.MediaType
 
@@ -22,6 +23,19 @@ data class Wanted(val links: Set<String>, val website: String = "", val id: Stri
 data class SavedCopy(val files: List<HistoryFile>) {
     /** @param count how many files of this type there should be */
     fun has(type: MediaType, count: Int = 1): Boolean = files.count { it.type == type } >= count
+
+    /** @param needed how many files of which types there should be */
+    fun has(needed: Map<MediaType, Int>): Boolean = needed.all { (type, count) -> has(type, count) }
+}
+
+/** Says at once whether somebody has something already. */
+fun interface SavedMedia {
+    /**
+     * @param link what somebody has shared
+     * @param info what is behind it
+     * @param type what shall come of it
+     */
+    fun has(link: String, info: MediaInfo, type: MediaType): Boolean
 }
 
 /** Finds the downloads that had the same in them as what somebody wants now. */

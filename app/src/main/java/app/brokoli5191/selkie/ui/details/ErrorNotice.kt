@@ -78,16 +78,27 @@ private val Remedy.forLookup: Remedy
             else -> this
         }
 
-/** Nothing is wrong. Nobody has needed the program before. */
-private val TaskError.isOffer: Boolean
-    get() = category == ErrorCategory.ComponentMissing
-
 @get:DrawableRes
 internal val TaskError.icon: Int
-    get() = if (isOffer) R.drawable.ic_image else R.drawable.ic_error
+    get() =
+        when (category) {
+            ErrorCategory.ComponentMissing -> R.drawable.ic_image
+            ErrorCategory.AlreadyInArchive,
+            ErrorCategory.AlreadySaved -> R.drawable.ic_check
+
+            else -> R.drawable.ic_error
+        }
 
 internal val TaskError.kind: NoticeKind
-    get() = if (isOffer) NoticeKind.Hint else NoticeKind.Problem
+    get() =
+        when (category) {
+            // Nothing is wrong. Nobody has needed the program before, or it is all there already.
+            ErrorCategory.ComponentMissing,
+            ErrorCategory.AlreadyInArchive,
+            ErrorCategory.AlreadySaved -> NoticeKind.Hint
+
+            else -> NoticeKind.Problem
+        }
 
 /** The words of the program itself, for whoever wants to look them up or pass them on. */
 @Composable

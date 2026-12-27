@@ -12,6 +12,7 @@ import app.brokoli5191.selkie.storage.SavedFiles
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.withContext
@@ -171,12 +172,36 @@ class History(
      * files of downloads that had the same in them, because that takes a while on an SD card.
      */
     fun copiesOf(things: List<Wanted>): Flow<Map<Wanted, List<SavedCopy>>> =
-        entries
-            .map { entries ->
-                val earlier = EarlierDownloads(entries)
-                things.associateWith { thing -> earlier.of(thing).mapNotNull(::copyOf) }
+        entries.map { things.associateWith(copiesIn(it)) }.flowOn(dispatcher)
+
+    private fun copiesIn(entries: List<HistoryEntry>): (Wanted) -> List<SavedCopy> {
+        val earlier = EarlierDownloads(entries)
+        return { wanted -> earlier.of(wanted).mapNotNull(::copyOf) }
+    }
+
+    /**
+     * Whether what is behind a link is on the phone already. This reads the history first, and what
+     * it returns can answer at once.
+     */
+    suspend fun savedMedia(): SavedMedia =
+        withContext(dispatcher) {
+            val copies = copiesIn(entries.first())
+            SavedMedia { link, info, type ->
+                val needed = info.needed(type)
+                val wanted = Wanted(setOf(link, info.webpageUrl), info.extractor, info.id)
+                needed != null && copies(wanted).any { it.has(needed) }
             }
-            .flowOn(dispatcher)
+        }
+
+    /** How many files of which types belong to it, or null if nobody can tell. */
+    private fun MediaInfo.needed(type: MediaType): Map<MediaType, Int>? =
+        when {
+            parts.isNotEmpty() -> parts.groupingBy { it }.eachCount()
+            // Several videos in one post, or a live stream, of which there is another part each
+            // time.
+            streams.isEmpty() || duration == null -> null
+            else -> mapOf((if (isAudioOnly) MediaType.Audio else type) to 1)
+        }
 
     private fun copyOf(entry: HistoryEntry): SavedCopy? {
         val files =
