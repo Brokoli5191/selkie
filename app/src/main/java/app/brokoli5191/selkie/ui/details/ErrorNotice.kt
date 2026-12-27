@@ -51,7 +51,7 @@ fun ErrorNotice(
     modifier: Modifier = Modifier,
 ) {
     var showsMessage by rememberSaveable { mutableStateOf(false) }
-    val remedy = error.remedy?.forLookup
+    val remedy = error.remedy
     val isUnknown = remedy == Remedy.ShowDetails
     Notice(
         text = stringResource(error.advice(isNewest)),
@@ -67,18 +67,6 @@ fun ErrorNotice(
     )
     if (showsMessage) MessageDialog(details, onDismiss = { showsMessage = false })
 }
-
-/** Nothing is chosen and nothing is saved yet. Trying again is all that is left. */
-private val Remedy.forLookup: Remedy
-    get() =
-        when (this) {
-            Remedy.ChooseFormat,
-            Remedy.ChooseVideos,
-            Remedy.ChooseFolder,
-            Remedy.DownloadAnyway -> Remedy.Retry
-
-            else -> this
-        }
 
 @get:DrawableRes
 internal val TaskError.icon: Int

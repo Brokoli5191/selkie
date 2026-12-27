@@ -216,6 +216,24 @@ class MediaLookupTest {
     }
 
     @Test
+    fun `nobody has chosen anything yet that could be wrong`() = runTest {
+        val errors =
+            listOf(
+                "[odd] 1: Requested format is not available. Use --list-formats for a list",
+                "unable to open for writing: [Errno 30] Read-only file system: 'x'",
+            )
+        for (error in errors) {
+            val lookup =
+                lookup(ytDlp = FakeYtDlp { _, _ -> ProcessOutput(1, stderr = "ERROR: $error") })
+
+            val result = lookup.lookUp(url, preferences).error()
+
+            assertEquals(ErrorCategory.Unknown, result.category)
+            assertEquals(error, result.message)
+        }
+    }
+
+    @Test
     fun `cookies and passwords are in no log`() = runTest {
         val stderr =
             "[debug] Proxy map: {'all': 'http://mira:tulip7@proxy.test:8080'}\n" +

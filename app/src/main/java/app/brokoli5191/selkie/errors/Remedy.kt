@@ -21,6 +21,19 @@ enum class Remedy {
     ShowDetails,
 }
 
+/**
+ * What this means for somebody who has only asked what there is behind a link. Nobody has chosen a
+ * format or a folder for that, so nobody can choose another one.
+ */
+val ErrorCategory.ofLookup: ErrorCategory
+    get() =
+        when (this) {
+            ErrorCategory.FormatUnavailable,
+            ErrorCategory.FolderProblem -> ErrorCategory.Unknown
+
+            else -> this
+        }
+
 /** Null if nobody can do anything about it. */
 val ErrorCategory.remedy: Remedy?
     get() =

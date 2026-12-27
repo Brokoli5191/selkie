@@ -4,6 +4,7 @@ import android.content.Context
 import app.brokoli5191.selkie.engine.ProcessOutput
 import app.brokoli5191.selkie.engine.YtDlp
 import app.brokoli5191.selkie.errors.YtDlpErrors
+import app.brokoli5191.selkie.errors.ofLookup
 import app.brokoli5191.selkie.storage.writeAtomically
 import java.io.File
 import java.security.MessageDigest
@@ -101,7 +102,7 @@ class MediaLookup(
         Result.Failed(
             error =
                 TaskError.of(
-                    category = YtDlpErrors.categoryOf(output.stderr),
+                    category = YtDlpErrors.categoryOf(output.stderr).ofLookup,
                     message = output.errorMessage(),
                     step = TaskError.Step.LookUp,
                 ),

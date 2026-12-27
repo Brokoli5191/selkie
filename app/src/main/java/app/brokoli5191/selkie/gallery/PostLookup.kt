@@ -6,6 +6,7 @@ import app.brokoli5191.selkie.download.asLog
 import app.brokoli5191.selkie.engine.Tool
 import app.brokoli5191.selkie.errors.ErrorCategory
 import app.brokoli5191.selkie.errors.GalleryDlErrors
+import app.brokoli5191.selkie.errors.ofLookup
 import kotlin.time.Duration.Companion.minutes
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
@@ -48,7 +49,7 @@ class PostLookup(
                     output.succeeded && !GalleryDlErrors.areIn(log) -> Result.Nothing
                     else ->
                         failed(
-                            GalleryDlErrors.categoryOf(log, output.exitCode),
+                            GalleryDlErrors.categoryOf(log, output.exitCode).ofLookup,
                             GalleryDlErrors.messageOf(log),
                             log,
                         )
