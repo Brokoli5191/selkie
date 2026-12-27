@@ -29,8 +29,10 @@ data class StagedFile(
             // Subtitles have the name of their video and belong into the same folder.
             fun typeOfCompanion(file: File): MediaType? =
                 media
+                    .filter { typeOf(it) != null }
                     .filter { file.path.startsWith(it.path.removeSuffix(it.extension)) }
-                    .firstNotNullOfOrNull(::typeOf)
+                    .maxByOrNull { it.path.length - it.extension.length }
+                    ?.let(::typeOf)
 
             val usual = media.firstNotNullOfOrNull(::typeOf) ?: MediaType.Video
             return media.map { file ->

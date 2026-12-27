@@ -3,15 +3,16 @@ package app.brokoli5191.selkie.storage
 import android.content.Context
 import android.media.MediaScannerConnection
 import android.net.Uri
-import android.provider.DocumentsContract
-import android.webkit.MimeTypeMap
 import app.brokoli5191.selkie.media.MediaType
 import java.io.File
+import java.io.FileOutputStream
 import java.io.IOException
 import kotlin.coroutines.resume
 import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.suspendCancellableCoroutine
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 
@@ -38,22 +39,29 @@ data class Folders(
 /** Saves files on the phone and its SD card. */
 class DeviceMediaLibrary(private val context: Context, private val folders: () -> Folders) :
     MediaLibrary {
+    /** Two tasks that end at the same moment must not choose the same name for their files. */
+    private val saving = Mutex()
 
     override fun staging(taskId: String, hidden: Boolean): Staging =
         Staging(File(stagingFolder(hidden), taskId))
 
-    override fun deleteStagingAllBut(taskIds: Set<String>): Int {
-        val orphans =
+    override fun deleteStagingAllBut(taskIds: () -> Set<String>): Long {
+        val found =
             listOf(false, true)
                 .flatMap { hidden -> stagingFolder(hidden).listFiles().orEmpty().asList() }
-                .filter { it.isDirectory && it.name !in taskIds }
-        val count = orphans.sumOf { folder -> folder.walkTopDown().count(File::isFile) }
+                .filter(File::isDirectory)
+        val known = taskIds()
+        val orphans = found.filter { it.name !in known }
+        val size = orphans.sumOf { folder ->
+            folder.walk().filter(File::isFile).sumOf(File::length)
+        }
         orphans.forEach { Staging(it).delete() }
-        return count
+        return size
     }
 
+    // yt-dlp never lets a name begin with a dot, so no playlist can have this folder as its own.
     private fun stagingFolder(hidden: Boolean): File =
-        if (hidden) File(folders().hidden, "tmp") else folders().temporary
+        if (hidden) File(folders().hidden, ".tmp") else folders().temporary
 
     override suspend fun publish(
         staging: Staging,
@@ -65,11 +73,13 @@ class DeviceMediaLibrary(private val context: Context, private val folders: () -
             val staged = StagedFile.listOf(staging, audioOnly)
             val saved =
                 if (hidden) {
-                    staged.moveTo { folders.hidden }.map { it.path }
+                    saving.withLock { staged.moveTo { folders.hidden } }.map { it.path }
                 } else if (folders.sdCard != null) {
-                    staged.copyTo(DocumentFolder(context, folders.sdCard))
+                    saving.withLock { staged.copyTo(DocumentFolder(context, folders.sdCard)) }
                 } else {
-                    staged.moveTo { folders.of(it.type) }.also { announce(it) }.map { it.path }
+                    val files = saving.withLock { staged.moveTo { folders.of(it.type) } }
+                    announce(files)
+                    files.map { it.path }
                 }
             val media = saved.filterIndexed { i, _ -> staged[i].isMedium }
             media.ifEmpty { saved }
@@ -93,21 +103,41 @@ class DeviceMediaLibrary(private val context: Context, private val folders: () -
             groupBy(folder)
                 .flatMap { (target, files) ->
                     val names = freeNames(files.map { it.path }) { File(target, it).exists() }
-                    files.map { it to File(target, names.getValue(it.path)) }
+                    files.zip(names) { staged, name -> staged to File(target, name) }
                 }
                 .toMap()
-        return map { staged -> targets.getValue(staged).also { staged.file.moveTo(it) } }
+        targets.values.mapNotNullTo(mutableSetOf(), File::getParentFile).forEach(::createFolder)
+        val moved = mutableListOf<StagedFile>()
+        try {
+            for ((staged, target) in targets) {
+                staged.file.moveTo(target)
+                moved += staged
+            }
+        } catch (e: Exception) {
+            for (staged in moved.asReversed()) {
+                runCatching { targets.getValue(staged).moveTo(staged.file) }
+            }
+            throw e
+        }
+        return map(targets::getValue)
+    }
+
+    private fun createFolder(folder: File) {
+        // Another task can have created it in this moment, then mkdirs() reports a failure.
+        if (!folder.isDirectory && !folder.mkdirs() && !folder.isDirectory) {
+            throw IOException("$folder: Permission denied")
+        }
     }
 
     private fun File.moveTo(target: File) {
-        val parent = target.parentFile
-        if (parent != null && !parent.isDirectory && !parent.mkdirs()) {
-            throw IOException("Permission denied: $parent")
-        }
         // Renaming fails between two volumes, for example if the folder is on an SD card.
         if (renameTo(target)) return
+        if (!target.createNewFile()) throw FileAlreadyExistsException(target)
         try {
-            copyTo(target)
+            FileOutputStream(target).use { output ->
+                inputStream().use { it.copyTo(output) }
+                output.sync()
+            }
         } catch (e: IOException) {
             target.delete()
             throw e
@@ -116,14 +146,12 @@ class DeviceMediaLibrary(private val context: Context, private val folders: () -
     }
 
     private fun List<StagedFile>.copyTo(card: DocumentFolder): List<String> {
+        val names = freeNames(map { it.path }, card::contains)
         val copied = mutableListOf<Uri>()
         try {
-            forEach { copied += card.add(it.path, it.file) }
+            zip(names) { staged, name -> copied += card.add(name, staged.file) }
         } catch (e: Exception) {
-            // All or nothing: the files are still in the staging folder for the next attempt.
-            copied.forEach {
-                runCatching { DocumentsContract.deleteDocument(context.contentResolver, it) }
-            }
+            copied.forEach(card::delete)
             throw e
         }
         return copied.map(Uri::toString)
@@ -132,68 +160,4 @@ class DeviceMediaLibrary(private val context: Context, private val folders: () -
     private companion object {
         val SCAN_TIMEOUT = 10.seconds
     }
-}
-
-/** A folder that Android lets the app use only through the file picker. */
-class DocumentFolder(private val context: Context, private val tree: Uri) {
-    private val resolver = context.contentResolver
-    private val folders = mutableMapOf("" to DocumentsContract.getTreeDocumentId(tree))
-
-    /** Copies [file] to [path], which may contain subfolders. The system finds a free name. */
-    fun add(path: String, file: File): Uri {
-        val folder = folderFor(path.substringBeforeLast('/', ""))
-        val type =
-            MimeTypeMap.getSingleton().getMimeTypeFromExtension(file.extension.lowercase())
-                ?: "application/octet-stream"
-        val document = create(folder, type, path.substringAfterLast('/'))
-        try {
-            val output =
-                resolver.openOutputStream(document)
-                    ?: throw IOException("Permission denied: $document")
-            output.use { file.inputStream().use { input -> input.copyTo(it) } }
-        } catch (e: Exception) {
-            runCatching { DocumentsContract.deleteDocument(resolver, document) }
-            throw e
-        }
-        return document
-    }
-
-    private fun folderFor(path: String): String =
-        folders.getOrPut(path) {
-            val parent = folderFor(path.substringBeforeLast('/', ""))
-            val name = path.substringAfterLast('/')
-            find(parent, name)
-                ?: DocumentsContract.getDocumentId(
-                    create(parent, DocumentsContract.Document.MIME_TYPE_DIR, name),
-                )
-        }
-
-    private fun create(folder: String, type: String, name: String): Uri =
-        try {
-            DocumentsContract.createDocument(resolver, uriOf(folder), type, name)
-        } catch (e: IllegalArgumentException) {
-            // That is how some systems say that the card is not there.
-            throw IOException("No such file or directory: $tree", e)
-        } ?: throw IOException("Permission denied: $tree")
-
-    private fun find(folder: String, name: String): String? {
-        val children = DocumentsContract.buildChildDocumentsUriUsingTree(tree, folder)
-        val columns =
-            arrayOf(
-                DocumentsContract.Document.COLUMN_DOCUMENT_ID,
-                DocumentsContract.Document.COLUMN_DISPLAY_NAME,
-                DocumentsContract.Document.COLUMN_MIME_TYPE,
-            )
-        return resolver.query(children, columns, null, null, null)?.use { cursor ->
-            generateSequence { if (cursor.moveToNext()) cursor else null }
-                .firstOrNull {
-                    it.getString(1) == name &&
-                        it.getString(2) == DocumentsContract.Document.MIME_TYPE_DIR
-                }
-                ?.getString(0)
-        }
-    }
-
-    private fun uriOf(documentId: String): Uri =
-        DocumentsContract.buildDocumentUriUsingTree(tree, documentId)
 }
