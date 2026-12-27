@@ -27,7 +27,7 @@ class PythonYtDlp(
     ): ProcessOutput {
         prepare()
         val command = listOf(runtime.python, runtime.ytDlp.path) + helpers() + arguments
-        return gate.use { processes.run(command, runtime.environment, onLine) }
+        return gate.use { processes.run(command, runtime.environment, onLine = onLine) }
     }
 
     /**

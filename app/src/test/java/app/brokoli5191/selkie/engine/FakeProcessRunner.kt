@@ -11,10 +11,14 @@ class FakeProcessRunner(
     override suspend fun run(
         command: List<String>,
         environment: Map<String, String>,
+        answer: ((String) -> Unit)?,
         onLine: (String) -> Boolean,
     ): ProcessOutput {
         commands += command
         environments += environment
-        return answer(command, onLine)
+        val output = this.answer(command, onLine)
+        if (answer == null) return output
+        output.stdout.lines().forEach(answer)
+        return output.copy(stdout = "")
     }
 }

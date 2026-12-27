@@ -68,6 +68,17 @@ class SystemProcessRunnerTest {
     }
 
     @Test
+    fun `an answer can be as long as it wants`() = runBlocking {
+        val answer = mutableListOf<String>()
+
+        val output = runner.run(shell("seq 1 50000; echo done >&2"), answer = answer::add)
+
+        assertEquals((1..50_000).map(Int::toString), answer)
+        assertEquals("", output.stdout)
+        assertEquals("done", output.stderr)
+    }
+
+    @Test
     fun `a program that does not exist is an exception`() {
         assertThrows(IOException::class.java) {
             runBlocking { runner.run(listOf("/does/not/exist")) }

@@ -22,6 +22,8 @@ interface ProcessRunner {
      * Runs a program to its end. Canceling the coroutine stops the program and everything it
      * started, and returns only when they are gone.
      *
+     * @param answer takes the lines of stdout, which then are missing everywhere else. This is for
+     *   programs that say more than the result can hold.
      * @param onLine gets every line of both streams right away, one after the other, on a
      *   background thread. Lines for which it returns false are left out of the result, for example
      *   the thousands about the progress of a download.
@@ -29,6 +31,7 @@ interface ProcessRunner {
     suspend fun run(
         command: List<String>,
         environment: Map<String, String> = emptyMap(),
+        answer: ((String) -> Unit)? = null,
         onLine: (String) -> Boolean = { true },
     ): ProcessOutput
 }
@@ -38,6 +41,7 @@ class SystemProcessRunner(private val processTree: ProcessTree = ProcessTree()) 
     override suspend fun run(
         command: List<String>,
         environment: Map<String, String>,
+        answer: ((String) -> Unit)?,
         onLine: (String) -> Boolean,
     ): ProcessOutput = coroutineScope {
         val marker = UUID.randomUUID().toString()
@@ -65,12 +69,18 @@ class SystemProcessRunner(private val processTree: ProcessTree = ProcessTree()) 
             process.outputStream.close()
             val lock = Any()
             val keep: (String) -> Boolean = { line -> synchronized(lock) { onLine(line) } }
-            val stdout = async(Dispatchers.IO) { process.inputStream.collect(keep) }
+            val take: (String) -> Boolean =
+                if (answer == null) keep
+                else
+                    { line ->
+                        answer(line)
+                        false
+                    }
+            val stdout = async(Dispatchers.IO) { process.inputStream.collect(take) }
             val stderr = async(Dispatchers.IO) { process.errorStream.collect(keep) }
             val exitCode = withContext(Dispatchers.IO) { process.waitFor() }
             // Its helpers can outlive it, for example if Android stops only the program itself.
-            // They
-            // also hold its output open, so there would be no end of it.
+            // They also hold its output open, so there would be no end of it.
             withContext(Dispatchers.IO) { processTree.stop(marker) }
             ProcessOutput(exitCode, stdout.await(), stderr.await())
         } finally {
