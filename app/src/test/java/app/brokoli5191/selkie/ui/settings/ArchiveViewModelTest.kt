@@ -1,5 +1,6 @@
 package app.brokoli5191.selkie.ui.settings
 
+import app.brokoli5191.selkie.download.DownloadArchive
 import app.brokoli5191.selkie.history.HistoryEntry
 import java.io.File
 import kotlinx.coroutines.Dispatchers

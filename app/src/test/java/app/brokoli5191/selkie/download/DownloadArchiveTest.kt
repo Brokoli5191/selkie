@@ -1,7 +1,8 @@
-package app.brokoli5191.selkie.ui.settings
+package app.brokoli5191.selkie.download
 
 import java.io.File
 import java.io.FileOutputStream
+import java.io.IOException
 import kotlin.concurrent.thread
 import kotlin.time.Duration.Companion.minutes
 import kotlinx.coroutines.runBlocking
@@ -98,6 +99,48 @@ class DownloadArchiveTest {
         append("youtube c")
 
         assertEquals(setOf("youtube a", "youtube c"), known())
+    }
+
+    @Test
+    fun `what comes from somewhere else is there once`() = runTest {
+        file.writeText("youtube a\nyoutube b")
+
+        archive.add(entries("vimeo 2", "youtube a", "vimeo 1"))
+        archive.add(entries("vimeo 1"))
+        append("youtube c")
+
+        assertEquals(
+            entries("youtube c", "vimeo 2", "vimeo 1", "youtube b", "youtube a"),
+            archive.entries(),
+        )
+        assertEquals(setOf("youtube a", "youtube b", "youtube c", "vimeo 1", "vimeo 2"), known())
+    }
+
+    @Test
+    fun `others can take the place of everything`() = runTest {
+        file.writeText("youtube a\nyoutube b\nyoutube c\n")
+
+        archive.replaceWith(entries("youtube a", "vimeo 1", "youtube c"))
+
+        assertEquals(entries("youtube a", "vimeo 1", "youtube c"), archive.entries())
+        assertEquals(setOf("youtube a", "vimeo 1", "youtube c"), known())
+
+        archive.replaceWith(emptyList())
+        assertEquals(0L, file.length())
+        archive.replaceWith(entries("youtube d"))
+        assertEquals("youtube d\n", file.readText())
+    }
+
+    @Test
+    fun `nothing changes if there is no way to write`() = runTest {
+        val nowhere = DownloadArchive(folder.root.resolve("missing/archive.txt"))
+
+        assertTrue(
+            runCatching { nowhere.replaceWith(entries("youtube a")) }.exceptionOrNull()
+                is IOException,
+        )
+        nowhere.replaceWith(emptyList())
+        assertEquals(entries(), nowhere.entries())
     }
 
     @Test

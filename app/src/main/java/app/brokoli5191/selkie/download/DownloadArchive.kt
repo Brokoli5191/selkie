@@ -1,6 +1,8 @@
-package app.brokoli5191.selkie.ui.settings
+package app.brokoli5191.selkie.download
 
 import java.io.File
+import java.io.FileOutputStream
+import java.io.IOException
 import java.io.RandomAccessFile
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
@@ -28,7 +30,7 @@ value class ArchiveEntry(val line: String) {
  *
  * yt-dlp can add a line at any moment. A new file in place of the old one could lack this line, so
  * nothing here ever replaces the file or moves a line: an entry is removed by writing spaces over
- * it. For yt-dlp that is an empty line, which means nothing.
+ * it. For yt-dlp that is an empty line, which means nothing. New ones come at the end.
  */
 class DownloadArchive(
     private val file: File,
@@ -44,12 +46,44 @@ class DownloadArchive(
         }
     }
 
-    suspend fun remove(entries: Collection<ArchiveEntry>) = alone {
-        if (!file.exists()) return@alone
+    suspend fun remove(entries: Collection<ArchiveEntry>) {
         val unwanted = entries.mapTo(hashSetOf()) { it.line }
+        removeAll { it.text in unwanted }
+    }
+
+    /** Adds what is not there yet. */
+    suspend fun add(entries: List<ArchiveEntry>) {
+        append(entries - entries().toSet())
+    }
+
+    /** From now on there are only these [entries]. If the phone is full, nothing changes. */
+    suspend fun replaceWith(entries: List<ArchiveEntry>) {
+        val end = append(entries)
+        removeAll { it.end <= end }
+    }
+
+    /** @return how long the file was before */
+    private suspend fun append(entries: List<ArchiveEntry>): Long = alone {
+        val length = file.length()
+        if (entries.isEmpty()) return@alone length
+        val lines = entries.asReversed().joinToString("") { "${it.line}\n" }
+        // Nothing says that the last line has an end.
+        val start = if (length > 0) "\n" else ""
+        try {
+            FileOutputStream(file, true).use { it.write((start + lines).toByteArray()) }
+        } catch (e: IOException) {
+            // The next line would stick to one that did not fit any more.
+            if (file.length() > length) RandomAccessFile(file, "rw").use { it.setLength(length) }
+            throw e
+        }
+        length
+    }
+
+    private suspend fun removeAll(isUnwanted: (Line) -> Boolean) = alone {
+        if (!file.exists()) return@alone
         RandomAccessFile(file, "rw").use { archive ->
             val content = ByteArray(archive.length().toInt()).also(archive::readFully)
-            val (gone, left) = linesOf(content).partition { it.text in unwanted }
+            val (gone, left) = linesOf(content).partition(isUnwanted)
             val isUnchanged = archive.length() == content.size.toLong()
             if (isUnchanged && left.all { it.text.isEmpty() }) {
                 archive.setLength(0)

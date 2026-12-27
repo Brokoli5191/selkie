@@ -3,6 +3,8 @@ package app.brokoli5191.selkie.ui.settings
 import android.util.Log
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import app.brokoli5191.selkie.download.ArchiveEntry
+import app.brokoli5191.selkie.download.DownloadArchive
 import app.brokoli5191.selkie.history.HistoryEntry
 import java.io.IOException
 import kotlinx.coroutines.CoroutineDispatcher
