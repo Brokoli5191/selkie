@@ -6,6 +6,8 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.assertIsNotSelected
 import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.assertTextContains
+import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.hasScrollToNodeAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createComposeRule
@@ -13,6 +15,7 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollToNode
 import androidx.test.core.app.ApplicationProvider
+import app.brokoli5191.selkie.settings.Language
 import app.brokoli5191.selkie.settings.Languages
 import app.brokoli5191.selkie.settings.ownName
 import app.brokoli5191.selkie.ui.fakeSettings
@@ -30,7 +33,7 @@ import org.robolectric.RobolectricTestRunner
 class LanguageScreenTest {
     @get:Rule val compose = createComposeRule()
 
-    private val languages = Languages.all(ApplicationProvider.getApplicationContext())
+    private var languages = Languages.all(ApplicationProvider.getApplicationContext())
     private var chosen by mutableStateOf<Locale?>(null)
     private var androidOpened = 0
 
@@ -80,17 +83,34 @@ class LanguageScreenTest {
     }
 
     @Test
+    fun `says how much there is in a language that is not complete`() {
+        languages =
+            listOf(
+                Language(Locale.GERMAN, translated = 100),
+                Language(Locale.FRENCH, translated = 64),
+                Language(Locale.ITALIAN, translated = 0),
+            )
+        show()
+
+        row("Partly translated").assertExists()
+        row("Français").assertTextContains("64%")
+        row("Italiano").assertTextContains("0%").performClick().assertIsSelected()
+        row("Deutsch").assertTextEquals("Deutsch")
+        assertEquals("it", chosen?.toLanguageTag())
+    }
+
+    @Test
     fun `every language has a name and not only a code`() {
-        languages.forEach { language ->
-            val name = language.ownName
-            assertFalse(name, name.equals(language.toLanguageTag(), ignoreCase = true))
+        for (locale in languages.map(Language::locale)) {
+            val name = locale.ownName
+            assertFalse(name, name.equals(locale.toLanguageTag(), ignoreCase = true))
         }
     }
 
     @Test
     fun `marks what comes closest to the choice in Android`() {
         fun closestTo(tag: String) =
-            languages.closestTo(Locale.forLanguageTag(tag))?.toLanguageTag()
+            languages.closestTo(Locale.forLanguageTag(tag))?.locale?.toLanguageTag()
 
         assertEquals("de", closestTo("de-AT"))
         assertEquals("pt-BR", closestTo("pt-BR"))

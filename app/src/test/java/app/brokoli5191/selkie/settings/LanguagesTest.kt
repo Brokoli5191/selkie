@@ -3,6 +3,7 @@ package app.brokoli5191.selkie.settings
 import android.app.Application
 import androidx.test.core.app.ActivityScenario
 import androidx.test.core.app.ApplicationProvider
+import app.brokoli5191.selkie.R
 import app.brokoli5191.selkie.crash.CrashReportActivity
 import java.util.Locale
 import org.junit.Assert.assertEquals
@@ -11,6 +12,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import org.xmlpull.v1.XmlPullParser
 
 @RunWith(RobolectricTestRunner::class)
 class LanguagesTest {
@@ -18,12 +20,38 @@ class LanguagesTest {
 
     @Test
     fun `offers what Selkie is translated to, in the order of the names`() {
-        val names = Languages.all(app).map { it.ownName }
+        val names = Languages.all(app).map { it.locale.ownName }
 
         val german = names.indexOf("Deutsch")
         val english = names.indexOfFirst { it.startsWith("English") }
         assertTrue("$names", german in 0 until english)
         assertEquals(names.distinct(), names)
+    }
+
+    /** `./gradlew -q :app:missingTexts --language de` prints what is missing. */
+    @Test
+    fun `English and German are complete`() {
+        val incomplete = Languages.all(app).filterNot { it.isComplete }.map { it.locale.language }
+
+        assertEquals(emptySet<String>(), incomplete.toSet() intersect setOf("en", "de"))
+    }
+
+    @Test
+    fun `offers the same languages as Android does on its own page`() {
+        val offered = buildSet {
+            app.resources.getXml(R.xml._generated_res_locale_config).use { xml ->
+                while (xml.next() != XmlPullParser.END_DOCUMENT) {
+                    if (xml.eventType == XmlPullParser.START_TAG && xml.name == "locale") {
+                        val tag = xml.getAttributeValue(ANDROID, "name")
+                        add(Locale.forLanguageTag(tag).toLanguageTag())
+                    }
+                }
+            }
+        }
+
+        // Nobody speaks these two. They are only in the debug build, see docs/TRANSLATING.md.
+        val real = offered - setOf("en-XA", "ar-XB")
+        assertEquals(real, Languages.all(app).map { it.locale.toLanguageTag() }.toSet())
     }
 
     @Test
@@ -48,5 +76,9 @@ class LanguagesTest {
             Languages.chosen = null
             assertNull(Languages.chosen)
         }
+    }
+
+    private companion object {
+        const val ANDROID = "http://schemas.android.com/apk/res/android"
     }
 }

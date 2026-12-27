@@ -8,6 +8,12 @@ import java.text.Collator
 import java.util.Locale
 import org.xmlpull.v1.XmlPullParser
 
+/** @property translated how much of the app there is in this language, in percent */
+data class Language(val locale: Locale, val translated: Int) {
+    val isComplete: Boolean
+        get() = translated == 100
+}
+
 /** The language of the app. Android keeps it, or AppCompat before Android 13. */
 object Languages {
     /** Null if Selkie follows Android. */
@@ -19,21 +25,20 @@ object Languages {
         }
 
     /** Everything there is a translation for, sorted by the names that the languages have. */
-    fun all(context: Context): List<Locale> {
+    fun all(context: Context): List<Language> {
         val languages = buildList {
-            // The build collects them, and Android 13 reads the same file.
-            context.resources.getXml(R.xml._generated_res_locale_config).use { xml ->
+            // CountTranslations writes it when the app is built.
+            context.resources.getXml(R.xml.translations).use { xml ->
                 while (xml.next() != XmlPullParser.END_DOCUMENT) {
-                    if (xml.eventType == XmlPullParser.START_TAG && xml.name == "locale") {
-                        add(Locale.forLanguageTag(xml.getAttributeValue(ANDROID, "name")))
+                    if (xml.eventType == XmlPullParser.START_TAG && xml.name == "translation") {
+                        val locale = Locale.forLanguageTag(xml.getAttributeValue(null, "language"))
+                        add(Language(locale, xml.getAttributeValue(null, "percent").toInt()))
                     }
                 }
             }
         }
-        return languages.sortedWith(compareBy(Collator.getInstance()) { it.ownName })
+        return languages.sortedWith(compareBy(Collator.getInstance()) { it.locale.ownName })
     }
-
-    private const val ANDROID = "http://schemas.android.com/apk/res/android"
 }
 
 /** What speakers of a language call it. */

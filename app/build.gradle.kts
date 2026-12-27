@@ -139,6 +139,14 @@ android {
     }
 }
 
+val textFiles = fileTree("src/main/res") { include("values*/strings*.xml") }
+
+tasks.register<MissingTexts>("missingTexts") {
+    group = "help"
+    description = "Prints the texts that are not translated into a --language yet."
+    texts.from(textFiles)
+}
+
 androidComponents {
     onVariants { variant ->
         // Has the same name as the resource in youtubedl-android and thereby replaces it.
@@ -154,6 +162,16 @@ androidComponents {
         variant.sources.res?.addGeneratedSourceDirectory(
             bundleYtDlp,
             DownloadRawResource::outputDirectory,
+        )
+        val countTranslations =
+            tasks.register<CountTranslations>(
+                "countTranslationsFor${variant.name.uppercaseFirstChar()}",
+            ) {
+                texts.from(textFiles)
+            }
+        variant.sources.res?.addGeneratedSourceDirectory(
+            countTranslations,
+            CountTranslations::outputDirectory,
         )
         variant.hostTests.values.forEach { tests ->
             tests.configureTestTask {
