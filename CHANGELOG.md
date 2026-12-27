@@ -11,6 +11,9 @@ All notable changes to Selkie are documented here. The format is based on
 - QuickJS, which yt-dlp needs for YouTube's JavaScript challenges, and yt-dlp 2026.12.12.
 - One notification for everything that is running, which Android 16 and later can also show in the
   status bar.
+- Setting "Prefer original audio", on by default. Dubbed versions no longer win because of their
+  codec or resolution.
+- Downloads wait when the connection is lost and go on by themselves when it is back.
 
 ### Changed
 
@@ -20,6 +23,9 @@ All notable changes to Selkie are documented here. The format is based on
 - One download engine for everything, including custom commands. Canceling stops ffmpeg and aria2c
   as well.
 - Files appear in the download folders only when they are complete.
+- yt-dlp is only replaced while no download is using it, and a new version is checked before it is
+  used.
+- Looking up a link waits 15 seconds for an answer and tries three more times.
 - The app is built for Android 17 (API 37) with Material 3 1.5.0. It still runs on Android 7.
 
 ### Fixed
@@ -27,6 +33,12 @@ All notable changes to Selkie are documented here. The format is based on
 - Playlists: the button in the sheet downloads the type that is selected, not the one that was
   selected first.
 - Restarting the app no longer loses the errors of failed downloads.
+- Failed downloads say whether looking up the link or downloading it went wrong. The two texts were
+  swapped.
+- The phone stays awake while something is downloaded with the screen off.
+- The list of tasks is no longer written again with every step of the progress.
+- A link that is shared while the app is closed or while another sheet is open is not lost.
+- Cookies that belong to a website inside of another one no longer replace its own.
 
 ### Removed
 

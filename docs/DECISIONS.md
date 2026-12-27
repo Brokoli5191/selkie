@@ -31,3 +31,28 @@ One line per decision that the task left open. Newest milestone last.
 - Tasks that ran when the app was closed come back as "interrupted" with a button to go on. They do not start by themselves, because the app may have been closed on purpose.
 - Whether the phone decodes AV1 is asked when it matters and no longer stored as a setting.
 - `accompanist-permissions` stays until the redesign, it is not deprecated.
+
+## Milestone 3: fixes
+
+- The processor is kept awake while a task runs or waits for its turn, but not while the queue only waits for a network. The foreground service stays in both cases, otherwise Android could close the app before the network is back.
+- An update of yt-dlp holds back new tasks for ten minutes at most. A recording can run for hours, and the rest of the queue does not have to wait for it. The files are then swapped at the next moment in which no yt-dlp process runs.
+- The automatic update of yt-dlp only begins while nothing is running. Whoever presses "Update" can do it at any time.
+- A nightly build never replaces a newer release, because there are days without one. Going back from nightly to stable installs the release, even if it is older.
+- `--cache-dir` is passed as asked. On a computer it made no difference that could be measured, so nothing in the app promises more speed.
+- `lang` in front of the sorter is not enough for videos: on YouTube, a small file with picture and original sound would win over the large picture, which has no language. So Selkie also asks for `bv+ba[language_preference>0]` first and falls back to yt-dlp's own `bv*+ba/b`.
+- A format that is suggested and kept is not passed on as a fixed ID, so the settings for conversion still apply. Formats picked by hand are taken as they are.
+- If a website does not answer although the phone is online, that is an error. If the phone has lost its connection, or loses it within a second, the task waits and goes on by itself.
+- After a restart, tasks that waited for a network go on. Tasks that ran or were queued come back as interrupted.
+- Unfinished files lie in `Download/Selkie/.tmp`. The dot hides them from galleries and file managers.
+- The notification also has "Cancel all" if more than one download is active, and at most 20 results stay visible, because Android ignores an app's notifications after the fiftieth.
+- An exported `cookies.txt` stays as it is if WebView's database cannot be read, so nobody is logged out by that.
+- The arguments for yt-dlp are tested with the bundled yt-dlp against a local server. These tests are skipped on computers without Python, mutagen or ffmpeg, but not on GitHub.
+
+## Milestone 4: CI and releases
+
+- The workflows use the `basic` cache of `gradle/actions`. The default one is closed source and has its own terms of use.
+- CI keeps one debug APK for `arm64-v8a`. All five together would have more than 600 MB for every push.
+- The release job that builds may only read the repository. A second job that runs no project code gets the write permission and publishes the files.
+- The signing key reaches Gradle through environment variables, never through a file in the workspace or an argument that shows up in the log.
+- A release that already has a tag is refused before anything is built.
+- `scripts/check-release.sh` checks package, version code, signature and ABI of every APK before anything is published.
