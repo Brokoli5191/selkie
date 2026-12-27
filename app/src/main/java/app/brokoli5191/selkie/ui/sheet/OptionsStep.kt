@@ -41,7 +41,6 @@ import app.brokoli5191.selkie.ui.component.RowGroupScope
 import app.brokoli5191.selkie.ui.component.SwitchRow
 import app.brokoli5191.selkie.ui.component.icon
 import app.brokoli5191.selkie.ui.text.audioFormatText
-import app.brokoli5191.selkie.ui.text.formatText
 import app.brokoli5191.selkie.ui.text.videoFormatText
 import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.withTimeoutOrNull
@@ -267,8 +266,8 @@ private fun RowGroupScope.formatRow(state: SheetState, settings: Settings, willF
             title = stringResource(R.string.format),
             onClick = { isOpen = true },
             text =
-                suggestion?.formatText()
-                    ?: if (isVideo) videoFormatText(settings) else audioFormatText(settings),
+                if (isVideo) videoFormatText(settings, suggestion)
+                else audioFormatText(settings, suggestion),
             icon = R.drawable.ic_settings,
         )
         if (isOpen) {

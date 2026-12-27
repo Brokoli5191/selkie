@@ -40,6 +40,8 @@
     <string name="about_size">about %s</string>
     <!-- %s is a resolution, for example "1080p" -->
     <string name="up_to">Up to %s</string>
+    <!-- %1$s is a format, for example "M4A", and %2$s its quality, for example "128 kbps" -->
+    <string name="and_up_to">%1$s, up to %2$s</string>
     <!-- %s is what else counts, for example "Up to 1080p" -->
     <string name="and_plays_everywhere">%s, plays everywhere</string>
     <string name="plays_everywhere">Plays everywhere</string>

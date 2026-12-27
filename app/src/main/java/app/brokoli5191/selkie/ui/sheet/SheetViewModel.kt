@@ -80,7 +80,10 @@ class SheetViewModel(
     }
 
     /** The last one cannot go, there would be nothing left to talk about. */
-    fun remove(link: String) = take(state.value.links - link)
+    fun remove(link: String) {
+        val links = state.value.links
+        if (links.size > 1) take(links - link)
+    }
 
     fun choose(kind: DownloadKind) {
         mutableState.update { it.copy(kind = kind) }

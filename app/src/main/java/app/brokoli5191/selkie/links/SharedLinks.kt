@@ -28,6 +28,12 @@ fun Context.linksInClipboard(): List<String> {
 val String.withoutScheme: String
     get() = substringAfter("://").removePrefix("www.")
 
-/** The website of a link, for example `youtube.com`. */
+/**
+ * The website of a link, for example `youtube.com`, without the login that can be in front of it.
+ */
 val String.host: String
-    get() = withoutScheme.takeWhile { it !in "/?#" }
+    get() =
+        substringAfter("://")
+            .takeWhile { it !in "/?#\n" }
+            .substringAfterLast('@')
+            .removePrefix("www.")

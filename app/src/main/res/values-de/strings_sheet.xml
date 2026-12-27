@@ -39,6 +39,7 @@
     <!-- Formats -->
     <string name="about_size">etwa %s</string>
     <string name="up_to">Bis %s</string>
+    <string name="and_up_to">%1$s, bis %2$s</string>
     <string name="and_plays_everywhere">%s, läuft überall</string>
     <string name="plays_everywhere">Läuft überall</string>
     <string name="plays_everywhere_desc">H.264 in MP4-Dateien. Damit kommen jedes Gerät und jedes Schnittprogramm zurecht.</string>

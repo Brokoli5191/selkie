@@ -49,7 +49,7 @@ fun sizeText(bytes: Long): String = bytes.toSizeText(LocalContext.current)
 fun lengthText(seconds: Int): String =
     DateUtils.formatElapsedTime(seconds.toLong()).removePrefix("0")
 
-/** For example "2 min" or "1 h 20 min". Nobody needs the seconds if there are minutes. */
+/** For example "2 min" or "1 hr, 20 min". Nobody needs the seconds if there are minutes. */
 @Composable
 @ReadOnlyComposable
 fun timeText(seconds: Int): String {
@@ -58,6 +58,7 @@ fun timeText(seconds: Int): String {
         when {
             seconds < 60 -> listOf(Measure(seconds, MeasureUnit.SECOND))
             minutes < 60 -> listOf(Measure(minutes, MeasureUnit.MINUTE))
+            minutes % 60 == 0 -> listOf(Measure(minutes / 60, MeasureUnit.HOUR))
             else ->
                 listOf(
                     Measure(minutes / 60, MeasureUnit.HOUR),

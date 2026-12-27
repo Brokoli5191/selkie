@@ -1,0 +1,132 @@
+package app.brokoli5191.selkie.ui.text
+
+import app.brokoli5191.selkie.download.DownloadPreferences
+import app.brokoli5191.selkie.download.MediaInfo
+import app.brokoli5191.selkie.download.MediaStream
+import app.brokoli5191.selkie.download.Task
+import app.brokoli5191.selkie.download.TaskState
+import app.brokoli5191.selkie.media.MediaType
+import app.brokoli5191.selkie.ui.Samples
+import org.junit.Assert.assertEquals
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+
+@RunWith(RobolectricTestRunner::class)
+class TextsTest {
+    private val task = Task("https://www.example.com/1", Task.Job.Media(DownloadPreferences()))
+
+    private fun assertStatus(english: String, german: String, task: Task) =
+        assertSays(english, german) { task.status() }
+
+    private fun assertStatus(english: String, german: String, state: TaskState) =
+        assertStatus(english, german, task.copy(state = state))
+
+    @Test
+    fun `the length of a video is written as in a player`() {
+        val lengths =
+            mapOf(
+                0 to "0:00",
+                59 to "0:59",
+                60 to "1:00",
+                754 to "12:34",
+                3599 to "59:59",
+                3600 to "1:00:00",
+                36_000 to "10:00:00",
+            )
+
+        assertEquals(lengths, lengths.mapValues { (seconds, _) -> lengthText(seconds) })
+    }
+
+    @Test
+    fun `the time that is left gets rougher the longer it takes`() {
+        assertSays("0 sec", "0 Sek.") { timeText(0) }
+        assertSays("59 sec", "59 Sek.") { timeText(59) }
+        assertSays("1 min", "1 Min.") { timeText(60) }
+        assertSays("2 min", "2 Min.") { timeText(90) }
+        assertSays("59 min", "59 Min.") { timeText(3569) }
+        assertSays("1 hr, 20 min", "1 Std., 20 Min.") { timeText(4800) }
+    }
+
+    @Test
+    fun `a full hour has no minutes`() {
+        assertSays("1 hr", "1 Std.") { timeText(3599) }
+        assertSays("1 hr", "1 Std.") { timeText(3600) }
+        assertSays("2 hr", "2 Std.") { timeText(7200) }
+    }
+
+    @Test
+    fun `sizes are short`() {
+        assertSays("0 B", "0 B") { sizeText(0) }
+        assertSays("3.4 MB", "3,4 MB") { sizeText(3_400_000) }
+        assertSays("84 MB", "84 MB") { sizeText(84_300_000) }
+        assertSays("1.2 GB", "1,2 GB") { sizeText(1_200_000_000) }
+    }
+
+    @Test
+    fun `no more than everything can be done`() {
+        assertSays("40%", "40 %") { percentText(0.4f) }
+        // The size at the beginning is often only an estimate.
+        assertSays("100%", "100 %") { percentText(1.02f) }
+    }
+
+    @Test
+    fun `a task that waits for its turn says where it comes from`() {
+        assertStatus("Slow Windows", "Slow Windows", Samples.task("Night train", "Slow Windows"))
+        assertStatus("example.com", "example.com", TaskState.Queued)
+    }
+
+    @Test
+    fun `a task that waits for a network says for which`() {
+        assertStatus(
+            "Waiting for network",
+            "Wartet auf Netzwerk",
+            TaskState.WaitingForNetwork(TaskState.Reason.Offline),
+        )
+        assertStatus(
+            "Waiting for Wi-Fi",
+            "Wartet auf WLAN",
+            TaskState.WaitingForNetwork(TaskState.Reason.MobileData),
+        )
+    }
+
+    @Test
+    fun `a stopped task says how far it was and whether somebody wanted that`() {
+        assertStatus("Canceled", "Abgebrochen", TaskState.Canceled())
+        assertStatus(
+            "Canceled at 40%",
+            "Abgebrochen bei 40 %",
+            TaskState.Canceled(fraction = 0.4f),
+        )
+        assertStatus("Interrupted", "Unterbrochen", TaskState.Canceled(isInterrupted = true))
+        assertStatus(
+            "Interrupted at 40%",
+            "Unterbrochen bei 40 %",
+            TaskState.Canceled(fraction = 0.4f, isInterrupted = true),
+        )
+    }
+
+    @Test
+    fun `a finished task says what came of it`() {
+        val info = MediaInfo(streams = listOf(MediaStream(size = 84_000_000)))
+        val post = TaskState.Completed(listOf("/a/1.jpg", "/a/2.mp4", "/a/2.en.srt", "/a/3.jpg"))
+
+        assertStatus("Video, Images", "Video, Bilder", post)
+        assertStatus(
+            "Video, Images, 84 MB",
+            "Video, Bilder, 84 MB",
+            task.copy(state = post, info = info),
+        )
+        // A command can make any kind of file.
+        assertStatus("Finished", "Fertig", TaskState.Completed(listOf("/a/chat.json")))
+    }
+
+    @Test
+    fun `an entry of the history has the size of all its files`() {
+        val pictures =
+            Samples.entry(3, "Snow", "Pictures of Linz", MediaType.Image, megabytes = 3, files = 4)
+
+        assertSays("Images, 12 MB", "Bilder, 12 MB") { pictures.summary() }
+        assertSays("Finished", "Fertig") { pictures.copy(files = emptyList()).summary() }
+    }
+}

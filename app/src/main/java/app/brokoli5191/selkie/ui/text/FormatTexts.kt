@@ -7,17 +7,26 @@ import app.brokoli5191.selkie.R
 import app.brokoli5191.selkie.download.AudioConversion
 import app.brokoli5191.selkie.download.AudioQuality
 import app.brokoli5191.selkie.download.MediaInfo
+import app.brokoli5191.selkie.download.MediaStream
 import app.brokoli5191.selkie.download.Resolution
 import app.brokoli5191.selkie.download.VideoFormat
+import app.brokoli5191.selkie.media.MediaType
 import app.brokoli5191.selkie.settings.AudioChoice
 import app.brokoli5191.selkie.settings.Formats
 import app.brokoli5191.selkie.settings.Settings
 
-/** What videos look like with these settings, for example "Up to 1080p, plays everywhere". */
+/**
+ * What videos look like with these settings, for example "Up to 1080p, plays everywhere".
+ *
+ * @param suggestion what yt-dlp is going to take. Once that is known, it says more than the
+ *   settings.
+ */
 @Composable
 @ReadOnlyComposable
-fun videoFormatText(settings: Settings): String {
-    if (settings[Formats.HasOwnSorting]) return stringResource(R.string.own_sorting)
+fun videoFormatText(settings: Settings, suggestion: MediaInfo? = null): String {
+    val suggested = suggestion?.videoText()
+    if (suggested != null) return suggested
+    if (settings.usesOwnSorting) return stringResource(R.string.own_sorting)
     val resolution = settings[Formats.MaxResolution]
     val limit =
         when (resolution) {
@@ -33,14 +42,21 @@ fun videoFormatText(settings: Settings): String {
     }
 }
 
-/** What songs sound like with these settings, for example "MP3, 192 kbps". */
+/**
+ * What songs sound like with these settings, for example "MP3, 192 kbps".
+ *
+ * @param suggestion what yt-dlp is going to take. If that gets converted, nobody can tell yet what
+ *   will come of it.
+ */
 @Composable
 @ReadOnlyComposable
-fun audioFormatText(settings: Settings): String {
+fun audioFormatText(settings: Settings, suggestion: MediaInfo? = null): String {
     val choice = settings[Formats.Audio]
-    val hasOwnSorting = settings[Formats.HasOwnSorting]
-    if (hasOwnSorting && choice.conversion == AudioConversion.None) {
-        return stringResource(R.string.own_sorting)
+    val isConverted = choice.conversion != AudioConversion.None
+    if (!isConverted) {
+        val suggested = suggestion?.audioText()
+        if (suggested != null) return suggested
+        if (settings.usesOwnSorting) return stringResource(R.string.own_sorting)
     }
     val format =
         when (choice) {
@@ -51,18 +67,18 @@ fun audioFormatText(settings: Settings): String {
             AudioChoice.ToM4a -> stringResource(R.string.convert_to, "M4A")
         }
     val quality = settings[Formats.Quality]
-    val limit =
-        when {
-            quality == AudioQuality.Highest || hasOwnSorting -> null
-            // Among several streams yt-dlp takes the one that comes close.
-            choice.conversion == AudioConversion.None ->
-                stringResource(R.string.up_to, quality.label)
-            else -> quality.label
-        }
-    return listOfNotNull(format, limit).joinToString().ifEmpty {
-        stringResource(R.string.best_quality)
+    return when {
+        quality == AudioQuality.Highest -> format ?: stringResource(R.string.best_quality)
+        isConverted -> "$format, ${quality.label}"
+        // Among several streams yt-dlp takes the one that comes close.
+        format == null -> stringResource(R.string.up_to, quality.label)
+        else -> stringResource(R.string.and_up_to, format, quality.label)
     }
 }
+
+/** Without any text the switch does nothing. */
+private val Settings.usesOwnSorting: Boolean
+    get() = this[Formats.HasOwnSorting] && this[Formats.Sorting].isNotEmpty()
 
 val Resolution.label: String
     @Composable
@@ -91,12 +107,44 @@ val AudioQuality.label: String
             AudioQuality.Kbps32 -> stringResource(R.string.kbps, 32)
         }
 
-/** What yt-dlp is going to take, for example "1080p, about 84 MB". Null if it did not say. */
+/** For example "1080p, about 84 MB". Null if yt-dlp did not say what it is going to take. */
 @Composable
 @ReadOnlyComposable
-fun MediaInfo.formatText(): String? {
-    val stream = streams.find { it.hasVideo } ?: streams.firstOrNull()
-    val name = stream?.resolution?.let { "${it}p" } ?: stream?.extension?.uppercase()
-    val size = size?.let { stringResource(R.string.about_size, sizeText(it)) }
-    return listOfNotNull(name?.ifEmpty { null }, size).joinToString().ifEmpty { null }
+private fun MediaInfo.videoText(): String? {
+    val stream = streams.find { it.hasVideo } ?: streams.firstOrNull() ?: return null
+    val name = stream.resolution?.let { "${it}p" } ?: stream.extension.uppercase()
+    return withSize(name)
 }
+
+/** For example "Opus, about 3 MB". */
+@Composable
+@ReadOnlyComposable
+private fun MediaInfo.audioText(): String? {
+    val name = streams.find { it.hasAudio }?.songFormat ?: return null
+    // If there is a picture as well, the song is only a small part of it.
+    return if (isAudioOnly) withSize(name) else name
+}
+
+@Composable
+@ReadOnlyComposable
+private fun MediaInfo.withSize(name: String): String? {
+    val size = size?.let { stringResource(R.string.about_size, sizeText(it)) }
+    return listOfNotNull(name.ifEmpty { null }, size).joinToString().ifEmpty { null }
+}
+
+/**
+ * What kind of file a song becomes. yt-dlp takes it out of a file that is made for videos, and then
+ * the codec decides.
+ */
+private val MediaStream.songFormat: String?
+    get() {
+        val codec = audioCodec.orEmpty().substringBefore('.').lowercase()
+        val name =
+            when {
+                MediaType.ofFile(".$extension") == MediaType.Audio -> extension
+                codec == "mp4a" || codec == "aac" -> "m4a"
+                codec == "vorbis" -> "ogg"
+                else -> codec
+            }
+        return if (name == "opus") "Opus" else name.uppercase().ifEmpty { null }
+    }

@@ -7,6 +7,7 @@ import app.brokoli5191.selkie.database.FakeCommandDao
 import app.brokoli5191.selkie.database.objects.CommandTemplate
 import app.brokoli5191.selkie.download.FakeConnections
 import app.brokoli5191.selkie.download.FakeYtDlp
+import app.brokoli5191.selkie.download.FormatChoice
 import app.brokoli5191.selkie.download.MediaLookup
 import app.brokoli5191.selkie.download.Resolution
 import app.brokoli5191.selkie.download.Task
@@ -37,6 +38,7 @@ import kotlinx.coroutines.test.setMain
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -125,6 +127,15 @@ class SheetViewModelTest {
             """{"_type": "playlist", "title": "Mix", "original_url": "$link", "entries": [
                 {"_type": "url", "id": "1", "title": "A", "url": "https://example.com/a"},
                 {"_type": "url", "id": "2", "title": "B", "url": "https://example.com/b"}]}""",
+        )
+
+    /** The entries are complete, they do not lead to pages of their own. */
+    private fun foundPost() =
+        ProcessOutput(
+            0,
+            """{"_type": "playlist", "title": "Two otters", "original_url": "$link", "entries": [
+                {"id": "1", "title": "A", "url": "https://example.com/a.mp4"},
+                {"id": "2", "title": "B", "url": "https://example.com/b.mp4"}]}""",
         )
 
     private fun failed(message: String) = ProcessOutput(1, stderr = "ERROR: $message\n")
@@ -318,6 +329,17 @@ class SheetViewModelTest {
     }
 
     @Test
+    fun `the last link stays`() = runSheetTest {
+        open(link, otherLink)
+
+        // The row of the second one can still be there when somebody taps twice.
+        viewModel.remove(link)
+        viewModel.remove(otherLink)
+
+        assertEquals(listOf(otherLink), state.links)
+    }
+
+    @Test
     fun `going back to the links without a change keeps the answer`() = runSheetTest {
         open(link)
         answer(foundVideo("Otters"))
@@ -355,6 +377,33 @@ class SheetViewModelTest {
         assertTrue(tasks.isEmpty())
         assertFalse(state.isDone)
     }
+
+    @Test
+    fun `a command does not need the sheet either`() =
+        runSheetTest(songs, covers) {
+            settings[Behavior.Commands] = true
+            settings[Behavior.Template] = covers.id
+            settings[Memory.LastType] = DownloadKind.Command
+
+            viewModel.downloadAtOnce(listOf(link))
+
+            assertEquals(Task.Job.Command(covers), tasks.single().job)
+        }
+
+    @Test
+    fun `looks at the link as soon as it is not for a command any more`() =
+        runSheetTest(songs) {
+            settings[Behavior.Commands] = true
+            settings[Memory.LastType] = DownloadKind.Command
+            open(link)
+            assertTrue(ytDlp.calls.isEmpty())
+
+            viewModel.choose(DownloadKind.Audio)
+            answer(foundVideo("Otters"))
+
+            assertEquals("Otters", title)
+            assertTrue("--extract-audio" in ytDlp.calls.single())
+        }
 
     @Test
     fun `begins with what was downloaded last`() = runSheetTest {
@@ -412,6 +461,18 @@ class SheetViewModelTest {
     }
 
     @Test
+    fun `a post with several videos is downloaded as a whole`() = runSheetTest {
+        open(link)
+        answer(foundPost())
+
+        viewModel.download()
+
+        assertEquals(link, tasks.single().url)
+        assertEquals("Two otters", tasks.single().info.title)
+        assertNull((tasks.single().job as Task.Job.Media).item)
+    }
+
+    @Test
     fun `looks for the playlist around a video only on demand`() = runSheetTest {
         open(link)
         answer(foundVideo("Otters"))
@@ -439,6 +500,24 @@ class SheetViewModelTest {
 
         assertEquals(Step.Formats, state.step)
         assertEquals("Otters", title)
+    }
+
+    @Test
+    fun `downloads what was picked by hand`() = runSheetTest {
+        open(link)
+        viewModel.showFormats()
+        viewModel.download(FormatChoice(emptyList()))
+        assertTrue("There is nothing to pick from yet", tasks.isEmpty())
+
+        answer(foundVideo("Otters", formats = "$VIDEO, $SOUND"))
+        val sound = (state.answer as Answer.Media).info.formats.orEmpty().last()
+        viewModel.download(FormatChoice(listOf(sound), title = "Puffins"))
+
+        val preferences = (tasks.single().job as Task.Job.Media).preferences
+        assertEquals("140", preferences.formatId)
+        assertEquals("Puffins", preferences.title)
+        assertEquals(MediaType.Audio, preferences.type)
+        assertTrue(state.isDone)
     }
 
     @Test

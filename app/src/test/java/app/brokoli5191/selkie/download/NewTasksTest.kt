@@ -44,6 +44,43 @@ class NewTasksTest {
     }
 
     @Test
+    fun `whoever keeps the suggestion gets what the settings make of it`() {
+        // With a format that is picked by hand, yt-dlp would not convert the song.
+        val song = info.copy(requestedFormats = listOf(german))
+        val settings = DownloadPreferences(audioConversion = AudioConversion.Mp3)
+
+        val task = song.toTask(settings, FormatChoice(song.suggestedFormats))
+
+        assertEquals("", task.media.preferences.formatId)
+        assertEquals(AudioConversion.Mp3, task.media.preferences.audioConversion)
+        assertEquals(listOf("140-de"), task.info.streams.map { it.formatId })
+    }
+
+    @Test
+    fun `a suggestion is only good for settings that choose the same`() {
+        val video = DownloadPreferences()
+        val song = DownloadPreferences(type = MediaType.Audio)
+
+        val differences =
+            listOf(
+                song,
+                video.copy(resolution = Resolution.P720),
+                video.copy(videoFormat = VideoFormat.Compatible),
+                video.copy(audioFormat = AudioFormat.M4a),
+                video.copy(audioQuality = AudioQuality.Kbps128),
+                video.copy(preferOriginalAudio = false),
+                video.copy(customSorting = "+size"),
+                video.copy(formatId = "137+140-de"),
+            )
+        assertEquals(emptyList<Any>(), differences.filter { it.choosesLike(video) })
+
+        // These say what happens to the file and not which one it is.
+        val same = video.copy(subtitles = SubtitlePreferences("de"), title = "Otters")
+        assertTrue(same.choosesLike(video))
+        assertTrue(song.copy(resolution = Resolution.P720).choosesLike(song))
+    }
+
+    @Test
     fun `sound alone is saved as a song`() {
         val task = info.toTask(DownloadPreferences(), FormatChoice(listOf(german)))
 
@@ -136,6 +173,30 @@ class NewTasksTest {
         // With this option yt-dlp only lists links inside a playlist, it does not follow them. In a
         // real run it says "Downloading item 1 of 1" and ends without a file.
         assertFalse("--flat-playlist" in command)
+    }
+
+    @Test
+    fun `the videos of a playlist have pages of their own, the parts of a post do not`() {
+        val page = PlaylistEntry(type = "url", url = "https://odd.test/1")
+        val part = PlaylistEntry(url = "https://cdn.test/1.mp4")
+
+        assertFalse(playlist(page, page).isPost)
+        assertFalse(playlist(page.copy(type = "url_transparent")).isPost)
+        assertTrue(playlist(part, part).isPost)
+    }
+
+    @Test
+    fun `a post is one task with the first picture that it has`() {
+        val pictures =
+            listOf(Thumbnail("http://cdn.test/small"), Thumbnail("http://cdn.test/large"))
+        val post = playlist(PlaylistEntry(title = "A"), PlaylistEntry(thumbnails = pictures))
+
+        val task = post.toTask("https://odd.test/shared", DownloadPreferences())
+
+        assertEquals("https://odd.test/shared", task.url)
+        assertNull(task.media.item)
+        assertEquals("Mix", task.info.title)
+        assertEquals("https://cdn.test/large", task.info.thumbnailUrl)
     }
 
     @Test
