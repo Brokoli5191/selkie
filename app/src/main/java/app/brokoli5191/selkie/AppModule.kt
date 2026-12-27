@@ -38,6 +38,7 @@ import app.brokoli5191.selkie.settings.MmkvSettingStore
 import app.brokoli5191.selkie.settings.Settings
 import app.brokoli5191.selkie.settings.Storage
 import app.brokoli5191.selkie.settings.YtDlpUpdates
+import app.brokoli5191.selkie.storage.DeviceFolderAccess
 import app.brokoli5191.selkie.storage.DeviceMediaLibrary
 import app.brokoli5191.selkie.storage.MediaLibrary
 import app.brokoli5191.selkie.storage.SavedFiles
@@ -46,6 +47,7 @@ import app.brokoli5191.selkie.ui.command.TemplateViewModel
 import app.brokoli5191.selkie.ui.history.HistoryViewModel
 import app.brokoli5191.selkie.ui.home.HomeViewModel
 import app.brokoli5191.selkie.ui.log.LogViewModel
+import app.brokoli5191.selkie.ui.settings.FoldersViewModel
 import app.brokoli5191.selkie.ui.sheet.SheetViewModel
 import app.brokoli5191.selkie.update.AppUpdates
 import com.tencent.mmkv.MMKV
@@ -185,4 +187,7 @@ fun appModule(context: Context, scope: CoroutineScope): Module = module {
     viewModel { CommandsViewModel(get()) }
     viewModel { (id: Int) -> TemplateViewModel(id, get()) }
     viewModel { (taskId: String) -> LogViewModel(taskId, get(), get()) }
+    viewModel {
+        FoldersViewModel(get(), get(), DeviceFolderAccess(context), get<History>().entries)
+    }
 }

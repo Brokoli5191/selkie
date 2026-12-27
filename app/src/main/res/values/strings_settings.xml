@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- The page that leads to all the others. The second line of a row says what is set now. -->
+    <string name="settings_subtitles">Subtitles</string>
+    <string name="settings_folders">Folders</string>
+    <string name="settings_downloads">Downloads</string>
+    <string name="settings_updates">Updates</string>
+    <!-- %s is a resolution, for example "1080p" -->
+    <string name="settings_quality_up_to">Best quality, up to %s</string>
+    <!-- %s is a format, for example "MP3, 192 kbps" -->
+    <string name="settings_audio">Audio: %s</string>
+    <!-- What Selkie does with a new download -->
+    <string name="settings_asks_first">Asks first</string>
+    <string name="settings_downloads_at_once">Downloads shared links at once</string>
+    <string name="settings_only_wifi">Only over Wi-Fi</string>
+    <string name="settings_all_networks">Over Wi-Fi and mobile data</string>
+    <!-- What Selkie keeps up to date -->
+    <string name="settings_updates_all">For Selkie and yt-dlp</string>
+    <string name="settings_updates_yt_dlp">Only for yt-dlp</string>
+    <string name="settings_updates_selkie">Only for Selkie</string>
+    <string name="settings_troubleshooting">If a download does not work</string>
+    <!-- %s is a version, for example "1.2.0" -->
+    <string name="settings_version">Version %s</string>
+
+    <!-- The heading above settings that most people never need -->
+    <string name="settings_for_experts">For experts</string>
+    <!-- A link to its page on GitHub -->
+    <string name="settings_yt_dlp_docs">Documentation of yt-dlp</string>
+    <!-- %s is a part of what somebody wrote -->
+    <string name="settings_not_understood">yt-dlp does not understand “%s”</string>
+</resources>

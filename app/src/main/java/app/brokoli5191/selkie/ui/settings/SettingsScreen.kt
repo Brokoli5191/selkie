@@ -1,26 +1,142 @@
 package app.brokoli5191.selkie.ui.settings
 
+import androidx.annotation.DrawableRes
+import androidx.annotation.StringRes
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.stringResource
 import app.brokoli5191.selkie.R
+import app.brokoli5191.selkie.download.Resolution
+import app.brokoli5191.selkie.download.VideoFormat
+import app.brokoli5191.selkie.settings.Appearance
+import app.brokoli5191.selkie.settings.Behavior
+import app.brokoli5191.selkie.settings.Connection
+import app.brokoli5191.selkie.settings.Formats
 import app.brokoli5191.selkie.settings.Settings
+import app.brokoli5191.selkie.settings.StartType
+import app.brokoli5191.selkie.settings.Subtitles
+import app.brokoli5191.selkie.settings.ThemeMode
+import app.brokoli5191.selkie.settings.Updates
+import app.brokoli5191.selkie.settings.ownName
 import app.brokoli5191.selkie.ui.component.ActionRow
+import app.brokoli5191.selkie.ui.component.RowGroupScope
 import app.brokoli5191.selkie.ui.component.Screen
 import app.brokoli5191.selkie.ui.component.group
 import app.brokoli5191.selkie.ui.navigation.Navigator
 import app.brokoli5191.selkie.ui.navigation.Route
+import app.brokoli5191.selkie.ui.text.audioFormatText
+import app.brokoli5191.selkie.ui.text.label
+import app.brokoli5191.selkie.ui.text.videoFormatText
 
+/**
+ * Leads to everything that can be set. What people need most often comes first.
+ *
+ * @param place where downloads go, for example "Download/Selkie"
+ * @param version the one of the app
+ */
 @Composable
-fun SettingsScreen(settings: Settings, navigator: Navigator) {
+fun SettingsScreen(settings: Settings, place: String, version: String, navigator: Navigator) {
+    fun RowGroupScope.page(
+        route: Route,
+        @StringRes title: Int,
+        @DrawableRes icon: Int,
+        text: @Composable () -> String,
+    ) = row {
+        ActionRow(
+            title = stringResource(title),
+            onClick = { navigator.open(route) },
+            text = text(),
+            icon = icon,
+        )
+    }
+
     Screen(title = stringResource(R.string.settings), onBack = navigator::back) {
         group {
-            row {
-                ActionRow(
-                    title = stringResource(R.string.look_and_feel),
-                    onClick = { navigator.open(Route.Appearance) },
-                    icon = R.drawable.ic_palette,
+            page(Route.Format, R.string.format, R.drawable.ic_tune) { formatText(settings) }
+            page(Route.Subtitles, R.string.settings_subtitles, R.drawable.ic_subtitles) {
+                if (settings[Subtitles.IsOn]) subtitleLanguagesText(settings[Subtitles.Languages])
+                else stringResource(R.string.off)
+            }
+            page(Route.Folders, R.string.settings_folders, R.drawable.ic_folder) { place }
+        }
+        group {
+            page(Route.Downloads, R.string.settings_downloads, R.drawable.ic_download) {
+                stringResource(
+                    if (settings[Behavior.AskFirst]) R.string.settings_asks_first
+                    else R.string.settings_downloads_at_once,
                 )
+            }
+            page(Route.Network, R.string.network, R.drawable.ic_wifi) {
+                stringResource(
+                    if (settings[Connection.MobileData]) R.string.settings_all_networks
+                    else R.string.settings_only_wifi,
+                )
+            }
+            page(Route.Cookies, R.string.cookies, R.drawable.ic_cookie) {
+                onOrOff(settings[Connection.Cookies])
+            }
+            page(Route.Commands, R.string.commands, R.drawable.ic_terminal) {
+                onOrOff(settings[Behavior.Commands])
+            }
+        }
+        group {
+            page(Route.Appearance, R.string.look_and_feel, R.drawable.ic_palette) {
+                stringResource(settings[Appearance.Theme].summary)
+            }
+            page(Route.Language, R.string.language, R.drawable.ic_translate) {
+                LocalConfiguration.current.locales[0].ownName
+            }
+        }
+        group {
+            page(Route.Updates, R.string.settings_updates, R.drawable.ic_update) {
+                updatesText(settings)
+            }
+            page(Route.Troubleshooting, R.string.trouble_shooting, R.drawable.ic_build) {
+                stringResource(R.string.settings_troubleshooting)
+            }
+            page(Route.About, R.string.about, R.drawable.ic_info) {
+                stringResource(R.string.settings_version, version)
             }
         }
     }
 }
+
+@Composable
+private fun formatText(settings: Settings): String {
+    val resolution = settings[Formats.MaxResolution]
+    val hasLimit = resolution != Resolution.Highest && resolution != Resolution.Lowest
+    return when {
+        settings[Formats.Start] == StartType.Audio ->
+            stringResource(R.string.settings_audio, audioFormatText(settings))
+        settings.hasOwnSorting -> stringResource(R.string.own_sorting)
+        hasLimit && settings[Formats.Video] == VideoFormat.Quality ->
+            stringResource(R.string.settings_quality_up_to, resolution.label)
+        else -> videoFormatText(settings)
+    }
+}
+
+@Composable
+private fun updatesText(settings: Settings): String {
+    val app = settings[Updates.App]
+    val ytDlp = settings[Updates.YtDlp]
+    return stringResource(
+        when {
+            app && ytDlp -> R.string.settings_updates_all
+            ytDlp -> R.string.settings_updates_yt_dlp
+            app -> R.string.settings_updates_selkie
+            else -> R.string.off
+        },
+    )
+}
+
+@Composable
+private fun onOrOff(isOn: Boolean): String = stringResource(if (isOn) R.string.on else R.string.off)
+
+@get:StringRes
+private val ThemeMode.summary: Int
+    get() =
+        when (this) {
+            ThemeMode.System -> R.string.like_android
+            ThemeMode.Light -> R.string.theme_light
+            ThemeMode.Dark -> R.string.theme_dark
+        }

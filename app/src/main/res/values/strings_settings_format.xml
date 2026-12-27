@@ -1,0 +1,62 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Formats -->
+    <!-- Followed by the choices "Last used", "Video" and "Audio". They have to be short. -->
+    <string name="format_new_downloads">Start new downloads with</string>
+    <string name="format_last_used">Last used</string>
+    <string name="format_mkv">Save as MKV</string>
+    <string name="format_mkv_desc">MKV files can hold everything, but not every device plays them</string>
+    <string name="format_mkv_because_of_subtitles">On because subtitles go into the videos</string>
+    <string name="format_preview_picture">Preview picture in the file</string>
+    <string name="format_preview_picture_desc">Some galleries show it instead of a frame from the video</string>
+    <string name="format_song_details">Song details</string>
+    <string name="format_song_details_desc">Title, artist and cover for your music app</string>
+    <string name="format_square_covers">Square covers</string>
+    <string name="format_square_covers_desc">Cuts off what is too wide</string>
+    <string name="format_square_covers_off">Only together with song details</string>
+    <string name="format_own_sorting_desc">Tells yt-dlp in your own words which formats to take first</string>
+    <!-- Why another setting cannot be changed: the setting "Your own sorting" is on -->
+    <string name="format_own_sorting_decides">Your own sorting decides</string>
+    <!-- The row with what somebody wrote for "Your own sorting" -->
+    <string name="format_sorting_order">Order</string>
+    <string name="format_sorting_hint">Fields with commas between them, the most important one first</string>
+    <string name="format_start_from_settings">Start from my settings</string>
+
+    <!-- Subtitles -->
+    <string name="subtitles_languages">Languages</string>
+    <!-- The language that people speak in a video -->
+    <string name="subtitles_original">Original language</string>
+    <string name="subtitles_original_desc">Only among automatic subtitles</string>
+    <!-- What happens if no language is chosen -->
+    <string name="subtitles_no_language">English, or else what there is</string>
+    <!-- %1$s is a list of languages, for example "English, German, French" -->
+    <plurals name="subtitles_and_more">
+        <item quantity="one">%1$s and %2$d more</item>
+        <item quantity="other">%1$s and %2$d more</item>
+    </plurals>
+    <string name="subtitles_automatic">Automatic subtitles</string>
+    <string name="subtitles_automatic_desc">If nobody wrote any, takes what a computer understood</string>
+    <string name="subtitles_translated">Translated subtitles</string>
+    <string name="subtitles_translated_desc">Also takes those that YouTube translates by itself</string>
+    <string name="subtitles_translated_off">Only together with automatic subtitles</string>
+    <string name="subtitles_translated_question">Take translated subtitles?</string>
+    <string name="subtitles_translated_warning">There can be dozens of them for one video. If you ask for too many, YouTube may block you for a while.</string>
+    <string name="subtitles_turn_on">Turn on</string>
+    <!-- Followed by the choices "As files", "In video" and "Both". They have to be short. -->
+    <string name="subtitles_save">Save subtitles</string>
+    <string name="subtitles_as_files">As files</string>
+    <string name="subtitles_as_files_desc">Next to the video and with the same name</string>
+    <string name="subtitles_in_video">In video</string>
+    <string name="subtitles_in_video_desc">Turns videos into MKV files. For songs, they stay separate files.</string>
+    <string name="subtitles_both">Both</string>
+    <string name="subtitles_both_desc">Turns videos into MKV files</string>
+    <!-- Explanations for file formats: SRT, VTT, ASS, LRC -->
+    <string name="subtitles_srt_desc">Works with nearly every player</string>
+    <string name="subtitles_vtt_desc">Common on websites</string>
+    <string name="subtitles_ass_desc">With colors and positions</string>
+    <string name="subtitles_lrc_desc">Lyrics for music apps</string>
+    <string name="subtitles_sponsorblock">SponsorBlock cuts parts out of your videos. After that, subtitles can come a little early or late.</string>
+    <string name="subtitles_pattern">Pattern for languages</string>
+    <!-- Keep the examples as they are -->
+    <string name="subtitles_pattern_hint">Codes or patterns with commas between them, for example de, en.* or -live_chat</string>
+</resources>
