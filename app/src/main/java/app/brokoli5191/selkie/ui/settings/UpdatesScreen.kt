@@ -2,8 +2,10 @@ package app.brokoli5191.selkie.ui.settings
 
 import android.text.format.DateUtils
 import androidx.annotation.StringRes
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
@@ -15,8 +17,11 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -50,6 +55,7 @@ import app.brokoli5191.selkie.ui.component.animatedItem
 import app.brokoli5191.selkie.ui.component.experimental.Loading
 import app.brokoli5191.selkie.ui.component.group
 import app.brokoli5191.selkie.ui.component.heading
+import app.brokoli5191.selkie.ui.details.MessageDialog
 import app.brokoli5191.selkie.ui.text.percentText
 import app.brokoli5191.selkie.ui.text.sizeText
 import app.brokoli5191.selkie.ui.theme.counting
@@ -369,12 +375,13 @@ private fun RowPlace.GalleryDlRow(galleryDl: ToolState, onInstall: () -> Unit) {
                 content = install,
             )
 
-        status.problem == UpdateProblem.DoesNotStart ->
+        status.problem is UpdateProblem.DoesNotStart ->
             StatusRow(
                 title = stringResource(R.string.problem_does_not_start),
                 text = stringResource(R.string.problem_does_not_start_msg),
-                content = install,
-            )
+            ) {
+                WithDetails(status.problem, install)
+            }
 
         else ->
             StatusRow(
@@ -410,8 +417,27 @@ private fun RowPlace.ToolRow(
             StatusRow(
                 title = stringResource(R.string.tool_not_updated),
                 text = "$text\n$versionText",
-                content = update,
-            )
+            ) {
+                WithDetails(status.problem, update)
+            }
+    }
+}
+
+/** Puts a way to the words of the program next to [button] if it does not start. */
+@Composable
+private fun WithDetails(problem: UpdateProblem, button: @Composable () -> Unit) {
+    var showsMessage by rememberSaveable { mutableStateOf(false) }
+    FlowRow(
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        button()
+        if (problem is UpdateProblem.DoesNotStart) {
+            QuietButton(stringResource(R.string.details), onClick = { showsMessage = true })
+        }
+    }
+    if (showsMessage && problem is UpdateProblem.DoesNotStart) {
+        MessageDialog(problem.message, onDismiss = { showsMessage = false })
     }
 }
 
@@ -497,7 +523,7 @@ private fun UpdateProblem.text(server: String): String =
         UpdateProblem.Refused -> stringResource(R.string.update_problem_refused, server)
         UpdateProblem.Damaged -> stringResource(R.string.update_problem_damaged, server)
         UpdateProblem.PhoneFull -> stringResource(R.string.update_problem_full)
-        UpdateProblem.DoesNotStart -> stringResource(R.string.update_problem_does_not_start)
+        is UpdateProblem.DoesNotStart -> stringResource(R.string.update_problem_does_not_start)
         is UpdateProblem.Unknown -> stringResource(R.string.update_problem_unknown, message)
     }
 

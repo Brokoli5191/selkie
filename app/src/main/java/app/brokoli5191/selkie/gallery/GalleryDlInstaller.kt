@@ -1,6 +1,7 @@
 package app.brokoli5191.selkie.gallery
 
-import app.brokoli5191.selkie.engine.DoesNotStartException
+import app.brokoli5191.selkie.engine.ProcessOutput
+import app.brokoli5191.selkie.engine.requireStart
 import app.brokoli5191.selkie.net.download
 import java.io.File
 import java.io.IOException
@@ -35,8 +36,8 @@ class GalleryDlInstaller(
         /** Translates the packages in advance, which takes a second from every later start. */
         suspend fun compile(packages: File)
 
-        /** Finds out whether the gallery-dl in this folder works on this device. */
-        suspend fun starts(packages: File): Boolean
+        /** Starts the gallery-dl in this folder for a moment. */
+        suspend fun tryOut(packages: File): ProcessOutput
     }
 
     private val mutex = Mutex()
@@ -70,10 +71,8 @@ class GalleryDlInstaller(
         download(wheels).forEach { unpack(it, target) }
         // It also starts without this, only slower.
         withTimeoutOrNull(PATIENCE) { python.compile(target) }
-        if (withTimeoutOrNull(PATIENCE) { python.starts(target) } != true) {
-            val version = wheels.first { it.name == InstalledGalleryDl.GALLERY_DL }.version
-            throw DoesNotStartException("gallery-dl $version")
-        }
+        val version = wheels.first { it.name == InstalledGalleryDl.GALLERY_DL }.version
+        requireStart("gallery-dl $version", PATIENCE) { python.tryOut(target) }
     }
 
     private suspend fun download(wheels: List<Wheel>): List<File> = wheels.map { wheel ->

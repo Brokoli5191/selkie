@@ -205,11 +205,11 @@ class PythonGalleryDlTest {
     @Test
     fun `checks a new version in its own folder`() = runTest {
         val candidate = File("/new")
-        assertTrue(galleryDl.starts(candidate))
+        assertTrue(galleryDl.tryOut(candidate).succeeded)
         assertEquals("/new:/engine/yt-dlp", processes.environments.last()["PYTHONPATH"])
         assertEquals("--version", processes.commands.last().last())
 
-        answer = { _, _ -> ProcessOutput(1) }
-        assertFalse(galleryDl.starts(candidate))
+        answer = { _, _ -> ProcessOutput(1, stderr = "No module named gallery_dl") }
+        assertEquals("No module named gallery_dl", galleryDl.tryOut(candidate).stderr)
     }
 }

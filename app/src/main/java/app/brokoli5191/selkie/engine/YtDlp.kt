@@ -30,13 +30,9 @@ class PythonYtDlp(
         return gate.use { processes.run(command, runtime.environment, onLine = onLine) }
     }
 
-    /**
-     * Finds out whether another yt-dlp file works on this device before it replaces the one in use.
-     */
-    suspend fun starts(candidate: File): Boolean =
-        processes
-            .run(listOf(runtime.python, candidate.path, "--version"), runtime.environment)
-            .succeeded
+    /** Starts another yt-dlp file than the one in use. */
+    suspend fun tryOut(candidate: File): ProcessOutput =
+        processes.run(listOf(runtime.python, candidate.path, "--version"), runtime.environment)
 
     private fun helpers(): List<String> =
         listOf(

@@ -2,15 +2,18 @@ package app.brokoli5191.selkie.engine
 
 import java.io.File
 import java.io.IOException
+import kotlin.time.Duration.Companion.minutes
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -149,7 +152,7 @@ class PythonYtDlpTest {
         val download = launch { ytDlp.run(listOf("https://example.invalid")) }
         runCurrent()
 
-        assertTrue(ytDlp.starts(File("/cache/candidate")))
+        assertEquals("2026.12.12", ytDlp.tryOut(File("/cache/candidate")).stdout)
 
         val expected = listOf("/native/libpython.so", "/cache/candidate", "--version")
         assertEquals(expected, processes.commands.last())
@@ -158,9 +161,32 @@ class PythonYtDlpTest {
     }
 
     @Test
-    fun `a file that ends with an error does not start`() = runTest {
-        answer = { ProcessOutput(1, stderr = "ImportError: You are using an unsupported version") }
+    fun `says why a file does not start`() = runTest {
+        suspend fun reason(output: ProcessOutput) = runCatching {
+            requireStart("yt-dlp 2", 1.minutes) { output }
+        }
+            .exceptionOrNull()
+            ?.message
 
-        assertFalse(ytDlp.starts(File("/cache/candidate")))
+        assertNull(reason(ProcessOutput(0, "2026.12.12")))
+        assertEquals(
+            "yt-dlp 2 does not start on this device (exit code 1)\nImportError: unsupported version",
+            reason(ProcessOutput(1, stderr = "ImportError: unsupported version\n")),
+        )
+        // Android has ended it because of something that apps are not allowed to do.
+        assertEquals(
+            "yt-dlp 2 does not start on this device (exit code 159)",
+            reason(ProcessOutput(159)),
+        )
+    }
+
+    @Test
+    fun `a file that never comes to an end does not start`() = runTest {
+        val attempt = runCatching { requireStart("yt-dlp 2", 1.minutes) { awaitCancellation() } }
+
+        assertEquals(
+            "yt-dlp 2 does not start on this device, because it takes too long",
+            attempt.exceptionOrNull()?.message,
+        )
     }
 }

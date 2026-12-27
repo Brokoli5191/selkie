@@ -150,7 +150,7 @@ class UpdatesScreenTest {
             compose.onNodeWithText("Update now").assertDoesNotExist()
         }
 
-        ytDlp = ytDlp.copy(status = ToolStatus.Failed(UpdateProblem.DoesNotStart))
+        ytDlp = ytDlp.copy(status = ToolStatus.Failed(UpdateProblem.DoesNotStart("No")))
         compose.waitForIdle()
         row("Version 2026.12.12").assertExists()
         row("Update now").performClick()
@@ -184,9 +184,13 @@ class UpdatesScreenTest {
         row("Installing gallery-dl").assertExists()
         compose.onNodeWithText("Install").assertDoesNotExist()
 
-        galleryDl = ToolState(null, ToolStatus.Failed(UpdateProblem.DoesNotStart))
+        val message = "gallery-dl 1.32.23 does not start on this device (exit code 159)"
+        galleryDl = ToolState(null, ToolStatus.Failed(UpdateProblem.DoesNotStart(message)))
         compose.waitForIdle()
         row("gallery-dl does not run on this phone").assertExists()
+        row("Details").performClick()
+        compose.onNodeWithText(message).assertExists()
+        compose.onNodeWithText("Close").performClick()
         row("Install").performClick()
 
         assertEquals(listOf("update GalleryDl", "update GalleryDl"), calls)

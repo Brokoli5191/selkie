@@ -1,5 +1,6 @@
 package app.brokoli5191.selkie.gallery
 
+import app.brokoli5191.selkie.engine.ProcessOutput
 import java.io.File
 import java.io.IOException
 import kotlinx.coroutines.CompletableDeferred
@@ -39,7 +40,8 @@ class GalleryDlInstallerTest {
                 compiled += packages
             }
 
-            override suspend fun starts(packages: File) = starts.invoke(packages)
+            override suspend fun tryOut(packages: File) =
+                ProcessOutput(if (starts(packages)) 0 else 1, stderr = "Segmentation fault")
         }
 
     @Before
@@ -129,7 +131,10 @@ class GalleryDlInstallerTest {
 
         val error = assertThrows(IOException::class.java) { install() }
 
-        assertEquals("gallery-dl 2.0 does not start on this device", error.message)
+        assertEquals(
+            "gallery-dl 2.0 does not start on this device (exit code 1)\nSegmentation fault",
+            error.message,
+        )
         assertEquals("1.32.23", installed.version.value)
         assertEquals(
             "# 1.32.23",

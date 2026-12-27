@@ -29,8 +29,12 @@ sealed interface UpdateProblem {
 
     data object PhoneFull : UpdateProblem
 
-    /** The new version cannot run on this phone. */
-    data object DoesNotStart : UpdateProblem
+    /**
+     * The new version cannot run on this phone.
+     *
+     * @param message with what it has said instead
+     */
+    data class DoesNotStart(val message: String) : UpdateProblem
 
     /** @param message in the words of a program, because nobody knows more */
     data class Unknown(val message: String) : UpdateProblem
@@ -40,7 +44,7 @@ sealed interface UpdateProblem {
             when {
                 e is RefusedException -> Refused
                 e is DamagedException || e is SerializationException -> Damaged
-                e is DoesNotStartException -> DoesNotStart
+                e is DoesNotStartException -> DoesNotStart(e.message.orEmpty())
                 e.isBrokenConnection() -> Offline
                 e is Exception && FileErrors.categoryOf(e) == ErrorCategory.StorageFull -> PhoneFull
                 else -> Unknown(e.message ?: e.toString())

@@ -3,6 +3,7 @@ package app.brokoli5191.selkie.update
 import android.system.ErrnoException
 import android.system.OsConstants
 import app.brokoli5191.selkie.engine.DoesNotStartException
+import app.brokoli5191.selkie.engine.ProcessOutput
 import app.brokoli5191.selkie.net.DamagedException
 import app.brokoli5191.selkie.net.RefusedException
 import java.io.EOFException
@@ -47,7 +48,10 @@ class UpdateProblemTest {
 
     @Test
     fun `knows what is wrong with the phone`() {
-        assertProblem(UpdateProblem.DoesNotStart, DoesNotStartException("2026.12.12"))
+        assertProblem(
+            UpdateProblem.DoesNotStart("yt-dlp does not start on this device (exit code 1)"),
+            DoesNotStartException("yt-dlp", ProcessOutput(1)),
+        )
         assertProblem(
             UpdateProblem.PhoneFull,
             IOException("write failed", ErrnoException("write", OsConstants.ENOSPC)),

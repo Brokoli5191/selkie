@@ -139,7 +139,7 @@ fun appModule(context: Context, scope: CoroutineScope): Module = module {
             installed = get(),
             gate = get(),
             folder = File(context.cacheDir, "yt-dlp-update"),
-            starts = { get<PythonYtDlp>().starts(it) },
+            tryOut = { get<PythonYtDlp>().tryOut(it) },
         )
     }
 

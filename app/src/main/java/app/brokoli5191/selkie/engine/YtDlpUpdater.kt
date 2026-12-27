@@ -13,11 +13,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
-import kotlinx.coroutines.withTimeoutOrNull
 import okhttp3.OkHttpClient
-
-/** This phone cannot run a new version of yt-dlp. */
-class DoesNotStartException(program: String) : IOException("$program does not start on this device")
 
 /**
  * Replaces yt-dlp with a newer version.
@@ -33,7 +29,7 @@ class YtDlpUpdater(
     private val gate: YtDlpGate,
     private val folder: File,
     private val maxHold: Duration = MAX_HOLD,
-    private val starts: suspend (File) -> Boolean,
+    private val tryOut: suspend (File) -> ProcessOutput,
 ) {
     private val mutex = Mutex()
     private val mutableUpdating = MutableStateFlow(false)
@@ -92,9 +88,7 @@ class YtDlpUpdater(
         val candidate = File(folder, "yt-dlp-${release.version}")
         try {
             http.download(release.url, candidate, release.sha256)
-            if (withTimeoutOrNull(START_TIMEOUT) { starts(candidate) } != true) {
-                throw DoesNotStartException("yt-dlp ${release.version}")
-            }
+            requireStart("yt-dlp ${release.version}", START_TIMEOUT) { tryOut(candidate) }
             gate.replace { installed.replace(candidate, release.version) }
         } finally {
             candidate.delete()

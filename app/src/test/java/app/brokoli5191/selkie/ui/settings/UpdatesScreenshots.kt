@@ -105,7 +105,7 @@ class UpdatesScreenshots(look: Look) : ScreenshotTest(look) {
     fun `GitHub refuses`() {
         show(
             app = AppStatus.CheckFailed(UpdateProblem.Refused),
-            ytDlp = ToolStatus.Failed(UpdateProblem.DoesNotStart),
+            ytDlp = ToolStatus.Failed(UpdateProblem.DoesNotStart("No")),
         )
         photograph("settings/updates_refused")
     }
@@ -173,7 +173,7 @@ class UpdatesScreenshots(look: Look) : ScreenshotTest(look) {
         galleryDl(
             "updates_gallery_dl_does_not_start",
             null,
-            ToolStatus.Failed(UpdateProblem.DoesNotStart),
+            ToolStatus.Failed(UpdateProblem.DoesNotStart("No")),
         )
 
     @Test

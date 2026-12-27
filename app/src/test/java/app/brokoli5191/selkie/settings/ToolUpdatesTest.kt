@@ -7,6 +7,7 @@ import app.brokoli5191.selkie.download.WIFI
 import app.brokoli5191.selkie.engine.DoesNotStartException
 import app.brokoli5191.selkie.engine.FakeGitHub
 import app.brokoli5191.selkie.engine.InstalledYtDlp
+import app.brokoli5191.selkie.engine.ProcessOutput
 import app.brokoli5191.selkie.engine.Tool
 import app.brokoli5191.selkie.engine.YtDlpChannel
 import app.brokoli5191.selkie.engine.YtDlpGate
@@ -73,7 +74,7 @@ class ToolUpdatesTest {
                 installed = installed,
                 gate = YtDlpGate(),
                 folder = File(folder.root, "downloads"),
-                starts = { starts() },
+                tryOut = { ProcessOutput(if (starts()) 0 else 1, stderr = "Bad CPU type") },
             )
         updates =
             updatesOf(Tool.YtDlp, installed.version) { updater.update(settings[Updates.Channel]) }
@@ -131,7 +132,14 @@ class ToolUpdatesTest {
     fun `says why an update did not work`() {
         github.publish("2026.12.12", "new")
         starts = { false }
-        assertEquals(State.Failed(UpdateProblem.DoesNotStart), start())
+        assertEquals(
+            State.Failed(
+                UpdateProblem.DoesNotStart(
+                    "yt-dlp 2026.12.12 does not start on this device (exit code 1)\nBad CPU type",
+                ),
+            ),
+            start(),
+        )
 
         github.goOffline()
         assertEquals(State.Failed(UpdateProblem.Offline), start())
@@ -320,7 +328,7 @@ class ToolUpdatesTest {
                 DamagedException("wrong checksum") to ErrorCategory.Unknown,
                 IOException("write failed: ENOSPC (No space left on device)") to
                     ErrorCategory.StorageFull,
-                DoesNotStartException("gallery-dl 1.32.23") to ErrorCategory.DoesNotStart,
+                DoesNotStartException("gallery-dl 1.32.23", null) to ErrorCategory.DoesNotStart,
             )
         for ((exception, category) in problems) {
             val updates = updatesOf(Tool.GalleryDl, MutableStateFlow(null)) { throw exception }

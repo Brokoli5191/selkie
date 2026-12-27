@@ -5,6 +5,7 @@ import app.brokoli5191.selkie.download.WIFI
 import app.brokoli5191.selkie.engine.DoesNotStartException
 import app.brokoli5191.selkie.engine.FakeGitHub
 import app.brokoli5191.selkie.engine.InstalledYtDlp
+import app.brokoli5191.selkie.engine.ProcessOutput
 import app.brokoli5191.selkie.engine.Tool
 import app.brokoli5191.selkie.engine.YtDlpChannel
 import app.brokoli5191.selkie.engine.YtDlpGate
@@ -84,7 +85,7 @@ class ToolsViewModelTest {
                 installed = installedYtDlp,
                 gate = gate,
                 folder = File(folder.root, "downloads"),
-                starts = { true },
+                tryOut = { ProcessOutput(0) },
             )
         val updates =
             mapOf(
@@ -208,11 +209,12 @@ class ToolsViewModelTest {
 
     @Test
     fun `a gallery-dl that does not start is not there`() {
-        installGalleryDl = { throw DoesNotStartException("gallery-dl 1.32.23") }
+        val problem = DoesNotStartException("gallery-dl 1.32.23", ProcessOutput(1))
+        installGalleryDl = { throw problem }
 
         viewModel.update(Tool.GalleryDl)
 
-        val failed = ToolStatus.Failed(UpdateProblem.DoesNotStart)
+        val failed = ToolStatus.Failed(UpdateProblem.DoesNotStart(problem.message.orEmpty()))
         assertNull(viewModel.galleryDl.await(failed).version)
     }
 

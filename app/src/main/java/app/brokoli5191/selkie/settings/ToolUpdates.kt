@@ -114,7 +114,7 @@ class ToolUpdates(
                     !isNew -> State.UpToDate
                     wasThere -> State.Updated
                     else -> State.Installed
-                }
+                },
             )
         } catch (e: Exception) {
             currentCoroutineContext().ensureActive()
@@ -132,7 +132,7 @@ class ToolUpdates(
                 UpdateProblem.Refused -> ErrorCategory.Network
 
                 UpdateProblem.PhoneFull -> ErrorCategory.StorageFull
-                UpdateProblem.DoesNotStart -> ErrorCategory.DoesNotStart
+                is UpdateProblem.DoesNotStart -> ErrorCategory.DoesNotStart
                 UpdateProblem.Damaged,
                 is UpdateProblem.Unknown -> ErrorCategory.Unknown
             }

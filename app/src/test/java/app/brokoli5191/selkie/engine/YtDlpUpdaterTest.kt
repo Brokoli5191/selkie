@@ -63,7 +63,7 @@ class YtDlpUpdaterTest {
             gate = gate,
             folder = downloads,
             maxHold = maxHold,
-            starts = { starts(it) },
+            tryOut = { ProcessOutput(if (starts(it)) 0 else 1) },
         )
 
     private fun install(content: String, version: String) =

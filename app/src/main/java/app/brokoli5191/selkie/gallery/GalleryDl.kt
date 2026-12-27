@@ -81,8 +81,8 @@ class PythonGalleryDl(
         python(packages, listOf("-m", "compileall", "-q", packages.path))
     }
 
-    override suspend fun starts(packages: File): Boolean =
-        python(packages, MODULE + "--version").succeeded
+    override suspend fun tryOut(packages: File): ProcessOutput =
+        python(packages, MODULE + "--version")
 
     private suspend fun python(
         packages: File,

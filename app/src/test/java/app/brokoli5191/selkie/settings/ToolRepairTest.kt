@@ -3,6 +3,7 @@ package app.brokoli5191.selkie.settings
 import app.brokoli5191.selkie.download.ToolRepair.Result
 import app.brokoli5191.selkie.engine.FakeGitHub
 import app.brokoli5191.selkie.engine.InstalledYtDlp
+import app.brokoli5191.selkie.engine.ProcessOutput
 import app.brokoli5191.selkie.engine.Tool
 import app.brokoli5191.selkie.engine.YtDlpChannel
 import app.brokoli5191.selkie.engine.YtDlpGate
@@ -69,7 +70,7 @@ class ToolRepairTest {
                     installed = installed,
                     gate = YtDlpGate(),
                     folder = File(folder.root, "downloads"),
-                    starts = { true },
+                    tryOut = { ProcessOutput(0) },
                 )
             block(
                 ToolUpdates(
