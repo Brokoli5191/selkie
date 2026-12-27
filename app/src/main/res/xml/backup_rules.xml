@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  The same as in data_extraction_rules.xml, but for Android 8.1 and older. They cannot encrypt a
+  backup, so the settings stay here: they can hold the password of a proxy.
+-->
+<full-backup-content>
+    <include
+        domain="database"
+        path="app_database" />
+    <include
+        domain="file"
+        path="archive.txt" />
+</full-backup-content>

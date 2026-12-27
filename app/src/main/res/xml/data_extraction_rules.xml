@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  What may leave the phone with Android's own backup and with the move to another one. Everything
+  else stays here, and that is meant for the cookies above all: those of the web view (app_webview),
+  the copy for the programs (no_backup/cookies.txt) and those that a program is using (cache).
+  Selkie's own backup can take them along, but only with a password.
+
+  The settings can hold the password of a proxy, so nothing goes anywhere without encryption.
+-->
+<data-extraction-rules>
+    <cloud-backup disableIfNoEncryptionCapabilities="true">
+        <include
+            domain="database"
+            path="app_database" />
+        <include
+            domain="file"
+            path="mmkv" />
+        <include
+            domain="file"
+            path="archive.txt" />
+    </cloud-backup>
+    <!-- Without this section, everything would move. -->
+    <device-transfer>
+        <include
+            domain="database"
+            path="app_database" />
+        <include
+            domain="file"
+            path="mmkv" />
+        <include
+            domain="file"
+            path="archive.txt" />
+    </device-transfer>
+</data-extraction-rules>

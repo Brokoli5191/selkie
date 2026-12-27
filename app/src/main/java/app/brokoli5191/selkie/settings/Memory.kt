@@ -3,7 +3,10 @@ package app.brokoli5191.selkie.settings
 import app.brokoli5191.selkie.engine.Tool
 import app.brokoli5191.selkie.media.MediaType
 
-/** What Selkie remembers by itself. Nothing here is a wish of the user, except [SavedLinks]. */
+/**
+ * What Selkie remembers by itself. Nothing here is a wish of the user, except [SavedLinks]. Most of
+ * it is only true for one phone, see [forgetOtherPhone].
+ */
 object Memory : SettingGroup() {
     val LastType = choice("last_type", DownloadKind.Video)
     val WasWelcomed = switch("was_welcomed", false)

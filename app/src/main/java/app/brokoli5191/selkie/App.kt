@@ -13,10 +13,13 @@ import app.brokoli5191.selkie.engine.EngineSetup
 import app.brokoli5191.selkie.gallery.InstalledGalleryDl
 import app.brokoli5191.selkie.service.DownloadNotifications
 import app.brokoli5191.selkie.service.QueueObserver
+import app.brokoli5191.selkie.settings.Settings
+import app.brokoli5191.selkie.settings.forgetOtherPhone
 import app.brokoli5191.selkie.storage.MediaLibrary
 import app.brokoli5191.selkie.update.AppUpdates
 import com.google.android.material.color.DynamicColors
 import com.tencent.mmkv.MMKV
+import java.io.File
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -46,6 +49,9 @@ class App : Application() {
     /** Work that takes a moment and that no screen has to wait for. */
     private suspend fun prepare(koin: Koin) {
         val taskIds = { koin.get<Downloader>().tasks.value.mapTo(mutableSetOf(), Task::id) }
+        attempt("notice a new phone") {
+            koin.get<Settings>().forgetOtherPhone(File(noBackupFilesDir, "this-phone"))
+        }
         attempt("delete old logs") { koin.get<TaskLogs>().deleteAllBut(taskIds) }
         attempt("delete old parts") { koin.get<MediaLibrary>().deleteStagingAllBut(taskIds) }
         attempt("delete old cookies") { koin.get<CookieStore>().deleteOldCopies() }
