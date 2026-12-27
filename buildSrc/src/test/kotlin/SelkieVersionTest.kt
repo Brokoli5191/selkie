@@ -35,7 +35,10 @@ class SelkieVersionTest {
 
     @Test
     fun `rejects names that are not a version or do not fit`() {
-        for (name in listOf("", "1.0", "v1.0.0", "1.0.0-beta1", "1.0.0-rc", "1.0.0-rc0", "1.0.0-rc99", "1.100.0", "210.0.0")) {
+        val names =
+            listOf("", "1.0", "v1.0.0", "1.0.0-beta1", "1.0.0-rc", "1.0.0-rc0", "1.0.0-rc99") +
+                listOf("1.100.0", "210.0.0", "01.0.0", "1.08.0", "1.0.00", "1.0.0-rc01")
+        for (name in names) {
             assertFailsWith<IllegalArgumentException>(name) { SelkieVersion(name) }
         }
     }

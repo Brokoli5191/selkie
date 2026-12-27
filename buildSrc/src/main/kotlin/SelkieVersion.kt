@@ -24,7 +24,9 @@ class SelkieVersion(val name: String) {
     fun codeFor(abi: String?): Int = code + (ABI_INDEX[abi] ?: 0)
 
     companion object {
-        private val PATTERN = Regex("""(\d{1,3})\.(\d{1,2})\.(\d{1,2})(?:-rc(\d{1,2}))?""")
+        /** No zeros in front, or two names would have the same code. */
+        private val PATTERN =
+            Regex("""(0|[1-9]\d{0,2})\.(0|[1-9]\d?)\.(0|[1-9]\d?)(?:-rc([1-9]\d?))?""")
         private const val FINISHED = 99
 
         val ABI_INDEX = mapOf("armeabi-v7a" to 1, "arm64-v8a" to 2, "x86" to 3, "x86_64" to 4)

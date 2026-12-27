@@ -32,8 +32,12 @@ jobs:
           SIGNING_KEY_ALIAS: ${{ secrets.SIGNING_KEY_ALIAS }}
           SIGNING_KEY_PASSWORD: ${{ secrets.SIGNING_KEY_PASSWORD }}
         run: |
-          if [[ ! $VERSION =~ ^[0-9]{1,3}\.[0-9]{1,2}\.[0-9]{1,2}(-rc[1-9][0-9]?)?$ ]]; then
-            echo "::error::\"$VERSION\" is not a version. It has to look like 1.0.0 or 1.0.0-rc1."
+          # Everything that SelkieVersion.kt can make a version code from.
+          major='(0|[1-9][0-9]?|1[0-9][0-9]|20[0-9])'
+          other='(0|[1-9][0-9]?)'
+          candidate='-rc([1-9]|[1-8][0-9]|9[0-8])'
+          if [[ ! $VERSION =~ ^$major\.$other\.$other($candidate)?$ ]]; then
+            echo "::error::\"$VERSION\" is not a version. It has to look like 1.0.0 or 1.0.0-rc1, without zeros in front. The highest numbers are 209.99.99 and rc98."
             exit 1
           fi
           missing=()
