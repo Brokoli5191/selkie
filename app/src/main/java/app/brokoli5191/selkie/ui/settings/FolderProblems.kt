@@ -20,13 +20,27 @@ import app.brokoli5191.selkie.ui.component.Notice
 import app.brokoli5191.selkie.ui.component.NoticeKind
 import app.brokoli5191.selkie.ui.component.RowGroup
 
+/** What helps against folders that do not work. */
+interface FolderFixes {
+    /** Asks for a folder with the file picker of Android. */
+    fun choose(use: FolderUse)
+
+    /** The same as [choose] for the folder that everything goes to. */
+    fun chooseOnSdCard()
+
+    fun forgetRefused()
+
+    /** Leads to the page of Android where somebody can allow this. */
+    fun allowAllFiles()
+}
+
 /** Says that nothing can be saved in a folder that is in use. */
 @Composable
 internal fun FolderNotice(
     use: FolderUse,
     folder: String,
     problem: FolderProblem,
-    actions: FolderActions,
+    actions: FolderFixes,
     modifier: Modifier = Modifier,
 ) {
     // Commands write files that belong nowhere else, so another folder is the smaller step.
@@ -53,13 +67,7 @@ internal fun SdCardNotice(
     modifier: Modifier = Modifier,
 ) {
     Notice(
-        text =
-            stringResource(
-                when (problem) {
-                    SdCardProblem.NotAllowed -> R.string.folder_sd_card_forgotten
-                    SdCardProblem.Missing -> R.string.folder_sd_card_missing
-                },
-            ),
+        text = stringResource(problem.explanation),
         icon = R.drawable.ic_sd_card,
         modifier = modifier,
         title = stringResource(R.string.folder_sd_card_problem),
@@ -84,7 +92,7 @@ internal fun PermissionNotice(onOpenSettings: () -> Unit, modifier: Modifier = M
 
 /** Says why a folder cannot be used that was chosen just now, and what can be done. */
 @Composable
-internal fun RefusedFolderDialog(refused: RefusedFolder, folder: String?, actions: FolderActions) {
+internal fun RefusedFolderDialog(refused: RefusedFolder, folder: String?, actions: FolderFixes) {
     CardDialog(
         title =
             if (folder == null) stringResource(R.string.folder_cannot_save)
@@ -118,11 +126,19 @@ internal fun RefusedFolderDialog(refused: RefusedFolder, folder: String?, action
     }
 }
 
+@get:StringRes
+internal val SdCardProblem.explanation: Int
+    get() =
+        when (this) {
+            SdCardProblem.NotAllowed -> R.string.folder_sd_card_forgotten
+            SdCardProblem.Missing -> R.string.folder_sd_card_missing
+        }
+
 private val FolderProblem.endsWithFullAccess: Boolean
     get() = this == FolderProblem.NotAllowed || this == FolderProblem.NoSubtitles
 
 @StringRes
-private fun FolderProblem.explanation(use: FolderUse): Int =
+internal fun FolderProblem.explanation(use: FolderUse): Int =
     when (this) {
         FolderProblem.WithoutPath -> R.string.folder_without_path
         FolderProblem.NotAllowed ->

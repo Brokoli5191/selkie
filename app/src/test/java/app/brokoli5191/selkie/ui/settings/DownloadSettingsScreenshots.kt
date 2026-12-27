@@ -6,6 +6,7 @@ import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performScrollToNode
+import app.brokoli5191.selkie.download.ArchiveEntry
 import app.brokoli5191.selkie.settings.Behavior
 import app.brokoli5191.selkie.settings.Extras
 import app.brokoli5191.selkie.ui.Look

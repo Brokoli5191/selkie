@@ -4,12 +4,10 @@ import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
-import android.os.Build
 import android.provider.Settings as AndroidSettings
 import androidx.activity.compose.ManagedActivityResultLauncher
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts.OpenDocumentTree
-import androidx.annotation.RequiresApi
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -30,6 +28,7 @@ import app.brokoli5191.selkie.storage.pickerLinkOf
 import app.brokoli5191.selkie.ui.component.OtherApps
 import app.brokoli5191.selkie.ui.component.rememberOtherApps
 import app.brokoli5191.selkie.ui.navigation.Navigator
+import app.brokoli5191.selkie.ui.sheet.StorageAccess
 import app.brokoli5191.selkie.ui.sheet.rememberStorageAccess
 import org.koin.androidx.compose.koinViewModel
 import org.koin.compose.koinInject
@@ -39,49 +38,19 @@ internal fun FolderPage(navigator: Navigator, viewModel: FoldersViewModel = koin
     val settings = koinInject<Settings>()
     val downloadSettings = koinInject<DownloadSettings>()
     val context = LocalContext.current
-    val state by viewModel.state.collectAsStateWithLifecycle()
-    LifecycleResumeEffect(viewModel) {
-        viewModel.check()
-        onPauseOrDispose {}
-    }
-
-    // Selkie may be gone from memory while the picker is open.
-    var chosenUse by rememberSaveable { mutableStateOf(FolderUse.Videos) }
-    val picker =
-        rememberLauncherForActivityResult(OpenDocumentTree()) { tree ->
-            if (tree != null) viewModel.choose(chosenUse, tree)
-        }
-    val sdCardPicker =
-        rememberLauncherForActivityResult(OpenDocumentTree()) { tree ->
-            if (tree != null) viewModel.useSdCard(tree)
-        }
+    val folders = viewModel.folders
+    val state by folders.state.collectAsStateWithLifecycle()
     val storage = rememberStorageAccess()
     val snackbars = remember { SnackbarHostState() }
     val apps = rememberOtherApps(snackbars)
+    val fixes = rememberFolderFixes(folders, storage, apps)
     val actions =
-        remember(viewModel, navigator, context, storage, apps, picker, sdCardPicker) {
-            object : FolderActions {
+        remember(folders, navigator, context, apps, fixes) {
+            object : FolderActions, FolderFixes by fixes {
                 override fun back() = navigator.back()
 
-                override fun choose(use: FolderUse) = storage.use {
-                    chosenUse = use
-                    val folder = downloadSettings.folder(use)
-                    picker.openAt(pickerLinkOf(folder, viewModel.state.value.volumes), apps)
-                }
-
-                override fun useUsual(use: FolderUse) = viewModel.useUsual(use)
-
-                override fun chooseOnSdCard() {
-                    val folder = settings[Storage.SdCardFolder].ifEmpty { null }
-                    sdCardPicker.openAt(folder?.toUri(), apps)
-                }
-
-                override fun forgetRefused() = viewModel.forgetRefused()
-
-                override fun allowAllFiles() {
-                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
-                        context.askForAllFiles(apps)
-                    }
+                override fun useUsual(use: FolderUse) {
+                    folders.useUsual(use)
                 }
 
                 override fun openAndroidSettings() =
@@ -103,24 +72,56 @@ internal fun FolderPage(navigator: Navigator, viewModel: FoldersViewModel = koin
     )
 }
 
+/**
+ * Tries the [folders] whenever somebody comes back to Selkie, and lets them choose others with the
+ * file picker of Android.
+ */
+@Composable
+internal fun rememberFolderFixes(
+    folders: FolderChoices,
+    storage: StorageAccess,
+    apps: OtherApps,
+): FolderFixes {
+    LifecycleResumeEffect(folders) {
+        folders.check()
+        onPauseOrDispose {}
+    }
+    // Selkie may be gone from memory while the picker is open.
+    var chosenUse by rememberSaveable { mutableStateOf(FolderUse.Videos) }
+    val picker =
+        rememberLauncherForActivityResult(OpenDocumentTree()) { tree ->
+            if (tree != null) folders.choose(chosenUse, tree)
+        }
+    val sdCardPicker =
+        rememberLauncherForActivityResult(OpenDocumentTree()) { tree ->
+            if (tree != null) folders.useSdCard(tree)
+        }
+    return remember(folders, storage, apps, picker, sdCardPicker) {
+        object : FolderFixes {
+            override fun choose(use: FolderUse) = storage.use {
+                chosenUse = use
+                val place = pickerLinkOf(folders.folder(use), folders.state.value.volumes)
+                picker.openAt(place, apps)
+            }
+
+            override fun chooseOnSdCard() {
+                val folder = folders.settings[Storage.SdCardFolder].ifEmpty { null }
+                sdCardPicker.openAt(folder?.toUri(), apps)
+            }
+
+            override fun forgetRefused() = folders.forgetRefused()
+
+            override fun allowAllFiles() = apps.askForAllFiles()
+        }
+    }
+}
+
 /** @param place where the picker shall begin, if it can */
 private fun ManagedActivityResultLauncher<Uri?, Uri?>.openAt(place: Uri?, apps: OtherApps) {
     try {
         launch(place)
     } catch (_: ActivityNotFoundException) {
         apps.say(R.string.no_app_for_this)
-    }
-}
-
-@RequiresApi(Build.VERSION_CODES.R)
-private fun Context.askForAllFiles(apps: OtherApps) {
-    try {
-        startActivity(
-            Intent(AndroidSettings.ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION, asUri),
-        )
-    } catch (_: ActivityNotFoundException) {
-        // Some phones only have the list of all apps.
-        apps.start(Intent(AndroidSettings.ACTION_MANAGE_ALL_FILES_ACCESS_PERMISSION))
     }
 }
 

@@ -6,25 +6,21 @@ import app.brokoli5191.selkie.download.SubtitleConversion
 import app.brokoli5191.selkie.history.HistoryEntry
 import app.brokoli5191.selkie.history.HistoryFile
 import app.brokoli5191.selkie.media.MediaType
+import app.brokoli5191.selkie.settings.Behavior
 import app.brokoli5191.selkie.settings.Storage
 import app.brokoli5191.selkie.settings.Subtitles
-import app.brokoli5191.selkie.storage.FolderAccess
+import app.brokoli5191.selkie.storage.FakeFolderAccess
 import app.brokoli5191.selkie.storage.FolderProblem
 import app.brokoli5191.selkie.storage.FolderUse
 import app.brokoli5191.selkie.storage.SdCardProblem
-import app.brokoli5191.selkie.storage.Volume
 import app.brokoli5191.selkie.ui.fakeSettings
 import java.io.File
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
-import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
-import kotlinx.coroutines.test.setMain
-import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -35,59 +31,24 @@ import org.robolectric.RobolectricTestRunner
 
 @OptIn(ExperimentalCoroutinesApi::class)
 @RunWith(RobolectricTestRunner::class)
-class FoldersViewModelTest {
-    private class FakeFolderAccess : FolderAccess {
-        override val phone = samplePhone()
-        var cards = emptyList<Volume>()
-        val problems = mutableMapOf<File, FolderProblem>()
-        var sdCardProblem: SdCardProblem? = null
-
-        /** The subtitles that were tried at last. */
-        val subtitles = mutableMapOf<FolderUse, String?>()
-        val kept = mutableListOf<Uri>()
-
-        override fun volumes(): List<Volume> = listOf(phone) + cards
-
-        override fun problemOf(
-            folder: File,
-            use: FolderUse,
-            subtitles: String?,
-        ): FolderProblem? {
-            this.subtitles[use] = subtitles
-            return problems[folder]
-        }
-
-        override fun problemOf(sdCard: Uri): SdCardProblem? = sdCardProblem
-
-        override fun keep(tree: Uri) {
-            kept += tree
-        }
-
-        override fun giveBack(tree: Uri) {
-            kept -= tree
-        }
-    }
-
+class FolderChoicesTest {
     private val settings = fakeSettings()
     private val access = FakeFolderAccess()
     private val history = MutableStateFlow(emptyList<HistoryEntry>())
-    private lateinit var viewModel: FoldersViewModel
+    private lateinit var choices: FolderChoices
 
     private val state: FoldersState
-        get() = viewModel.state.value
-
-    @After fun tearDown() = Dispatchers.resetMain()
+        get() = choices.state.value
 
     private fun runFolderTest(test: suspend TestScope.() -> Unit) = runTest {
-        val dispatcher = StandardTestDispatcher(testScheduler)
-        Dispatchers.setMain(dispatcher)
-        viewModel =
-            FoldersViewModel(
+        choices =
+            FolderChoices(
                 settings = settings,
                 downloadSettings = sampleDownloadSettings(settings),
                 access = access,
                 history = history,
-                dispatcher = dispatcher,
+                scope = backgroundScope,
+                dispatcher = StandardTestDispatcher(testScheduler),
             )
         test()
     }
@@ -98,12 +59,12 @@ class FoldersViewModelTest {
         DocumentsContract.buildTreeDocumentUri(authority, id)
 
     private fun TestScope.choose(use: FolderUse, id: String) {
-        viewModel.choose(use, tree(id))
+        choices.choose(use, tree(id))
         runCurrent()
     }
 
     private fun TestScope.check() {
-        viewModel.check()
+        choices.check()
         runCurrent()
     }
 
@@ -131,7 +92,7 @@ class FoldersViewModelTest {
         assertEquals("", settings[Storage.VideoFolder])
 
         settings[Storage.ImageFolder] = onPhone("DCIM").path
-        viewModel.useUsual(FolderUse.Images)
+        choices.useUsual(FolderUse.Images)
         runCurrent()
         assertEquals("", settings[Storage.ImageFolder])
     }
@@ -162,7 +123,7 @@ class FoldersViewModelTest {
 
     @Test
     fun `a folder in a cloud is refused`() = runFolderTest {
-        viewModel.choose(FolderUse.Audio, tree("7", "com.example.cloud"))
+        choices.choose(FolderUse.Audio, tree("7", "com.example.cloud"))
         runCurrent()
 
         assertEquals(
@@ -189,7 +150,7 @@ class FoldersViewModelTest {
     fun `a choice that somebody gave up does not come back`() = runFolderTest {
         access.problems[onPhone("Clips")] = FolderProblem.NotAllowed
         choose(FolderUse.Videos, "primary:Clips")
-        viewModel.forgetRefused()
+        choices.forgetRefused()
 
         access.problems.clear()
         check()
@@ -214,7 +175,7 @@ class FoldersViewModelTest {
             state.problems,
         )
 
-        viewModel.useUsual(FolderUse.Videos)
+        choices.useUsual(FolderUse.Videos)
         runCurrent()
         assertEquals(mapOf(FolderUse.Audio to FolderProblem.Missing), state.problems)
     }
@@ -245,7 +206,7 @@ class FoldersViewModelTest {
     private val otherOnCard = tree("1A2B-3C4D:Other")
 
     private fun TestScope.useSdCard(tree: Uri) {
-        viewModel.useSdCard(tree)
+        choices.useSdCard(tree)
         runCurrent()
     }
 
@@ -295,5 +256,67 @@ class FoldersViewModelTest {
 
         useSdCard(onCard)
         assertEquals(SdCardProblem.Missing, state.sdCardProblem)
+    }
+
+    // Before a backup is restored
+
+    @Test
+    fun `only folders that would be used and that somebody has chosen are broken`() =
+        runFolderTest {
+            settings[Storage.VideoFolder] = onPhone("Old").path
+            settings[Storage.AudioFolder] = onPhone("Music").path
+            access.problems[onPhone("Old")] = FolderProblem.NotAllowed
+            check()
+
+            // Commands go to the same folder, but nobody has chosen that for them.
+            settings[Behavior.Commands] = true
+            assertEquals(listOf(FolderUse.Videos), choices.brokenOnes())
+
+            settings[Storage.HiddenFolder] = true
+            assertEquals(emptyList<FolderUse>(), choices.brokenOnes())
+        }
+
+    @Test
+    fun `a card only matters if files go there`() = runFolderTest {
+        settings[Storage.SdCardFolder] = onCard.toString()
+        access.sdCardProblem = SdCardProblem.NotAllowed
+        check()
+        assertNull(choices.sdCardProblem())
+
+        settings[Storage.UseSdCard] = true
+        assertEquals(SdCardProblem.NotAllowed, choices.sdCardProblem())
+
+        settings[Storage.HiddenFolder] = true
+        assertNull(choices.sdCardProblem())
+    }
+
+    @Test
+    fun `folders that do not work can be given up all at once`() = runFolderTest {
+        settings[Storage.VideoFolder] = onPhone("Old").path
+        settings[Storage.AudioFolder] = onPhone("Music").path
+        settings[Storage.SdCardFolder] = onCard.toString()
+        settings[Storage.UseSdCard] = true
+        access.problems[onPhone("Old")] = FolderProblem.NotAllowed
+        access.sdCardProblem = SdCardProblem.NotAllowed
+        check()
+
+        choices.giveUpProblems()
+
+        assertEquals("", settings[Storage.VideoFolder])
+        assertEquals(onPhone("Music").path, settings[Storage.AudioFolder])
+        assertEquals("", settings[Storage.SdCardFolder])
+        assertFalse(settings[Storage.UseSdCard])
+    }
+
+    @Test
+    fun `folders that work stay`() = runFolderTest {
+        settings[Storage.VideoFolder] = onPhone("Movies").path
+        useSdCard(onCard)
+
+        choices.giveUpProblems()
+
+        assertEquals(onPhone("Movies").path, settings[Storage.VideoFolder])
+        assertEquals(onCard.toString(), settings[Storage.SdCardFolder])
+        assertTrue(settings[Storage.UseSdCard])
     }
 }

@@ -35,22 +35,11 @@ import app.brokoli5191.selkie.ui.component.heading
 import app.brokoli5191.selkie.util.ProjectLinks
 
 /** What can be done about folders besides changing the settings. */
-interface FolderActions {
+interface FolderActions : FolderFixes {
     fun back()
-
-    /** Asks for a folder with the file picker of Android. */
-    fun choose(use: FolderUse)
 
     /** Goes back to the folder that Selkie takes by itself. */
     fun useUsual(use: FolderUse)
-
-    /** The same as [choose] for the folder that everything goes to. */
-    fun chooseOnSdCard()
-
-    fun forgetRefused()
-
-    /** Leads to the page of Android where somebody can allow this. */
-    fun allowAllFiles()
 
     fun openAndroidSettings()
 
@@ -132,7 +121,7 @@ private fun LazyListScope.folderNotice(
 }
 
 /** The hidden folder and the one on the SD card take the place of those for each type. */
-private fun usedFolders(settings: Settings, folders: Folders): List<FolderUse> =
+internal fun usedFolders(settings: Settings, folders: Folders): List<FolderUse> =
     FolderUse.entries.filter {
         if (it == FolderUse.Commands) settings[Behavior.Commands]
         else folders.sdCard == null && !settings[Storage.HiddenFolder]
@@ -258,7 +247,7 @@ private fun RowGroupScope.subfolderRows(settings: Settings, place: String) {
 }
 
 @get:StringRes
-private val FolderUse.label: Int
+internal val FolderUse.label: Int
     get() =
         when (this) {
             FolderUse.Videos -> R.string.video
