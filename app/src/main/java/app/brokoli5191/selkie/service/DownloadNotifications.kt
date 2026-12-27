@@ -7,6 +7,7 @@ import android.content.Intent
 import androidx.core.app.NotificationChannelCompat
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
+import androidx.core.content.ContextCompat
 import androidx.core.net.toUri
 import app.brokoli5191.selkie.MainActivity
 import app.brokoli5191.selkie.R
@@ -29,33 +30,41 @@ class DownloadNotifications(
 ) {
     private val manager = NotificationManagerCompat.from(context)
 
+    /** Before Android 13, only activities know the language that the user chose for the app. */
+    private val texts: Context
+        get() = ContextCompat.getContextForLanguage(context)
+
     fun createChannels() {
         manager.createNotificationChannelsCompat(
             listOf(
-                channel(RUNNING, R.string.channel_running),
-                channel(RESULTS, R.string.channel_results),
+                channel(RUNNING, texts.getString(R.string.channel_running)),
+                channel(RESULTS, texts.getString(R.string.channel_results)),
             ),
         )
     }
 
     // Low means without a sound. Nobody wants to hear one for each video of a playlist.
-    private fun channel(id: String, name: Int) =
+    private fun channel(id: String, name: String) =
         NotificationChannelCompat.Builder(id, NotificationManagerCompat.IMPORTANCE_LOW)
-            .setName(context.getString(name))
+            .setName(name)
             .build()
 
     fun showOngoing(tasks: List<Task>, progress: Map<String, Progress>) =
         show(ONGOING_ID, null, ongoing(tasks, progress))
 
     fun ongoing(tasks: List<Task>, progress: Map<String, Progress>): Notification {
-        val running = tasks.filter { it.state.isRunning }
-        val single = running.singleOrNull()
+        val texts = texts
+        val active = tasks.filter { it.state.isActive }
+        val running = active.filter { it.state.isRunning }
         val fraction = running.averageOf { progress[it.id]?.fraction }
         val builder =
             NotificationCompat.Builder(context, RUNNING)
                 .setSmallIcon(R.drawable.ic_stat_selkie)
-                .setContentTitle(titleFor(tasks, running))
-                .setContentText(running.joinToString { it.title })
+                .setContentTitle(titleFor(active, running, texts))
+                .setContentText(
+                    running.singleOrNull()?.let { describe(it, progress[it.id], texts) }
+                        ?: running.joinToString { it.title },
+                )
                 .setContentIntent(openApp())
                 .setOngoing(true)
                 .setOnlyAlertOnce(true)
@@ -67,44 +76,55 @@ class DownloadNotifications(
             builder.setProgress(100, fraction.toPercent(), fraction == null)
             fraction?.let { builder.setShortCriticalText(percentFormat.format(it)) }
         }
-        if (single != null) {
-            builder.setContentText(progress[single.id].describe())
-            builder.addAction(0, context.getString(R.string.cancel), cancel(single))
+        // The one that stands in the title, or else the only one there is.
+        (running.singleOrNull() ?: active.singleOrNull())?.let {
+            builder.addAction(0, texts.getString(R.string.cancel), cancel(it))
+        }
+        if (active.size > 1) {
+            builder.addAction(0, texts.getString(R.string.cancel_all), cancelAll())
         }
         return builder.build()
     }
 
-    private fun titleFor(tasks: List<Task>, running: List<Task>): String {
-        val waiting = tasks.map { it.state }.filterIsInstance<TaskState.WaitingForNetwork>()
+    private fun titleFor(active: List<Task>, running: List<Task>, texts: Context): String {
+        val waiting = active.map { it.state }.filterIsInstance<TaskState.WaitingForNetwork>()
         return when {
             running.size == 1 -> running.single().title
             running.isNotEmpty() ->
-                context.resources.getQuantityString(
+                texts.resources.getQuantityString(
                     R.plurals.downloads_running,
                     running.size,
                     running.size,
                 )
 
             waiting.any { it.reason == TaskState.Reason.Offline } ->
-                context.getString(R.string.state_waiting_for_network)
+                texts.getString(R.string.state_waiting_for_network)
 
-            waiting.isNotEmpty() -> context.getString(R.string.state_waiting_for_wifi)
-            else -> context.getString(R.string.status_enqueued)
+            waiting.isNotEmpty() -> texts.getString(R.string.state_waiting_for_wifi)
+            else -> texts.getString(R.string.status_enqueued)
         }
     }
 
-    private fun Progress?.describe(): String {
-        if (this == null) return context.getString(R.string.status_fetching_video_info)
-        if (stage == Progress.Stage.Processing) return context.getString(R.string.state_processing)
+    private fun describe(task: Task, progress: Progress?, texts: Context): String {
+        if (task.state == TaskState.LookingUp) {
+            return texts.getString(R.string.status_fetching_video_info)
+        }
+        if (progress?.stage == Progress.Stage.Processing) {
+            return texts.getString(R.string.state_processing)
+        }
         return listOfNotNull(
-                fraction?.let(percentFormat::format),
-                bytesPerSecond?.let { context.getString(R.string.speed, it.toSizeText(context)) },
+                progress?.fraction?.let(percentFormat::format),
+                progress?.bytesPerSecond?.let {
+                    texts.getString(R.string.speed, it.toSizeText(texts))
+                },
             )
             .joinToString(" · ")
+            .ifEmpty { texts.getString(R.string.status_downloading) }
     }
 
     fun showResult(task: Task) {
         if (!areResultsWanted()) return
+        val texts = texts
         val builder =
             NotificationCompat.Builder(context, RESULTS)
                 .setSmallIcon(R.drawable.ic_stat_selkie)
@@ -113,18 +133,28 @@ class DownloadNotifications(
         when (val state = task.state) {
             is TaskState.Completed ->
                 builder
-                    .setContentText(context.getString(R.string.download_finish_notification))
+                    .setContentText(texts.getString(R.string.download_finish_notification))
                     .setContentIntent(state.files.firstOrNull()?.let(::openFile) ?: openApp())
 
             is TaskState.Failed ->
                 builder
-                    .setContentText(context.getString(state.error.step.message))
+                    .setContentText(texts.getString(state.error.step.message))
                     .setContentIntent(openApp())
-                    .addAction(0, context.getString(R.string.retry), retry(task))
+                    .addAction(0, texts.getString(R.string.retry), retry(task))
 
             else -> return
         }
+        makeRoomForResult()
         show(RESULT_ID, task.id, builder.build())
+    }
+
+    /** Android gives every app 50 places and ignores what comes after that. */
+    private fun makeRoomForResult() {
+        manager.activeNotifications
+            .filter { it.id == RESULT_ID }
+            .sortedByDescending { it.postTime }
+            .drop(MAX_RESULTS - 1)
+            .forEach { manager.cancel(it.tag, it.id) }
     }
 
     fun hideResult(taskId: String) = manager.cancel(taskId, RESULT_ID)
@@ -146,20 +176,23 @@ class DownloadNotifications(
 
     private fun cancel(task: Task) = broadcast(TaskActionReceiver.ACTION_CANCEL, task)
 
+    private fun cancelAll() = broadcast(TaskActionReceiver.ACTION_CANCEL_ALL)
+
     private fun retry(task: Task) = broadcast(TaskActionReceiver.ACTION_RETRY, task)
 
-    private fun broadcast(action: String, task: Task): PendingIntent {
+    private fun broadcast(action: String, task: Task? = null): PendingIntent {
         // Without the ID in the data Android would take the intents of all tasks for the same.
         val intent =
             Intent(context, TaskActionReceiver::class.java)
                 .setAction(action)
-                .setData("selkie:${task.id}".toUri())
+                .setData(task?.let { "selkie:${it.id}".toUri() })
         return PendingIntent.getBroadcast(context, 0, intent, FLAGS)
     }
 
     companion object {
         const val ONGOING_ID = 1
         private const val RESULT_ID = 2
+        private const val MAX_RESULTS = 20
         private const val RUNNING = "running"
         private const val RESULTS = "results"
         private const val FLAGS = PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT

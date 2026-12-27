@@ -1,6 +1,7 @@
 package app.brokoli5191.selkie.service
 
 import kotlin.time.Duration
+import kotlin.time.Duration.Companion.hours
 import kotlin.time.Duration.Companion.minutes
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.cancelAndJoin
@@ -79,18 +80,25 @@ class WakeLockTest {
         assertFalse(lock.isHeld)
     }
 
+    // Android releases it after this time, also if the process is frozen and cannot do it.
     @Test
-    fun `ends by itself soon if nobody renews it`() = runTest {
-        val lock = FakeWakeLock { currentTime }
+    fun `is only asked for a few minutes at a time`() = runTest {
+        val timeouts = mutableListOf<Duration>()
+        val lock =
+            object : WakeLock {
+                override fun acquire(timeout: Duration) {
+                    timeouts += timeout
+                }
+
+                override fun release() = Unit
+            }
         val job = launch { lock.holdWhile(MutableStateFlow(true)) }
-        runCurrent()
-        // The process is frozen from here on: nothing runs any more, but time goes by.
+
+        advanceTimeBy(1.hours)
         job.cancel()
-        lock.acquire(10.minutes)
 
-        advanceTimeBy(10.minutes)
-
-        assertFalse(lock.isHeld)
+        assertTrue(timeouts.isNotEmpty())
+        assertTrue("$timeouts", timeouts.all { it <= 10.minutes })
     }
 
     @Test

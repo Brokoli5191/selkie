@@ -27,19 +27,31 @@ import org.koin.android.ext.android.inject
 class DownloadService : LifecycleService() {
     private val downloader: Downloader by inject()
     private val notifications: DownloadNotifications by inject()
+    private var lastStartId = 0
     private var isObserving = false
+
+    private val hasActiveTasks: Boolean
+        get() = downloader.tasks.value.any { it.state.isActive }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         super.onStartCommand(intent, flags, startId)
+        lastStartId = startId
         // Android demands this after every start, within a few seconds.
         if (!enterForeground()) {
-            stopSelf()
-        } else if (!isObserving) {
+            stopSelfResult(startId)
+        } else {
+            if (!isObserving) observe()
             isObserving = true
-            observe()
+            if (!hasActiveTasks) finish()
         }
         // Without the queue there is nothing to do, and that one starts the service by itself.
         return START_NOT_STICKY
+    }
+
+    override fun onDestroy() {
+        super.onDestroy()
+        // A download that came just when the last one ended did not cause a start of its own.
+        if (isObserving && hasActiveTasks) start(applicationContext)
     }
 
     private fun enterForeground(): Boolean {
@@ -67,40 +79,45 @@ class DownloadService : LifecycleService() {
     }
 
     private fun observe() {
+        lifecycleScope.launch { downloader.tasks.collect { if (!hasActiveTasks) finish() } }
         lifecycleScope.launch {
-            downloader.tasks.collect { tasks -> if (tasks.none { it.state.isActive }) finish() }
+            combine(downloader.tasks, downloader.progress) { _, _ -> }
+                .conflate()
+                .collect {
+                    if (hasActiveTasks) {
+                        notifications.showOngoing(downloader.tasks.value, downloader.progress.value)
+                    }
+                    // Android ignores notifications that change more often.
+                    delay(1.seconds)
+                }
         }
         lifecycleScope.launch {
-            combine(downloader.tasks, downloader.progress, ::Pair).conflate().collect {
-                (tasks, progress) ->
-                if (tasks.any { it.state.isActive }) notifications.showOngoing(tasks, progress)
-                // Android ignores notifications that change more often.
-                delay(1.seconds)
-            }
-        }
-        lifecycleScope.launch {
-            val isBusy = downloader.tasks.map { tasks -> tasks.any { it.state.isRunning } }
+            val isBusy = downloader.tasks.map { tasks -> tasks.any { it.state.keepsAwake } }
             DeviceWakeLock(this@DownloadService).holdWhile(isBusy)
         }
     }
 
     private fun finish() {
-        ServiceCompat.stopForeground(this, ServiceCompat.STOP_FOREGROUND_REMOVE)
-        stopSelf()
+        // Another start can be on its way. Android would take it for a broken promise if the
+        // service
+        // ended without entering the foreground for that one too.
+        if (stopSelfResult(lastStartId)) {
+            ServiceCompat.stopForeground(this, ServiceCompat.STOP_FOREGROUND_REMOVE)
+        }
     }
 
     companion object {
         private const val TAG = "DownloadService"
 
-        fun start(context: Context) {
+        /** @return false if Android does not allow it, because the app is in the background */
+        fun start(context: Context): Boolean =
             try {
-                ContextCompat.startForegroundService(
-                    context,
-                    Intent(context, DownloadService::class.java),
-                )
+                val intent = Intent(context, DownloadService::class.java)
+                ContextCompat.startForegroundService(context, intent)
+                true
             } catch (e: IllegalStateException) {
                 Log.w(TAG, "Not allowed to start", e)
+                false
             }
-        }
     }
 }

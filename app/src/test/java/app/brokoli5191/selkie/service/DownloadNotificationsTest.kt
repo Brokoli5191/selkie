@@ -1,0 +1,259 @@
+package app.brokoli5191.selkie.service
+
+import android.Manifest
+import android.app.Notification
+import android.app.NotificationManager
+import android.content.Context
+import android.content.Intent
+import android.content.pm.PackageManager
+import androidx.core.content.getSystemService
+import androidx.test.core.app.ApplicationProvider
+import app.brokoli5191.selkie.App
+import app.brokoli5191.selkie.MainActivity
+import app.brokoli5191.selkie.database.objects.CommandTemplate
+import app.brokoli5191.selkie.download.MediaInfo
+import app.brokoli5191.selkie.download.Progress
+import app.brokoli5191.selkie.download.Task
+import app.brokoli5191.selkie.download.TaskState
+import java.io.File
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotEquals
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Before
+import org.junit.Rule
+import org.junit.Test
+import org.junit.rules.TemporaryFolder
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.Shadows.shadowOf
+
+@RunWith(RobolectricTestRunner::class)
+class DownloadNotificationsTest {
+    @get:Rule val folder = TemporaryFolder()
+
+    private val context: Context = ApplicationProvider.getApplicationContext()
+    private val manager = shadowOf(context.getSystemService<NotificationManager>())
+    private var areResultsWanted = true
+    private val notifications = DownloadNotifications(context) { areResultsWanted }
+
+    private val downloading = video("Otters", TaskState.Downloading)
+    private val failed = video("Otters", TaskState.Failed(TestQueue.ERROR))
+
+    @Before
+    fun setUp() {
+        App.context = context
+    }
+
+    private fun ongoing(vararg tasks: Task, progress: Map<String, Progress> = emptyMap()) =
+        notifications.ongoing(tasks.asList(), progress)
+
+    @Test
+    fun `makes no sound`() {
+        notifications.createChannels()
+
+        val channels = manager.notificationChannels
+        assertEquals(2, channels.size)
+        assertTrue(channels.all { it.importance == NotificationManager.IMPORTANCE_LOW })
+    }
+
+    @Test
+    fun `every notification has a channel that exists`() {
+        notifications.createChannels()
+        notifications.showOngoing(listOf(downloading), emptyMap())
+        notifications.showResult(failed)
+
+        val channels = manager.notificationChannels.map { it.id }
+        assertEquals(2, manager.size())
+        assertTrue(manager.allNotifications.all { it.channelId in channels })
+    }
+
+    @Test
+    fun `a single download shows its name, its progress and its speed`() {
+        val progress = Progress(fraction = 0.42f, bytesPerSecond = 1_500_000)
+
+        val notification = ongoing(downloading, progress = mapOf(downloading.id to progress))
+
+        assertEquals("Otters", notification.title)
+        assertEquals("42% · 1.5 MB/s", notification.text)
+        assertEquals(42, notification.percent)
+    }
+
+    @Test
+    fun `several downloads share one bar`() {
+        val other = video("Seals", TaskState.Downloading)
+        val unknown = video("Whales", TaskState.LookingUp)
+        val progress =
+            mapOf(
+                downloading.id to Progress(fraction = 0.9f),
+                other.id to Progress(fraction = 0.6f),
+            )
+
+        val notification = ongoing(downloading, other, unknown, progress = progress)
+
+        assertEquals("3 downloads running", notification.title)
+        assertEquals("Otters, Seals, Whales", notification.text)
+        assertEquals(50, notification.percent)
+    }
+
+    @Test
+    fun `says what the downloads wait for`() {
+        val offline = TaskState.WaitingForNetwork(TaskState.Reason.Offline)
+        val mobile = TaskState.WaitingForNetwork(TaskState.Reason.MobileData)
+
+        assertEquals("Waiting for network", ongoing(video(state = offline)).title)
+        assertEquals("Waiting for Wi-Fi", ongoing(video(state = mobile)).title)
+        assertEquals("Enqueued", ongoing(video()).title)
+    }
+
+    @Test
+    fun `falls back to the link until the name is known`() {
+        val task = downloading.copy(job = video().job)
+
+        assertEquals(task.url, ongoing(task).title)
+        assertEquals("Found", ongoing(task.copy(info = MediaInfo(title = "Found"))).title)
+    }
+
+    @Test
+    fun `a command is shown under its own name`() {
+        val template = CommandTemplate(id = 1, name = "Best audio", template = "-x")
+        val task = downloading.copy(job = Task.Job.Command(template))
+
+        assertEquals("Best audio", ongoing(task).title)
+    }
+
+    @Test
+    fun `the running notification is fit for the status bar of Android 16`() {
+        assertTrue(ongoing(downloading).hasPromotableCharacteristics())
+    }
+
+    @Test
+    fun `the app may ask for a place in the status bar`() {
+        val permissions =
+            context.packageManager
+                .getPackageInfo(context.packageName, PackageManager.GET_PERMISSIONS)
+                .requestedPermissions
+                .orEmpty()
+
+        assertTrue(Manifest.permission.POST_PROMOTED_NOTIFICATIONS in permissions)
+    }
+
+    @Test
+    fun `every finished download gets its own notification`() {
+        notifications.showResult(video("Otters", TaskState.Completed(emptyList())))
+        notifications.showResult(video("Seals", TaskState.Completed(emptyList())))
+
+        assertEquals(setOf("Otters", "Seals"), manager.allNotifications.map { it.title }.toSet())
+    }
+
+    @Test
+    fun `a finished download opens its file`() {
+        val file = File(context.cacheDir, "otters.mp4").apply { writeText("video") }
+
+        notifications.showResult(video(state = TaskState.Completed(listOf(file.path))))
+
+        val intent = shadowOf(manager.allNotifications.single().contentIntent).savedIntent
+        assertEquals(Intent.ACTION_VIEW, intent.action)
+        assertEquals("content", intent.data?.scheme)
+        assertTrue(intent.flags and Intent.FLAG_GRANT_READ_URI_PERMISSION != 0)
+    }
+
+    @Test
+    fun `a file that is gone opens the app instead`() {
+        notifications.showResult(video(state = TaskState.Completed(listOf("/gone.mp4"))))
+
+        val intent = shadowOf(manager.allNotifications.single().contentIntent).savedIntent
+        assertEquals(MainActivity::class.java.name, intent.component?.className)
+    }
+
+    @Test
+    fun `the buttons of two failed downloads do not get mixed up`() {
+        val other = video("Seals", TaskState.Failed(TestQueue.ERROR))
+
+        notifications.showResult(failed)
+        notifications.showResult(other)
+
+        val (first, second) =
+            manager.allNotifications.map {
+                shadowOf(it.actions.single().actionIntent).savedIntent.data
+            }
+        assertNotEquals(first, second)
+    }
+
+    @Test
+    fun `nobody hears about a download that was canceled`() {
+        notifications.showResult(video(state = TaskState.Canceled()))
+
+        assertEquals(0, manager.size())
+    }
+
+    @Test
+    fun `without the setting only the running downloads are shown`() {
+        areResultsWanted = false
+
+        notifications.showResult(failed)
+        assertEquals(0, manager.size())
+
+        notifications.showOngoing(listOf(downloading), emptyMap())
+        assertEquals(1, manager.size())
+    }
+
+    @Test
+    fun `shows nothing without the permission`() {
+        manager.setNotificationsEnabled(false)
+
+        notifications.showOngoing(listOf(downloading), emptyMap())
+        notifications.showResult(failed)
+
+        assertEquals(0, manager.size())
+    }
+
+    @Test
+    fun `hiding one result leaves the others alone`() {
+        val other = video("Seals", TaskState.Failed(TestQueue.ERROR))
+        notifications.showResult(failed)
+        notifications.showResult(other)
+
+        notifications.hideResult(failed.id)
+
+        assertEquals("Seals", manager.allNotifications.single().title)
+        assertNull(manager.getNotification(DownloadNotifications.ONGOING_ID))
+    }
+
+    private fun Notification.buttons() = actions.orEmpty().map { it.title.toString() }
+
+    @Test
+    fun `several downloads can be canceled together`() {
+        val waiting = video("Seals")
+
+        assertEquals(listOf("Cancel"), ongoing(downloading).buttons())
+        assertEquals(listOf("Cancel", "Cancel all"), ongoing(downloading, waiting).buttons())
+        assertEquals(listOf("Cancel all"), ongoing(waiting, video("Whales")).buttons())
+    }
+
+    @Test
+    fun `a download that waits can be canceled as well`() {
+        val offline = TaskState.WaitingForNetwork(TaskState.Reason.Offline)
+
+        assertEquals(listOf("Cancel"), ongoing(video(state = offline)).buttons())
+    }
+
+    @Test
+    fun `says what a download does while its progress is not known`() {
+        val looking = video("Otters", TaskState.LookingUp)
+        val merging = Progress(Progress.Stage.Processing)
+
+        assertEquals("Fetching info", ongoing(looking).text)
+        assertEquals("Downloading", ongoing(downloading).text)
+        val processing = ongoing(downloading, progress = mapOf(downloading.id to merging))
+        assertEquals("Processing", processing.text)
+    }
+
+    // After 50 notifications Android ignores all others, also the one of the service.
+    @Test
+    fun `a long playlist leaves room for other notifications`() {
+        repeat(60) { notifications.showResult(video("$it", TaskState.Completed(emptyList()))) }
+
+        assertEquals(20, manager.size())
+    }
+}

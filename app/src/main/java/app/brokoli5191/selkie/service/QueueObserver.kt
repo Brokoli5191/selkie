@@ -5,8 +5,6 @@ import app.brokoli5191.selkie.download.Downloader
 import app.brokoli5191.selkie.download.Task
 import app.brokoli5191.selkie.download.TaskState
 import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.flow.distinctUntilChanged
-import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 
 /** Keeps the rest of Android informed about the queue for as long as the app lives. */
@@ -17,10 +15,12 @@ class QueueObserver(
 ) {
     fun start(scope: CoroutineScope) {
         scope.launch {
-            downloader.tasks
-                .map { tasks -> tasks.any { it.state.isActive } }
-                .distinctUntilChanged()
-                .collect { isActive -> if (isActive) DownloadService.start(context) }
+            var isStarted = false
+            downloader.tasks.collect { tasks ->
+                val isActive = tasks.any { it.state.isActive }
+                // If Android refuses it, the next change in the queue is another chance.
+                isStarted = isActive && (isStarted || DownloadService.start(context))
+            }
         }
         scope.launch {
             var before = downloader.tasks.value
@@ -29,6 +29,14 @@ class QueueObserver(
                 before = tasks
             }
         }
+    }
+
+    /**
+     * Makes up for a start that Android refused while the app was in the background. A queue that
+     * waits for a network may not change for a long time.
+     */
+    fun onAppVisible() {
+        if (downloader.tasks.value.any { it.state.isActive }) DownloadService.start(context)
     }
 
     private fun announceResults(before: List<Task>, now: List<Task>) {
