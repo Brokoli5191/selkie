@@ -39,6 +39,12 @@ object PhotoSites {
     fun extractorsOfPost(url: String): String? =
         if (url.isOn(setOf("x.com", "twitter.com", "bsky.app"))) "${extractorOf(url)}.*" else null
 
+    /** Whether this [extractor] works on another page that the post behind [url] has led it to. */
+    fun hasLeftPost(url: String, extractor: String): Boolean {
+        val own = extractorOf(url) ?: return false
+        return !extractor.startsWith(own, ignoreCase = true)
+    }
+
     private fun extractorOf(url: String): String? =
         EXTRACTORS.entries.firstOrNull { url.isOn(setOf(it.key)) }?.value
 

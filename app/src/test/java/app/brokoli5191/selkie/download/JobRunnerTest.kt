@@ -281,6 +281,11 @@ class JobRunnerTest {
                 ErrorCategory.LoginRequired,
                 ErrorCategory.ExtractorBroken,
                 ErrorCategory.Unknown,
+                // Something from another website is in the post.
+                ErrorCategory.UnsupportedSite,
+                ErrorCategory.Drm,
+                ErrorCategory.GeoBlocked,
+                ErrorCategory.Playlist,
             )
         galleryDlHas("jpg", "jpg")
 

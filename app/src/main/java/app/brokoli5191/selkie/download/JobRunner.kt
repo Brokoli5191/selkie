@@ -121,6 +121,11 @@ class JobRunner(
                     ErrorCategory.ExtractorBroken,
                     ErrorCategory.Unknown -> true
 
+                    // The post shows something from another website, which has its own rules.
+                    ErrorCategory.Drm,
+                    ErrorCategory.GeoBlocked,
+                    ErrorCategory.Playlist -> true
+
                     else -> false
                 }
 

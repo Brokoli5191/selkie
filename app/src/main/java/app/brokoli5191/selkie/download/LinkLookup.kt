@@ -148,10 +148,23 @@ internal fun PostLookup.mayKnowMore(url: String, error: TaskError): Boolean =
         // also mean that yt-dlp is too old for a video, and that is still the reason if gallery-dl
         // finds nothing.
         ErrorCategory.ExtractorBroken ->
-            mayFindPicturesBeside(url) && "No video found" in error.message
+            mayFindPicturesBeside(url) &&
+                ("No video found" in error.message || error.isAboutAnotherPage(url))
 
-        else -> false
+        else -> mayFindPicturesBeside(url) && error.isAboutAnotherPage(url)
     }
+
+/**
+ * Whether yt-dlp has found no video in the post behind [url] and has followed a link in it. What
+ * goes wrong there says nothing about the pictures of the post.
+ */
+private fun TaskError.isAboutAnotherPage(url: String): Boolean {
+    val extractor = EXTRACTOR.find(message)?.groupValues?.get(1) ?: return false
+    return PhotoSites.hasLeftPost(url, extractor)
+}
+
+/** What stands in front of almost every message of yt-dlp. */
+private val EXTRACTOR = Regex("""^\[([^]]+)]""")
 
 /**
  * Whether gallery-dl could tell of pictures that yt-dlp does not mention, and is there to do so.

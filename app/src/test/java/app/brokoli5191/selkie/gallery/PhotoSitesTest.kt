@@ -164,6 +164,25 @@ class PhotoSitesTest {
     }
 
     @Test
+    fun `the name of an extractor says whether yt-dlp is still in the post`() {
+        fun hasLeft(url: String, extractor: String) = PhotoSites.hasLeftPost(url, extractor)
+
+        val tweet = "https://x.com/mira/status/20"
+        assertFalse(hasLeft(tweet, "twitter"))
+        assertFalse(hasLeft(tweet, "twitter:broadcast"))
+        assertTrue(hasLeft(tweet, "generic"))
+        assertTrue(hasLeft(tweet, "DRM"))
+        assertTrue(hasLeft("https://fixupx.com/mira/status/20", "youtube"))
+        assertFalse(hasLeft("https://bsky.app/profile/bsky.app/post/3kh5rarr3gn2n", "Bluesky"))
+        assertFalse(hasLeft("https://demo.tumblr.com/post/459265350", "Tumblr"))
+        assertTrue(hasLeft("https://demo.tumblr.com/post/459265350", "youtube"))
+        assertFalse(hasLeft("https://vk.com/wall-165740836_281", "vk:wallpost"))
+        // Nothing is known about these.
+        assertFalse(hasLeft("https://www.youtube.com/watch?v=dQw4w9WgXcQ", "generic"))
+        assertFalse(hasLeft("https://www.instagram.com/p/BoHk1haB5tM/", "generic"))
+    }
+
+    @Test
     fun `on VK a post can lie above another page`() {
         fun address(url: String) = PhotoSites.addressOfPost(url)
 

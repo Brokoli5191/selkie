@@ -23,20 +23,21 @@ class LinkLookupTest {
     private var ytDlp = FakeYtDlp { _, _ -> video(VIDEO) }
     private var galleryDl = FakeGalleryDl { nothing() }
 
-    private val lookup by lazy {
-        val connections = FakeConnections()
-        LinkLookup(
-            MediaLookup(
-                ytDlp,
-                YtDlpArguments("") { false },
-                connections,
-                LookupRetries({ true }),
-                temporary.root,
-            ),
-            PostLookup(galleryDl, GalleryDlArguments("ffmpeg", File("/cache")), connections),
-            isBlocked = { it == blocked },
-        )
-    }
+    private val lookup: LinkLookup
+        get() {
+            val connections = FakeConnections()
+            return LinkLookup(
+                MediaLookup(
+                    ytDlp,
+                    YtDlpArguments("") { false },
+                    connections,
+                    LookupRetries({ true }),
+                    temporary.root,
+                ),
+                PostLookup(galleryDl, GalleryDlArguments("ffmpeg", File("/cache")), connections),
+                isBlocked = { it == blocked },
+            )
+        }
 
     private var blocked = ""
 
@@ -217,6 +218,54 @@ class LinkLookupTest {
             assertEquals(page, ErrorCategory.ExtractorBroken, error.category)
         }
         assertEquals("There are no pictures next to a video", 1, galleryDl.calls.size)
+    }
+
+    // Real answers for posts that announce a song, an article and a blocked video.
+    private val behindLinks =
+        listOf(
+            "[DRM] The requested site is known to use DRM protection. It will NOT be supported.",
+            "[generic] 3XFyRcp: Unable to download webpage: Failed to resolve 'gone.test' " +
+                "([Errno -2] Name or service not known) (caused by TransportError('Failed'))",
+            "[Substack] statement: Unable to extract json string; please report this issue on ",
+            "[youtube] dQw4w9WgXcQ: Video unavailable. The uploader has not made this video " +
+                "available in your country",
+            "[youtube] dQw4w9WgXcQ: Sign in to confirm your age.",
+        )
+
+    @Test
+    fun `whatever is wrong with a link in a post, its pictures are there`() {
+        galleryDlFinds("jpg", "jpg")
+
+        for (message in behindLinks) {
+            ytDlpFails(message)
+            assertEquals(message, 2, lookUp(tweet).pictures().parts.size)
+        }
+    }
+
+    @Test
+    fun `without pictures the error of the linked page stays`() {
+        val expected =
+            listOf(
+                ErrorCategory.Drm,
+                ErrorCategory.Network,
+                ErrorCategory.ExtractorBroken,
+                ErrorCategory.GeoBlocked,
+                ErrorCategory.LoginRequired,
+            )
+
+        val categories = behindLinks.map { message ->
+            ytDlpFails(message)
+            lookUp(tweet).error().category
+        }
+
+        assertEquals(expected, categories)
+        // The still of a video on Pinterest is no answer, and elsewhere there are no pictures.
+        val asked = galleryDl.calls.size
+        for (url in listOf("https://pin.it/Hvt8hgT", other)) {
+            ytDlpFails(behindLinks.first())
+            assertEquals(ErrorCategory.Drm, lookUp(url).error().category)
+        }
+        assertEquals(asked, galleryDl.calls.size)
     }
 
     @Test
