@@ -9,6 +9,7 @@ Selkie is a spare-time project. Bug reports and pull requests are welcome, answe
   are already fixed there.
 - If the same link fails with yt-dlp on a computer as well, the report belongs to
   [yt-dlp](https://github.com/yt-dlp/yt-dlp/issues).
+- Tap the failed download and then "Copy report". That has the versions and the log in it.
 - Do not post cookies, passwords or links to private content.
 
 ## Pull requests
@@ -16,6 +17,8 @@ Selkie is a spare-time project. Bug reports and pull requests are welcome, answe
 - Open an issue first if the change is larger than a bug fix.
 - Use [Conventional Commits](https://www.conventionalcommits.org/) and keep commits small.
 - New text needs an English and a German string.
-- `./gradlew ktfmtCheck lint test` has to pass.
+- `./gradlew ktfmtCheck :app:lintGenericDebug :app:verifyRoborazziGenericDebug` has to pass. The last
+  one runs all tests and compares the screenshots. If a page is meant to look different now, take new
+  ones with `./gradlew :app:recordRoborazziGenericDebug` and look at them before you commit them.
 
 By contributing you agree that your work is published under the [GPL-3.0](LICENSE).
