@@ -4,7 +4,7 @@
 
     <!-- The page on which a backup is made -->
     <string name="backup_title">Backup</string>
-    <string name="backup_about">Everything that Selkie knows, in one file</string>
+    <string name="backup_about">One file for a new phone. Downloads that are not finished stay behind.</string>
     <string name="backup_parts">What goes into the backup</string>
     <string name="backup_settings">Settings and folders</string>
     <string name="backup_history">Download history</string>
@@ -68,7 +68,7 @@
 
     <string name="restore_done">Done</string>
     <string name="restore_done_added">Selkie has added what was missing here.</string>
-    <string name="restore_done_replaced">Selkie is as it was when you made the backup.</string>
+    <string name="restore_done_replaced">Everything from the backup is here.</string>
     <string name="restore_done_almost">Selkie is almost as it was when you made the backup. The rest is up to you.</string>
     <string name="restore_sign_in">The old login is not valid any more. Sign in again.</string>
     <string name="restore_proxy_login">Its login is not in the backup. Write it into the address again.</string>

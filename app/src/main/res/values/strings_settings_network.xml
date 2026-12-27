@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="use_mobile_data_desc">Otherwise downloads wait for Wi-Fi</string>
+    <string name="use_mobile_data_desc">Otherwise downloads wait for Wi-Fi. The hotspot of another phone counts as mobile data.</string>
 
     <string name="network_speed">Speed</string>
     <!-- A video often comes in many small parts. The number of those that are loaded at once -->

@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="command_offer">Offer commands</string>
-    <string name="command_offer_desc">Adds Command next to Video and Audio. It runs yt-dlp with your own options.</string>
+    <string name="command_offer_desc">Adds Command next to Video and Audio. It runs yt-dlp with your own options. These downloads are not kept under “All downloads”.</string>
     <string name="command_all_options">All options of yt-dlp</string>
     <string name="command_all_options_desc">In the documentation on GitHub</string>
     <!-- The template that is chosen when somebody opens the download sheet -->

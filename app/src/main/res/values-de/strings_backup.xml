@@ -3,7 +3,7 @@
     <string name="settings_backup">Für ein neues Handy oder zur Sicherheit</string>
 
     <string name="backup_title">Backup</string>
-    <string name="backup_about">Alles, was Selkie weiß, in einer Datei</string>
+    <string name="backup_about">Eine Datei für ein neues Handy. Unfertige Downloads bleiben zurück.</string>
     <string name="backup_parts">Was ins Backup kommt</string>
     <string name="backup_settings">Einstellungen und Ordner</string>
     <string name="backup_history">Download-Verlauf</string>
@@ -61,7 +61,7 @@
 
     <string name="restore_done">Fertig</string>
     <string name="restore_done_added">Selkie hat ergänzt, was hier gefehlt hat.</string>
-    <string name="restore_done_replaced">Selkie ist wieder so wie damals, als du das Backup gemacht hast.</string>
+    <string name="restore_done_replaced">Alles aus dem Backup ist da.</string>
     <string name="restore_done_almost">Selkie ist fast wieder so wie damals, als du das Backup gemacht hast. Den Rest musst du selbst machen.</string>
     <string name="restore_sign_in">Die alte Anmeldung gilt nicht mehr. Melde dich neu an.</string>
     <string name="restore_proxy_login">Die Anmeldedaten sind nicht im Backup. Schreib sie wieder in die Adresse.</string>

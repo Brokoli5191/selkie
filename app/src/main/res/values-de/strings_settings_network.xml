@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="use_mobile_data_desc">Sonst warten Downloads auf WLAN</string>
+    <string name="use_mobile_data_desc">Sonst warten Downloads auf WLAN. Der Hotspot eines anderen Handys zählt als mobile Daten.</string>
 
     <string name="network_speed">Geschwindigkeit</string>
     <string name="network_parts">Teile gleichzeitig</string>

@@ -12,7 +12,7 @@
 
     <string name="while_downloading">Während Downloads laufen</string>
     <string name="downloads_notifications">Benachrichtigungen</string>
-    <string name="downloads_notifications_desc">Zeigen den Fortschritt und melden, wenn etwas fertig ist</string>
+    <string name="downloads_notifications_desc">Melden, wenn ein Download fertig oder fehlgeschlagen ist. Den Fortschritt siehst du in jedem Fall.</string>
     <string name="downloads_notifications_blocked">Android lässt sie nicht zu. Tippe hier, um das zu ändern.</string>
     <string name="work_in_background">Im Hintergrund arbeiten</string>
     <string name="work_in_background_limited">Android stoppt lange Downloads vielleicht, um Strom zu sparen. Tippe hier, um sie zu erlauben.</string>
@@ -52,7 +52,7 @@
     <string name="what_selkie_remembers">Was Selkie sich merkt</string>
     <string name="incognito_desc">Downloads hinterlassen keine Spur im Verlauf und im Download-Archiv. Die Dateien werden wie immer gespeichert.</string>
     <string name="nothing_twice">Nichts doppelt herunterladen</string>
-    <string name="nothing_twice_desc">Überspringt, was im Download-Archiv steht, auch wenn du die Datei gelöscht hast</string>
+    <string name="nothing_twice_desc">Überspringt Videos und Songs, die im Download-Archiv stehen, auch wenn du die Datei gelöscht hast</string>
     <string name="nothing_twice_incognito">Geht nicht, solange Inkognito eingeschaltet ist</string>
     <string name="archive_title">Download-Archiv</string>
     <string name="archive_row_desc">Einträge ansehen und entfernen</string>
@@ -61,7 +61,7 @@
         <item quantity="one">%,d Eintrag</item>
         <item quantity="other">%,d Einträge</item>
     </plurals>
-    <string name="archive_empty">Solange „Nichts doppelt herunterladen“ eingeschaltet ist, wird hier jeder fertige Download vermerkt.</string>
+    <string name="archive_empty">Solange „Nichts doppelt herunterladen“ eingeschaltet ist, werden hier fertige Videos und Songs vermerkt. Beiträge mit Bildern nicht.</string>
     <string name="archive_nothing_found">Zu dieser Suche passt nichts im Archiv.</string>
     <string name="archive_remove_all">Alle entfernen</string>
     <string name="archive_remove_found">Gefundene Einträge entfernen</string>

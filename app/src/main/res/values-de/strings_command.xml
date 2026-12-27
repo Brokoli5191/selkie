@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="command_offer">Befehle anbieten</string>
-    <string name="command_offer_desc">Neben Video und Audio steht dann auch Befehl zur Wahl. Damit startest du yt-dlp mit deinen eigenen Optionen.</string>
+    <string name="command_offer_desc">Neben Video und Audio steht dann auch Befehl zur Wahl. Damit startest du yt-dlp mit deinen eigenen Optionen. Unter „Alle Downloads“ stehen diese Downloads nicht.</string>
     <string name="command_all_options">Alle Optionen von yt-dlp</string>
     <string name="command_all_options_desc">In der Dokumentation auf GitHub</string>
     <string name="command_suggested">Zuerst vorgeschlagen</string>

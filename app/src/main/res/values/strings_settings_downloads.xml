@@ -13,7 +13,7 @@
 
     <string name="while_downloading">While downloads run</string>
     <string name="downloads_notifications">Notifications</string>
-    <string name="downloads_notifications_desc">Show the progress and tell you when something is done</string>
+    <string name="downloads_notifications_desc">Tell you when a download is done or has failed. The progress shows either way.</string>
     <string name="downloads_notifications_blocked">Android does not allow them. Tap here to change that.</string>
     <string name="work_in_background">Work in the background</string>
     <string name="work_in_background_limited">Android may stop long downloads to save power. Tap here to allow them.</string>
@@ -55,7 +55,7 @@
     <string name="what_selkie_remembers">What Selkie remembers</string>
     <string name="incognito_desc">Downloads leave no trace in the history and in the download archive. The files are saved as usual.</string>
     <string name="nothing_twice">Download nothing twice</string>
-    <string name="nothing_twice_desc">Skips what is in the download archive, even if you have deleted the file</string>
+    <string name="nothing_twice_desc">Skips videos and songs that are in the download archive, even if you have deleted the file</string>
     <string name="nothing_twice_incognito">Does not work while Incognito is on</string>
     <string name="archive_title">Download archive</string>
     <string name="archive_row_desc">See and remove entries</string>
@@ -65,7 +65,7 @@
         <item quantity="one">%,d entry</item>
         <item quantity="other">%,d entries</item>
     </plurals>
-    <string name="archive_empty">While “Download nothing twice” is on, every finished download is noted here.</string>
+    <string name="archive_empty">While “Download nothing twice” is on, every finished video and song is noted here. Posts with images are not.</string>
     <string name="archive_nothing_found">Nothing in the archive fits this search.</string>
     <string name="archive_remove_all">Remove all</string>
     <string name="archive_remove_found">Remove what was found</string>
