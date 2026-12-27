@@ -10,12 +10,19 @@ internal class RecordingNavigator : Navigator {
     var timesBack = 0
         private set
 
+    var timesHome = 0
+        private set
+
     override fun open(route: Route) {
         opened += route
     }
 
     override fun back() {
         timesBack++
+    }
+
+    override fun home() {
+        timesHome++
     }
 
     override fun download(links: List<String>) {
@@ -31,6 +38,10 @@ internal class PagesOnly(private val controller: NavHostController) : Navigator 
 
     override fun back() {
         controller.popBackStack()
+    }
+
+    override fun home() {
+        controller.popBackStack<Route.Home>(inclusive = false)
     }
 
     override fun download(links: List<String>) = error("Nobody asked for a download")

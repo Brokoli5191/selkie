@@ -18,5 +18,6 @@
     <string name="welcome_refused">Not allowed. You can change that in the settings of Android.</string>
 
     <!-- Instead of "Fetching info", if the first link comes while Selkie still unpacks its tools -->
+    <string name="welcome_restore_desc">If you have used Selkie or Seal before</string>
     <string name="welcome_setting_up">Setting up Selkie</string>
 </resources>

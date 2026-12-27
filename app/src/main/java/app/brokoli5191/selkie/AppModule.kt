@@ -1,11 +1,16 @@
 package app.brokoli5191.selkie
 
 import android.content.Context
+import android.net.Uri
+import app.brokoli5191.selkie.backup.BackupDocuments
+import app.brokoli5191.selkie.backup.Backups
 import app.brokoli5191.selkie.cookies.CookieStore
+import app.brokoli5191.selkie.cookies.Websites
 import app.brokoli5191.selkie.crash.Reports
 import app.brokoli5191.selkie.database.AppDatabase
 import app.brokoli5191.selkie.download.CommandRunner
 import app.brokoli5191.selkie.download.Connections
+import app.brokoli5191.selkie.download.DownloadArchive
 import app.brokoli5191.selkie.download.Downloader
 import app.brokoli5191.selkie.download.FileTaskStore
 import app.brokoli5191.selkie.download.JobRunner
@@ -52,8 +57,11 @@ import app.brokoli5191.selkie.settings.ToolUpdates
 import app.brokoli5191.selkie.settings.Updates
 import app.brokoli5191.selkie.storage.DeviceFolderAccess
 import app.brokoli5191.selkie.storage.DeviceMediaLibrary
+import app.brokoli5191.selkie.storage.FolderAccess
 import app.brokoli5191.selkie.storage.MediaLibrary
 import app.brokoli5191.selkie.storage.SavedFiles
+import app.brokoli5191.selkie.ui.backup.BackupViewModel
+import app.brokoli5191.selkie.ui.backup.RestoreViewModel
 import app.brokoli5191.selkie.ui.command.CommandsViewModel
 import app.brokoli5191.selkie.ui.command.TemplateViewModel
 import app.brokoli5191.selkie.ui.cookies.CookiesViewModel
@@ -63,7 +71,7 @@ import app.brokoli5191.selkie.ui.home.HomeViewModel
 import app.brokoli5191.selkie.ui.log.LogViewModel
 import app.brokoli5191.selkie.ui.settings.AppUpdateViewModel
 import app.brokoli5191.selkie.ui.settings.ArchiveViewModel
-import app.brokoli5191.selkie.ui.settings.DownloadArchive
+import app.brokoli5191.selkie.ui.settings.FolderChoices
 import app.brokoli5191.selkie.ui.settings.FoldersViewModel
 import app.brokoli5191.selkie.ui.settings.ToolsViewModel
 import app.brokoli5191.selkie.ui.settings.TroubleshootingViewModel
@@ -101,7 +109,12 @@ fun appModule(context: Context, scope: CoroutineScope): Module = module {
     single { get<AppDatabase>().commands() }
     single { get<AppDatabase>().cookieProfiles() }
     single { SavedFiles(context) }
+    factory<FolderAccess> { DeviceFolderAccess(context) }
     single { History(dao = get(), savedFiles = get()) }
+    single { DownloadArchive(get<DownloadSettings>().archive) }
+    single { Websites(store = get(), profiles = get()) }
+    single { Backups(get(), get(), get(), get(), get(), get()) }
+    single { BackupDocuments(context.contentResolver) }
 
     // The programs that do the work
     single { PythonRuntime(context) }
@@ -279,12 +292,10 @@ fun appModule(context: Context, scope: CoroutineScope): Module = module {
     viewModel { CommandsViewModel(get()) }
     viewModel { (id: Int) -> TemplateViewModel(id, get()) }
     viewModel { (taskId: String) -> LogViewModel(taskId, get(), get()) }
-    viewModel {
-        FoldersViewModel(get(), get(), DeviceFolderAccess(context), get<History>().entries)
-    }
+    viewModel { FoldersViewModel(get(), get(), get(), get<History>().entries) }
     viewModel {
         ArchiveViewModel(
-            archive = DownloadArchive(get<DownloadSettings>().archive),
+            archive = get(),
             appScope = get(),
             history = get<History>().entries,
         )
@@ -294,6 +305,24 @@ fun appModule(context: Context, scope: CoroutineScope): Module = module {
         ToolsViewModel({ get<ToolUpdates>(named(it)) }, get(), get(), get(), get(), get())
     }
     viewModel { TroubleshootingViewModel(get(), get(), get(), get<PythonYtDlp>().cache) }
+    viewModel { BackupViewModel(get(), get(), get()) }
+    viewModel { (file: Uri) ->
+        RestoreViewModel(
+            file = file,
+            backups = get(),
+            documents = get(),
+            foldersIn = { settings, scope ->
+                val archive = get<DownloadSettings>().archive
+                FolderChoices(
+                    settings = settings,
+                    downloadSettings = DownloadSettings(settings, get(), archive),
+                    access = get(),
+                    history = get<History>().entries,
+                    scope = scope,
+                )
+            },
+        )
+    }
     viewModel { CookiesViewModel(get(), get(), get(), get()) }
     viewModel { (url: String) -> SignInViewModel(url, get(), get(), get(), get()) }
 }

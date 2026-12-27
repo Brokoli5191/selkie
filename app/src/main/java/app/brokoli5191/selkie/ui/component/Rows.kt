@@ -392,8 +392,13 @@ fun LeavesSelkie() {
 
 /** Something to read. */
 @Composable
-fun RowPlace.TextRow(title: String, text: String, modifier: Modifier = Modifier) {
-    PlainRow(modifier) { Column { RowTitle(title, text) } }
+fun RowPlace.TextRow(
+    title: String,
+    text: String?,
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true,
+) {
+    PlainRow(modifier, enabled) { Column { RowTitle(title, text, enabled) } }
 }
 
 @Composable

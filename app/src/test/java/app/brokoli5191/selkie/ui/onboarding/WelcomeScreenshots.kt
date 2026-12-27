@@ -37,7 +37,9 @@ class WelcomeScreenshots(look: Look) : ScreenshotTest(look) {
     }
 
     private fun welcome(name: String) =
-        photograph("welcome/$name") { WelcomeScreen(fakeSettings(), onDone = {}) }
+        photograph("welcome/$name") {
+            WelcomeScreen(fakeSettings(), onDone = {}, onRestore = {})
+        }
 
     @Test fun nothing() = welcome("nothing")
 
@@ -58,7 +60,9 @@ class WelcomeScreenshots(look: Look) : ScreenshotTest(look) {
         allowEverything()
         layPhoneOnItsSide()
         show {
-            SelkieTheme(selkieColors(look.isDark)) { WelcomeScreen(fakeSettings(), onDone = {}) }
+            SelkieTheme(selkieColors(look.isDark)) {
+                WelcomeScreen(fakeSettings(), onDone = {}, onRestore = {})
+            }
         }
         // Large text leaves room for one column only, and the rows are at the end of it.
         if (look == Look.LargeFont) {

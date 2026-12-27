@@ -1,5 +1,6 @@
 package app.brokoli5191.selkie.ui.onboarding
 
+import android.net.Uri
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -29,6 +30,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import app.brokoli5191.selkie.R
 import app.brokoli5191.selkie.settings.Settings
+import app.brokoli5191.selkie.ui.backup.rememberBackupPicker
 import app.brokoli5191.selkie.ui.component.ActionRow
 import app.brokoli5191.selkie.ui.component.Emblem
 import app.brokoli5191.selkie.ui.component.MainButton
@@ -42,16 +44,22 @@ import app.brokoli5191.selkie.ui.component.rememberOtherApps
 
 /** The first page of all, shown only once. Nobody has to do anything on it but to go on. */
 @Composable
-fun WelcomeScreen(settings: Settings, onDone: () -> Unit) {
+fun WelcomeScreen(settings: Settings, onDone: () -> Unit, onRestore: (backup: Uri) -> Unit) {
     val snackbars = remember { SnackbarHostState() }
-    val permissions = rememberPermissions(settings, rememberOtherApps(snackbars))
-    WelcomePage(permissions, onStart = onDone, snackbars)
+    val apps = rememberOtherApps(snackbars)
+    WelcomePage(
+        permissions = rememberPermissions(settings, apps),
+        onStart = onDone,
+        onRestore = rememberBackupPicker(apps, onRestore),
+        snackbars = snackbars,
+    )
 }
 
 @Composable
 internal fun WelcomePage(
     permissions: List<Permission>,
     onStart: () -> Unit,
+    onRestore: () -> Unit,
     snackbars: SnackbarHostState,
 ) {
     ScreenFrame(
@@ -79,13 +87,13 @@ internal fun WelcomePage(
                     introduction(emblemSize = 72.dp)
                 }
                 LazyColumn(Modifier.weight(1f), contentPadding = PaddingValues(bottom = bottom)) {
-                    decisions(permissions)
+                    decisions(permissions, onRestore)
                 }
             }
         } else {
             LazyColumn(sides, contentPadding = PaddingValues(top = 32.dp, bottom = bottom)) {
                 introduction(emblemSize = 96.dp)
-                decisions(permissions)
+                decisions(permissions, onRestore)
             }
         }
     }
@@ -126,9 +134,19 @@ private fun LazyListScope.introduction(emblemSize: Dp) {
     }
 }
 
-private fun LazyListScope.decisions(permissions: List<Permission>) {
+private fun LazyListScope.decisions(permissions: List<Permission>, onRestore: () -> Unit) {
     heading(R.string.welcome_permissions)
     group { rows(permissions, key = null) { PermissionRow(it) } }
+    group {
+        row {
+            ActionRow(
+                title = stringResource(R.string.restore_title),
+                onClick = onRestore,
+                text = stringResource(R.string.welcome_restore_desc),
+                icon = R.drawable.ic_settings_backup_restore,
+            )
+        }
+    }
 }
 
 @Composable

@@ -4,6 +4,7 @@ import android.Manifest.permission.POST_NOTIFICATIONS
 import android.Manifest.permission.WRITE_EXTERNAL_STORAGE
 import android.app.Application
 import android.content.Intent
+import android.net.Uri
 import android.os.Build
 import android.os.PowerManager
 import android.provider.Settings as Android
@@ -12,6 +13,7 @@ import androidx.activity.compose.LocalActivityResultRegistryOwner
 import androidx.activity.result.ActivityResultRegistry
 import androidx.activity.result.ActivityResultRegistryOwner
 import androidx.activity.result.contract.ActivityResultContract
+import androidx.activity.result.contract.ActivityResultContracts.OpenDocument
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
@@ -19,6 +21,7 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.core.app.ActivityOptionsCompat
 import androidx.core.content.getSystemService
+import androidx.core.net.toUri
 import androidx.lifecycle.Lifecycle
 import androidx.test.core.app.ApplicationProvider
 import app.brokoli5191.selkie.settings.Memory
@@ -43,6 +46,7 @@ class WelcomeScreenTest {
     private val app: Application = ApplicationProvider.getApplicationContext()
     private val settings = fakeSettings()
     private var isDone = false
+    private var backup: Uri? = null
 
     /** Plays the user who gets asked by Android. */
     private val android =
@@ -58,6 +62,10 @@ class WelcomeScreenTest {
                 options: ActivityOptionsCompat?,
             ) {
                 questions += input
+                if (contract is OpenDocument) {
+                    dispatchResult(requestCode, "content://files/1".toUri())
+                    return
+                }
                 if (saysYes) shadowOf(app).grantPermissions(input as String)
                 dispatchResult(requestCode, saysYes)
             }
@@ -65,7 +73,9 @@ class WelcomeScreenTest {
 
     private fun show() = compose.setContent {
         CompositionLocalProvider(LocalActivityResultRegistryOwner provides android) {
-            SelkieTheme { WelcomeScreen(settings, onDone = { isDone = true }) }
+            SelkieTheme {
+                WelcomeScreen(settings, onDone = { isDone = true }, onRestore = { backup = it })
+            }
         }
     }
 
@@ -111,6 +121,16 @@ class WelcomeScreenTest {
     }
 
     @Test
+    fun `whoever comes from another phone can begin with a backup`() {
+        show()
+
+        tap("Restore a backup")
+
+        assertEquals("content://files/1".toUri(), backup)
+        assertFalse(isDone)
+    }
+
+    @Test
     fun `asks for notifications on a tap`() {
         show()
         assertSays("Notifications", "Progress and finished downloads")
@@ -127,7 +147,7 @@ class WelcomeScreenTest {
         var ask: (() -> Unit)? = null
         compose.setContent {
             CompositionLocalProvider(LocalActivityResultRegistryOwner provides android) {
-                WelcomeScreen(settings, onDone = {})
+                WelcomeScreen(settings, onDone = {}, onRestore = {})
                 ask = rememberNotificationQuestion(settings, then = { isDone = true })
             }
         }

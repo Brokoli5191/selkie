@@ -62,6 +62,7 @@ class SettingsScreenTest {
                 "Appearance" to Route.Appearance,
                 "Language" to Route.Language,
                 "Updates" to Route.Updates,
+                "Backup" to Route.Backup,
                 "Troubleshooting" to Route.Troubleshooting,
                 "About" to Route.About,
             )

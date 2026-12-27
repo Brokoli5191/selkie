@@ -46,6 +46,11 @@ sealed interface Route {
 
     @Serializable data object Updates : Route
 
+    @Serializable data object Backup : Route
+
+    /** @param file the address of a backup that somebody has chosen */
+    @Serializable data class Restore(val file: String) : Route
+
     @Serializable data object Troubleshooting : Route
 
     @Serializable data object About : Route
@@ -58,6 +63,9 @@ interface Navigator {
     fun open(route: Route)
 
     fun back()
+
+    /** Leaves all pages but the first one. */
+    fun home()
 
     /** Opens the sheet for new downloads. It asks for links if there are none. */
     fun download(links: List<String> = emptyList())

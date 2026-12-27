@@ -1,0 +1,235 @@
+package app.brokoli5191.selkie.ui.backup
+
+import android.app.Activity
+import android.app.Application
+import android.content.Intent
+import android.net.Uri
+import androidx.activity.ComponentActivity
+import androidx.activity.compose.LocalActivityResultRegistryOwner
+import androidx.activity.compose.setContent
+import androidx.activity.result.ActivityResultRegistry
+import androidx.activity.result.ActivityResultRegistryOwner
+import androidx.activity.result.contract.ActivityResultContract
+import androidx.activity.result.contract.ActivityResultContracts.CreateDocument
+import androidx.compose.material3.Text
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.hasScrollToNodeAction
+import androidx.compose.ui.test.hasSetTextAction
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
+import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollToNode
+import androidx.compose.ui.test.performTextInput
+import androidx.core.app.ActivityOptionsCompat
+import androidx.navigation.compose.NavHost
+import androidx.navigation.compose.composable
+import androidx.navigation.compose.rememberNavController
+import androidx.test.core.app.ApplicationProvider
+import app.brokoli5191.selkie.appModule
+import app.brokoli5191.selkie.cookies.CookieStore
+import app.brokoli5191.selkie.cookies.FakeBrowser
+import app.brokoli5191.selkie.cookies.add
+import app.brokoli5191.selkie.database.CookieProfileDao
+import app.brokoli5191.selkie.database.objects.CookieProfile
+import app.brokoli5191.selkie.settings.Appearance
+import app.brokoli5191.selkie.settings.Memory
+import app.brokoli5191.selkie.settings.Settings
+import app.brokoli5191.selkie.settings.Storage
+import app.brokoli5191.selkie.settings.ThemeMode
+import app.brokoli5191.selkie.storage.FakeFolderAccess
+import app.brokoli5191.selkie.storage.FakeSdCard
+import app.brokoli5191.selkie.storage.FolderAccess
+import app.brokoli5191.selkie.storage.FolderProblem
+import app.brokoli5191.selkie.storage.ShadowDocumentsProvider
+import app.brokoli5191.selkie.ui.fakeSettings
+import app.brokoli5191.selkie.ui.navigation.PagesOnly
+import app.brokoli5191.selkie.ui.navigation.Route
+import app.brokoli5191.selkie.ui.theme.SelkieTheme
+import java.io.File
+import java.util.Date
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.runBlocking
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Rule
+import org.junit.Test
+import org.junit.rules.TemporaryFolder
+import org.junit.runner.RunWith
+import org.koin.compose.KoinIsolatedContext
+import org.koin.dsl.koinApplication
+import org.koin.dsl.module
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+
+/** Walks through the pages as somebody would, with everything behind them. */
+@RunWith(RobolectricTestRunner::class)
+@Config(shadows = [ShadowDocumentsProvider::class])
+class BackupPagesTest {
+    @get:Rule val compose = createAndroidComposeRule<ComponentActivity>()
+    @get:Rule val temporary = TemporaryFolder()
+
+    private val context = ApplicationProvider.getApplicationContext<Application>()
+    private val browser = FakeBrowser(context)
+    private val settings = fakeSettings()
+    private val folders = FakeFolderAccess()
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+    private val koin = koinApplication {
+        allowOverride(true)
+        modules(
+            appModule(context, scope),
+            module {
+                single<Settings> { settings }
+                single<FolderAccess> { folders }
+            },
+        )
+    }
+    private val files by lazy { FakeSdCard.insert(temporary.newFolder("files")) }
+
+    /** What somebody chooses in the picker for files. */
+    private var document: Uri? = null
+    private val suggestedNames = mutableListOf<Any?>()
+
+    @After
+    fun tearDown() {
+        koin.close()
+        scope.cancel()
+    }
+
+    /** Opens a page on top of the first one. */
+    private fun show(page: Route) {
+        compose.activityRule.scenario.onActivity { activity ->
+            activity.setContent {
+                KoinIsolatedContext(koin) {
+                    CompositionLocalProvider(LocalActivityResultRegistryOwner provides Picker()) {
+                        SelkieTheme {
+                            val controller = rememberNavController()
+                            NavHost(controller, startDestination = Route.Home) {
+                                composable<Route.Home> { Text("Downloads") }
+                                backupPages(PagesOnly(controller))
+                            }
+                            LaunchedEffect(Unit) { controller.navigate(page) }
+                        }
+                    }
+                }
+            }
+        }
+        compose.waitForIdle()
+    }
+
+    private fun waitForText(text: String) =
+        compose.waitUntil(20_000) {
+            compose.onAllNodesWithText(text).fetchSemanticsNodes().isNotEmpty()
+        }
+
+    private fun scrollTo(matcher: SemanticsMatcher) = run {
+        compose.onNode(hasScrollToNodeAction()).performScrollToNode(matcher)
+        compose.onNode(matcher)
+    }
+
+    private fun tap(title: String) = scrollTo(hasText(title) and hasClickAction()).performClick()
+
+    private fun type(label: String, text: String) =
+        scrollTo(hasText(label) and hasSetTextAction()).performTextInput(text)
+
+    @Test
+    fun `everything comes back out of the file on another phone`() {
+        settings[Appearance.Theme] = ThemeMode.Dark
+        val clips = File(folders.phone.folder, "Clips")
+        settings[Storage.VideoFolder] = clips.path
+        settings[Memory.SavedLinks] = listOf("https://example.com/later")
+        val profile = CookieProfile(0, "https://www.instagram.com/", "")
+        runBlocking { koin.koin.get<CookieProfileDao>().save(profile) }
+        browser.createDatabase { add(".instagram.com", "session", "abc") }
+        document = files.newDocument("a.selkie")
+        show(Route.Backup)
+        waitForText("Logins")
+
+        tap("Logins")
+        type("Password", "correct horse")
+        type("Repeat the password", "correct horse")
+        compose.onNodeWithText("Save backup").performClick()
+        waitForText("Backup saved")
+        assertEquals(listOf<Any?>(backupName(Date())), suggestedNames)
+
+        // Another phone has other settings, no logins, and no such folder.
+        settings[Appearance.Theme] = ThemeMode.Light
+        settings[Storage.VideoFolder] = ""
+        settings[Memory.SavedLinks] = emptyList()
+        browser.removeAllCookies(null)
+        folders.problems[clips] = FolderProblem.NotAllowed
+        tap("Restore a backup")
+        waitForText("It is protected with a password")
+        type("Password", "correct horse")
+        compose.onNodeWithText("Open").performClick()
+
+        waitForText("Replace")
+        tap("What is in the backup takes the place of what you have here.")
+        waitForText("Not every folder works here")
+        scrollTo(hasText("Video: Clips")).assertExists()
+        compose
+            .onNode(hasText("Replace") and !hasText("takes the place", substring = true))
+            .performClick()
+
+        waitForText("Done")
+        assertEquals(ThemeMode.Dark, settings[Appearance.Theme])
+        assertEquals("", settings[Storage.VideoFolder])
+        assertEquals(listOf("https://example.com/later"), settings[Memory.SavedLinks])
+        val cookies = runBlocking { koin.koin.get<CookieStore>().export() }
+        assertEquals(listOf("abc"), cookies.map { it.value })
+        compose.onNodeWithText("To the downloads").performClick()
+        waitForText("Downloads")
+    }
+
+    @Test
+    fun `another file can be chosen if one is no backup`() {
+        val movie = files.newDocument("movie.mp4", "ftyp".toByteArray())
+        document =
+            files.newDocument(
+                "links.selkie",
+                File("src/test/resources/backup/open.selkie").readBytes(),
+            )
+        settings[Memory.WasWelcomed] = true
+        show(Route.Restore(movie.toString()))
+        waitForText("This is not a backup")
+
+        compose.onNodeWithText("Choose another file").performClick()
+
+        waitForText("What is in the backup")
+    }
+
+    @Test
+    fun `nothing happens if somebody closes the picker`() {
+        show(Route.Backup)
+        waitForText("Saved links")
+
+        compose.onNodeWithText("Save backup").performClick()
+        tap("Restore a backup")
+
+        compose.onNodeWithText("Save backup").assertExists()
+        assertEquals(emptySet<String>(), files.paths())
+    }
+
+    private inner class Picker : ActivityResultRegistryOwner {
+        override val activityResultRegistry =
+            object : ActivityResultRegistry() {
+                override fun <I, O> onLaunch(
+                    requestCode: Int,
+                    contract: ActivityResultContract<I, O>,
+                    input: I,
+                    options: ActivityOptionsCompat?,
+                ) {
+                    if (contract is CreateDocument) suggestedNames += input
+                    val result = document?.let { Activity.RESULT_OK } ?: Activity.RESULT_CANCELED
+                    dispatchResult(requestCode, result, Intent().setData(document))
+                }
+            }
+    }
+}
