@@ -1,4 +1,4 @@
-package app.brokoli5191.selkie.ui.page.downloadv2.configure
+package app.brokoli5191.selkie.ui.page.download.configure
 
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
@@ -88,9 +88,14 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import app.brokoli5191.selkie.App
 import app.brokoli5191.selkie.R
+import app.brokoli5191.selkie.download.DownloadPreferences
+import app.brokoli5191.selkie.download.TaskError
+import app.brokoli5191.selkie.errors.ErrorCategory
+import app.brokoli5191.selkie.media.MediaType
+import app.brokoli5191.selkie.settings.DownloadSettings
 import app.brokoli5191.selkie.ui.common.HapticFeedback.longPressHapticFeedback
+import app.brokoli5191.selkie.ui.common.booleanState
 import app.brokoli5191.selkie.ui.common.motion.materialSharedAxisX
 import app.brokoli5191.selkie.ui.component.ButtonChip
 import app.brokoli5191.selkie.ui.component.DrawerSheetSubtitle
@@ -101,15 +106,15 @@ import app.brokoli5191.selkie.ui.component.SingleChoiceChip
 import app.brokoli5191.selkie.ui.component.SingleChoiceSegmentedButton
 import app.brokoli5191.selkie.ui.component.VideoFilterChip
 import app.brokoli5191.selkie.ui.page.command.TemplatePickerDialog
-import app.brokoli5191.selkie.ui.page.downloadv2.configure.ActionButton.Download
-import app.brokoli5191.selkie.ui.page.downloadv2.configure.ActionButton.FetchInfo
-import app.brokoli5191.selkie.ui.page.downloadv2.configure.ActionButton.StartTask
-import app.brokoli5191.selkie.ui.page.downloadv2.configure.DownloadDialogViewModel.Action
-import app.brokoli5191.selkie.ui.page.downloadv2.configure.DownloadDialogViewModel.SelectionState
-import app.brokoli5191.selkie.ui.page.downloadv2.configure.DownloadDialogViewModel.SheetState.Configure
-import app.brokoli5191.selkie.ui.page.downloadv2.configure.DownloadDialogViewModel.SheetState.Error
-import app.brokoli5191.selkie.ui.page.downloadv2.configure.DownloadDialogViewModel.SheetState.InputUrl
-import app.brokoli5191.selkie.ui.page.downloadv2.configure.DownloadDialogViewModel.SheetState.Loading
+import app.brokoli5191.selkie.ui.page.download.configure.ActionButton.Download
+import app.brokoli5191.selkie.ui.page.download.configure.ActionButton.FetchInfo
+import app.brokoli5191.selkie.ui.page.download.configure.ActionButton.StartTask
+import app.brokoli5191.selkie.ui.page.download.configure.DownloadDialogViewModel.Action
+import app.brokoli5191.selkie.ui.page.download.configure.DownloadDialogViewModel.SelectionState
+import app.brokoli5191.selkie.ui.page.download.configure.DownloadDialogViewModel.SheetState.Configure
+import app.brokoli5191.selkie.ui.page.download.configure.DownloadDialogViewModel.SheetState.Error
+import app.brokoli5191.selkie.ui.page.download.configure.DownloadDialogViewModel.SheetState.InputUrl
+import app.brokoli5191.selkie.ui.page.download.configure.DownloadDialogViewModel.SheetState.Loading
 import app.brokoli5191.selkie.ui.page.settings.command.CommandTemplateDialog
 import app.brokoli5191.selkie.ui.page.settings.format.AudioQuickSettingsDialog
 import app.brokoli5191.selkie.ui.page.settings.format.VideoQuickSettingsDialog
@@ -128,11 +133,11 @@ import app.brokoli5191.selkie.util.DownloadType.Command
 import app.brokoli5191.selkie.util.DownloadType.Playlist
 import app.brokoli5191.selkie.util.DownloadType.Video
 import app.brokoli5191.selkie.util.DownloadType.entries
-import app.brokoli5191.selkie.util.DownloadUtil
 import app.brokoli5191.selkie.util.FORMAT_SELECTION
 import app.brokoli5191.selkie.util.PreferenceStrings
 import app.brokoli5191.selkie.util.PreferenceUtil
 import app.brokoli5191.selkie.util.PreferenceUtil.getBoolean
+import app.brokoli5191.selkie.util.PreferenceUtil.getInt
 import app.brokoli5191.selkie.util.PreferenceUtil.updateBoolean
 import app.brokoli5191.selkie.util.PreferenceUtil.updateInt
 import app.brokoli5191.selkie.util.SUBTITLE
@@ -142,7 +147,12 @@ import app.brokoli5191.selkie.util.ToastUtil
 import app.brokoli5191.selkie.util.USE_CUSTOM_AUDIO_PRESET
 import app.brokoli5191.selkie.util.VIDEO_FORMAT
 import app.brokoli5191.selkie.util.VIDEO_QUALITY
+import app.brokoli5191.selkie.util.getErrorReport
 import kotlinx.coroutines.launch
+import org.koin.compose.koinInject
+
+fun DownloadPreferences.ofType(type: DownloadType?): DownloadPreferences =
+    copy(type = if (type == Audio) MediaType.Audio else MediaType.Video)
 
 @Composable
 private fun DownloadType.label(): String =
@@ -154,8 +164,6 @@ private fun DownloadType.label(): String =
             Playlist -> R.string.playlist
         },
     )
-
-val PreferencesMock = DownloadUtil.DownloadPreferences.EMPTY
 
 data class Config(
     val downloadType: DownloadType? = PreferenceUtil.getDownloadType(),
@@ -190,11 +198,12 @@ fun DownloadDialog(
     modifier: Modifier = Modifier,
     config: Config,
     sheetState: SheetState,
-    preferences: DownloadUtil.DownloadPreferences,
-    onPreferencesUpdate: (DownloadUtil.DownloadPreferences) -> Unit,
+    preferences: DownloadPreferences,
+    onPreferencesUpdate: (DownloadPreferences) -> Unit,
     state: DownloadDialogViewModel.SheetState = InputUrl,
     onActionPost: (Action) -> Unit = {},
 ) {
+    val settings: DownloadSettings = koinInject()
     var showVideoPresetDialog by remember { mutableStateOf(false) }
     var showAudioPresetDialog by remember { mutableStateOf(false) }
 
@@ -222,73 +231,71 @@ fun DownloadDialog(
         )
     }
 
+    val onPresetChange = { onPreferencesUpdate(settings.preferences()) }
     if (showVideoPresetDialog) {
-        var res by remember(preferences) { mutableIntStateOf(preferences.videoResolution) }
-        var format by remember(preferences) { mutableIntStateOf(preferences.videoFormat) }
-
-        VideoQuickSettingsDialog(
-            videoResolution = res,
-            videoFormatPreference = format,
-            onResolutionSelect = { res = it },
-            onFormatSelect = { format = it },
-            onDismissRequest = { showVideoPresetDialog = false },
-            onSave = {
-                VIDEO_FORMAT.updateInt(format)
-                VIDEO_QUALITY.updateInt(res)
-                onPreferencesUpdate(DownloadUtil.DownloadPreferences.createFromPreferences())
-            },
-        )
+        VideoPresetDialog(onChange = onPresetChange) { showVideoPresetDialog = false }
     }
-
     if (showAudioPresetDialog) {
-        var quality by remember(preferences) { mutableIntStateOf(preferences.audioQuality) }
-        var customPreset by
-            remember(preferences) { mutableStateOf(preferences.useCustomAudioPreset) }
-        var conversionFmt by
-            remember(preferences) { mutableIntStateOf(preferences.audioConvertFormat) }
-        var convertAudio by remember(preferences) { mutableStateOf(preferences.convertAudio) }
-        var preferredFormat by remember(preferences) { mutableIntStateOf(preferences.audioFormat) }
-
-        AudioQuickSettingsDialog(
-            modifier = Modifier,
-            preferences = preferences,
-            audioQuality = quality,
-            onQualitySelect = { quality = it },
-            useCustomAudioPreset = customPreset,
-            onCustomPresetToggle = { customPreset = it },
-            convertAudio = convertAudio,
-            onConvertToggled = { convertAudio = it },
-            conversionFormat = conversionFmt,
-            onConversionSelect = { conversionFmt = it },
-            preferredFormat = preferredFormat,
-            onPreferredSelect = { preferredFormat = it },
-            onDismissRequest = { showAudioPresetDialog = false },
-            onSave = {
-                AUDIO_QUALITY.updateInt(quality)
-                USE_CUSTOM_AUDIO_PRESET.updateBoolean(customPreset)
-                AUDIO_CONVERSION_FORMAT.updateInt(conversionFmt)
-                AUDIO_CONVERT.updateBoolean(convertAudio)
-                AUDIO_FORMAT.updateInt(preferredFormat)
-                onPreferencesUpdate(DownloadUtil.DownloadPreferences.createFromPreferences())
-            },
-        )
+        AudioPresetDialog(onChange = onPresetChange) { showAudioPresetDialog = false }
     }
+}
+
+/** Edits the settings for videos and tells about it with [onChange]. */
+@Composable
+fun VideoPresetDialog(onChange: () -> Unit, onDismiss: () -> Unit) {
+    var resolution by remember { mutableIntStateOf(VIDEO_QUALITY.getInt()) }
+    var format by remember { mutableIntStateOf(VIDEO_FORMAT.getInt()) }
+
+    VideoQuickSettingsDialog(
+        videoResolution = resolution,
+        videoFormatPreference = format,
+        onResolutionSelect = { resolution = it },
+        onFormatSelect = { format = it },
+        onDismissRequest = onDismiss,
+        onSave = {
+            VIDEO_FORMAT.updateInt(format)
+            VIDEO_QUALITY.updateInt(resolution)
+            onChange()
+        },
+    )
+}
+
+/** Edits the settings for music and tells about it with [onChange]. */
+@Composable
+fun AudioPresetDialog(onChange: () -> Unit, onDismiss: () -> Unit) {
+    var quality by remember { mutableIntStateOf(AUDIO_QUALITY.getInt()) }
+    var isCustom by remember { mutableStateOf(USE_CUSTOM_AUDIO_PRESET.getBoolean()) }
+    var conversionFormat by remember { mutableIntStateOf(AUDIO_CONVERSION_FORMAT.getInt()) }
+    var convert by remember { mutableStateOf(AUDIO_CONVERT.getBoolean()) }
+    var format by remember { mutableIntStateOf(AUDIO_FORMAT.getInt()) }
+
+    AudioQuickSettingsDialog(
+        audioQuality = quality,
+        onQualitySelect = { quality = it },
+        useCustomAudioPreset = isCustom,
+        onCustomPresetToggle = { isCustom = it },
+        convertAudio = convert,
+        onConvertToggled = { convert = it },
+        conversionFormat = conversionFormat,
+        onConversionSelect = { conversionFormat = it },
+        preferredFormat = format,
+        onPreferredSelect = { format = it },
+        onDismissRequest = onDismiss,
+        onSave = {
+            AUDIO_QUALITY.updateInt(quality)
+            USE_CUSTOM_AUDIO_PRESET.updateBoolean(isCustom)
+            AUDIO_CONVERSION_FORMAT.updateInt(conversionFormat)
+            AUDIO_CONVERT.updateBoolean(convert)
+            AUDIO_FORMAT.updateInt(format)
+            onChange()
+        },
+    )
 }
 
 @Composable
 private fun ErrorPage(modifier: Modifier = Modifier, state: Error, onActionPost: (Action) -> Unit) {
     val view = LocalView.current
     val clipboardManager = LocalClipboardManager.current
-    val url =
-        state.action.run {
-            when (this) {
-                is Action.FetchFormats -> url
-                is Action.FetchPlaylist -> url
-                else -> {
-                    throw IllegalArgumentException()
-                }
-            }
-        }
     Column(modifier = modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
         Icon(
             imageVector = Icons.Outlined.ErrorOutline,
@@ -301,7 +308,7 @@ private fun ErrorPage(modifier: Modifier = Modifier, state: Error, onActionPost:
             modifier = Modifier.padding(top = 12.dp),
         )
         Text(
-            text = state.throwable.message.toString(),
+            text = state.error.message,
             style = MaterialTheme.typography.bodySmall.copy(fontFamily = FontFamily.Monospace),
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier =
@@ -313,15 +320,15 @@ private fun ErrorPage(modifier: Modifier = Modifier, state: Error, onActionPost:
         )
 
         Row(modifier = Modifier) {
-            FilledTonalButton(onClick = { onActionPost(state.action) }) { Text("Retry") }
+            FilledTonalButton(onClick = { onActionPost(state.action) }) {
+                Text(stringResource(R.string.retry))
+            }
             Spacer(Modifier.width(8.dp))
             Button(
                 onClick = {
                     view.longPressHapticFeedback()
                     clipboardManager.setText(
-                        AnnotatedString(
-                            App.getVersionReport() + "\nURL: ${url}\n${state.throwable.message}",
-                        ),
+                        AnnotatedString(getErrorReport(state.error, state.action.url)),
                     )
                     ToastUtil.makeToast(R.string.error_copied)
                 },
@@ -337,11 +344,12 @@ private fun DownloadDialogContent(
     modifier: Modifier = Modifier,
     state: DownloadDialogViewModel.SheetState,
     config: Config,
-    preferences: DownloadUtil.DownloadPreferences,
-    onPreferencesUpdate: (DownloadUtil.DownloadPreferences) -> Unit,
+    preferences: DownloadPreferences,
+    onPreferencesUpdate: (DownloadPreferences) -> Unit,
     onPresetEdit: (DownloadType?) -> Unit,
     onActionPost: (Action) -> Unit,
 ) {
+    val settings: DownloadSettings = koinInject()
     AnimatedContent(
         modifier = modifier,
         targetState = state,
@@ -365,13 +373,10 @@ private fun DownloadDialogContent(
                         settingChips = {
                             AdditionalSettings(
                                 modifier = Modifier.padding(horizontal = 16.dp),
-                                isQuickDownload = false,
                                 preference = preferences,
                                 selectedType = config.downloadType,
                                 onPreferenceUpdate = {
-                                    onPreferencesUpdate(
-                                        DownloadUtil.DownloadPreferences.createFromPreferences(),
-                                    )
+                                    onPreferencesUpdate(settings.preferences())
                                 },
                             )
                         },
@@ -388,7 +393,7 @@ private fun DownloadDialogContent(
                         onActionPost(
                             Action.DownloadWithPreset(
                                 urlList = state.urlList,
-                                preferences = preferences.copy(extractAudio = it == Audio),
+                                preferences = preferences.ofType(it),
                             ),
                         )
                     }
@@ -399,7 +404,7 @@ private fun DownloadDialogContent(
                 ErrorPage(state = state, onActionPost = onActionPost)
             }
 
-            is Loading -> {
+            Loading -> {
                 Column(modifier = Modifier.fillMaxWidth().padding(vertical = 120.dp)) {
                     CircularProgressIndicator(
                         modifier = Modifier.align(Alignment.CenterHorizontally),
@@ -441,9 +446,9 @@ private fun ErrorPreview() {
                         Action.FetchFormats(
                             url = "",
                             audioOnly = true,
-                            preferences = PreferencesMock,
+                            preferences = DownloadPreferences(),
                         ),
-                    throwable = Exception("Not good"),
+                    error = TaskError(ErrorCategory.Unknown, "Not good", TaskError.Step.LookUp),
                 ),
             onActionPost = {},
         )
@@ -495,7 +500,7 @@ private fun ConfigurePagePreview() {
                         useFormatSelection = true,
                         typeEntries = entries - Command,
                     ),
-                preferences = PreferencesMock,
+                preferences = DownloadPreferences(),
                 onConfigSave = {},
                 settingChips = {},
             ) {}
@@ -508,7 +513,7 @@ private fun ConfigurePage(
     modifier: Modifier = Modifier,
     url: String = "",
     config: Config,
-    preferences: DownloadUtil.DownloadPreferences,
+    preferences: DownloadPreferences,
     settingChips: @Composable () -> Unit,
     onPresetEdit: (DownloadType?) -> Unit = {},
     onConfigSave: (Config) -> Unit,
@@ -631,7 +636,7 @@ private fun ConfigurePage(
                 onActionPost(
                     Action.DownloadWithPreset(
                         urlList = listOf(url),
-                        preferences = preferences.copy(extractAudio = selectedType == Audio),
+                        preferences = preferences.ofType(selectedType),
                     ),
                 )
             },
@@ -661,9 +666,7 @@ private fun ConfigurePage(
                         downloadType = selectedType,
                     ),
                 )
-                onActionPost(
-                    Action.RunCommand(url = url, template = template, preferences = preferences),
-                )
+                onActionPost(Action.RunCommand(url = url, template = template))
             },
         )
     }
@@ -673,13 +676,13 @@ private fun ConfigurePage(
 fun ConfigurePagePlaylistVariant(
     modifier: Modifier = Modifier,
     initialDownloadType: DownloadType,
-    preferences: DownloadUtil.DownloadPreferences,
-    onPreferencesUpdate: (DownloadUtil.DownloadPreferences) -> Unit,
+    preferences: DownloadPreferences,
+    onPreferencesUpdate: (DownloadPreferences) -> Unit,
     onPresetEdit: (DownloadType?) -> Unit = {},
     onDismissRequest: () -> Unit,
     onDownload: (DownloadType) -> Unit,
 ) {
-
+    val settings: DownloadSettings = koinInject()
     var selectedType by remember(initialDownloadType) { mutableStateOf(initialDownloadType) }
 
     Column {
@@ -713,12 +716,9 @@ fun ConfigurePagePlaylistVariant(
         ExpandableTitle(expanded = expanded, onClick = { expanded = true }) {
             AdditionalSettings(
                 modifier = Modifier.padding(horizontal = 16.dp),
-                isQuickDownload = false,
                 preference = preferences,
                 selectedType = Audio,
-                onPreferenceUpdate = {
-                    onPreferencesUpdate(DownloadUtil.DownloadPreferences.createFromPreferences())
-                },
+                onPreferenceUpdate = { onPreferencesUpdate(settings.preferences()) },
             )
         }
 
@@ -729,7 +729,7 @@ fun ConfigurePagePlaylistVariant(
             useFormatSelection = false,
             onCancel = onDismissRequest,
             onDownload = {
-                onDownload(initialDownloadType)
+                onDownload(selectedType)
                 onDismissRequest()
             },
             onFetchInfo = { throw IllegalStateException() },
@@ -741,65 +741,57 @@ fun ConfigurePagePlaylistVariant(
 @Composable
 private fun AdditionalSettings(
     modifier: Modifier = Modifier,
-    isQuickDownload: Boolean,
     selectedType: DownloadType?,
-    preference: DownloadUtil.DownloadPreferences,
+    preference: DownloadPreferences,
     onNavigateToCookieGeneratorPage: (String) -> Unit = {},
     onPreferenceUpdate: () -> Unit,
 ) {
     val cookiesProfiles by DatabaseUtil.getCookiesFlow().collectAsStateWithLifecycle(emptyList())
     var showCookiesDialog by rememberSaveable { mutableStateOf(false) }
 
-    with(preference) {
-        Row(modifier = modifier.fillMaxWidth().horizontalScroll(rememberScrollState())) {
-            if (cookiesProfiles.isNotEmpty()) {
-                VideoFilterChip(
-                    selected = preference.cookies,
-                    onClick = {
-                        if (isQuickDownload) {
-                            COOKIES.updateBoolean(!cookies)
-                            onPreferenceUpdate()
-                        } else {
-                            showCookiesDialog = true
-                        }
-                    },
-                    label = stringResource(id = R.string.cookies),
-                )
-            }
+    var useCookies by COOKIES.booleanState
 
+    Row(modifier = modifier.fillMaxWidth().horizontalScroll(rememberScrollState())) {
+        if (cookiesProfiles.isNotEmpty()) {
             VideoFilterChip(
-                selected = downloadSubtitle,
-                enabled = selectedType != Command,
-                onClick = {
-                    SUBTITLE.updateBoolean(!downloadSubtitle)
-                    onPreferenceUpdate()
-                },
-                label = stringResource(id = R.string.download_subtitles),
-            )
-            VideoFilterChip(
-                selected = createThumbnail,
-                enabled = selectedType != Command,
-                onClick = {
-                    THUMBNAIL.updateBoolean(!createThumbnail)
-                    onPreferenceUpdate()
-                },
-                label = stringResource(R.string.create_thumbnail),
+                selected = useCookies,
+                onClick = { showCookiesDialog = true },
+                label = stringResource(id = R.string.cookies),
             )
         }
 
-        if (showCookiesDialog && cookiesProfiles.isNotEmpty()) {
-            CookiesQuickSettingsDialog(
-                onDismissRequest = { showCookiesDialog = false },
-                onConfirm = {},
-                cookieProfiles = cookiesProfiles,
-                onCookieProfileClicked = { onNavigateToCookieGeneratorPage(it.url) },
-                isCookiesEnabled = cookies,
-                onCookiesToggled = {
-                    COOKIES.updateBoolean(!cookies)
-                    onPreferenceUpdate()
-                },
-            )
-        }
+        VideoFilterChip(
+            selected = preference.subtitles != null,
+            enabled = selectedType != Command,
+            onClick = {
+                SUBTITLE.updateBoolean(preference.subtitles == null)
+                onPreferenceUpdate()
+            },
+            label = stringResource(id = R.string.download_subtitles),
+        )
+        VideoFilterChip(
+            selected = preference.saveThumbnail,
+            enabled = selectedType != Command,
+            onClick = {
+                THUMBNAIL.updateBoolean(!preference.saveThumbnail)
+                onPreferenceUpdate()
+            },
+            label = stringResource(R.string.create_thumbnail),
+        )
+    }
+
+    if (showCookiesDialog && cookiesProfiles.isNotEmpty()) {
+        CookiesQuickSettingsDialog(
+            onDismissRequest = { showCookiesDialog = false },
+            onConfirm = {},
+            cookieProfiles = cookiesProfiles,
+            onCookieProfileClicked = { onNavigateToCookieGeneratorPage(it.url) },
+            isCookiesEnabled = useCookies,
+            onCookiesToggled = {
+                useCookies = !useCookies
+                COOKIES.updateBoolean(useCookies)
+            },
+        )
     }
 }
 
@@ -968,7 +960,7 @@ private fun DownloadTypeSelectionGroup(
 @Composable
 private fun Preset(
     modifier: Modifier = Modifier,
-    preference: DownloadUtil.DownloadPreferences,
+    preference: DownloadPreferences,
     downloadType: DownloadType?,
     selected: Boolean,
     showEditIcon: Boolean,

@@ -38,7 +38,6 @@ import androidx.compose.material3.rememberTopAppBarState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
@@ -52,7 +51,6 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.unit.dp
 import app.brokoli5191.selkie.R
-import app.brokoli5191.selkie.download.Task
 import app.brokoli5191.selkie.ui.common.LocalDarkTheme
 import app.brokoli5191.selkie.ui.common.LocalDynamicColorSwitch
 import app.brokoli5191.selkie.ui.common.LocalPaletteStyleIndex
@@ -62,9 +60,6 @@ import app.brokoli5191.selkie.ui.component.BackButton
 import app.brokoli5191.selkie.ui.component.PreferenceItem
 import app.brokoli5191.selkie.ui.component.PreferenceSwitch
 import app.brokoli5191.selkie.ui.component.PreferenceSwitchWithDivider
-import app.brokoli5191.selkie.ui.page.downloadv2.ActionButton
-import app.brokoli5191.selkie.ui.page.downloadv2.CardStateIndicator
-import app.brokoli5191.selkie.ui.page.downloadv2.VideoCardV2
 import app.brokoli5191.selkie.util.DarkThemePreference.Companion.OFF
 import app.brokoli5191.selkie.util.DarkThemePreference.Companion.ON
 import app.brokoli5191.selkie.util.PreferenceUtil
@@ -82,13 +77,9 @@ import com.kyant.monet.a2
 import com.kyant.monet.a3
 import io.material.hct.Hct
 import java.util.Locale
-import kotlinx.coroutines.Job
 
 private val ColorList =
     ((4..10) + (1..3)).map { it * 35.0 }.map { Color(Hct.from(it, 40.0, 40.0).toInt()) }
-
-private val DrawableList =
-    listOf(R.drawable.sample, R.drawable.sample1, R.drawable.sample2, R.drawable.sample3)
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -98,10 +89,6 @@ fun AppearancePreferences(onNavigateBack: () -> Unit, onNavigateTo: (String) -> 
             rememberTopAppBarState(),
             canScroll = { true },
         )
-
-    val index by remember { mutableIntStateOf(DrawableList.indices.random()) }
-
-    val image by remember(index) { mutableIntStateOf(DrawableList[index]) }
 
     Scaffold(
         modifier = Modifier.fillMaxSize().nestedScroll(scrollBehavior.nestedScrollConnection),
@@ -116,19 +103,6 @@ fun AppearancePreferences(onNavigateBack: () -> Unit, onNavigateTo: (String) -> 
         },
         content = {
             Column(Modifier.verticalScroll(rememberScrollState()).padding(it)) {
-                val downloadState = Task.DownloadState.Running(Job(), "", 0.8f)
-                VideoCardV2(
-                    modifier = Modifier.padding(18.dp).clearAndSetSemantics {},
-                    title = stringResource(R.string.video_title_sample_text),
-                    uploader = stringResource(R.string.video_creator_sample_text),
-                    thumbnailModel = image,
-                    stateIndicator = {
-                        CardStateIndicator(modifier = Modifier, downloadState = downloadState)
-                    },
-                    actionButton = {
-                        ActionButton(modifier = Modifier, downloadState = downloadState) {}
-                    },
-                ) {}
                 val pageCount = ColorList.size + 1
 
                 val pagerState =

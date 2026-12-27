@@ -1,0 +1,52 @@
+package app.brokoli5191.selkie.download
+
+import kotlinx.serialization.Serializable
+
+/**
+ * What Selkie shows and remembers about a video, a song or a post. It is stored with every task, so
+ * it holds only a small part of what yt-dlp knows.
+ */
+@Serializable
+data class MediaInfo(
+    /** The ID that the website uses, unique together with [extractor]. */
+    val id: String = "",
+    val extractor: String = "",
+    val title: String = "",
+    val uploader: String = "",
+    val webpageUrl: String = "",
+    val thumbnailUrl: String = "",
+    /** In seconds, or null if it is not known. */
+    val duration: Int? = null,
+    /** The streams that belong to the download. */
+    val streams: List<MediaStream> = emptyList(),
+) {
+    /** In bytes, or null if the size of a stream is not known. */
+    val size: Long?
+        get() = streams.map { it.size ?: return null }.sum().takeIf { it > 0 }
+
+    val isAudioOnly: Boolean
+        get() = streams.isNotEmpty() && streams.none { it.hasVideo }
+}
+
+/** One stream of a download. Video and audio often are separate and get merged afterwards. */
+@Serializable
+data class MediaStream(
+    val formatId: String = "",
+    val extension: String = "",
+    /** Null if the stream has no picture. */
+    val videoCodec: String? = null,
+    /** Null if the stream has no sound. */
+    val audioCodec: String? = null,
+    val width: Int? = null,
+    val height: Int? = null,
+    /** In kbit/s. */
+    val bitrate: Double? = null,
+    /** In bytes, often only an estimate. */
+    val size: Long? = null,
+) {
+    val hasVideo: Boolean
+        get() = videoCodec != null
+
+    val hasAudio: Boolean
+        get() = audioCodec != null
+}

@@ -1,6 +1,5 @@
 package app.brokoli5191.selkie.ui.page.command
 
-import android.util.Log
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -17,13 +16,12 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Cancel
 import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material.icons.outlined.ContentCopy
-import androidx.compose.material.icons.outlined.ErrorOutline
 import androidx.compose.material.icons.outlined.RestartAlt
 import androidx.compose.material.icons.outlined.UnfoldMore
 import androidx.compose.material3.AssistChipDefaults
-import androidx.compose.material3.Divider
 import androidx.compose.material3.ElevatedAssistChip
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -41,22 +39,35 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalClipboardManager
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import app.brokoli5191.selkie.Downloader
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.brokoli5191.selkie.R
+import app.brokoli5191.selkie.download.Downloader
+import app.brokoli5191.selkie.download.TaskLogs
 import app.brokoli5191.selkie.ui.component.ButtonChip
-
-private const val TAG = "TaskLogPage"
+import app.brokoli5191.selkie.util.makeToast
+import org.koin.compose.koinInject
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun TaskLogPage(onNavigateBack: () -> Unit, taskHashCode: Int) {
-    Log.d(TAG, "TaskLogPage: $taskHashCode")
+fun TaskLogPage(
+    onNavigateBack: () -> Unit,
+    taskId: String,
+    downloader: Downloader = koinInject(),
+    logs: TaskLogs = koinInject(),
+) {
     val scrollBehavior = TopAppBarDefaults.pinnedScrollBehavior()
-    val task = Downloader.mutableTaskList.values.find { it.hashCode() == taskHashCode } ?: return
+    val tasks by downloader.tasks.collectAsStateWithLifecycle()
+    val state = tasks.firstOrNull { it.id == taskId }?.state
+    // A new attempt has a new log.
+    val log = remember(taskId, state) { logs.lines(taskId) }
+    val lines by log.collectAsStateWithLifecycle(emptyList())
+    val context = LocalContext.current
     val clipboardManager = LocalClipboardManager.current
     var expandLog by remember { mutableStateOf(false) }
     Scaffold(
@@ -83,60 +94,48 @@ fun TaskLogPage(onNavigateBack: () -> Unit, taskHashCode: Int) {
                 modifier = Modifier.fillMaxWidth().padding(bottom = 4.dp).navigationBarsPadding(),
                 verticalArrangement = Arrangement.Center,
             ) {
-                Divider(modifier = Modifier.fillMaxWidth())
+                HorizontalDivider(modifier = Modifier.fillMaxWidth())
                 Row(
                     Modifier.fillMaxWidth()
                         .horizontalScroll(rememberScrollState())
                         .padding(horizontal = 16.dp),
                 ) {
-                    task.run {
-                        ButtonChip(
-                            icon = Icons.Outlined.ContentCopy,
-                            label = stringResource(id = R.string.copy_log),
-                        ) {
-                            onCopyLog(clipboardManager)
-                        }
-                        if (state is Downloader.CustomCommandTask.State.Error)
-                            ButtonChip(
-                                icon = Icons.Outlined.ErrorOutline,
-                                label = stringResource(id = R.string.copy_error_report),
-                                iconColor = MaterialTheme.colorScheme.error,
-                            ) {
-                                onCopyError(clipboardManager)
-                            }
-                        if (state is Downloader.CustomCommandTask.State.Running)
-                            ButtonChip(
-                                icon = Icons.Outlined.Cancel,
-                                label = stringResource(id = R.string.cancel),
-                                iconColor = MaterialTheme.colorScheme.onSurfaceVariant,
-                            ) {
-                                onCancel()
-                            }
-                        if (
-                            state is Downloader.CustomCommandTask.State.Canceled ||
-                                state is Downloader.CustomCommandTask.State.Error
-                        )
-                            ButtonChip(
-                                icon = Icons.Outlined.RestartAlt,
-                                label = stringResource(id = R.string.restart),
-                            ) {
-                                onRestart()
-                            }
-                        if (!expandLog)
-                            ElevatedAssistChip(
-                                modifier = Modifier.padding(horizontal = 4.dp),
-                                onClick = { expandLog = true },
-                                label = { Text(stringResource(id = R.string.expand)) },
-                                leadingIcon = {
-                                    Icon(
-                                        imageVector = Icons.Outlined.UnfoldMore,
-                                        null,
-                                        modifier =
-                                            Modifier.size(AssistChipDefaults.IconSize).rotate(90f),
-                                    )
-                                },
-                            )
+                    ButtonChip(
+                        icon = Icons.Outlined.ContentCopy,
+                        label = stringResource(id = R.string.copy_log),
+                    ) {
+                        clipboardManager.setText(AnnotatedString(lines.joinToString("\n")))
+                        context.makeToast(R.string.info_copied)
                     }
+                    if (state?.isActive == true)
+                        ButtonChip(
+                            icon = Icons.Outlined.Cancel,
+                            label = stringResource(id = R.string.cancel),
+                            iconColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                        ) {
+                            downloader.cancel(taskId)
+                        }
+                    if (state?.isStopped == true)
+                        ButtonChip(
+                            icon = Icons.Outlined.RestartAlt,
+                            label = stringResource(id = R.string.restart),
+                        ) {
+                            downloader.restart(taskId)
+                        }
+                    if (!expandLog)
+                        ElevatedAssistChip(
+                            modifier = Modifier.padding(horizontal = 4.dp),
+                            onClick = { expandLog = true },
+                            label = { Text(stringResource(id = R.string.expand)) },
+                            leadingIcon = {
+                                Icon(
+                                    imageVector = Icons.Outlined.UnfoldMore,
+                                    null,
+                                    modifier =
+                                        Modifier.size(AssistChipDefaults.IconSize).rotate(90f),
+                                )
+                            },
+                        )
                 }
             }
         },
@@ -155,7 +154,7 @@ fun TaskLogPage(onNavigateBack: () -> Unit, taskHashCode: Int) {
                             }
                             .padding(top = 12.dp)
                             .padding(horizontal = 20.dp),
-                    text = task.output,
+                    text = lines.joinToString("\n"),
                     style =
                         MaterialTheme.typography.bodyMedium.copy(fontFamily = FontFamily.Monospace),
                 )

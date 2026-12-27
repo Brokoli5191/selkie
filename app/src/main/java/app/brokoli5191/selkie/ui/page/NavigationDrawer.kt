@@ -48,7 +48,6 @@ import androidx.compose.material3.rememberDrawerState
 import androidx.compose.material3.windowsizeclass.WindowWidthSizeClass
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -64,7 +63,7 @@ import androidx.compose.ui.zIndex
 import app.brokoli5191.selkie.R
 import app.brokoli5191.selkie.ui.common.LocalWindowWidthState
 import app.brokoli5191.selkie.ui.common.Route
-import app.brokoli5191.selkie.ui.page.downloadv2.DownloadPageImplV2
+import app.brokoli5191.selkie.ui.page.download.DownloadList
 import kotlinx.coroutines.launch
 
 @Composable
@@ -409,9 +408,13 @@ private fun ExpandedPreview() {
                 onNavigateToRoute = { currentRoute.value = it },
                 onDismissRequest = {},
             ) {
-                DownloadPageImplV2(taskDownloadStateMap = remember { mutableStateMapOf() }) { _, _
-                    ->
-                }
+                DownloadList(
+                    tasks = emptyList(),
+                    progress = emptyMap(),
+                    onMenuOpen = {},
+                    onAdd = {},
+                    onAction = { _, _ -> },
+                )
             }
         }
     }

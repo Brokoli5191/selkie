@@ -1,0 +1,25 @@
+package app.brokoli5191.selkie.service
+
+import android.content.Context
+import android.text.format.Formatter
+import app.brokoli5191.selkie.R
+import app.brokoli5191.selkie.download.Task
+import app.brokoli5191.selkie.download.TaskError
+
+/** The best name for a task that is known so far. */
+val Task.title: String
+    get() =
+        when (val job = job) {
+            is Task.Job.Media -> job.preferences.title.ifEmpty { info.title }.ifEmpty { url }
+            is Task.Job.Command -> job.template.name
+        }
+
+/** What went wrong, in general terms. */
+val TaskError.Step.message: Int
+    get() =
+        when (this) {
+            TaskError.Step.LookUp -> R.string.fetch_info_error_msg
+            TaskError.Step.Download -> R.string.download_error_msg
+        }
+
+fun Long.toSizeText(context: Context): String = Formatter.formatShortFileSize(context, this)

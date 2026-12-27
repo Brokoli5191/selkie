@@ -9,7 +9,6 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.toggleable
@@ -29,15 +28,11 @@ import androidx.compose.material.icons.outlined.PlaylistAddCheck
 import androidx.compose.material.icons.outlined.Print
 import androidx.compose.material.icons.outlined.PrintDisabled
 import androidx.compose.material.icons.outlined.RemoveDone
-import androidx.compose.material.icons.outlined.Settings
-import androidx.compose.material.icons.outlined.Update
 import androidx.compose.material.icons.outlined.Visibility
 import androidx.compose.material.icons.outlined.VisibilityOff
 import androidx.compose.material3.Checkbox
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.LargeTopAppBar
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
@@ -65,14 +60,14 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import app.brokoli5191.selkie.App
+import androidx.core.app.NotificationManagerCompat
 import app.brokoli5191.selkie.R
+import app.brokoli5191.selkie.settings.DownloadSettings
 import app.brokoli5191.selkie.ui.common.booleanState
 import app.brokoli5191.selkie.ui.component.BackButton
 import app.brokoli5191.selkie.ui.component.ConfirmButton
 import app.brokoli5191.selkie.ui.component.DismissButton
 import app.brokoli5191.selkie.ui.component.PreferenceInfo
-import app.brokoli5191.selkie.ui.component.PreferenceItem
 import app.brokoli5191.selkie.ui.component.PreferenceSubtitle
 import app.brokoli5191.selkie.ui.component.PreferenceSwitch
 import app.brokoli5191.selkie.ui.component.PreferenceSwitchWithDivider
@@ -83,9 +78,7 @@ import app.brokoli5191.selkie.util.CUSTOM_COMMAND
 import app.brokoli5191.selkie.util.DEBUG
 import app.brokoli5191.selkie.util.DISABLE_PREVIEW
 import app.brokoli5191.selkie.util.DOWNLOAD_ARCHIVE
-import app.brokoli5191.selkie.util.FileUtil.getArchiveFile
 import app.brokoli5191.selkie.util.NOTIFICATION
-import app.brokoli5191.selkie.util.NotificationUtil
 import app.brokoli5191.selkie.util.PLAYLIST
 import app.brokoli5191.selkie.util.PRIVATE_MODE
 import app.brokoli5191.selkie.util.PreferenceUtil
@@ -96,12 +89,10 @@ import app.brokoli5191.selkie.util.SPONSORBLOCK
 import app.brokoli5191.selkie.util.SUBTITLE
 import app.brokoli5191.selkie.util.THUMBNAIL
 import app.brokoli5191.selkie.util.ToastUtil
-import app.brokoli5191.selkie.util.UpdateUtil
-import app.brokoli5191.selkie.util.YT_DLP_VERSION
 import com.google.accompanist.permissions.ExperimentalPermissionsApi
 import com.google.accompanist.permissions.PermissionStatus
 import com.google.accompanist.permissions.rememberPermissionState
-import com.yausername.youtubedl_android.YoutubeDL
+import java.io.File
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -114,8 +105,6 @@ fun GeneralDownloadPreferences(onNavigateBack: () -> Unit, navigateToTemplate: (
     val hapticFeedback = LocalHapticFeedback.current
 
     var showSponsorBlockDialog by remember { mutableStateOf(false) }
-    var showYtdlpDialog by remember { mutableStateOf(false) }
-    var isUpdating by remember { mutableStateOf(false) }
 
     val downloadSubtitle by SUBTITLE.booleanState
 
@@ -128,7 +117,7 @@ fun GeneralDownloadPreferences(onNavigateBack: () -> Unit, navigateToTemplate: (
 
     var isPreviewDisabled by remember { mutableStateOf(DISABLE_PREVIEW.getBoolean()) }
     var isNotificationPermissionGranted by remember {
-        mutableStateOf(NotificationUtil.areNotificationsEnabled())
+        mutableStateOf(NotificationManagerCompat.from(context).areNotificationsEnabled())
     }
 
     val notificationPermission =
@@ -139,6 +128,7 @@ fun GeneralDownloadPreferences(onNavigateBack: () -> Unit, navigateToTemplate: (
             }
         else null
 
+    val archive = remember { File(context.filesDir, DownloadSettings.ARCHIVE) }
     var useDownloadArchive by DOWNLOAD_ARCHIVE.booleanState
     var showClearArchiveDialog by remember { mutableStateOf(false) }
     var showNotificationDialog by remember { mutableStateOf(false) }
@@ -177,62 +167,7 @@ fun GeneralDownloadPreferences(onNavigateBack: () -> Unit, navigateToTemplate: (
                             text = stringResource(id = R.string.custom_command_enabled_hint),
                         )
                     }
-                item {
-                    var ytdlpVersion by remember {
-                        mutableStateOf(
-                            YoutubeDL.getInstance().version(context.applicationContext)
-                                ?: context.getString(R.string.ytdlp_update),
-                        )
-                    }
-                    PreferenceItem(
-                        title = stringResource(id = R.string.ytdlp_update_action),
-                        description = ytdlpVersion,
-                        leadingIcon = {
-                            if (isUpdating) UpdateProgressIndicator()
-                            else {
-                                Icon(
-                                    imageVector = Icons.Outlined.Update,
-                                    contentDescription = null,
-                                    modifier =
-                                        Modifier.padding(start = 8.dp, end = 16.dp).size(24.dp),
-                                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                                )
-                            }
-                        },
-                        onClick = {
-                            scope.launch {
-                                runCatching {
-                                    isUpdating = true
-                                    UpdateUtil.updateYtDlp()
-                                    ytdlpVersion = YT_DLP_VERSION.getString()
-                                }
-                                    .onFailure { th ->
-                                        th.printStackTrace()
-                                        ToastUtil.makeToastSuspend(
-                                            App.context.getString(R.string.yt_dlp_update_fail),
-                                        )
-                                    }
-                                    .onSuccess {
-                                        ToastUtil.makeToastSuspend(
-                                            context.getString(R.string.yt_dlp_up_to_date) +
-                                                " (${YT_DLP_VERSION.getString()})",
-                                        )
-                                    }
-                                isUpdating = false
-                            }
-                        },
-                        onClickLabel = stringResource(id = R.string.update),
-                        trailingIcon = {
-                            IconButton(onClick = { showYtdlpDialog = true }) {
-                                Icon(
-                                    imageVector = Icons.Outlined.Settings,
-                                    contentDescription =
-                                        stringResource(id = R.string.open_settings),
-                                )
-                            }
-                        },
-                    )
-                }
+                item { YtDlpUpdateItem() }
                 item {
                     PreferenceSwitch(
                         title = stringResource(id = R.string.download_notification),
@@ -252,7 +187,6 @@ fun GeneralDownloadPreferences(onNavigateBack: () -> Unit, navigateToTemplate: (
                             if (notificationPermission?.status is PermissionStatus.Denied) {
                                 showNotificationDialog = true
                             } else if (isNotificationPermissionGranted) {
-                                if (downloadNotification) NotificationUtil.cancelAllNotifications()
                                 downloadNotification = !downloadNotification
                                 PreferenceUtil.updateValue(NOTIFICATION, downloadNotification)
                             }
@@ -359,7 +293,8 @@ fun GeneralDownloadPreferences(onNavigateBack: () -> Unit, navigateToTemplate: (
                         title = stringResource(id = R.string.download_archive),
                         onClick = {
                             scope.launch(Dispatchers.IO) {
-                                archiveFileContent = context.getArchiveFile().readText()
+                                archiveFileContent =
+                                    runCatching { archive.readText() }.getOrDefault("")
                                 withContext(Dispatchers.Main) { showClearArchiveDialog = true }
                             }
                         },
@@ -399,16 +334,13 @@ fun GeneralDownloadPreferences(onNavigateBack: () -> Unit, navigateToTemplate: (
     if (showSponsorBlockDialog) {
         SponsorBlockDialog { showSponsorBlockDialog = false }
     }
-    if (showYtdlpDialog) {
-        YtdlpUpdateChannelDialog(onDismissRequest = { showYtdlpDialog = false })
-    }
     if (showClearArchiveDialog) {
         DownloadArchiveDialog(
             archiveFileContent = archiveFileContent,
             onDismissRequest = { showClearArchiveDialog = false },
         ) { content ->
             scope.launch(Dispatchers.IO) {
-                runCatching { context.getArchiveFile().writeText(content) }
+                runCatching { archive.writeText(content) }
             }
         }
     }
@@ -489,13 +421,6 @@ fun DialogCheckBoxItem(
             style = MaterialTheme.typography.bodyMedium,
         )
     }
-}
-
-@Composable
-private fun UpdateProgressIndicator() {
-    CircularProgressIndicator(
-        modifier = Modifier.padding(start = 8.dp, end = 16.dp).size(24.dp).padding(2.dp),
-    )
 }
 
 @Composable

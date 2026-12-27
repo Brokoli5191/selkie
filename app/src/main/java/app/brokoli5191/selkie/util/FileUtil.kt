@@ -3,34 +3,18 @@ package app.brokoli5191.selkie.util
 import android.content.ClipData
 import android.content.Context
 import android.content.Intent
-import android.media.MediaScannerConnection
 import android.net.Uri
 import android.os.Environment
 import android.provider.DocumentsContract
-import android.util.Log
-import android.webkit.MimeTypeMap
-import androidx.annotation.CheckResult
 import androidx.core.content.FileProvider
+import androidx.core.net.toUri
 import androidx.documentfile.provider.DocumentFile
 import app.brokoli5191.selkie.App.Companion.context
 import app.brokoli5191.selkie.R
 import java.io.File
-import okhttp3.internal.closeQuietly
 
-const val AUDIO_REGEX = "(mp3|aac|opus|m4a)$"
-const val THUMBNAIL_REGEX = "\\.(jpg|png)$"
-const val SUBTITLE_REGEX = "\\.(lrc|vtt|srt|ass|json3|srv.|ttml)$"
-private const val PRIVATE_DIRECTORY_SUFFIX = ".Selkie"
-
+/** Opens, shares and deletes finished files, which are either paths or `content:` links. */
 object FileUtil {
-    fun openFileFromResult(downloadResult: Result<List<String>>) {
-        val filePaths = downloadResult.getOrNull()
-        if (filePaths.isNullOrEmpty()) return
-        openFile(filePaths.first()) {
-            ToastUtil.makeToastSuspend(context.getString(R.string.file_unavailable))
-        }
-    }
-
     inline fun openFile(path: String, onFailureCallback: (Throwable) -> Unit) =
         path
             .runCatching {
@@ -45,7 +29,7 @@ object FileUtil {
         val uri =
             path
                 .runCatching {
-                    DocumentFile.fromSingleUri(context, Uri.parse(path)).run {
+                    DocumentFile.fromSingleUri(context, toUri()).run {
                         if (this?.exists() == true) {
                             this.uri
                         } else if (File(this@runCatching).exists()) {
@@ -87,143 +71,29 @@ object FileUtil {
     fun String.getFileSize(): Long =
         this.run {
             val length = File(this).length()
-            if (length == 0L) DocumentFile.fromSingleUri(context, Uri.parse(this))?.length() ?: 0L
+            if (length == 0L) DocumentFile.fromSingleUri(context, toUri())?.length() ?: 0L
             else length
         }
 
     fun String.getFileName(): String =
         this.run {
             File(this).nameWithoutExtension.ifEmpty {
-                DocumentFile.fromSingleUri(context, Uri.parse(this))?.name ?: "video"
+                DocumentFile.fromSingleUri(context, toUri())?.name ?: "video"
             }
         }
 
     fun deleteFile(path: String) = path.runCatching {
-        if (!File(path).delete()) DocumentFile.fromSingleUri(context, Uri.parse(this))?.delete()
+        if (!File(path).delete()) DocumentFile.fromSingleUri(context, toUri())?.delete()
     }
 
-    @CheckResult
-    fun scanFileToMediaLibraryPostDownload(title: String, downloadDir: String): List<String> =
-        File(downloadDir)
-            .walkTopDown()
-            .filter { it.isFile && it.absolutePath.contains(title) }
-            .map { it.absolutePath }
-            .toMutableList()
-            .apply {
-                MediaScannerConnection.scanFile(context, this.toList().toTypedArray(), null, null)
-                removeAll {
-                    it.contains(Regex(THUMBNAIL_REGEX)) || it.contains(Regex(SUBTITLE_REGEX))
-                }
-            }
-
-    fun scanDownloadDirectoryToMediaLibrary(downloadDir: String) =
-        File(downloadDir)
-            .walkTopDown()
-            .filter { it.isFile }
-            .map { it.absolutePath }
-            .run {
-                MediaScannerConnection.scanFile(context, this.toList().toTypedArray(), null, null)
-            }
-
-    @CheckResult
-    fun moveFilesToSdcard(tempPath: File, sdcardUri: String): Result<List<String>> {
-        val uriList = mutableListOf<String>()
-        val destDir =
-            Uri.parse(sdcardUri).run {
-                DocumentsContract.buildDocumentUriUsingTree(
-                    this,
-                    DocumentsContract.getTreeDocumentId(this),
-                )
-            }
-        val res = tempPath.runCatching {
-            walkTopDown().forEach {
-                if (it.isDirectory) return@forEach
-                val mimeType =
-                    MimeTypeMap.getSingleton().getMimeTypeFromExtension(it.extension) ?: "*/*"
-
-                val destUri =
-                    DocumentsContract.createDocument(
-                        context.contentResolver,
-                        destDir,
-                        mimeType,
-                        it.name,
-                    ) ?: return@forEach
-
-                val inputStream = it.inputStream()
-                val outputStream =
-                    context.contentResolver.openOutputStream(destUri) ?: return@forEach
-                inputStream.copyTo(outputStream)
-                inputStream.closeQuietly()
-                outputStream.closeQuietly()
-                uriList.add(destUri.toString())
-            }
-            uriList
+    /** The path of a folder that was chosen with the file picker, or null if it has none. */
+    fun getRealPath(treeUri: Uri): String? {
+        val id = DocumentsContract.getTreeDocumentId(treeUri)
+        val folder = id.substringAfter("primary:", missingDelimiterValue = "")
+        if (!id.startsWith("primary:")) {
+            context.makeToast(R.string.folder_not_supported)
+            return null
         }
-        tempPath.deleteRecursively()
-        return res
+        return Environment.getExternalStorageDirectory().resolve(folder).path
     }
-
-    fun clearTempFiles(downloadDir: File): Int {
-        var count = 0
-        downloadDir.walkTopDown().forEach {
-            if (it.isFile && !it.isHidden) {
-                if (it.delete()) count++
-            }
-        }
-        return count
-    }
-
-    fun Context.getConfigDirectory(): File = cacheDir
-
-    fun Context.getConfigFile(suffix: String = "") = File(getConfigDirectory(), "config$suffix.txt")
-
-    fun Context.getCookiesFile() = File(getConfigDirectory(), "cookies.txt")
-
-    fun getExternalTempDir() =
-        File(getExternalDownloadDirectory(), "tmp").apply {
-            mkdirs()
-            createEmptyFile(".nomedia")
-        }
-
-    fun Context.getSdcardTempDir(child: String?): File =
-        getExternalTempDir().run { child?.let { resolve(it) } ?: this }
-
-    fun Context.getArchiveFile(): File = filesDir.createEmptyFile("archive.txt").getOrThrow()
-
-    fun Context.getInternalTempDir() = File(filesDir, "tmp")
-
-    internal fun getExternalDownloadDirectory() =
-        File(
-                Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS),
-                "Selkie",
-            )
-            .also { it.mkdir() }
-
-    internal fun getExternalPrivateDownloadDirectory() =
-        File(
-            Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS),
-            PRIVATE_DIRECTORY_SUFFIX,
-        )
-
-    fun File.createEmptyFile(fileName: String): Result<File> =
-        this.runCatching {
-                mkdirs()
-                resolve(fileName).apply { this@apply.createNewFile() }
-            }
-            .onFailure { it.printStackTrace() }
-
-    fun writeContentToFile(content: String, file: File): File = file.apply { writeText(content) }
-
-    fun getRealPath(treeUri: Uri): String {
-        val path: String = treeUri.path.toString()
-        Log.d(TAG, path)
-        if (!path.contains("primary:")) {
-            ToastUtil.makeToast("This directory is not supported")
-            return getExternalDownloadDirectory().absolutePath
-        }
-        val last: String = path.split("primary:").last()
-        return Environment.getExternalStorageDirectory().absolutePath + "/$last"
-    }
-
-    private const val TAG = "FileUtil"
 }

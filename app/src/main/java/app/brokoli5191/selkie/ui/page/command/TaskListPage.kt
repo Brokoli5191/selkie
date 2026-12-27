@@ -27,6 +27,7 @@ import androidx.compose.material.icons.outlined.Edit
 import androidx.compose.material.icons.outlined.NewLabel
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FloatingActionButton
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.MaterialTheme
@@ -48,18 +49,24 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalClipboardManager
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import app.brokoli5191.selkie.Downloader
 import app.brokoli5191.selkie.R
 import app.brokoli5191.selkie.database.objects.CommandTemplate
+import app.brokoli5191.selkie.download.Downloader
+import app.brokoli5191.selkie.download.Task
+import app.brokoli5191.selkie.download.TaskLogs
+import app.brokoli5191.selkie.download.TaskState
+import app.brokoli5191.selkie.service.title
 import app.brokoli5191.selkie.ui.common.HapticFeedback.slightHapticFeedback
 import app.brokoli5191.selkie.ui.common.intState
 import app.brokoli5191.selkie.ui.component.BackButton
@@ -77,12 +84,23 @@ import app.brokoli5191.selkie.ui.page.settings.command.CommandTemplateDialog
 import app.brokoli5191.selkie.util.PreferenceUtil
 import app.brokoli5191.selkie.util.PreferenceUtil.updateInt
 import app.brokoli5191.selkie.util.TEMPLATE_ID
-import app.brokoli5191.selkie.util.matchUrlFromString
+import app.brokoli5191.selkie.util.findURLsFromString
+import app.brokoli5191.selkie.util.getErrorReport
+import app.brokoli5191.selkie.util.makeToast
 import kotlinx.coroutines.launch
+import org.koin.compose.koinInject
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalFoundationApi::class)
 @Composable
-fun TaskListPage(onNavigateBack: () -> Unit, onNavigateToDetail: (Int) -> Unit) {
+fun TaskListPage(
+    onNavigateBack: () -> Unit,
+    onNavigateToDetail: (taskId: String) -> Unit,
+    downloader: Downloader = koinInject(),
+    logs: TaskLogs = koinInject(),
+) {
+    val tasks by downloader.tasks.collectAsStateWithLifecycle()
+    val progress by downloader.progress.collectAsStateWithLifecycle()
+    val commands = tasks.filter { it.job is Task.Job.Command }.asReversed()
     val scope = rememberCoroutineScope()
     val view = LocalView.current
 
@@ -115,33 +133,40 @@ fun TaskListPage(onNavigateBack: () -> Unit, onNavigateToDetail: (Int) -> Unit) 
         },
     ) { paddings ->
         val clipboardManager = LocalClipboardManager.current
+        val context = LocalContext.current
         LazyColumn(
             modifier = Modifier.padding(paddings),
             contentPadding = PaddingValues(24.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            items(
-                Downloader.mutableTaskList.values.toList().sortedBy { it.state.toStatus() },
-                key = { it.toKey() },
-            ) {
-                it.run {
-                    CustomCommandTaskItem(
-                        status = state.toStatus(),
-                        progress =
-                            if (state is Downloader.CustomCommandTask.State.Running)
-                                state.progress / 100f
-                            else 0f,
-                        progressText = currentLine,
-                        url = url,
-                        templateName = template.name,
-                        onCancel = { onCancel() },
-                        onCopyError = { onCopyError(clipboardManager) },
-                        onRestart = { onRestart() },
-                        onCopyLog = { onCopyLog(clipboardManager) },
-                        onShowLog = { onNavigateToDetail(hashCode()) },
-                        modifier = Modifier.animateItem(),
-                    )
-                }
+            items(commands, key = Task::id) { task ->
+                val log = remember(task.id, task.state) { logs.lines(task.id) }
+                val lines by log.collectAsStateWithLifecycle(emptyList())
+                val state = task.state
+                CustomCommandTaskItem(
+                    status = state.toStatus(),
+                    progress = progress[task.id]?.fraction,
+                    progressText =
+                        if (state is TaskState.Failed) state.error.message
+                        else lines.lastOrNull().orEmpty(),
+                    url = task.url,
+                    templateName = task.title,
+                    onCancel = { downloader.cancel(task.id) },
+                    onCopyError = {
+                        if (state is TaskState.Failed) {
+                            val report = getErrorReport(state.error, task.url)
+                            clipboardManager.setText(AnnotatedString(report))
+                            context.makeToast(R.string.error_copied)
+                        }
+                    },
+                    onRestart = { downloader.restart(task.id) },
+                    onCopyLog = {
+                        clipboardManager.setText(AnnotatedString(lines.joinToString("\n")))
+                        context.makeToast(R.string.info_copied)
+                    },
+                    onShowLog = { onNavigateToDetail(task.id) },
+                    modifier = Modifier.animateItem(),
+                )
             }
         }
     }
@@ -172,7 +197,8 @@ fun TaskListPage(onNavigateBack: () -> Unit, onNavigateToDetail: (Int) -> Unit) 
                 var url by remember { mutableStateOf("") }
 
                 LaunchedEffect(Unit) {
-                    url = matchUrlFromString(clipboardManager.getText()?.text.toString(), true)
+                    val clipboard = clipboardManager.getText()?.text.orEmpty()
+                    url = findURLsFromString(clipboard).joinToString("\n")
                 }
 
                 Column(Modifier.fillMaxWidth()) {
@@ -200,7 +226,9 @@ fun TaskListPage(onNavigateBack: () -> Unit, onNavigateToDetail: (Int) -> Unit) 
                             FilledButtonWithIcon(
                                 onClick = {
                                     view.slightHapticFeedback()
-                                    Downloader.executeCommandWithUrl(url)
+                                    downloader.enqueue(
+                                        Task(url = url, job = Task.Job.Command(template)),
+                                    )
                                     onDismissRequest()
                                 },
                                 icon = Icons.Outlined.DownloadDone,
@@ -228,12 +256,12 @@ fun TaskListPage(onNavigateBack: () -> Unit, onNavigateToDetail: (Int) -> Unit) 
         )
 }
 
-private fun Downloader.CustomCommandTask.State.toStatus(): TaskStatus =
+private fun TaskState.toStatus(): TaskStatus =
     when (this) {
-        Downloader.CustomCommandTask.State.Canceled -> TaskStatus.CANCELED
-        Downloader.CustomCommandTask.State.Completed -> TaskStatus.FINISHED
-        is Downloader.CustomCommandTask.State.Error -> TaskStatus.ERROR
-        is Downloader.CustomCommandTask.State.Running -> TaskStatus.RUNNING
+        is TaskState.Canceled -> TaskStatus.CANCELED
+        is TaskState.Completed -> TaskStatus.FINISHED
+        is TaskState.Failed -> TaskStatus.ERROR
+        else -> TaskStatus.RUNNING
     }
 
 @Composable
@@ -330,7 +358,7 @@ fun TemplatePickerDialog(onDismissRequest: () -> Unit = {}) {
         icon = { Icon(imageVector = Icons.Outlined.Code, contentDescription = null) },
         text = {
             Box(modifier = Modifier.heightIn(max = 450.dp)) {
-                androidx.compose.material3.HorizontalDivider(
+                HorizontalDivider(
                     modifier = Modifier.align(Alignment.TopCenter),
                 )
                 LazyColumn(state = scrollState) {
@@ -348,7 +376,7 @@ fun TemplatePickerDialog(onDismissRequest: () -> Unit = {}) {
                     }
                     item { Spacer(modifier = Modifier.height(4.dp)) }
                 }
-                androidx.compose.material3.HorizontalDivider(
+                HorizontalDivider(
                     modifier = Modifier.align(Alignment.BottomCenter),
                 )
             }

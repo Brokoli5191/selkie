@@ -8,157 +8,61 @@ import android.view.WindowManager
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.material3.windowsizeclass.ExperimentalMaterial3WindowSizeClassApi
 import androidx.compose.material3.windowsizeclass.calculateWindowSizeClass
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.brokoli5191.selkie.ui.common.LocalDarkTheme
 import app.brokoli5191.selkie.ui.common.SettingsProvider
-import app.brokoli5191.selkie.ui.page.downloadv2.configure.Config
-import app.brokoli5191.selkie.ui.page.downloadv2.configure.DownloadDialog
-import app.brokoli5191.selkie.ui.page.downloadv2.configure.DownloadDialogViewModel
-import app.brokoli5191.selkie.ui.page.downloadv2.configure.DownloadDialogViewModel.Action
-import app.brokoli5191.selkie.ui.page.downloadv2.configure.DownloadDialogViewModel.SelectionState
-import app.brokoli5191.selkie.ui.page.downloadv2.configure.FormatPage
-import app.brokoli5191.selkie.ui.page.downloadv2.configure.PlaylistSelectionPage
+import app.brokoli5191.selkie.ui.page.download.DownloadSheets
+import app.brokoli5191.selkie.ui.page.download.configure.DownloadDialogViewModel
+import app.brokoli5191.selkie.ui.page.download.configure.DownloadDialogViewModel.Action
 import app.brokoli5191.selkie.ui.theme.SelkieTheme
-import app.brokoli5191.selkie.util.DownloadUtil
 import app.brokoli5191.selkie.util.PreferenceUtil
 import app.brokoli5191.selkie.util.matchUrlFromSharedText
 import app.brokoli5191.selkie.util.setLanguage
-import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
-import org.koin.androidx.viewmodel.ext.android.getViewModel
+import org.koin.androidx.viewmodel.ext.android.viewModel
 
-private const val TAG = "QuickDownloadActivity"
-
+/** Takes a link that was shared from another app and shows only the sheet on top of that app. */
 class QuickDownloadActivity : ComponentActivity() {
-    private var sharedUrlCached: String = ""
+    private val viewModel: DownloadDialogViewModel by viewModel()
 
-    private fun Intent.getSharedURL(): String? {
-        val intent = this
-
-        return when (intent.action) {
-            Intent.ACTION_VIEW -> {
-                intent.dataString
-            }
-
-            Intent.ACTION_SEND -> {
-                intent.getStringExtra(Intent.EXTRA_TEXT)?.let { sharedContent ->
-                    intent.removeExtra(Intent.EXTRA_TEXT)
-                    matchUrlFromSharedText(sharedContent)
-                }
-            }
-
-            else -> {
-                null
-            }
-        }
-    }
-
-    @OptIn(ExperimentalMaterial3WindowSizeClassApi::class, ExperimentalMaterial3Api::class)
+    @OptIn(ExperimentalMaterial3WindowSizeClassApi::class)
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        intent.getSharedURL()?.let { sharedUrlCached = it }
-
-        if (sharedUrlCached.isEmpty()) {
+        val link = intent.sharedLink()
+        if (link.isNullOrEmpty()) {
             finish()
+            return
         }
-
-        App.startService()
 
         enableEdgeToEdge()
-
-        window.run {
-            setBackgroundDrawable(ColorDrawable(0))
-            setLayout(
-                WindowManager.LayoutParams.MATCH_PARENT,
-                WindowManager.LayoutParams.MATCH_PARENT,
-            )
-        }
-
+        window.setBackgroundDrawable(ColorDrawable(0))
+        window.setLayout(
+            WindowManager.LayoutParams.MATCH_PARENT,
+            WindowManager.LayoutParams.MATCH_PARENT,
+        )
         if (Build.VERSION.SDK_INT < 33) {
             runBlocking { setLanguage(PreferenceUtil.getLocaleFromPreference()) }
         }
 
-        val viewModel: DownloadDialogViewModel = getViewModel()
-        viewModel.postAction(Action.ShowSheet(listOf(sharedUrlCached)))
-
+        // After a rotation the sheet is there already.
+        if (viewModel.isIdle) viewModel.postAction(Action.ShowSheet(listOf(link)))
         setContent {
             SettingsProvider(calculateWindowSizeClass(this).widthSizeClass) {
                 SelkieTheme(
                     darkTheme = LocalDarkTheme.current.isDarkTheme(),
                     isHighContrastModeEnabled = LocalDarkTheme.current.isHighContrastModeEnabled,
                 ) {
-                    var preferences by remember {
-                        mutableStateOf(DownloadUtil.DownloadPreferences.createFromPreferences())
-                    }
-
-                    val sheetValue = viewModel.sheetValueFlow.collectAsStateWithLifecycle().value
-
-                    val state = viewModel.sheetStateFlow.collectAsStateWithLifecycle().value
-
-                    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
-
-                    val selectionState =
-                        viewModel.selectionStateFlow.collectAsStateWithLifecycle().value
-
-                    var showDialog by remember { mutableStateOf(false) }
-
-                    LaunchedEffect(sheetValue, selectionState) {
-                        if (sheetValue == DownloadDialogViewModel.SheetValue.Expanded) {
-                            showDialog = true
-                        } else if (sheetValue == DownloadDialogViewModel.SheetValue.Hidden) {
-                            launch { sheetState.hide() }
-                                .invokeOnCompletion {
-                                    showDialog = false
-                                    if (selectionState == SelectionState.Idle) {
-                                        this@QuickDownloadActivity.finish()
-                                    }
-                                }
-                        }
-                    }
-
-                    if (showDialog) {
-                        DownloadDialog(
-                            state = state,
-                            sheetState = sheetState,
-                            config = Config(),
-                            preferences = preferences,
-                            onPreferencesUpdate = { preferences = it },
-                            onActionPost = { viewModel.postAction(it) },
-                        )
-                    }
-
-                    when (selectionState) {
-                        is SelectionState.FormatSelection ->
-                            FormatPage(
-                                state = selectionState,
-                                onDismissRequest = {
-                                    viewModel.postAction(Action.Reset)
-                                    this.finish()
-                                },
-                            )
-
-                        SelectionState.Idle -> {}
-                        is SelectionState.PlaylistSelection -> {
-                            PlaylistSelectionPage(
-                                state = selectionState,
-                                onDismissRequest = {
-                                    viewModel.postAction(Action.Reset)
-                                    this.finish()
-                                },
-                            )
-                        }
-                    }
+                    DownloadSheets(viewModel, onClosed = ::finish)
                 }
             }
         }
     }
+
+    private fun Intent.sharedLink(): String? =
+        when (action) {
+            Intent.ACTION_VIEW -> dataString
+            Intent.ACTION_SEND -> getStringExtra(Intent.EXTRA_TEXT)?.let(::matchUrlFromSharedText)
+            else -> null
+        }
 }

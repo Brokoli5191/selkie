@@ -33,6 +33,9 @@ import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import app.brokoli5191.selkie.R
+import app.brokoli5191.selkie.download.formatSorter
+import app.brokoli5191.selkie.media.decodesAv1
+import app.brokoli5191.selkie.settings.DownloadSettings
 import app.brokoli5191.selkie.ui.common.booleanState
 import app.brokoli5191.selkie.ui.common.intState
 import app.brokoli5191.selkie.ui.component.BackButton
@@ -47,8 +50,6 @@ import app.brokoli5191.selkie.util.AUDIO_CONVERSION_FORMAT
 import app.brokoli5191.selkie.util.AUDIO_CONVERT
 import app.brokoli5191.selkie.util.CROP_ARTWORK
 import app.brokoli5191.selkie.util.CUSTOM_COMMAND
-import app.brokoli5191.selkie.util.DownloadUtil
-import app.brokoli5191.selkie.util.DownloadUtil.toFormatSorter
 import app.brokoli5191.selkie.util.EMBED_METADATA
 import app.brokoli5191.selkie.util.EMBED_SUBTITLE
 import app.brokoli5191.selkie.util.EXTRACT_AUDIO
@@ -68,10 +69,12 @@ import app.brokoli5191.selkie.util.SUBTITLE
 import app.brokoli5191.selkie.util.VIDEO_CLIP
 import app.brokoli5191.selkie.util.VIDEO_FORMAT
 import app.brokoli5191.selkie.util.VIDEO_QUALITY
+import org.koin.compose.koinInject
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun DownloadFormatPreferences(onNavigateBack: () -> Unit, navigateToSubtitlePage: () -> Unit) {
+    val settings: DownloadSettings = koinInject()
     val scrollBehavior =
         TopAppBarDefaults.exitUntilCollapsedScrollBehavior(
             rememberTopAppBarState(),
@@ -369,7 +372,7 @@ fun DownloadFormatPreferences(onNavigateBack: () -> Unit, navigateToSubtitlePage
             fields = sortingFields,
             onImport = {
                 sortingFields =
-                    DownloadUtil.DownloadPreferences.createFromPreferences().toFormatSorter()
+                    settings.preferences().copy(customSorting = "").formatSorter(decodesAv1)
             },
             onDismissRequest = { showFormatSorterDialog = false },
             showSwitch = false,

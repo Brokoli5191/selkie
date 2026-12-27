@@ -10,7 +10,6 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.rememberScrollState
@@ -26,11 +25,8 @@ import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material.icons.outlined.SettingsSuggest
 import androidx.compose.material.icons.outlined.Sync
 import androidx.compose.material.icons.outlined.VideoFile
-import androidx.compose.material.icons.outlined.VideoSettings
-import androidx.compose.material3.AssistChipDefaults
 import androidx.compose.material3.Button
 import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.ElevatedAssistChip
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExposedDropdownMenu
 import androidx.compose.material3.ExposedDropdownMenuAnchorType
@@ -60,7 +56,6 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import app.brokoli5191.selkie.R
-import app.brokoli5191.selkie.ui.common.booleanState
 import app.brokoli5191.selkie.ui.common.intState
 import app.brokoli5191.selkie.ui.common.motion.materialSharedAxisX
 import app.brokoli5191.selkie.ui.common.stringState
@@ -74,9 +69,7 @@ import app.brokoli5191.selkie.ui.component.OutlinedButtonChip
 import app.brokoli5191.selkie.ui.component.PreferenceSubtitle
 import app.brokoli5191.selkie.ui.component.SelkieDialog
 import app.brokoli5191.selkie.ui.component.SelkieTextField
-import app.brokoli5191.selkie.ui.page.downloadv2.configure.PreferencesMock
 import app.brokoli5191.selkie.util.AUDIO_CONVERSION_FORMAT
-import app.brokoli5191.selkie.util.AUDIO_CONVERT
 import app.brokoli5191.selkie.util.AUDIO_FORMAT
 import app.brokoli5191.selkie.util.AUDIO_QUALITY
 import app.brokoli5191.selkie.util.CONVERT_M4A
@@ -84,7 +77,6 @@ import app.brokoli5191.selkie.util.CONVERT_MP3
 import app.brokoli5191.selkie.util.CONVERT_SUBTITLE
 import app.brokoli5191.selkie.util.CONVERT_VTT
 import app.brokoli5191.selkie.util.DEFAULT
-import app.brokoli5191.selkie.util.DownloadUtil
 import app.brokoli5191.selkie.util.FORMAT_COMPATIBILITY
 import app.brokoli5191.selkie.util.FORMAT_QUALITY
 import app.brokoli5191.selkie.util.M4A
@@ -92,8 +84,6 @@ import app.brokoli5191.selkie.util.NOT_CONVERT
 import app.brokoli5191.selkie.util.NOT_SPECIFIED
 import app.brokoli5191.selkie.util.OPUS
 import app.brokoli5191.selkie.util.PreferenceStrings
-import app.brokoli5191.selkie.util.PreferenceUtil
-import app.brokoli5191.selkie.util.PreferenceUtil.updateBoolean
 import app.brokoli5191.selkie.util.PreferenceUtil.updateInt
 import app.brokoli5191.selkie.util.PreferenceUtil.updateString
 import app.brokoli5191.selkie.util.RES_HIGHEST
@@ -133,46 +123,6 @@ fun VideoResolutionSelectField(
         ) {
             for (i in RES_HIGHEST..RES_LOWEST) DropdownMenuItem(
                 text = { Text(PreferenceStrings.getVideoResolutionDesc(i)) },
-                onClick = {
-                    onSelect(i)
-                    expanded = false
-                },
-            )
-        }
-    }
-}
-
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
-fun VideoFormatPreferenceSelectField(
-    modifier: Modifier = Modifier,
-    videoFormatPreference: Int,
-    onSelect: (Int) -> Unit,
-) {
-    var expanded by remember { mutableStateOf(false) }
-    val videoFormatText = PreferenceStrings.getVideoFormatLabel(videoFormatPreference)
-
-    ExposedDropdownMenuBox(expanded = expanded, onExpandedChange = { expanded = !expanded }) {
-        OutlinedTextField(
-            modifier =
-                modifier
-                    .fillMaxWidth()
-                    .menuAnchor(ExposedDropdownMenuAnchorType.PrimaryNotEditable),
-            value = videoFormatText,
-            onValueChange = {},
-            readOnly = true,
-            leadingIcon = { Icon(Icons.Outlined.VideoFile, null) },
-            trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = expanded) },
-            colors = ExposedDropdownMenuDefaults.outlinedTextFieldColors(),
-            label = { Text(stringResource(id = R.string.video_format_preference)) },
-        )
-        ExposedDropdownMenu(
-            modifier = Modifier.verticalScroll(rememberScrollState()),
-            expanded = expanded,
-            onDismissRequest = { expanded = false },
-        ) {
-            for (i in listOf(FORMAT_COMPATIBILITY, FORMAT_QUALITY)) DropdownMenuItem(
-                text = { Text(PreferenceStrings.getVideoFormatLabel(i)) },
                 onClick = {
                     onSelect(i)
                     expanded = false
@@ -260,7 +210,6 @@ private fun AudioPreview() {
     var i3 by remember { mutableIntStateOf(NOT_SPECIFIED) }
 
     AudioQuickSettingsDialog(
-        preferences = PreferencesMock,
         convertAudio = b,
         useCustomAudioPreset = b1,
         onCustomPresetToggle = { b1 = it },
@@ -385,7 +334,6 @@ private fun AudioQualitySelectField(
 @Composable
 fun AudioQuickSettingsDialog(
     modifier: Modifier = Modifier,
-    preferences: DownloadUtil.DownloadPreferences,
     onDismissRequest: () -> Unit = {},
     useCustomAudioPreset: Boolean,
     onCustomPresetToggle: (Boolean) -> Unit,
@@ -429,9 +377,13 @@ fun AudioQuickSettingsDialog(
                             selected = useCustomAudioPreset,
                             onClick = { onCustomPresetToggle(true) },
                             desc =
-                                PreferenceStrings.getAudioPresetText(
-                                    preferences.copy(useCustomAudioPreset = true),
-                                ),
+                                if (convertAudio) {
+                                    PreferenceStrings.getAudioConvertDesc(conversionFormat)
+                                } else {
+                                    PreferenceStrings.getAudioFormatDesc(preferredFormat) +
+                                        ", " +
+                                        PreferenceStrings.getAudioQualityDesc(audioQuality)
+                                },
                             action = {
                                 if (useCustomAudioPreset) {
                                     Spacer(Modifier.width(8.dp))
@@ -524,50 +476,6 @@ fun AudioConversionDialog(
                     selected = audioFormat == i,
                 ) {
                     audioFormat = i
-                }
-            }
-        },
-    )
-}
-
-@Composable
-fun AudioConversionQuickSettingsDialog(onDismissRequest: () -> Unit, onConfirm: () -> Unit = {}) {
-    var audioFormat by remember { mutableIntStateOf(PreferenceUtil.getAudioConvertFormat()) }
-    var convertAudio by AUDIO_CONVERT.booleanState
-    SelkieDialog(
-        onDismissRequest = onDismissRequest,
-        dismissButton = { DismissButton { onDismissRequest() } },
-        icon = { Icon(Icons.Outlined.Sync, null) },
-        title = { Text(stringResource(R.string.convert_audio_format)) },
-        confirmButton = {
-            ConfirmButton {
-                AUDIO_CONVERT.updateBoolean(convertAudio)
-                AUDIO_CONVERSION_FORMAT.updateInt(audioFormat)
-                onConfirm()
-                onDismissRequest()
-            }
-        },
-        text = {
-            Column(modifier = Modifier.verticalScroll(rememberScrollState())) {
-                Text(
-                    modifier =
-                        Modifier.fillMaxWidth().padding(bottom = 12.dp).padding(horizontal = 24.dp),
-                    text = stringResource(R.string.convert_audio_format_desc),
-                    style = MaterialTheme.typography.bodyLarge,
-                )
-                DialogSingleChoiceItem(
-                    text = stringResource(id = R.string.not_convert),
-                    selected = !convertAudio,
-                ) {
-                    convertAudio = false
-                }
-                for (i in CONVERT_MP3..CONVERT_M4A) DialogSingleChoiceItem(
-                    modifier = Modifier,
-                    text = PreferenceStrings.getAudioConvertDesc(i),
-                    selected = audioFormat == i && convertAudio,
-                ) {
-                    audioFormat = i
-                    convertAudio = true
                 }
             }
         },
@@ -827,7 +735,6 @@ fun VideoQualityDialog(
     )
 }
 
-private const val subtitleOptions = "https://github.com/yt-dlp/yt-dlp#subtitle-options"
 private const val sortingFormats = "https://github.com/yt-dlp/yt-dlp#sorting-formats"
 
 @Composable
@@ -946,50 +853,6 @@ fun SubtitleConversionDialog(onDismissRequest: () -> Unit) {
                     }
                 }
             }
-        },
-    )
-}
-
-@Composable
-@Preview
-fun VideoQualityPreferenceChip(
-    modifier: Modifier = Modifier,
-    videoQualityPreference: Int = FORMAT_COMPATIBILITY,
-    enabled: Boolean = true,
-    onClick: () -> Unit = {},
-) {
-    ElevatedAssistChip(
-        modifier = modifier,
-        onClick = onClick,
-        label = { Text(text = PreferenceStrings.getVideoFormatLabel(videoQualityPreference)) },
-        leadingIcon = {
-            Icon(
-                imageVector = Icons.Outlined.VideoSettings,
-                contentDescription = null,
-                modifier = Modifier.size(AssistChipDefaults.IconSize),
-            )
-        },
-    )
-}
-
-@Composable
-@Preview
-fun VideoResolutionChip(
-    modifier: Modifier = Modifier,
-    videoResolution: Int = 0,
-    enabled: Boolean = true,
-    onClick: () -> Unit = {},
-) {
-    ElevatedAssistChip(
-        modifier = modifier,
-        onClick = onClick,
-        label = { Text(text = PreferenceStrings.getVideoResolutionDesc(videoResolution)) },
-        leadingIcon = {
-            Icon(
-                imageVector = Icons.Outlined.VideoSettings,
-                contentDescription = null,
-                modifier = Modifier.size(AssistChipDefaults.IconSize),
-            )
         },
     )
 }

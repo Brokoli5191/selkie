@@ -9,19 +9,23 @@ import androidx.appcompat.app.AppCompatActivity
 import androidx.compose.material3.windowsizeclass.ExperimentalMaterial3WindowSizeClassApi
 import androidx.compose.material3.windowsizeclass.calculateWindowSizeClass
 import app.brokoli5191.selkie.App.Companion.context
+import app.brokoli5191.selkie.settings.YtDlpUpdates
 import app.brokoli5191.selkie.ui.common.LocalDarkTheme
 import app.brokoli5191.selkie.ui.common.SettingsProvider
 import app.brokoli5191.selkie.ui.page.AppEntry
-import app.brokoli5191.selkie.ui.page.downloadv2.configure.DownloadDialogViewModel
+import app.brokoli5191.selkie.ui.page.download.configure.DownloadDialogViewModel
 import app.brokoli5191.selkie.ui.theme.SelkieTheme
 import app.brokoli5191.selkie.util.PreferenceUtil
 import app.brokoli5191.selkie.util.matchUrlFromSharedText
 import app.brokoli5191.selkie.util.setLanguage
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
+import org.koin.android.ext.android.inject
 import org.koin.androidx.viewmodel.ext.android.viewModel
 
 class MainActivity : AppCompatActivity() {
     private val dialogViewModel: DownloadDialogViewModel by viewModel()
+    private val ytDlpUpdates: YtDlpUpdates by inject()
 
     @OptIn(ExperimentalMaterial3WindowSizeClassApi::class)
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -31,6 +35,9 @@ class MainActivity : AppCompatActivity() {
             runBlocking { setLanguage(PreferenceUtil.getLocaleFromPreference()) }
         }
         enableEdgeToEdge()
+        if (savedInstanceState == null) {
+            App.applicationScope.launch { ytDlpUpdates.updateIfDue() }
+        }
 
         context = this.baseContext
         setContent {

@@ -3,109 +3,91 @@ package app.brokoli5191.selkie
 import android.annotation.SuppressLint
 import android.app.Application
 import android.content.ClipboardManager
-import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
-import android.content.ServiceConnection
 import android.content.pm.PackageInfo
 import android.content.pm.PackageManager
 import android.net.ConnectivityManager
 import android.net.Uri
 import android.os.Build
-import android.os.IBinder
+import android.os.Environment
+import android.util.Log
 import androidx.core.content.getSystemService
-import app.brokoli5191.selkie.download.DownloaderV2
-import app.brokoli5191.selkie.download.DownloaderV2Impl
-import app.brokoli5191.selkie.ui.page.downloadv2.configure.DownloadDialogViewModel
+import androidx.core.content.pm.PackageInfoCompat
+import app.brokoli5191.selkie.cookies.CookieStore
+import app.brokoli5191.selkie.download.Downloader
+import app.brokoli5191.selkie.download.Task
+import app.brokoli5191.selkie.download.TaskLogs
+import app.brokoli5191.selkie.engine.EngineSetup
+import app.brokoli5191.selkie.engine.InstalledYtDlp
+import app.brokoli5191.selkie.service.DownloadNotifications
+import app.brokoli5191.selkie.service.QueueObserver
+import app.brokoli5191.selkie.storage.MediaLibrary
 import app.brokoli5191.selkie.ui.page.settings.directory.Directory
-import app.brokoli5191.selkie.ui.page.settings.network.CookiesViewModel
-import app.brokoli5191.selkie.ui.page.videolist.VideoListViewModel
 import app.brokoli5191.selkie.update.AppUpdates
 import app.brokoli5191.selkie.util.AUDIO_DIRECTORY
 import app.brokoli5191.selkie.util.COMMAND_DIRECTORY
-import app.brokoli5191.selkie.util.DownloadUtil
 import app.brokoli5191.selkie.util.FileUtil
-import app.brokoli5191.selkie.util.FileUtil.createEmptyFile
-import app.brokoli5191.selkie.util.FileUtil.getCookiesFile
-import app.brokoli5191.selkie.util.FileUtil.getExternalDownloadDirectory
-import app.brokoli5191.selkie.util.FileUtil.getExternalPrivateDownloadDirectory
-import app.brokoli5191.selkie.util.NotificationUtil
 import app.brokoli5191.selkie.util.PreferenceUtil
 import app.brokoli5191.selkie.util.PreferenceUtil.getString
 import app.brokoli5191.selkie.util.PreferenceUtil.updateString
 import app.brokoli5191.selkie.util.SDCARD_URI
 import app.brokoli5191.selkie.util.VIDEO_DIRECTORY
-import app.brokoli5191.selkie.util.YT_DLP_VERSION
 import com.google.android.material.color.DynamicColors
 import com.tencent.mmkv.MMKV
-import com.yausername.aria2c.Aria2c
-import com.yausername.ffmpeg.FFmpeg
-import com.yausername.youtubedl_android.YoutubeDL
 import java.io.File
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
-import org.koin.android.ext.koin.androidContext
-import org.koin.android.ext.koin.androidLogger
+import org.koin.core.Koin
 import org.koin.core.context.startKoin
-import org.koin.core.module.dsl.viewModel
-import org.koin.dsl.module
+import org.koin.mp.KoinPlatform
 
 class App : Application() {
     override fun onCreate() {
         super.onCreate()
+        Thread.setDefaultUncaughtExceptionHandler { _, e -> startCrashReportActivity(e) }
         MMKV.initialize(this)
-
-        startKoin {
-            androidLogger()
-            androidContext(this@App)
-            modules(
-                module {
-                    single<DownloaderV2> { DownloaderV2Impl(androidContext()) }
-                    viewModel { DownloadDialogViewModel(downloader = get()) }
-                    viewModel { CookiesViewModel() }
-                    viewModel { VideoListViewModel() }
-                },
-            )
-        }
-
         context = applicationContext
-        packageInfo = packageManager.run {
-            if (Build.VERSION.SDK_INT >= 33)
-                getPackageInfo(packageName, PackageManager.PackageInfoFlags.of(0))
-            else getPackageInfo(packageName, 0)
-        }
-        applicationScope = CoroutineScope(SupervisorJob())
-        DynamicColors.applyToActivitiesIfAvailable(this)
-
+        packageInfo =
+            if (Build.VERSION.SDK_INT >= 33) {
+                packageManager.getPackageInfo(packageName, PackageManager.PackageInfoFlags.of(0))
+            } else {
+                packageManager.getPackageInfo(packageName, 0)
+            }
+        applicationScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
         clipboard = getSystemService()!!
         connectivityManager = getSystemService()!!
 
-        applicationScope.launch((Dispatchers.IO)) {
-            try {
-                YoutubeDL.init(this@App)
-                FFmpeg.init(this@App)
-                Aria2c.init(this@App)
-                DownloadUtil.getCookiesContentFromDatabase().getOrNull()?.let {
-                    FileUtil.writeContentToFile(it, getCookiesFile())
-                }
-                AppUpdates.deleteOutdatedApk(this@App)
-            } catch (th: Throwable) {
-                withContext(Dispatchers.Main) { startCrashReportActivity(th) }
-            }
-        }
-
-        videoDownloadDir = VIDEO_DIRECTORY.getString(getExternalDownloadDirectory().absolutePath)
-
+        val downloads =
+            Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS)
+        videoDownloadDir = VIDEO_DIRECTORY.getString(File(downloads, "Selkie").path)
         audioDownloadDir = AUDIO_DIRECTORY.getString(File(videoDownloadDir, "Audio").absolutePath)
         if (!PreferenceUtil.containsKey(COMMAND_DIRECTORY)) {
             COMMAND_DIRECTORY.updateString(videoDownloadDir)
         }
-        if (Build.VERSION.SDK_INT >= 26) NotificationUtil.createNotificationChannel()
 
-        Thread.setDefaultUncaughtExceptionHandler { _, e -> startCrashReportActivity(e) }
+        val koin = startKoin { modules(appModule(this@App, applicationScope)) }.koin
+        DynamicColors.applyToActivitiesIfAvailable(this)
+        koin.get<DownloadNotifications>().createChannels()
+        koin.get<QueueObserver>().start(applicationScope)
+        applicationScope.launch(Dispatchers.IO) { prepare(koin) }
+    }
+
+    /** Work that takes a moment and that no screen has to wait for. */
+    private suspend fun prepare(koin: Koin) {
+        val tasks = koin.get<Downloader>().tasks.value.mapTo(mutableSetOf(), Task::id)
+        koin.get<TaskLogs>().deleteAllBut(tasks)
+        koin.get<MediaLibrary>().deleteStagingAllBut(tasks)
+        koin.get<CookieStore>().run {
+            deleteCopies()
+            export()
+        }
+        AppUpdates.deleteOutdatedApk(this)
+        // If this fails, the first download tries again and tells the user.
+        runCatching { koin.get<EngineSetup>().ensureReady() }
+            .onFailure { Log.e("App", "Could not unpack the programs", it) }
     }
 
     private fun startCrashReportActivity(th: Throwable) {
@@ -128,80 +110,37 @@ class App : Application() {
         lateinit var connectivityManager: ConnectivityManager
         lateinit var packageInfo: PackageInfo
 
-        var isServiceRunning = false
-
-        private val connection =
-            object : ServiceConnection {
-                override fun onServiceConnected(className: ComponentName, service: IBinder) {
-                    val binder = service as DownloadService.DownloadServiceBinder
-                    isServiceRunning = true
-                }
-
-                override fun onServiceDisconnected(arg0: ComponentName) {}
+        /** Saves the folder and returns how to show it, or null if files cannot go there. */
+        fun updateDownloadDir(uri: Uri, directoryType: Directory): String? {
+            if (directoryType == Directory.SDCARD) {
+                context.contentResolver.takePersistableUriPermission(
+                    uri,
+                    Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION,
+                )
+                SDCARD_URI.updateString(uri.toString())
+                return uri.toString()
             }
-
-        fun startService() {
-            if (isServiceRunning) return
-            Intent(context.applicationContext, DownloadService::class.java).also { intent ->
-                context.applicationContext.bindService(intent, connection, Context.BIND_AUTO_CREATE)
-            }
-        }
-
-        fun stopService() {
-            if (!isServiceRunning) return
-            try {
-                isServiceRunning = false
-                context.applicationContext.run { unbindService(connection) }
-            } catch (e: Exception) {
-                e.printStackTrace()
-            }
-        }
-
-        val privateDownloadDir: String
-            get() =
-                getExternalPrivateDownloadDirectory().run {
-                    createEmptyFile(".nomedia")
-                    absolutePath
-                }
-
-        fun updateDownloadDir(uri: Uri, directoryType: Directory) {
+            val path = FileUtil.getRealPath(uri) ?: return null
             when (directoryType) {
                 Directory.AUDIO -> {
-                    val path = FileUtil.getRealPath(uri)
                     audioDownloadDir = path
-                    PreferenceUtil.encodeString(AUDIO_DIRECTORY, path)
+                    AUDIO_DIRECTORY.updateString(path)
                 }
 
                 Directory.VIDEO -> {
-                    val path = FileUtil.getRealPath(uri)
                     videoDownloadDir = path
-                    PreferenceUtil.encodeString(VIDEO_DIRECTORY, path)
+                    VIDEO_DIRECTORY.updateString(path)
                 }
 
-                Directory.CUSTOM_COMMAND -> {
-                    val path = FileUtil.getRealPath(uri)
-                }
-
-                Directory.SDCARD -> {
-                    context.contentResolver?.takePersistableUriPermission(
-                        uri,
-                        Intent.FLAG_GRANT_READ_URI_PERMISSION or
-                            Intent.FLAG_GRANT_WRITE_URI_PERMISSION,
-                    )
-                    PreferenceUtil.encodeString(SDCARD_URI, uri.toString())
-                }
+                Directory.CUSTOM_COMMAND -> COMMAND_DIRECTORY.updateString(path)
+                Directory.SDCARD -> Unit
             }
+            return path
         }
 
         fun getVersionReport(): String {
             val versionName = packageInfo.versionName
-            val page = packageInfo
-            val versionCode =
-                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
-                    packageInfo.longVersionCode
-                } else {
-                    packageInfo.versionCode.toLong()
-                }
+            val versionCode = PackageInfoCompat.getLongVersionCode(packageInfo)
             val release =
                 if (Build.VERSION.SDK_INT >= 30) {
                     Build.VERSION.RELEASE_OR_CODENAME
@@ -212,7 +151,9 @@ class App : Application() {
                 .append("App version: $versionName ($versionCode)\n")
                 .append("Device information: Android $release (API ${Build.VERSION.SDK_INT})\n")
                 .append("Supported ABIs: ${Build.SUPPORTED_ABIS.contentToString()}\n")
-                .append("Yt-dlp version: ${YT_DLP_VERSION.getString()}\n")
+                .append(
+                    "yt-dlp version: ${KoinPlatform.getKoin().get<InstalledYtDlp>().version.value}\n",
+                )
                 .toString()
         }
 

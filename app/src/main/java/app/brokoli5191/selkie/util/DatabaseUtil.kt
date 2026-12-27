@@ -11,7 +11,8 @@ import app.brokoli5191.selkie.database.objects.CommandTemplate
 import app.brokoli5191.selkie.database.objects.CookieProfile
 import app.brokoli5191.selkie.database.objects.DownloadedVideoInfo
 import app.brokoli5191.selkie.database.objects.OptionShortcut
-import kotlinx.coroutines.Dispatchers
+import app.brokoli5191.selkie.download.MediaInfo
+import app.brokoli5191.selkie.util.FileUtil.getFileName
 import kotlinx.coroutines.launch
 
 object DatabaseUtil {
@@ -19,9 +20,20 @@ object DatabaseUtil {
     private val db = Room.databaseBuilder(context, AppDatabase::class.java, DATABASE_NAME).build()
     private val dao = db.videoInfoDao()
 
-    fun insertInfo(vararg infoList: DownloadedVideoInfo) {
-        applicationScope.launch(Dispatchers.IO) {
-            infoList.forEach { dao.insertInfoDistinctByPath(it) }
+    suspend fun insertFiles(info: MediaInfo, files: List<String>) {
+        for (file in files) {
+            dao.insertInfoDistinctByPath(
+                DownloadedVideoInfo(
+                    id = 0,
+                    // Chapters and the parts of a post have names of their own.
+                    videoTitle = if (files.size == 1) info.title else file.getFileName(),
+                    videoAuthor = info.uploader,
+                    videoUrl = info.webpageUrl,
+                    thumbnailUrl = info.thumbnailUrl,
+                    videoPath = file,
+                    extractor = info.extractor,
+                ),
+            )
         }
     }
 

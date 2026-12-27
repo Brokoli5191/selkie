@@ -1,0 +1,229 @@
+package app.brokoli5191.selkie.download
+
+/** How far a running task is. Changes several times a second and is never stored. */
+data class Progress(
+    val stage: Stage = Stage.Downloading,
+    /** From 0 to 1, or null while nobody can tell. */
+    val fraction: Float? = null,
+    val bytesPerSecond: Long? = null,
+    val secondsLeft: Int? = null,
+) {
+    enum class Stage {
+        Downloading,
+        /** Merging, converting, cutting, embedding: needs no network any more. */
+        Processing,
+    }
+}
+
+/** What a single line of the output says about the progress. */
+sealed interface ProgressLine {
+    data class Transfer(
+        /** `NA` for subtitles and the like, null if the line does not tell what it is about. */
+        val formatId: String?,
+        val fraction: Float?,
+        val bytesPerSecond: Long? = null,
+        val secondsLeft: Int? = null,
+        val isFinished: Boolean = false,
+    ) : ProgressLine
+
+    /** ffmpeg says how much of the video is done, not how much of the file. */
+    data class Played(val seconds: Float) : ProgressLine
+
+    data object Processing : ProgressLine
+}
+
+/** Understands the lines about progress from yt-dlp, aria2c and ffmpeg. */
+object ProgressParser {
+    private const val TRANSFER = "selkie-transfer"
+    private const val PROCESSING = "selkie-processing"
+
+    /** For `--progress-template`, with everything the parser needs in fixed places. */
+    const val TEMPLATE =
+        "$TRANSFER|%(info.format_id)s|%(progress.status)s|%(progress.downloaded_bytes)s|" +
+            "%(progress.total_bytes)s|%(progress.total_bytes_estimate)s|" +
+            "%(progress.fragment_index)s|%(progress.fragment_count)s|" +
+            "%(progress.speed)s|%(progress.eta)s"
+
+    /** For `--progress-template` with the type `postprocess`. */
+    const val PROCESSING_TEMPLATE = "$PROCESSING|%(progress.postprocessor)s"
+
+    // [download]  12.3% of 45.67MiB at 1.23MiB/s ETA 00:32
+    private val UNITS =
+        mapOf("" to 1L, "K" to 1024L, "M" to 1024L * 1024, "G" to 1024L * 1024 * 1024)
+
+    private val STANDARD = Regex("""^\[download\]\s+(\d+(?:\.\d+)?)% of""")
+    private val STANDARD_ETA = Regex("""\bETA (?:(\d+):)?(\d+):(\d+)""")
+
+    // [#2089b0 400.0KiB/33.2MiB(1%) CN:1 DL:115.7KiB ETA:4m51s]
+    private val ARIA2C =
+        Regex(
+            """^\[#\w+ \S+/\S+?\((\d+)%\)(?:.*?\bDL:([\d.]+)([KMG]?)i?B)?""" +
+                """(?:.*?\bETA:(?:(\d+)h)?(?:(\d+)m)?(?:(\d+)s)?)?""",
+        )
+
+    // frame=  123 fps= 25 q=-1.0 size=  1024kB time=00:00:05.12 bitrate=...
+    private val FFMPEG = Regex("""^(?:frame|size)=.*\btime=(\d+):(\d+):(\d+(?:\.\d+)?)""")
+
+    /** Returns null for lines that say nothing about the progress. */
+    fun parse(line: String): ProgressLine? =
+        when {
+            line.startsWith("$TRANSFER|") -> parseTransfer(line.split('|'))
+            line.startsWith("$PROCESSING|") -> ProgressLine.Processing
+            line.startsWith("[download]") -> parseStandard(line)
+            line.startsWith("[#") -> parseAria2c(line)
+            line.startsWith("frame=") || line.startsWith("size=") -> parseFfmpeg(line)
+            else -> null
+        }
+
+    private fun parseTransfer(fields: List<String>): ProgressLine? {
+        if (fields.size != 10) return null
+        val isFinished = fields[2] == "finished"
+        val downloaded = fields[3].toDoubleOrNull()
+        val total = fields[4].toDoubleOrNull() ?: fields[5].toDoubleOrNull()
+        val fragment = fields[6].toDoubleOrNull()
+        val fragments = fields[7].toDoubleOrNull()
+        return ProgressLine.Transfer(
+            formatId = fields[1],
+            fraction =
+                if (isFinished) 1f else share(downloaded, total) ?: share(fragment, fragments),
+            bytesPerSecond = fields[8].toDoubleOrNull()?.toLong(),
+            secondsLeft = fields[9].toDoubleOrNull()?.toInt(),
+            isFinished = isFinished,
+        )
+    }
+
+    private fun parseStandard(line: String): ProgressLine? {
+        val percent = STANDARD.find(line)?.groupValues?.get(1)?.toFloat() ?: return null
+        return ProgressLine.Transfer(
+            formatId = null,
+            fraction = percent / 100,
+            secondsLeft = STANDARD_ETA.find(line)?.let { seconds(it.groupValues.drop(1)) },
+        )
+    }
+
+    private fun parseAria2c(line: String): ProgressLine? {
+        val (percent, speed, unit, h, m, s) = ARIA2C.find(line)?.destructured ?: return null
+        val factor = UNITS.getValue(unit)
+        return ProgressLine.Transfer(
+            formatId = null,
+            fraction = percent.toFloat() / 100,
+            bytesPerSecond = speed.toDoubleOrNull()?.let { (it * factor).toLong() },
+            secondsLeft =
+                seconds(listOf(h, m, s)).takeIf {
+                    h.isNotEmpty() || m.isNotEmpty() || s.isNotEmpty()
+                },
+        )
+    }
+
+    private fun parseFfmpeg(line: String): ProgressLine? {
+        val (h, m, s) = FFMPEG.find(line)?.destructured ?: return null
+        return ProgressLine.Played(h.toInt() * 3600 + m.toInt() * 60 + s.toFloat())
+    }
+
+    private fun seconds(parts: List<String>): Int =
+        parts.fold(0) { sum, part -> sum * 60 + (part.toIntOrNull() ?: 0) }
+
+    private fun share(part: Double?, whole: Double?): Float? =
+        if (part == null || whole == null || whole <= 0) null
+        else (part / whole).toFloat().coerceIn(0f, 1f)
+}
+
+/**
+ * Turns the progress of single streams into that of the whole task. Usually there are two streams,
+ * a large one with the video and a small one with the sound, and without this the bar would run
+ * from start to end twice.
+ *
+ * @param clipSeconds the length of the clips to download, 0 to download everything
+ */
+class ProgressTracker(private val clipSeconds: Int = 0) {
+    private class Stream(val weight: Double, var fraction: Float = 0f)
+
+    private var streams = emptyMap<String, Stream>()
+    private var position = 1
+    private var count = 1
+    private var latest = Progress()
+
+    /** Has to be called whenever the download of a new medium begins. */
+    fun begin(media: AnnouncedMedia) {
+        position = media.position
+        count = media.count
+        streams = weigh(media.info.streams)
+        latest = Progress()
+    }
+
+    /** Returns the new state if [line] changes it, otherwise null. */
+    fun update(line: String): Progress? {
+        val progress =
+            when (val parsed = ProgressParser.parse(line)) {
+                is ProgressLine.Transfer -> transfer(parsed)
+                is ProgressLine.Played -> played(parsed.seconds)
+                ProgressLine.Processing -> processing()
+                null -> null
+            }
+        if (progress == null || progress == latest) return null
+        latest = progress
+        return progress
+    }
+
+    private fun transfer(line: ProgressLine.Transfer): Progress? {
+        if (streams.isEmpty()) {
+            return Progress(
+                fraction = line.fraction?.let(::inPost),
+                bytesPerSecond = line.bytesPerSecond,
+                secondsLeft = line.secondsLeft,
+            )
+        }
+        val stream =
+            // Subtitles are transferred as well, but they are too small to be counted.
+            if (line.formatId != null) streams[line.formatId] ?: return null
+            // aria2c does not know the names. The streams are downloaded one after the other.
+            else streams.values.firstOrNull { it.fraction < 1f } ?: return null
+        line.fraction?.let { stream.fraction = it }
+        val fraction = streams.values.sumOf { it.weight * it.fraction }.toFloat()
+        return Progress(
+            fraction = inPost(fraction).takeIf { line.fraction != null || it > 0 },
+            bytesPerSecond = line.bytesPerSecond,
+            secondsLeft = line.secondsLeft?.let { secondsLeft(it, stream) },
+        )
+    }
+
+    /** The speed stays about the same, so the other streams take as long as their size tells. */
+    private fun secondsLeft(ofStream: Int, stream: Stream): Int {
+        val left = stream.weight * (1 - stream.fraction)
+        if (left <= 0) return ofStream
+        val others = streams.values.filter { it !== stream }.sumOf { it.weight * (1 - it.fraction) }
+        return (ofStream * (left + others) / left).toInt()
+    }
+
+    private fun played(seconds: Float): Progress? {
+        if (clipSeconds <= 0 || latest.stage == Progress.Stage.Processing) return null
+        return Progress(fraction = inPost((seconds / clipSeconds).coerceIn(0f, 1f)))
+    }
+
+    private fun processing(): Progress? {
+        // Some steps run before the download, for example the one that asks SponsorBlock.
+        val isDownloaded =
+            if (streams.isEmpty()) latest.fraction == 1f
+            else streams.values.all { it.fraction >= 1f }
+        if (!isDownloaded && clipSeconds == 0) return null
+        return Progress(Progress.Stage.Processing, if (position < count) latest.fraction else null)
+    }
+
+    private fun inPost(fraction: Float): Float = (position - 1 + fraction) / count
+
+    /** By size if it is known, else by bitrate. Together the weights are 1. */
+    private fun weigh(streams: List<MediaStream>): Map<String, Stream> {
+        val sizes = streams.map { it.size?.toDouble() }
+        val bitrates = streams.map { it.bitrate }
+        val weights =
+            when {
+                sizes.all { it != null } -> sizes.map { it!! }
+                bitrates.all { it != null } -> bitrates.map { it!! }
+                else -> streams.map { 1.0 }
+            }
+        val sum = weights.sum()
+        return streams
+            .zip(weights) { stream, weight -> stream.formatId to Stream(weight / sum) }
+            .toMap()
+    }
+}

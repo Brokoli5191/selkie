@@ -3,23 +3,14 @@ package app.brokoli5191.selkie.ui.page.settings.troubleshooting
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.OpenInNew
 import androidx.compose.material.icons.outlined.Cookie
-import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material.icons.outlined.Spellcheck
-import androidx.compose.material.icons.outlined.Update
-import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedCard
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
@@ -27,7 +18,6 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
-import app.brokoli5191.selkie.App
 import app.brokoli5191.selkie.R
 import app.brokoli5191.selkie.ui.common.Route
 import app.brokoli5191.selkie.ui.common.booleanState
@@ -36,18 +26,10 @@ import app.brokoli5191.selkie.ui.component.PreferenceItem
 import app.brokoli5191.selkie.ui.component.PreferenceSubtitle
 import app.brokoli5191.selkie.ui.component.PreferenceSwitch
 import app.brokoli5191.selkie.ui.page.settings.BasePreferencePage
-import app.brokoli5191.selkie.ui.page.settings.general.YtdlpUpdateChannelDialog
-import app.brokoli5191.selkie.util.PreferenceUtil.getString
+import app.brokoli5191.selkie.ui.page.settings.general.YtDlpUpdateItem
 import app.brokoli5191.selkie.util.PreferenceUtil.updateBoolean
 import app.brokoli5191.selkie.util.ProjectLinks
 import app.brokoli5191.selkie.util.RESTRICT_FILENAMES
-import app.brokoli5191.selkie.util.UpdateUtil
-import app.brokoli5191.selkie.util.YT_DLP_VERSION
-import app.brokoli5191.selkie.util.makeToast
-import com.yausername.youtubedl_android.YoutubeDL
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
 
 @Composable
 fun TroubleShootingPage(
@@ -90,77 +72,7 @@ fun TroubleShootingPage(
                 }
             }
             item { PreferenceSubtitle(text = stringResource(R.string.update)) }
-            item {
-                var isUpdating by remember { mutableStateOf(false) }
-                var showYtdlpDialog by remember { mutableStateOf(false) }
-
-                var ytdlpVersion by remember {
-                    mutableStateOf(
-                        YoutubeDL.getInstance().version(context.applicationContext)
-                            ?: context.getString(R.string.ytdlp_update),
-                    )
-                }
-                PreferenceItem(
-                    title = stringResource(id = R.string.ytdlp_update_action),
-                    description = ytdlpVersion,
-                    leadingIcon = {
-                        if (isUpdating) {
-                            CircularProgressIndicator(
-                                modifier =
-                                    Modifier.padding(start = 8.dp, end = 16.dp)
-                                        .size(24.dp)
-                                        .padding(2.dp),
-                            )
-                        } else {
-                            Icon(
-                                imageVector = Icons.Outlined.Update,
-                                contentDescription = null,
-                                modifier = Modifier.padding(start = 8.dp, end = 16.dp).size(24.dp),
-                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                            )
-                        }
-                    },
-                    onClick = {
-                        scope.launch(Dispatchers.IO) {
-                            runCatching {
-                                isUpdating = true
-                                UpdateUtil.updateYtDlp()
-                                ytdlpVersion = YT_DLP_VERSION.getString()
-                            }
-                                .onFailure { th ->
-                                    th.printStackTrace()
-                                    withContext(Dispatchers.Main) {
-                                        context.makeToast(
-                                            App.context.getString(R.string.yt_dlp_update_fail),
-                                        )
-                                    }
-                                }
-                                .onSuccess {
-                                    withContext(Dispatchers.Main) {
-                                        context.makeToast(
-                                            context.getString(R.string.yt_dlp_up_to_date) +
-                                                " (${YT_DLP_VERSION.getString()})",
-                                        )
-                                    }
-                                }
-                            isUpdating = false
-                        }
-                    },
-                    onClickLabel = stringResource(id = R.string.update),
-                    trailingIcon = {
-                        IconButton(onClick = { showYtdlpDialog = true }) {
-                            Icon(
-                                imageVector = Icons.Outlined.Settings,
-                                contentDescription = stringResource(id = R.string.open_settings),
-                            )
-                        }
-                    },
-                )
-                if (showYtdlpDialog) {
-                    YtdlpUpdateChannelDialog(onDismissRequest = { showYtdlpDialog = false })
-                }
-            }
-
+            item { YtDlpUpdateItem() }
             item { PreferenceSubtitle(text = stringResource(R.string.network)) }
             item {
                 PreferenceItem(

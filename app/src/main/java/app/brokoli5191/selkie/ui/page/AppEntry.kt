@@ -18,7 +18,6 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
@@ -43,8 +42,8 @@ import app.brokoli5191.selkie.ui.common.id
 import app.brokoli5191.selkie.ui.common.slideInVerticallyComposable
 import app.brokoli5191.selkie.ui.page.command.TaskListPage
 import app.brokoli5191.selkie.ui.page.command.TaskLogPage
-import app.brokoli5191.selkie.ui.page.downloadv2.DownloadPageV2
-import app.brokoli5191.selkie.ui.page.downloadv2.configure.DownloadDialogViewModel
+import app.brokoli5191.selkie.ui.page.download.DownloadPage
+import app.brokoli5191.selkie.ui.page.download.configure.DownloadDialogViewModel
 import app.brokoli5191.selkie.ui.page.settings.SettingsPage
 import app.brokoli5191.selkie.ui.page.settings.about.AboutPage
 import app.brokoli5191.selkie.ui.page.settings.about.CreditsPage
@@ -77,7 +76,6 @@ private val TopDestinations =
 fun AppEntry(dialogViewModel: DownloadDialogViewModel) {
 
     val navController = rememberNavController()
-    val context = LocalContext.current
     val view = LocalView.current
     val windowWidth = LocalWindowWidthState.current
     val sheetState by dialogViewModel.sheetStateFlow.collectAsStateWithLifecycle()
@@ -143,7 +141,7 @@ fun AppEntry(dialogViewModel: DownloadDialogViewModel) {
                 startDestination = Route.HOME,
             ) {
                 animatedComposable(Route.HOME) {
-                    DownloadPageV2(
+                    DownloadPage(
                         dialogViewModel = dialogViewModel,
                         onMenuOpen = {
                             view.slightHapticFeedback()
@@ -159,12 +157,12 @@ fun AppEntry(dialogViewModel: DownloadDialogViewModel) {
                     )
                 }
                 slideInVerticallyComposable(
-                    Route.TASK_LOG arg Route.TASK_HASHCODE,
-                    arguments = listOf(navArgument(Route.TASK_HASHCODE) { type = NavType.IntType }),
+                    Route.TASK_LOG arg Route.TASK_ID,
+                    arguments = listOf(navArgument(Route.TASK_ID) { type = NavType.StringType }),
                 ) {
                     TaskLogPage(
                         onNavigateBack = onNavigateBack,
-                        taskHashCode = it.arguments?.getInt(Route.TASK_HASHCODE) ?: -1,
+                        taskId = it.arguments?.getString(Route.TASK_ID).orEmpty(),
                     )
                 }
 
@@ -178,7 +176,6 @@ fun AppEntry(dialogViewModel: DownloadDialogViewModel) {
             }
 
             AppUpdater()
-            YtdlpUpdater()
         }
     }
 }
@@ -221,7 +218,7 @@ fun NavGraphBuilder.settingsGraph(
         animatedComposable(Route.INTERACTION) { InteractionPreferencePage(onBack = onNavigateBack) }
         animatedComposable(Route.LANGUAGES) { LanguagePage { onNavigateBack() } }
         animatedComposable(Route.DOWNLOAD_DIRECTORY) {
-            DownloadDirectoryPreferences { onNavigateBack() }
+            DownloadDirectoryPreferences(onNavigateBack = onNavigateBack)
         }
         animatedComposable(Route.TEMPLATE) {
             TemplateListPage(onNavigateBack = onNavigateBack) {

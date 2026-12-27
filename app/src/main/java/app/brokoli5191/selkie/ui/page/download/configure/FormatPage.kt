@@ -1,4 +1,4 @@
-package app.brokoli5191.selkie.ui.page.downloadv2.configure
+package app.brokoli5191.selkie.ui.page.download.configure
 
 import android.content.Intent
 import androidx.compose.animation.AnimatedVisibility
@@ -73,8 +73,10 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import app.brokoli5191.selkie.R
-import app.brokoli5191.selkie.download.DownloaderV2
-import app.brokoli5191.selkie.download.TaskFactory
+import app.brokoli5191.selkie.download.Downloader
+import app.brokoli5191.selkie.download.FormatChoice
+import app.brokoli5191.selkie.download.toTask
+import app.brokoli5191.selkie.settings.DownloadSettings
 import app.brokoli5191.selkie.ui.component.ClearButton
 import app.brokoli5191.selkie.ui.component.ConfirmButton
 import app.brokoli5191.selkie.ui.component.DismissButton
@@ -110,22 +112,12 @@ import kotlin.math.roundToInt
 import kotlinx.coroutines.delay
 import org.koin.compose.koinInject
 
-private const val TAG = "FormatPage"
-
-private data class FormatConfig(
-    val formatList: List<Format>,
-    val videoClips: List<VideoClip>,
-    val splitByChapter: Boolean,
-    val newTitle: String,
-    val selectedSubtitles: List<String>,
-    val selectedAutoCaptions: List<String>,
-)
-
 @Composable
 fun FormatPage(
     modifier: Modifier = Modifier,
     videoInfo: VideoInfo,
-    downloader: DownloaderV2 = koinInject(),
+    downloader: Downloader = koinInject(),
+    settings: DownloadSettings = koinInject(),
     onNavigateBack: () -> Unit = {},
 ) {
     if (videoInfo.formats.isNullOrEmpty()) return
@@ -154,31 +146,13 @@ fun FormatPage(
         mergeAudioStream = !audioOnly && mergeAudioStream,
         selectedSubtitleCodes = initialSelectedSubtitles,
         isClippingAvailable = VIDEO_CLIP.getBoolean() && (videoInfo.duration ?: .0) >= 0,
-    ) { config ->
-        with(config) {
-            diffSubtitleLanguages =
-                (selectedSubtitles + selectedAutoCaptions)
-                    .run { this - this.filterWithRegex(subtitleLanguageRegex) }
-                    .toSet()
-
-            downloader.enqueue(
-                TaskFactory.createWithConfigurations(
-                    videoInfo = videoInfo,
-                    formatList = formatList,
-                    videoClips = videoClips,
-                    splitByChapter = splitByChapter,
-                    newTitle = newTitle,
-                    selectedSubtitles = selectedSubtitles,
-                    selectedAutoCaptions = selectedAutoCaptions,
-                ),
-            )
-
-            if (diffSubtitleLanguages.isNotEmpty()) {
-                showUpdateSubtitleDialog = true
-            } else {
-                onNavigateBack()
-            }
-        }
+    ) { choice ->
+        downloader.enqueue(videoInfo.toTask(settings.preferences(), choice))
+        val languages = choice.subtitles + choice.automaticSubtitles
+        diffSubtitleLanguages =
+            languages.toSet() - languages.filterWithRegex(subtitleLanguageRegex).toSet()
+        if (diffSubtitleLanguages.isNotEmpty()) showUpdateSubtitleDialog = true
+        else onNavigateBack()
     }
     if (showUpdateSubtitleDialog) {
         UpdateSubtitleLanguageDialog(
@@ -288,7 +262,7 @@ private fun FormatPageImpl(
     isClippingAvailable: Boolean = false,
     selectedSubtitleCodes: Set<String>,
     onNavigateBack: () -> Unit = {},
-    onDownloadPressed: (FormatConfig) -> Unit = { _ -> },
+    onDownloadPressed: (FormatChoice) -> Unit = {},
 ) {
     val scrollBehavior = TopAppBarDefaults.pinnedScrollBehavior()
 
@@ -412,15 +386,15 @@ private fun FormatPageImpl(
                 ExtendedFloatingActionButton(
                     onClick = {
                         onDownloadPressed(
-                            FormatConfig(
-                                formatList = formatList,
-                                videoClips =
+                            FormatChoice(
+                                formats = formatList,
+                                clips =
                                     if (isClippingVideo) listOf(VideoClip(videoClipDuration))
                                     else emptyList(),
                                 splitByChapter = isSplittingVideo,
-                                newTitle = videoTitle,
-                                selectedSubtitles = selectedSubtitles,
-                                selectedAutoCaptions = selectedAutoCaptions,
+                                title = videoTitle,
+                                subtitles = selectedSubtitles,
+                                automaticSubtitles = selectedAutoCaptions,
                             ),
                         )
                     },

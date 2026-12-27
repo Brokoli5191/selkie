@@ -182,7 +182,7 @@ data class PlaylistResult(
 @Serializable
 data class PlaylistEntry(
     @SerialName("_type") val type: String? = null,
-    val ieKey: String? = null,
+    @SerialName("ie_key") val ieKey: String? = null,
     val id: String? = null,
     val url: String? = null,
     val title: String? = null,

@@ -48,10 +48,10 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.rememberTopAppBarState
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -73,6 +73,9 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.brokoli5191.selkie.R
+import app.brokoli5191.selkie.cookies.Cookie
+import app.brokoli5191.selkie.cookies.CookieStore
+import app.brokoli5191.selkie.cookies.toNetscapeFile
 import app.brokoli5191.selkie.database.objects.CookieProfile
 import app.brokoli5191.selkie.ui.common.HapticFeedback.slightHapticFeedback
 import app.brokoli5191.selkie.ui.common.booleanState
@@ -89,10 +92,6 @@ import app.brokoli5191.selkie.ui.component.TextButtonWithIcon
 import app.brokoli5191.selkie.ui.theme.SelkieTheme
 import app.brokoli5191.selkie.ui.theme.generateLabelColor
 import app.brokoli5191.selkie.util.COOKIES
-import app.brokoli5191.selkie.util.DownloadUtil
-import app.brokoli5191.selkie.util.DownloadUtil.toCookiesFileContent
-import app.brokoli5191.selkie.util.FileUtil
-import app.brokoli5191.selkie.util.FileUtil.getCookiesFile
 import app.brokoli5191.selkie.util.PreferenceUtil.getBoolean
 import app.brokoli5191.selkie.util.PreferenceUtil.updateBoolean
 import app.brokoli5191.selkie.util.USER_AGENT
@@ -100,11 +99,13 @@ import app.brokoli5191.selkie.util.matchUrlFromClipboard
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import org.koin.compose.koinInject
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun CookieProfilePage(
     cookiesViewModel: CookiesViewModel,
+    cookieStore: CookieStore = koinInject(),
     navigateToCookieGeneratorPage: () -> Unit = {},
     onNavigateBack: () -> Unit = {},
 ) {
@@ -127,20 +128,12 @@ fun CookieProfilePage(
 
     var cookieList by remember { mutableStateOf(listOf<Cookie>()) }
 
-    var shouldUpdateCookies by remember { mutableStateOf(false) }
+    var cookieChanges by remember { mutableIntStateOf(0) }
 
     var showEditDialog by remember { mutableStateOf(false) }
     var showDeleteDialog by remember { mutableStateOf(false) }
 
-    DisposableEffect(shouldUpdateCookies) {
-        scope.launch(Dispatchers.IO) {
-            DownloadUtil.getCookieListFromDatabase().getOrNull()?.let {
-                cookieList = it
-                FileUtil.writeContentToFile(it.toCookiesFileContent(), context.getCookiesFile())
-            }
-        }
-        onDispose { shouldUpdateCookies = false }
-    }
+    LaunchedEffect(cookieChanges) { cookieList = cookieStore.export() }
 
     val exportLauncher =
         rememberLauncherForActivityResult(
@@ -149,7 +142,7 @@ fun CookieProfilePage(
             uri?.let {
                 scope.launch(Dispatchers.IO) {
                     context.contentResolver.openOutputStream(uri)?.use {
-                        it.write(cookieList.toCookiesFileContent().toByteArray())
+                        it.write(cookieList.toNetscapeFile().toByteArray())
                     }
                 }
             }
@@ -275,7 +268,7 @@ fun CookieProfilePage(
             item {
                 androidx.compose.material3.HorizontalDivider()
                 val cookiesCount = cookieList.size
-                val siteCount = cookieList.distinctBy { it.domain }.size
+                val siteCount = cookieList.distinctBy { it.host }.size
                 Text(
                     text = stringResource(R.string.cookies_in_database, cookiesCount, siteCount),
                     style = MaterialTheme.typography.bodySmall,
@@ -294,7 +287,7 @@ fun CookieProfilePage(
             },
         ) {
             showEditDialog = false
-            shouldUpdateCookies = true
+            cookieChanges++
         }
     }
 
@@ -311,9 +304,10 @@ fun CookieProfilePage(
     if (showClearCookieDialog) {
         ClearCookiesDialog(onDismissRequest = { showClearCookieDialog = false }) {
             view.slightHapticFeedback()
-            scope
-                .launch(Dispatchers.IO) { CookieManager.getInstance().removeAllCookies(null) }
-                .invokeOnCompletion { shouldUpdateCookies = true }
+            scope.launch {
+                cookieStore.clear()
+                cookieChanges++
+            }
         }
     }
 }

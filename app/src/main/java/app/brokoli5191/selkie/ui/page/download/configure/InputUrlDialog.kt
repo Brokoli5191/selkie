@@ -1,4 +1,4 @@
-package app.brokoli5191.selkie.ui.page.downloadv2.configure
+package app.brokoli5191.selkie.ui.page.download.configure
 
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.animateContentSize
@@ -73,7 +73,7 @@ import app.brokoli5191.selkie.ui.component.FilledButtonWithIcon
 import app.brokoli5191.selkie.ui.component.OutlinedButtonWithIcon
 import app.brokoli5191.selkie.ui.component.OutlinedDismissButton
 import app.brokoli5191.selkie.ui.component.SelkieDialog
-import app.brokoli5191.selkie.ui.page.downloadv2.configure.DownloadDialogViewModel.Action
+import app.brokoli5191.selkie.ui.page.download.configure.DownloadDialogViewModel.Action
 import app.brokoli5191.selkie.ui.theme.ErrorTonalPalettes
 import app.brokoli5191.selkie.util.findURLsFromString
 
@@ -440,8 +440,6 @@ private fun DialogSingleChoiceItemVariant(
         )
     }
 }
-
-@Composable fun SavedURLsDialog(modifier: Modifier = Modifier) {}
 
 @Preview
 @Composable

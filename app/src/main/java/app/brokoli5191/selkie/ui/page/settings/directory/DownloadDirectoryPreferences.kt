@@ -73,6 +73,11 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import app.brokoli5191.selkie.App
 import app.brokoli5191.selkie.R
+import app.brokoli5191.selkie.download.Downloader
+import app.brokoli5191.selkie.download.OutputTemplate
+import app.brokoli5191.selkie.download.Task
+import app.brokoli5191.selkie.settings.DownloadSettings
+import app.brokoli5191.selkie.storage.MediaLibrary
 import app.brokoli5191.selkie.ui.common.booleanState
 import app.brokoli5191.selkie.ui.common.stringState
 import app.brokoli5191.selkie.ui.component.BackButton
@@ -91,10 +96,6 @@ import app.brokoli5191.selkie.ui.component.SelkieDialog
 import app.brokoli5191.selkie.util.COMMAND_DIRECTORY
 import app.brokoli5191.selkie.util.CUSTOM_COMMAND
 import app.brokoli5191.selkie.util.CUSTOM_OUTPUT_TEMPLATE
-import app.brokoli5191.selkie.util.DownloadUtil
-import app.brokoli5191.selkie.util.FileUtil
-import app.brokoli5191.selkie.util.FileUtil.getConfigDirectory
-import app.brokoli5191.selkie.util.FileUtil.getExternalTempDir
 import app.brokoli5191.selkie.util.OUTPUT_TEMPLATE
 import app.brokoli5191.selkie.util.PRIVATE_DIRECTORY
 import app.brokoli5191.selkie.util.PreferenceUtil
@@ -113,6 +114,7 @@ import com.google.accompanist.permissions.rememberPermissionState
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import org.koin.compose.koinInject
 
 private const val ytdlpOutputTemplateReference = "https://github.com/yt-dlp/yt-dlp#output-template"
 private val PublicDownloadsDirectory =
@@ -134,7 +136,12 @@ enum class Directory {
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalPermissionsApi::class)
 @Composable
-fun DownloadDirectoryPreferences(onNavigateBack: () -> Unit) {
+fun DownloadDirectoryPreferences(
+    onNavigateBack: () -> Unit,
+    settings: DownloadSettings = koinInject(),
+    downloader: Downloader = koinInject(),
+    library: MediaLibrary = koinInject(),
+) {
 
     val uriHandler = LocalUriHandler.current
     val clipboardManager = LocalClipboardManager.current
@@ -151,16 +158,17 @@ fun DownloadDirectoryPreferences(onNavigateBack: () -> Unit) {
 
     var isPrivateDirectoryEnabled by remember { mutableStateOf(PRIVATE_DIRECTORY.getBoolean()) }
 
+    val privateFolder = remember { settings.folders().hidden.path }
     var videoDirectoryText by
         remember(isPrivateDirectoryEnabled) {
             mutableStateOf(
-                if (!isPrivateDirectoryEnabled) App.videoDownloadDir else App.privateDownloadDir,
+                if (!isPrivateDirectoryEnabled) App.videoDownloadDir else privateFolder,
             )
         }
     var audioDirectoryText by
         remember(isPrivateDirectoryEnabled) {
             mutableStateOf(
-                if (!isPrivateDirectoryEnabled) App.audioDownloadDir else App.privateDownloadDir,
+                if (!isPrivateDirectoryEnabled) App.audioDownloadDir else privateFolder,
             )
         }
     var sdcardUri by remember { mutableStateOf(SDCARD_URI.getString()) }
@@ -200,26 +208,12 @@ fun DownloadDirectoryPreferences(onNavigateBack: () -> Unit) {
             },
         ) {
             it?.let { uri ->
-                App.updateDownloadDir(uri, editingDirectory)
-                if (editingDirectory != Directory.SDCARD) {
-                    val path = FileUtil.getRealPath(uri)
-                    when (editingDirectory) {
-                        Directory.AUDIO -> {
-                            audioDirectoryText = path
-                        }
-
-                        Directory.VIDEO -> {
-                            videoDirectoryText = path
-                        }
-
-                        Directory.SDCARD -> {
-                            sdcardUri = uri.toString()
-                        }
-
-                        Directory.CUSTOM_COMMAND -> {
-                            customCommandDirectory = path
-                        }
-                    }
+                val path = App.updateDownloadDir(uri, editingDirectory) ?: return@let
+                when (editingDirectory) {
+                    Directory.AUDIO -> audioDirectoryText = path
+                    Directory.VIDEO -> videoDirectoryText = path
+                    Directory.SDCARD -> sdcardUri = path
+                    Directory.CUSTOM_COMMAND -> customCommandDirectory = path
                 }
             }
         }
@@ -396,7 +390,7 @@ fun DownloadDirectoryPreferences(onNavigateBack: () -> Unit) {
                 Text(
                     stringResource(
                         R.string.clear_temp_files_info,
-                        getExternalTempDir().absolutePath,
+                        settings.folders().temporary.path,
                     ),
                     style = MaterialTheme.typography.bodyLarge,
                 )
@@ -405,12 +399,9 @@ fun DownloadDirectoryPreferences(onNavigateBack: () -> Unit) {
                 ConfirmButton {
                     showClearTempDialog = false
                     scope.launch(Dispatchers.IO) {
-                        FileUtil.clearTempFiles(context.getConfigDirectory())
-                        val count = FileUtil.run {
-                            clearTempFiles(getExternalTempDir()) +
-                                clearTempFiles(context.getSdcardTempDir(null)) +
-                                clearTempFiles(context.getInternalTempDir())
-                        }
+                        // Whatever belongs to a download that can still go on has to stay.
+                        val kept = downloader.tasks.value.mapTo(mutableSetOf(), Task::id)
+                        val count = library.deleteStagingAllBut(kept)
 
                         withContext(Dispatchers.Main) {
                             snackbarHostState.showSnackbar(
@@ -504,8 +495,8 @@ fun DownloadDirectoryPreferences(onNavigateBack: () -> Unit) {
 @Composable
 @Preview
 fun OutputTemplateDialog(
-    selectedTemplate: String = DownloadUtil.OUTPUT_TEMPLATE_DEFAULT,
-    customTemplate: String = DownloadUtil.OUTPUT_TEMPLATE_ID,
+    selectedTemplate: String = OutputTemplate.TITLE,
+    customTemplate: String = OutputTemplate.TITLE_AND_ID,
     onDismissRequest: () -> Unit = {},
     onConfirm: (String, String) -> Unit = { s, s1 -> },
 ) {
@@ -514,8 +505,8 @@ fun OutputTemplateDialog(
     var selectedItem by remember {
         mutableIntStateOf(
             when (selectedTemplate) {
-                DownloadUtil.OUTPUT_TEMPLATE_DEFAULT -> 1
-                DownloadUtil.OUTPUT_TEMPLATE_ID -> 2
+                OutputTemplate.TITLE -> 1
+                OutputTemplate.TITLE_AND_ID -> 2
                 else -> 3
             },
         )
@@ -529,8 +520,8 @@ fun OutputTemplateDialog(
             ConfirmButton(enabled = error == 0) {
                 onConfirm(
                     when (selectedItem) {
-                        1 -> DownloadUtil.OUTPUT_TEMPLATE_DEFAULT
-                        2 -> DownloadUtil.OUTPUT_TEMPLATE_ID
+                        1 -> OutputTemplate.TITLE
+                        2 -> OutputTemplate.TITLE_AND_ID
                         else -> editingTemplate
                     },
                     editingTemplate,
@@ -554,13 +545,13 @@ fun OutputTemplateDialog(
                             LocalTextStyle.current.copy(fontFamily = FontFamily.Monospace),
                     ) {
                         DialogSingleChoiceItem(
-                            text = DownloadUtil.OUTPUT_TEMPLATE_DEFAULT,
+                            text = OutputTemplate.TITLE,
                             selected = selectedItem == 1,
                         ) {
                             selectedItem = 1
                         }
                         DialogSingleChoiceItem(
-                            text = DownloadUtil.OUTPUT_TEMPLATE_ID,
+                            text = OutputTemplate.TITLE_AND_ID,
                             selected = selectedItem == 2,
                         ) {
                             selectedItem = 2
@@ -582,9 +573,9 @@ fun OutputTemplateDialog(
                                 value = editingTemplate,
                                 onValueChange = {
                                     error =
-                                        if (!it.contains(DownloadUtil.BASENAME)) {
+                                        if (!it.contains(OutputTemplate.BASENAME)) {
                                             1
-                                        } else if (!it.endsWith(DownloadUtil.EXTENSION)) {
+                                        } else if (!it.endsWith(OutputTemplate.EXTENSION)) {
                                             2
                                         } else {
                                             0
@@ -594,7 +585,7 @@ fun OutputTemplateDialog(
                                 isError = error != 0,
                                 supportingText = {
                                     Text(
-                                        "Required: ${DownloadUtil.BASENAME}, ${DownloadUtil.EXTENSION}",
+                                        "Required: ${OutputTemplate.BASENAME}, ${OutputTemplate.EXTENSION}",
                                         fontFamily = FontFamily.Monospace,
                                     )
                                 },

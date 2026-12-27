@@ -86,6 +86,7 @@ import app.brokoli5191.selkie.database.backup.BackupUtil.BackupDestination.File
 import app.brokoli5191.selkie.database.backup.BackupUtil.toJsonString
 import app.brokoli5191.selkie.database.backup.BackupUtil.toURLListString
 import app.brokoli5191.selkie.database.objects.DownloadedVideoInfo
+import app.brokoli5191.selkie.database.objects.isAudio
 import app.brokoli5191.selkie.ui.common.HapticFeedback.slightHapticFeedback
 import app.brokoli5191.selkie.ui.common.LocalWindowWidthState
 import app.brokoli5191.selkie.ui.component.BackButton
@@ -98,7 +99,6 @@ import app.brokoli5191.selkie.ui.component.SelkieSearchBar
 import app.brokoli5191.selkie.ui.component.VideoFilterChip
 import app.brokoli5191.selkie.ui.svg.DynamicColorImageVectors
 import app.brokoli5191.selkie.ui.svg.drawablevectors.videoSteaming
-import app.brokoli5191.selkie.util.AUDIO_REGEX
 import app.brokoli5191.selkie.util.FileUtil
 import app.brokoli5191.selkie.util.ToastUtil
 import app.brokoli5191.selkie.util.toFileSizeText
@@ -112,9 +112,7 @@ fun DownloadedVideoInfo.filterByType(
     videoFilter: Boolean = false,
     audioFilter: Boolean = true,
 ): Boolean {
-    return if (!(videoFilter || audioFilter)) true
-    else if (audioFilter) this.videoPath.contains(Regex(AUDIO_REGEX))
-    else !this.videoPath.contains(Regex(AUDIO_REGEX))
+    return if (!(videoFilter || audioFilter)) true else if (audioFilter) isAudio else !isAudio
 }
 
 fun DownloadedVideoInfo.filterSort(
@@ -464,7 +462,7 @@ fun VideoListPage(viewModel: VideoListViewModel = koinViewModel(), onNavigateBac
             }
             for (info in videoList) {
 
-                item(key = info.id, contentType = { info.videoPath.contains(AUDIO_REGEX) }) {
+                item(key = info.id, contentType = { info.isAudio }) {
                     with(info) {
                         AnimatedVisibility(
                             modifier = Modifier,

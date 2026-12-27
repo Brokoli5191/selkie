@@ -4,6 +4,7 @@ import androidx.room.ColumnInfo
 import androidx.room.Entity
 import androidx.room.Ignore
 import androidx.room.PrimaryKey
+import app.brokoli5191.selkie.media.MediaType
 import kotlinx.serialization.Serializable
 
 @Entity
@@ -29,3 +30,6 @@ data class DownloadedVideoInfo(
             extractor = "Unknown",
         )
 }
+
+val DownloadedVideoInfo.isAudio: Boolean
+    get() = MediaType.ofFile(videoPath) == MediaType.Audio

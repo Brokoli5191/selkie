@@ -10,6 +10,7 @@ import app.brokoli5191.selkie.App
 import app.brokoli5191.selkie.App.Companion.applicationScope
 import app.brokoli5191.selkie.App.Companion.context
 import app.brokoli5191.selkie.R
+import app.brokoli5191.selkie.download.TaskError
 import java.util.regex.Pattern
 import kotlin.math.roundToInt
 import kotlinx.coroutines.Dispatchers
@@ -106,16 +107,13 @@ fun Number?.toBitrateText(): String {
     }
 }
 
-fun getErrorReport(th: Throwable, url: String): String =
-    App.getVersionReport() + "\nURL: ${url}\n${th.message}"
+fun getErrorReport(error: TaskError, url: String): String =
+    App.getVersionReport() + "\nURL: $url\n${error.message}"
 
 @Deprecated(
     "Use findURLsFromString instead",
     ReplaceWith("findURLsFromString(s, !isMatchingMultiLink).joinToString(separator = \"\\n\")"),
 )
-fun matchUrlFromString(s: String, isMatchingMultiLink: Boolean = false): String =
-    findURLsFromString(s, !isMatchingMultiLink).joinToString(separator = "\n")
-
 fun findURLsFromString(input: String, firstMatchOnly: Boolean = false): List<String> {
     val result = mutableListOf<String>()
     val pattern = Pattern.compile(URL_REGEX_PATTERN)

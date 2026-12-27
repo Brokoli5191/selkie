@@ -1,0 +1,307 @@
+package app.brokoli5191.selkie.download
+
+import app.brokoli5191.selkie.media.MediaType
+import app.brokoli5191.selkie.storage.Staging
+import java.io.File
+import kotlinx.serialization.Serializable
+
+/**
+ * How Selkie reaches websites. Unlike [DownloadPreferences] this is read when a process starts, so
+ * that a corrected proxy or a new login also helps the downloads that are waiting.
+ */
+data class ConnectionSettings(
+    val cookies: File? = null,
+    val userAgent: String = "",
+    val proxy: String = "",
+    val forceIpv4: Boolean = false,
+    val useAria2c: Boolean = false,
+    val concurrentFragments: Int = 1,
+    /** In KiB per second, null for no limit. */
+    val maxRate: Int? = null,
+    /** Remembers what was downloaded, so that yt-dlp skips it the next time. */
+    val archive: File? = null,
+    val verbose: Boolean = false,
+)
+
+/** Hands out the [ConnectionSettings] for one process at a time. */
+interface Connections {
+    /** The settings, and above all the cookies, must not be used after [block] has returned. */
+    suspend fun <T> use(block: suspend (ConnectionSettings) -> T): T
+}
+
+/** The place of a task in a playlist. */
+@Serializable
+data class PlaylistItem(
+    val playlistTitle: String,
+    /** Counts from 1. */
+    val index: Int,
+    /** True if the link of the task leads to the playlist and not to the item itself. */
+    val isPicked: Boolean,
+)
+
+/**
+ * Translates what the user wants into arguments for yt-dlp.
+ *
+ * @param certificates the file with the authorities that aria2c shall trust
+ * @param decodesAv1 whether the phone plays AV1 without effort
+ */
+class YtDlpArguments(private val certificates: String, private val decodesAv1: () -> Boolean) {
+
+    /** Asks for everything about a link without downloading it. The answer is one JSON object. */
+    fun lookUp(
+        url: String,
+        preferences: DownloadPreferences,
+        connection: ConnectionSettings,
+        wholePlaylist: Boolean,
+    ): List<String> = buildList {
+        this += "--dump-single-json"
+        // The entries of a playlist only with their names. Looking up each one could take hours.
+        this += "--flat-playlist"
+        this += if (wholePlaylist) "--yes-playlist" else "--no-playlist"
+        this += listOf("--retries", "3")
+        addConnection(connection)
+        if (preferences.type == MediaType.Audio) this += "--extract-audio"
+        addSorting(preferences)
+        if (preferences.subtitles?.translated != true) skipTranslatedSubtitles()
+        this += listOf("--", url)
+    }
+
+    /**
+     * Downloads into the folders of [staging].
+     *
+     * @param known the answer to an earlier [lookUp] for the same link, which saves asking again
+     */
+    fun download(
+        url: String,
+        item: PlaylistItem?,
+        preferences: DownloadPreferences,
+        connection: ConnectionSettings,
+        staging: Staging,
+        known: File? = null,
+    ): List<String> = buildList {
+        this += "--newline"
+        this += listOf("--progress-template", "download:${ProgressParser.TEMPLATE}")
+        this += "--progress-template"
+        this += "postprocess:${ProgressParser.PROCESSING_TEMPLATE}"
+        this += listOf("--print-to-file", "before_dl:${MediaInfoReader.TEMPLATE}")
+        this += staging.info.path.asLiteral()
+        // Files get the time of the download, so galleries show them as new.
+        this += "--no-mtime"
+        // A post with several videos is one download. The videos of a real playlist are not: this
+        // keeps somebody who only shared a link from downloading a whole channel.
+        this += "--flat-playlist"
+        if (item?.isPicked == true) this += listOf("--playlist-items", "${item.index}")
+        else this += "--no-playlist"
+
+        addConnection(connection)
+        if (connection.useAria2c) {
+            addAria2c()
+        } else if (connection.concurrentFragments > 1) {
+            this += listOf("--concurrent-fragments", "${connection.concurrentFragments}")
+        }
+        connection.maxRate?.let { this += listOf("--limit-rate", "${it}K") }
+        connection.archive?.let { this += listOf("--download-archive", it.path) }
+
+        this += listOf("--paths", "home:${staging.media.path}")
+        this += listOf("--paths", "temp:${staging.parts.path}")
+        this += listOf("--paths", "thumbnail:${staging.images.path}")
+        addNames(preferences, item)
+
+        if (preferences.type == MediaType.Audio) addAudio(preferences, item)
+        else addVideo(preferences)
+        addSubtitles(preferences)
+        if (preferences.saveThumbnail) {
+            this += "--write-thumbnail"
+            // The cover of a song is a JPEG already, and there is only one file for both.
+            if (!preferences.embedsCover) this += listOf("--convert-thumbnails", "png")
+        }
+        if (preferences.sponsorBlock.isNotEmpty()) {
+            this += listOf("--sponsorblock-remove", preferences.sponsorBlock)
+        }
+        preferences.clips.forEach {
+            this += listOf("--download-sections", "*${it.start}-${it.end}")
+        }
+
+        if (known != null) this += listOf("--load-info-json", known.path)
+        else this += listOf("--", url)
+    }
+
+    /**
+     * Runs a template that the user wrote. Selkie's own settings come first in [config], so the
+     * template can overrule each of them.
+     *
+     * @param results gets the path of every finished file
+     */
+    fun command(urls: List<String>, config: File, results: File): List<String> = buildList {
+        this += "--newline"
+        this += listOf("--config-locations", config.path)
+        this += listOf("--print-to-file", "after_move:%(filepath)s", results.path.asLiteral())
+        this += "--"
+        this += urls
+    }
+
+    /** The content for the `config` of [command]. */
+    fun commandConfig(
+        template: String,
+        connection: ConnectionSettings,
+        folder: File?,
+        restrictFilenames: Boolean,
+    ): String {
+        val defaults = buildList {
+            folder?.let { addAll(listOf("--paths", it.path)) }
+            addConnection(connection)
+            if (connection.useAria2c) addAria2c()
+            connection.archive?.let { addAll(listOf("--download-archive", it.path)) }
+            if (restrictFilenames) this += "--restrict-filenames"
+        }
+        return defaults.joinToString(" ") { it.quoted() } + "\n" + template + "\n"
+    }
+
+    private fun MutableList<String>.addConnection(connection: ConnectionSettings) {
+        this += listOf("--socket-timeout", "15")
+        connection.cookies?.let { this += listOf("--cookies", it.path) }
+        if (connection.userAgent.isNotEmpty()) {
+            this += listOf("--add-headers", "User-Agent:${connection.userAgent}")
+        }
+        if (connection.proxy.isNotEmpty()) this += listOf("--proxy", connection.proxy)
+        if (connection.forceIpv4) this += "--force-ipv4"
+        if (connection.verbose) this += "--verbose"
+    }
+
+    private fun MutableList<String>.addAria2c() {
+        this += listOf("--downloader", "libaria2c.so")
+        this += "--downloader-args"
+        this += "aria2c:--summary-interval=1 --ca-certificate=$certificates"
+    }
+
+    private fun MutableList<String>.addSorting(preferences: DownloadPreferences) {
+        val sorter = preferences.formatSorter(decodesAv1())
+        if (sorter.isNotEmpty()) this += listOf("--format-sort", sorter)
+    }
+
+    private fun MutableList<String>.addFormat(preferences: DownloadPreferences) {
+        if (preferences.formatId.isEmpty()) {
+            addSorting(preferences)
+        } else {
+            this += listOf("--format", preferences.formatId)
+            if (preferences.keepAllAudioTracks) this += "--audio-multistreams"
+        }
+    }
+
+    private fun MutableList<String>.addVideo(preferences: DownloadPreferences) {
+        addFormat(preferences)
+        if (preferences.mergeToMkv) {
+            this += listOf("--remux-video", "mkv", "--merge-output-format", "mkv")
+        }
+        this += listOf("--embed-metadata", "--no-embed-info-json")
+        // The chapters of the whole video have wrong times in a clip of it.
+        this += if (preferences.clips.isEmpty()) "--embed-chapters" else "--no-embed-chapters"
+        if (preferences.embedThumbnail) this += "--embed-thumbnail"
+    }
+
+    private fun MutableList<String>.addAudio(
+        preferences: DownloadPreferences,
+        item: PlaylistItem?,
+    ) {
+        addFormat(preferences)
+        this += "--extract-audio"
+        preferences.audioConversion.format?.let {
+            this += listOf("--audio-format", it)
+            this += listOf("--audio-quality", preferences.audioQuality.conversion)
+        }
+        if (!preferences.embedsCover) return
+
+        this += listOf("--embed-metadata", "--embed-thumbnail", "--convert-thumbnails", "jpg")
+        if (preferences.cropArtwork) this += listOf("--postprocessor-args", CROP_TO_SQUARE)
+        // With an empty default nothing is written if the date is not known, instead of "NA".
+        this += listOf("--parse-metadata", "%(release_year,upload_date|)s:%(meta_date)s")
+        if (item == null) {
+            this += listOf("--parse-metadata", "%(album,title)s:%(meta_album)s")
+        } else {
+            this += listOf("--parse-metadata", "%(album,playlist,title)s:%(meta_album)s")
+            this += listOf("--parse-metadata", "%(track_number,playlist_index)d:%(meta_track)s")
+        }
+    }
+
+    private fun MutableList<String>.addSubtitles(preferences: DownloadPreferences) {
+        val subtitles = preferences.subtitles ?: return
+        val embed = subtitles.embed && preferences.type != MediaType.Audio
+        if (embed) this += "--embed-subs"
+        if (!embed || subtitles.keepFiles) this += "--write-subs"
+        if (subtitles.automatic) this += "--write-auto-subs"
+        if (!subtitles.translated) skipTranslatedSubtitles()
+        if (subtitles.languages.isNotEmpty()) this += listOf("--sub-langs", subtitles.languages)
+        subtitles.conversion.format?.let { this += listOf("--convert-subs", it) }
+    }
+
+    private fun MutableList<String>.skipTranslatedSubtitles() {
+        this += listOf("--extractor-args", "youtube:skip=translated_subs")
+    }
+
+    private fun MutableList<String>.addNames(
+        preferences: DownloadPreferences,
+        item: PlaylistItem?,
+    ) {
+        if (preferences.restrictFilenames) this += "--restrict-filenames"
+        if (preferences.title.isNotEmpty()) {
+            this += listOf("--replace-in-metadata", "title", "(?s).+")
+            this += preferences.title.replace("\\", "\\\\")
+        }
+        // The item was asked for by itself, so yt-dlp does not know that it is part of a playlist.
+        if (item != null && item.playlistTitle.isNotEmpty()) {
+            this += listOf("--parse-metadata", item.playlistTitle.asField("playlist"))
+            this += listOf("--parse-metadata", "${item.index}".asField("playlist_index"))
+        }
+
+        val folder = buildString {
+            if (preferences.folderPerWebsite) append("%(extractor_key)s/")
+            if (preferences.folderPerPlaylist && !item?.playlistTitle.isNullOrEmpty()) {
+                append("%(playlist)s/")
+            }
+        }
+        val name =
+            when {
+                preferences.splitByChapter -> {
+                    this += "--split-chapters"
+                    this += listOf("--output", "chapter:$folder$CHAPTER_NAME")
+                    "${OutputTemplate.BASENAME}/${OutputTemplate.TITLE}"
+                }
+
+                preferences.clips.isNotEmpty() -> CLIP_NAME
+                else -> preferences.outputTemplate
+            }
+        this += listOf("--output", folder + name)
+    }
+
+    private val DownloadPreferences.embedsCover: Boolean
+        get() = type == MediaType.Audio && embedMetadata
+
+    /** For arguments that yt-dlp takes for a template although they are a path. */
+    private fun String.asLiteral() = replace("%", "%%")
+
+    /**
+     * Sets [field] to this text with `--parse-metadata`. The empty field in front keeps yt-dlp from
+     * taking a text such as "Music" for the name of a field.
+     */
+    private fun String.asField(field: String): String {
+        val text = replace('\\', '⧹').asLiteral().replace(":", "\\:")
+        return "%(selkie_|)s$text:%($field)s"
+    }
+
+    /** yt-dlp splits its configuration files like a shell does. */
+    private fun String.quoted() = "'" + replace("'", "'\"'\"'") + "'"
+
+    private companion object {
+        const val CLIP_NAME =
+            OutputTemplate.BASENAME +
+                " [%(section_start)d-%(section_end)d]" +
+                OutputTemplate.EXTENSION
+        const val CHAPTER_NAME =
+            OutputTemplate.BASENAME +
+                "/%(section_number)d - %(section_title).200B" +
+                OutputTemplate.EXTENSION
+        const val CROP_TO_SQUARE =
+            "ThumbnailsConvertor+ffmpeg_o:-c:v mjpeg -vf " +
+                "crop=\"'if(gt(ih,iw),iw,ih)':'if(gt(iw,ih),ih,iw)'\""
+    }
+}

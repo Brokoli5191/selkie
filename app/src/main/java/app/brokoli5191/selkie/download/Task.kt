@@ -1,171 +1,101 @@
 package app.brokoli5191.selkie.download
 
 import app.brokoli5191.selkie.database.objects.CommandTemplate
-import app.brokoli5191.selkie.download.Task.TypeInfo
-import app.brokoli5191.selkie.download.Task.ViewState
-import app.brokoli5191.selkie.util.DownloadUtil
-import app.brokoli5191.selkie.util.Format
-import app.brokoli5191.selkie.util.VideoInfo
-import app.brokoli5191.selkie.util.toHttpsUrl
-import kotlin.math.roundToInt
-import kotlinx.coroutines.Job
+import app.brokoli5191.selkie.errors.ErrorCategory
+import java.util.UUID
 import kotlinx.serialization.Serializable
-import kotlinx.serialization.Transient
 
-private val TypeInfo.id: String
-    get() =
-        when (this) {
-            is TypeInfo.CustomCommand -> "${template.id}_${template.name}"
-            is TypeInfo.Playlist -> "$index"
-            TypeInfo.URL -> ""
-        }
-
-private fun makeId(
-    url: String,
-    type: TypeInfo,
-    preferences: DownloadUtil.DownloadPreferences,
-): String = "${url}_${type.id}_${preferences.hashCode()}"
-
+/** One entry in the queue, with everything that is needed to go on with it after a restart. */
 @Serializable
 data class Task(
+    /** One link, or several separated by line breaks for a command. */
     val url: String,
-    val type: TypeInfo = TypeInfo.URL,
-    val preferences: DownloadUtil.DownloadPreferences,
-    val id: String = makeId(url, type, preferences),
-) : Comparable<Task> {
+    val job: Job,
+    val state: TaskState = TaskState.Queued,
+    /** Known from the beginning if the link was looked up before, otherwise a little later. */
+    val info: MediaInfo = MediaInfo(),
+    /** The user allowed mobile data for this task only. */
+    val allowMobileData: Boolean = false,
+    val id: String = UUID.randomUUID().toString(),
+    val createdAt: Long = System.currentTimeMillis(),
+    /** Decides whose turn it is. Later than [createdAt] if the task was started again. */
+    val queuedAt: Long = createdAt,
+) {
+    @Serializable
+    sealed interface Job {
+        /** @param item the place in the playlist, if there is one */
+        @Serializable
+        data class Media(
+            val preferences: DownloadPreferences,
+            val item: PlaylistItem? = null,
+        ) : Job
 
-    val timeCreated: Long = System.currentTimeMillis()
+        @Serializable data class Command(val template: CommandTemplate) : Job
+    }
+}
 
-    override fun compareTo(other: Task): Int {
-        return timeCreated.compareTo(other.timeCreated)
+@Serializable
+sealed interface TaskState {
+    /** Waits for a free place. */
+    @Serializable data object Queued : TaskState
+
+    /** Asks the website what there is to download. */
+    @Serializable data object LookingUp : TaskState
+
+    /** How far it is stands in [Downloader.progress]. */
+    @Serializable data object Downloading : TaskState
+
+    /** Goes on by itself. */
+    @Serializable data class WaitingForNetwork(val reason: Reason) : TaskState
+
+    /** @param isInterrupted nobody canceled it, the app was closed */
+    @Serializable
+    data class Canceled(val fraction: Float? = null, val isInterrupted: Boolean = false) : TaskState
+
+    @Serializable data class Failed(val error: TaskError) : TaskState
+
+    /** @param files paths or content URIs */
+    @Serializable data class Completed(val files: List<String>) : TaskState
+
+    enum class Reason {
+        Offline,
+        /** There is only mobile data, and the settings do not allow it. */
+        MobileData,
     }
 
-    @Serializable
-    sealed interface TypeInfo {
+    /** A process works on it. */
+    val isRunning: Boolean
+        get() = this == LookingUp || this == Downloading
 
-        @Serializable data class Playlist(val index: Int = 0) : TypeInfo
+    /** It is running or will be without any help. */
+    val isActive: Boolean
+        get() = isRunning || this == Queued || this is WaitingForNetwork
 
-        @Serializable data class CustomCommand(val template: CommandTemplate) : TypeInfo
+    /** It can be started again. */
+    val isStopped: Boolean
+        get() = this is Canceled || this is Failed
+}
 
-        @Serializable data object URL : TypeInfo
-    }
-
-    @Serializable
-    data class State(
-        val downloadState: DownloadState,
-        val videoInfo: VideoInfo?,
-        val viewState: ViewState,
-    )
-
-    @Serializable
-    sealed interface DownloadState : Comparable<DownloadState> {
-
-        interface Cancelable {
-            val job: Job
-            val taskId: String
-            val action: RestartableAction
-        }
-
-        interface Restartable {
-            val action: RestartableAction
-        }
-
-        @Serializable data object Idle : DownloadState
-
-        @Serializable
-        data class FetchingInfo(
-            @Transient override val job: Job = Job(),
-            override val taskId: String,
-        ) : DownloadState, Cancelable {
-            override val action: RestartableAction = RestartableAction.FetchInfo
-        }
-
-        @Serializable data object ReadyWithInfo : DownloadState
-
-        @Serializable
-        data class Running(
-            @Transient override val job: Job = Job(),
-            override val taskId: String,
-            val progress: Float = PROGRESS_INDETERMINATE,
-            val progressText: String = "",
-        ) : DownloadState, Cancelable {
-            override val action: RestartableAction = RestartableAction.Download
-        }
-
-        @Serializable
-        data class Canceled(override val action: RestartableAction, val progress: Float? = null) :
-            DownloadState, Restartable
-
-        @Serializable
-        data class Error(
-            @Transient val throwable: Throwable = Throwable(),
-            override val action: RestartableAction,
-        ) : DownloadState, Restartable
-
-        @Serializable data class Completed(val filePath: String?) : DownloadState
-
-        override fun compareTo(other: DownloadState): Int {
-            return ordinal - other.ordinal
-        }
-
-        private val ordinal: Int
-            get() =
-                when (this) {
-                    is Canceled -> 4
-                    is Error -> 5
-                    is Completed -> 6
-                    Idle -> 3
-                    is FetchingInfo -> 2
-                    ReadyWithInfo -> 1
-                    is Running -> 0
-                }
-    }
-
-    @Serializable
-    sealed interface RestartableAction {
-        @Serializable data object FetchInfo : RestartableAction
-
-        @Serializable data object Download : RestartableAction
-    }
-
-    @Serializable
-    data class ViewState(
-        val url: String = "https://www.example.com",
-        val title: String = "",
-        val uploader: String = "",
-        val extractorKey: String = "",
-        val duration: Int = 0,
-        val fileSizeApprox: Double = .0,
-        val thumbnailUrl: String? = null,
-        val videoFormats: List<Format>? = null,
-        val audioOnlyFormats: List<Format>? = null,
-    ) {
-        companion object {
-            fun fromVideoInfo(info: VideoInfo): ViewState {
-                val formats =
-                    info.requestedFormats
-                        ?: info.requestedDownloads?.map { it.toFormat() }
-                        ?: emptyList()
-
-                val videoFormats = formats.filter { it.containsVideo() }
-                val audioOnlyFormats = formats.filter { it.isAudioOnly() }
-
-                return ViewState(
-                    url = info.originalUrl.toString(),
-                    title = info.title,
-                    uploader = info.uploader ?: info.channel ?: info.uploaderId.toString(),
-                    extractorKey = info.extractorKey,
-                    duration = info.duration?.roundToInt() ?: 0,
-                    thumbnailUrl = info.thumbnail.toHttpsUrl(),
-                    fileSizeApprox = info.fileSize ?: info.fileSizeApprox ?: .0,
-                    videoFormats = videoFormats,
-                    audioOnlyFormats = audioOnlyFormats,
-                )
-            }
-        }
+@Serializable
+data class TaskError(
+    val category: ErrorCategory,
+    /** The original message, shortened. The complete output is in [TaskLogs]. */
+    val message: String,
+    val step: Step,
+) {
+    enum class Step {
+        LookUp,
+        Download,
     }
 
     companion object {
-        private const val PROGRESS_INDETERMINATE = -1f
+        private const val MAX_LENGTH = 1000
+
+        fun of(category: ErrorCategory, message: String, step: Step) =
+            TaskError(category, message.trim().shorten(), step)
+
+        // The end tells more than the beginning, there may be many warnings before the error.
+        private fun String.shorten() =
+            if (length <= MAX_LENGTH) this else "…" + takeLast(MAX_LENGTH - 1)
     }
 }

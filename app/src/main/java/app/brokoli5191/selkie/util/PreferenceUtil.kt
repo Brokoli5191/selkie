@@ -11,7 +11,13 @@ import app.brokoli5191.selkie.App.Companion.context
 import app.brokoli5191.selkie.App.Companion.isDebugBuild
 import app.brokoli5191.selkie.R
 import app.brokoli5191.selkie.database.objects.CommandTemplate
-import app.brokoli5191.selkie.download.Task
+import app.brokoli5191.selkie.download.AudioConversion
+import app.brokoli5191.selkie.download.AudioFormat
+import app.brokoli5191.selkie.download.AudioQuality
+import app.brokoli5191.selkie.download.DownloadPreferences
+import app.brokoli5191.selkie.download.OutputTemplate
+import app.brokoli5191.selkie.download.Resolution
+import app.brokoli5191.selkie.download.VideoFormat
 import app.brokoli5191.selkie.ui.theme.DEFAULT_SEED_COLOR
 import app.brokoli5191.selkie.update.AppUpdates
 import app.brokoli5191.selkie.util.PreferenceUtil.getInt
@@ -21,22 +27,22 @@ import com.tencent.mmkv.MMKV
 import java.util.Locale
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
-import kotlinx.serialization.encodeToString
-import kotlinx.serialization.json.Json
 
 const val CUSTOM_COMMAND = "custom_command"
 const val CONCURRENT = "concurrent_fragments"
 const val EXTRACT_AUDIO = "extract_audio"
 const val THUMBNAIL = "create_thumbnail"
-const val YT_DLP_VERSION = "yt-dlp_init"
 const val YT_DLP_AUTO_UPDATE = "yt-dlp_update"
 const val DEBUG = "debug"
 const val CONFIGURE = "configure"
@@ -47,6 +53,7 @@ const val AUDIO_FORMAT = "audio_format_preferred"
 const val AUDIO_QUALITY = "audio_quality"
 const val VIDEO_FORMAT = "video_format"
 const val VIDEO_QUALITY = "quality"
+const val PREFER_ORIGINAL_AUDIO = "prefer_original_audio"
 
 const val FORMAT_SORTING = "format_sorting"
 const val SORTING_FIELDS = "sorting_fields"
@@ -73,7 +80,6 @@ const val CONVERT_SUBTITLE = "convert_subtitle"
 const val AUTO_TRANSLATED_SUBTITLES = "translated_subs"
 
 const val TEMPLATE_ID = "template_id"
-const val MAX_FILE_SIZE = "max_file_size"
 const val SPONSORBLOCK = "sponsorblock"
 const val SPONSORBLOCK_CATEGORIES = "sponsorblock_categories"
 const val ARIA2C = "aria2c"
@@ -101,7 +107,6 @@ const val CUSTOM_OUTPUT_TEMPLATE = "custom_output_template"
 const val DOWNLOAD_ARCHIVE = "download_archive"
 const val EMBED_METADATA = "embed_metadata"
 const val RESTRICT_FILENAMES = "restrict_filenames"
-const val AV1_HARDWARE_ACCELERATED = "av1_hardware_accelerated"
 const val FORCE_IPV4 = "force_ipv4"
 const val MERGE_OUTPUT_MKV = "merge_to_mkv"
 const val USE_CUSTOM_AUDIO_PRESET = "custom_audio_preset"
@@ -181,7 +186,6 @@ const val TEMPLATE_EXAMPLE = """--no-mtime -S "ext""""
 
 const val TEMPLATE_SHORTCUTS = "template_shortcuts"
 
-const val TASK_LIST = "task_list"
 const val SAVED_LINKS = "saved_links"
 
 val paletteStyles =
@@ -204,14 +208,15 @@ private val StringPreferenceDefaults =
         SPONSORBLOCK_CATEGORIES to "default",
         MAX_RATE to "1000",
         SUBTITLE_LANGUAGE to "en.*,.*-orig",
-        OUTPUT_TEMPLATE to DownloadUtil.OUTPUT_TEMPLATE_ID,
-        CUSTOM_OUTPUT_TEMPLATE to DownloadUtil.OUTPUT_TEMPLATE_ID,
+        OUTPUT_TEMPLATE to OutputTemplate.TITLE_AND_ID,
+        CUSTOM_OUTPUT_TEMPLATE to OutputTemplate.TITLE_AND_ID,
     )
 
 private val BooleanPreferenceDefaults =
     mapOf(
         FORMAT_SELECTION to true,
         CONFIGURE to true,
+        PREFER_ORIGINAL_AUDIO to true,
         CELLULAR_DOWNLOAD to false,
         YT_DLP_AUTO_UPDATE to true,
         NOTIFICATION to true,
@@ -245,10 +250,9 @@ fun String.getStringDefault() = StringPreferenceDefaults.getOrElse(this) { "" }
 
 object PreferenceUtil {
     private val kv: MMKV = MMKV.defaultMMKV()
-    private val json = Json {
-        ignoreUnknownKeys = true
-        allowStructuredMapKeys = true
-    }
+
+    // Counts every change. MMKV does not tell anybody about them.
+    private val changes = MutableStateFlow(0)
 
     fun String.getInt(default: Int = IntPreferenceDefaults.getOrElse(this) { 0 }): Int =
         kv.decodeInt(this, default)
@@ -264,13 +268,21 @@ object PreferenceUtil {
     fun String.getLong(default: Long = LongPreferenceDefaults.getOrElse(this) { 0L }) =
         kv.decodeLong(this, default)
 
-    fun String.updateString(newString: String) = kv.encode(this, newString)
+    /** The setting and all its changes. */
+    fun String.booleanFlow(): Flow<Boolean> = changes.map { getBoolean() }.distinctUntilChanged()
 
-    fun String.updateInt(newInt: Int) = kv.encode(this, newInt)
+    fun String.updateString(newString: String) = update { kv.encode(this, newString) }
 
-    fun String.updateLong(newLong: Long) = kv.encode(this, newLong)
+    fun String.updateInt(newInt: Int) = update { kv.encode(this, newInt) }
 
-    fun String.updateBoolean(newValue: Boolean) = kv.encode(this, newValue)
+    fun String.updateLong(newLong: Long) = update { kv.encode(this, newLong) }
+
+    fun String.updateBoolean(newValue: Boolean) = update { kv.encode(this, newValue) }
+
+    private inline fun update(write: () -> Unit) {
+        write()
+        changes.update { it + 1 }
+    }
 
     fun updateValue(key: String, b: Boolean) = key.updateBoolean(b)
 
@@ -337,9 +349,6 @@ object PreferenceUtil {
     }
 
     fun getSponsorBlockCategories(): String = SPONSORBLOCK_CATEGORIES.getString()
-
-    const val COOKIE_HEADER =
-        "# Netscape HTTP Cookie File\n" + "# Auto-generated by Selkie built-in WebView\n"
 
     val templateListStateFlow: StateFlow<List<CommandTemplate>> =
         DatabaseUtil.getTemplateFlow()
@@ -436,19 +445,6 @@ object PreferenceUtil {
             kv.encode(DYNAMIC_COLOR, enabled)
         }
     }
-
-    fun encodeTaskListBackup(map: Map<Task, Task.State>) = runCatching {
-        json.encodeToString<Map<Task, Task.State>>(map)
-    }
-        .onSuccess { kv.encode(TASK_LIST, it) }
-        .onFailure { it.printStackTrace() }
-
-    fun decodeTaskListBackup(): Map<Task, Task.State> =
-        runCatching {
-            kv.decodeString(TASK_LIST)?.let { json.decodeFromString<Map<Task, Task.State>>(it) }
-        }
-            .onFailure { it.printStackTrace() }
-            .getOrNull() ?: emptyMap()
 
     fun getSavedLinks(): Set<String> = kv.decodeStringSet(SAVED_LINKS) ?: emptySet()
 
@@ -566,68 +562,44 @@ object PreferenceStrings {
     }
 
     @Composable
-    fun getAudioPresetText(preferences: DownloadUtil.DownloadPreferences): String {
-        return with(preferences) {
-            when {
-                formatSorting -> {
-                    sortingFields
-                }
-
-                !useCustomAudioPreset -> {
-                    stringResource(R.string.best_quality)
-                }
-
-                convertAudio -> {
-                    when (audioConvertFormat) {
-                        CONVERT_MP3 -> stringResource(R.string.convert_to, "MP3")
-                        else -> stringResource(R.string.convert_to, "M4A")
+    fun getAudioPresetText(preferences: DownloadPreferences): String {
+        if (preferences.customSorting.isNotEmpty()) return preferences.customSorting
+        return when (preferences.audioConversion) {
+            AudioConversion.Mp3 -> stringResource(R.string.convert_to, "MP3")
+            AudioConversion.M4a -> stringResource(R.string.convert_to, "M4A")
+            AudioConversion.None -> {
+                val format =
+                    when (preferences.audioFormat) {
+                        AudioFormat.M4a -> stringResource(R.string.prefer_placeholder, "M4A")
+                        AudioFormat.Opus -> stringResource(R.string.prefer_placeholder, "OPUS")
+                        AudioFormat.Any -> null
                     }
-                }
-
-                else -> {
-                    val preferredFormat =
-                        when (audioFormat) {
-                            M4A -> stringResource(R.string.prefer_placeholder, "M4A")
-                            OPUS -> stringResource(R.string.prefer_placeholder, "OPUS")
-                            else -> null
-                        }
-                    val preferredQuality =
-                        when (audioQuality) {
-                            NOT_SPECIFIED -> stringResource(R.string.best_quality)
-                            HIGH -> "192 Kbps"
-                            MEDIUM -> "128 Kbps"
-                            LOW -> "64 Kbps"
-                            ULTRA_LOW -> "32 Kbps"
-                            else -> stringResource(R.string.lowest_bitrate)
-                        }
-                    listOfNotNull(preferredFormat, preferredQuality).joinToString(separator = ", ")
-                }
+                listOfNotNull(format, getAudioQualityText(preferences.audioQuality)).joinToString()
             }
         }
     }
 
     @Composable
-    fun getVideoPresetText(preferences: DownloadUtil.DownloadPreferences): String {
-        return with(preferences) {
-            when {
-                formatSorting -> {
-                    sortingFields
-                }
+    private fun getAudioQualityText(quality: AudioQuality): String =
+        if (quality == AudioQuality.Highest) stringResource(R.string.best_quality)
+        else quality.name.removePrefix("Kbps") + " Kbps"
 
-                else -> {
-                    val preferredFormat =
-                        stringResource(
-                            id = R.string.prefer_placeholder,
-                            stringResource(
-                                id =
-                                    if (videoFormat == FORMAT_QUALITY) R.string.quality
-                                    else R.string.legacy,
-                            ),
-                        )
-                    val preferredResolution = getVideoResolutionDesc(videoResolution)
-                    listOf(preferredFormat, preferredResolution).joinToString(separator = ", ")
-                }
+    @Composable
+    fun getVideoPresetText(preferences: DownloadPreferences): String {
+        if (preferences.customSorting.isNotEmpty()) return preferences.customSorting
+        val format =
+            when (preferences.videoFormat) {
+                VideoFormat.Compatible -> R.string.legacy
+                VideoFormat.Quality -> R.string.quality
             }
-        }
+        val resolution =
+            when (preferences.resolution) {
+                Resolution.Highest -> stringResource(R.string.best_quality)
+                Resolution.Lowest -> stringResource(R.string.lowest_quality)
+                else -> preferences.resolution.name.removePrefix("P") + "p"
+            }
+        return stringResource(R.string.prefer_placeholder, stringResource(format)) +
+            ", " +
+            resolution
     }
 }

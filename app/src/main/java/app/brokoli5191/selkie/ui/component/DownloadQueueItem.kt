@@ -1,6 +1,5 @@
 package app.brokoli5191.selkie.ui.component
 
-import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -30,7 +29,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ProgressIndicatorDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.windowsizeclass.WindowWidthSizeClass
@@ -156,7 +154,7 @@ val GreenTonalPalettes = Color.Green.toTonalPalettes()
 fun CustomCommandTaskItem(
     modifier: Modifier = Modifier,
     status: TaskStatus = TaskStatus.ERROR,
-    progress: Float = .85f,
+    progress: Float? = .85f,
     url: String = "https://www.example.com",
     templateName: String = "Template Example",
     progressText: String =
@@ -242,24 +240,21 @@ fun CustomCommandTaskItem(
                         }
 
                         TaskStatus.RUNNING -> {
-                            val animatedProgress by
-                                animateFloatAsState(
-                                    targetValue = progress,
-                                    animationSpec = ProgressIndicatorDefaults.ProgressAnimationSpec,
-                                )
-                            if (progress < 0)
+                            val modifier = Modifier.padding(8.dp).size(24.dp)
+                            if (progress == null) {
                                 CircularProgressIndicator(
-                                    modifier = Modifier.padding(8.dp).size(24.dp),
+                                    modifier = modifier,
                                     strokeWidth = 5.dp,
                                     color = accentColor,
                                 )
-                            else
+                            } else {
                                 CircularProgressIndicator(
-                                    modifier = Modifier.padding(8.dp).size(24.dp),
+                                    progress = { progress },
+                                    modifier = modifier,
                                     strokeWidth = 5.dp,
-                                    progress = animatedProgress,
                                     color = accentColor,
                                 )
+                            }
                         }
 
                         TaskStatus.ERROR -> {

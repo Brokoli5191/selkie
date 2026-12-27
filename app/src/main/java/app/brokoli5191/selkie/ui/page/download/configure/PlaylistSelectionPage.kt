@@ -1,4 +1,4 @@
-package app.brokoli5191.selkie.ui.page.downloadv2.configure
+package app.brokoli5191.selkie.ui.page.download.configure
 
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
@@ -34,7 +34,6 @@ import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.material3.rememberTooltipState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -51,29 +50,18 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import app.brokoli5191.selkie.R
-import app.brokoli5191.selkie.download.DownloaderV2
-import app.brokoli5191.selkie.download.TaskFactory
+import app.brokoli5191.selkie.download.Downloader
+import app.brokoli5191.selkie.download.toTasks
+import app.brokoli5191.selkie.settings.DownloadSettings
 import app.brokoli5191.selkie.ui.common.HapticFeedback.slightHapticFeedback
 import app.brokoli5191.selkie.ui.component.FullScreenSheet
 import app.brokoli5191.selkie.ui.component.PlaylistItem
 import app.brokoli5191.selkie.ui.component.SelkieModalBottomSheet
 import app.brokoli5191.selkie.ui.page.download.PlaylistSelectionDialog
-import app.brokoli5191.selkie.ui.page.downloadv2.configure.DownloadDialogViewModel.SelectionState
-import app.brokoli5191.selkie.ui.page.settings.format.AudioQuickSettingsDialog
-import app.brokoli5191.selkie.ui.page.settings.format.VideoQuickSettingsDialog
-import app.brokoli5191.selkie.util.AUDIO_CONVERSION_FORMAT
-import app.brokoli5191.selkie.util.AUDIO_CONVERT
-import app.brokoli5191.selkie.util.AUDIO_FORMAT
-import app.brokoli5191.selkie.util.AUDIO_QUALITY
+import app.brokoli5191.selkie.ui.page.download.configure.DownloadDialogViewModel.SelectionState
 import app.brokoli5191.selkie.util.DownloadType.Audio
 import app.brokoli5191.selkie.util.DownloadType.Video
-import app.brokoli5191.selkie.util.DownloadUtil
 import app.brokoli5191.selkie.util.PlaylistResult
-import app.brokoli5191.selkie.util.PreferenceUtil.updateBoolean
-import app.brokoli5191.selkie.util.PreferenceUtil.updateInt
-import app.brokoli5191.selkie.util.USE_CUSTOM_AUDIO_PRESET
-import app.brokoli5191.selkie.util.VIDEO_FORMAT
-import app.brokoli5191.selkie.util.VIDEO_QUALITY
 import kotlinx.coroutines.launch
 import org.koin.compose.koinInject
 
@@ -81,16 +69,15 @@ import org.koin.compose.koinInject
 @Composable
 fun PlaylistSelectionPage(
     state: SelectionState.PlaylistSelection,
-    downloader: DownloaderV2 = koinInject(),
+    downloader: Downloader = koinInject(),
+    settings: DownloadSettings = koinInject(),
     onDismissRequest: () -> Unit = {},
 ) {
-    var preferences by remember {
-        mutableStateOf(DownloadUtil.DownloadPreferences.createFromPreferences())
-    }
+    var preferences by remember { mutableStateOf(settings.preferences()) }
     var showVideoPresetDialog by remember { mutableStateOf(false) }
     var showAudioPresetDialog by remember { mutableStateOf(false) }
 
-    var taskList by remember { mutableStateOf(emptyList<TaskFactory.TaskWithState>()) }
+    var positions by remember { mutableStateOf(emptyList<Int>()) }
 
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
 
@@ -105,7 +92,7 @@ fun PlaylistSelectionPage(
 
     FullScreenSheet(sheetState = sheetState, onDismissRequest = onBack) {
         PlaylistSelectionPageImpl(result = state.result, onDismissRequest = onBack) {
-            taskList = it
+            positions = it
             showConfigurationSheet = true
         }
     }
@@ -139,10 +126,7 @@ fun PlaylistSelectionPage(
                 },
                 onDismissRequest = onDismissConfigurationSheet,
                 onDownload = {
-                    val preferences = preferences.copy(extractAudio = it == Audio)
-                    taskList
-                        .map { it.copy(task = it.task.copy(preferences = preferences)) }
-                        .forEach(downloader::enqueue)
+                    downloader.enqueue(state.result.toTasks(positions, preferences.ofType(it)))
                     onDismissConfigurationSheet()
                     onBack()
                 },
@@ -150,56 +134,12 @@ fun PlaylistSelectionPage(
         }
     }
 
+    val onPresetChange = { preferences = settings.preferences() }
     if (showVideoPresetDialog) {
-        var res by remember(preferences) { mutableIntStateOf(preferences.videoResolution) }
-        var format by remember(preferences) { mutableIntStateOf(preferences.videoFormat) }
-
-        VideoQuickSettingsDialog(
-            videoResolution = res,
-            videoFormatPreference = format,
-            onResolutionSelect = { res = it },
-            onFormatSelect = { format = it },
-            onDismissRequest = { showVideoPresetDialog = false },
-            onSave = {
-                VIDEO_FORMAT.updateInt(format)
-                VIDEO_QUALITY.updateInt(res)
-                preferences = DownloadUtil.DownloadPreferences.createFromPreferences()
-            },
-        )
+        VideoPresetDialog(onChange = onPresetChange) { showVideoPresetDialog = false }
     }
-
     if (showAudioPresetDialog) {
-        var quality by remember(preferences) { mutableIntStateOf(preferences.audioQuality) }
-        var customPreset by
-            remember(preferences) { mutableStateOf(preferences.useCustomAudioPreset) }
-        var conversionFmt by
-            remember(preferences) { mutableIntStateOf(preferences.audioConvertFormat) }
-        var convertAudio by remember(preferences) { mutableStateOf(preferences.convertAudio) }
-        var preferredFormat by remember(preferences) { mutableIntStateOf(preferences.audioFormat) }
-
-        AudioQuickSettingsDialog(
-            modifier = Modifier,
-            preferences = preferences,
-            audioQuality = quality,
-            onQualitySelect = { quality = it },
-            useCustomAudioPreset = customPreset,
-            onCustomPresetToggle = { customPreset = it },
-            convertAudio = convertAudio,
-            onConvertToggled = { convertAudio = it },
-            conversionFormat = conversionFmt,
-            onConversionSelect = { conversionFmt = it },
-            preferredFormat = preferredFormat,
-            onPreferredSelect = { preferredFormat = it },
-            onDismissRequest = { showAudioPresetDialog = false },
-            onSave = {
-                AUDIO_QUALITY.updateInt(quality)
-                USE_CUSTOM_AUDIO_PRESET.updateBoolean(customPreset)
-                AUDIO_CONVERSION_FORMAT.updateInt(conversionFmt)
-                AUDIO_CONVERT.updateBoolean(convertAudio)
-                AUDIO_FORMAT.updateInt(preferredFormat)
-                preferences = DownloadUtil.DownloadPreferences.createFromPreferences()
-            },
-        )
+        AudioPresetDialog(onChange = onPresetChange) { showAudioPresetDialog = false }
     }
 }
 
@@ -208,7 +148,7 @@ fun PlaylistSelectionPage(
 fun PlaylistSelectionPageImpl(
     result: PlaylistResult,
     onDismissRequest: () -> Unit = {},
-    onConfirmSelection: (List<TaskFactory.TaskWithState>) -> Unit,
+    onConfirmSelection: (positions: List<Int>) -> Unit,
 ) {
     val view = LocalView.current
 
@@ -257,15 +197,7 @@ fun PlaylistSelectionPageImpl(
                         modifier = Modifier.padding(end = 8.dp),
                         onClick = {
                             view.slightHapticFeedback()
-                            onConfirmSelection(
-                                TaskFactory.createWithPlaylistResult(
-                                    playlistUrl =
-                                        result.originalUrl ?: result.webpageUrl.toString(),
-                                    indexList = selectedItems,
-                                    playlistResult = result,
-                                    preferences = DownloadUtil.DownloadPreferences.EMPTY,
-                                ),
-                            )
+                            onConfirmSelection(selectedItems.sorted())
                         },
                         enabled = selectedItems.isNotEmpty(),
                     ) {
