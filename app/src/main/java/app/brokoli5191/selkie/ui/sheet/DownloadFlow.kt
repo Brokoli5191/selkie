@@ -11,6 +11,7 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -53,7 +54,8 @@ fun DownloadFlow(viewModel: SheetViewModel, settings: Settings, onClosed: () -> 
         viewModel.close()
         onClosed()
     }
-    val open = rememberFileOpener(::leave)
+    val messages = remember { SnackbarHostState() }
+    val open = rememberFileOpener(messages, ::leave)
     fun fix(remedy: Remedy) {
         when (remedy) {
             Remedy.SignIn -> viewModel.showSignIn()
@@ -127,6 +129,7 @@ fun DownloadFlow(viewModel: SheetViewModel, settings: Settings, onClosed: () -> 
                 }
         }
     }
+    SheetMessage(messages)
 }
 
 private val Step.isOnSheet: Boolean

@@ -1,10 +1,15 @@
 package app.brokoli5191.selkie.ui.sheet
 
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.test.hasScrollToNodeAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performScrollToNode
+import app.brokoli5191.selkie.R
 import app.brokoli5191.selkie.database.objects.CommandTemplate
 import app.brokoli5191.selkie.download.DownloadPreferences
 import app.brokoli5191.selkie.download.Format
@@ -68,11 +73,13 @@ class SheetScreenshots(look: Look) : ScreenshotTest(look) {
             formats = listOf(Format("a", ext = "mp3", vcodec = "none", acodec = "mp3")),
         )
 
+    /** @param above what lies on top of the sheet */
     private fun sheet(
         name: String,
         state: SheetState,
         press: String? = null,
         isOpen: Boolean = false,
+        above: @Composable () -> Unit = {},
     ) {
         show {
             SelkieTheme(selkieColors(look.isDark)) {
@@ -87,6 +94,7 @@ class SheetScreenshots(look: Look) : ScreenshotTest(look) {
                         actions = nobody<SheetActions>(),
                     )
                 }
+                above()
             }
         }
         if (isOpen) compose.onNodeWithContentDescription("More options").press()
@@ -307,6 +315,19 @@ class SheetScreenshots(look: Look) : ScreenshotTest(look) {
         sheet("savedImages", allOf(images(8)).withCopy(*Array(8) { MediaType.Image }))
 
     @Test fun savedImage() = sheet("savedImage", allOf(images(1)).withCopy(MediaType.Image))
+
+    /** Android does not let Selkie open what an earlier installation has saved. */
+    @Test
+    fun savedClosed() {
+        val messages = SnackbarHostState()
+        val state = options(Answer.Media(video, DownloadPreferences())).withCopy(MediaType.Video)
+        sheet("savedClosed", state) {
+            SheetMessage(messages)
+            val text = stringResource(R.string.file_of_earlier_installation)
+            val action = stringResource(R.string.allow_access)
+            LaunchedEffect(messages) { messages.showSnackbar(text, action) }
+        }
+    }
 
     @Test
     fun command() {

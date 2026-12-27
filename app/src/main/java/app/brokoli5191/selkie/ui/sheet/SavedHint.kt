@@ -6,6 +6,8 @@ import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
@@ -23,6 +25,8 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import app.brokoli5191.selkie.R
 import app.brokoli5191.selkie.ui.component.ActionRow
+import app.brokoli5191.selkie.ui.component.CardDialog
+import app.brokoli5191.selkie.ui.component.DialogButton
 import app.brokoli5191.selkie.ui.component.RowGroup
 import app.brokoli5191.selkie.ui.component.rememberOtherApps
 
@@ -59,30 +63,52 @@ internal fun SavedHint(file: String?, onOpen: (String) -> Unit, modifier: Modifi
     }
 }
 
-/** Opens files in another app. As soon as that covers the sheet, nobody needs it any more. */
+/**
+ * Opens files in another app. As soon as that covers the sheet, nobody needs it any more.
+ *
+ * @param messages what to say if that does not work, for [SheetMessage]
+ */
 @Composable
-internal fun rememberFileOpener(leave: () -> Unit): (String) -> Unit {
-    val context = LocalContext.current
-    val messages = remember { SnackbarHostState() }
+internal fun rememberFileOpener(
+    messages: SnackbarHostState,
+    leave: () -> Unit,
+): (String) -> Unit {
     val apps = rememberOtherApps(messages)
     val leaveNow by rememberUpdatedState(leave)
     var isOpening by remember { mutableStateOf(false) }
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { isOpening = false }
     LifecycleEventEffect(Lifecycle.Event.ON_STOP) { if (isOpening) leaveNow() }
 
-    // The sheet would hide a snackbar.
     val message = messages.currentSnackbarData
-    LaunchedEffect(message) {
-        if (message != null) {
-            isOpening = false
-            Toast.makeText(context, message.visuals.message, Toast.LENGTH_SHORT).show()
-            message.dismiss()
-        }
-    }
+    LaunchedEffect(message) { if (message != null) isOpening = false }
     return remember(apps) {
         { file ->
             isOpening = true
             apps.open(file)
+        }
+    }
+}
+
+/** Says what a snackbar says elsewhere. The sheet would hide that. */
+@Composable
+internal fun SheetMessage(messages: SnackbarHostState) {
+    val message = messages.currentSnackbarData ?: return
+    val text = message.visuals.message
+    val action = message.visuals.actionLabel
+    if (action == null) {
+        val context = LocalContext.current
+        LaunchedEffect(message) {
+            Toast.makeText(context, text, Toast.LENGTH_SHORT).show()
+            message.dismiss()
+        }
+    } else {
+        // That is all that somebody can do about a file that does not open.
+        CardDialog(
+            title = stringResource(R.string.folder_allow_all_files),
+            onDismiss = message::dismiss,
+            confirm = { DialogButton(action, message::performAction) },
+        ) {
+            Text(text, Modifier.verticalScroll(rememberScrollState()))
         }
     }
 }

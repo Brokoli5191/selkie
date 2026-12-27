@@ -4,8 +4,12 @@ import android.app.Application
 import android.content.Intent
 import android.os.Environment
 import androidx.activity.ComponentActivity
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.SnackbarResult
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertIsDisplayed
@@ -165,7 +169,11 @@ class SheetTest {
         // It keeps the folders of the test before this one, and every test has its own.
         ReflectionHelpers.getStaticField<MutableMap<*, *>>(FileProvider::class.java, "sCache")
             .clear()
-        compose.setContent { open = rememberFileOpener { timesLeft++ } }
+        compose.setContent {
+            val messages = remember { SnackbarHostState() }
+            open = rememberFileOpener(messages) { timesLeft++ }
+            SheetMessage(messages)
+        }
     }
 
     private fun openFile(file: File) {
@@ -200,5 +208,27 @@ class SheetTest {
         assertEquals("This file is no longer available", ShadowToast.getTextOfLatestToast())
         compose.activityRule.scenario.moveToState(Lifecycle.State.CREATED)
         assertEquals(0, timesLeft)
+    }
+
+    // That is how it is with the files of an earlier installation.
+    @Test
+    fun `if something can be done about a file, the sheet offers it`() {
+        val answers = mutableListOf<SnackbarResult>()
+        val messages = SnackbarHostState()
+        compose.setContent {
+            SelkieTheme(fakeSettings()) { SheetMessage(messages) }
+            LaunchedEffect(messages) {
+                repeat(2) { answers += messages.showSnackbar("Android says no.", "Allow") }
+            }
+        }
+
+        compose.onNodeWithText("Android says no.").assertIsDisplayed()
+        press("Allow")
+        assertEquals(listOf(SnackbarResult.ActionPerformed), answers)
+
+        press("Cancel")
+        assertEquals(listOf(SnackbarResult.ActionPerformed, SnackbarResult.Dismissed), answers)
+        compose.onNodeWithText("Android says no.").assertDoesNotExist()
+        assertEquals(null, ShadowToast.getLatestToast())
     }
 }
