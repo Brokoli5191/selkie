@@ -37,6 +37,7 @@ class MediaLookup(
     ): Result =
         // The answer can have several megabytes, too much for the thread that draws the screen.
         withContext(dispatcher) {
+            folder.mkdirs()
             try {
                 var isSignedIn = false
                 val output =
@@ -79,6 +80,8 @@ class MediaLookup(
         }
 
     private fun remember(url: String, isSignedIn: Boolean, answer: String) {
+        // Somebody has signed out in the meantime, see CookieStore.
+        if (isSignedIn && !folder.exists()) return
         folder
             .listFiles()
             .orEmpty()

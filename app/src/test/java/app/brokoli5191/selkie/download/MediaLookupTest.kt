@@ -80,6 +80,26 @@ class MediaLookupTest {
         assertTrue(lookup.find(url, isSignedIn = true)!!.exists())
     }
 
+    // Signing out deletes the whole folder, and this one was still on its way.
+    @Test
+    fun `an answer that arrives after signing out is not kept`() = runTest {
+        connections.settings = ConnectionSettings(cookies = File("cookies.txt"))
+        val folder = File(temporary.root, "lookups")
+        val answer = """{"id": "x1", "title": "T", "_type": "video"}"""
+        val lookup =
+            lookup(
+                folder,
+                FakeYtDlp { _, _ ->
+                    folder.deleteRecursively()
+                    ProcessOutput(0, answer)
+                },
+            )
+
+        assertTrue(lookup.lookUp(url, preferences) is MediaLookup.Result.Media)
+
+        assertFalse(folder.exists())
+    }
+
     @Test
     fun `an old answer is not used any more`() = runTest {
         val lookup = answering("""{"id": "x1", "title": "T", "_type": "video"}""")
