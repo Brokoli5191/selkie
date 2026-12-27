@@ -160,9 +160,8 @@ object YtDlpErrors {
         when {
             // Without -v only the last ffmpeg line exists. With -v the whole ffmpeg output is in
             // the log.
-            "No space left on device" in log -> ErrorCategory.StorageFull
-            "Read-only file system" in log || "File name too long" in log ->
-                ErrorCategory.FolderProblem
+            TOOL_NO_SPACE.containsMatchIn(log) -> ErrorCategory.StorageFull
+            TOOL_BAD_TARGET.containsMatchIn(log) -> ErrorCategory.FolderProblem
             SPONSORBLOCK_API.containsMatchIn(e) &&
                 (NET_TEXT.containsMatchIn(e) || HTTP_BUSY.containsMatchIn(e)) ->
                 ErrorCategory.Network
@@ -171,9 +170,8 @@ object YtDlpErrors {
 
     private fun byExitCode(tool: String, code: Int, log: String): ErrorCategory =
         when {
-            "No space left on device" in log -> ErrorCategory.StorageFull
-            "Read-only file system" in log || "File name too long" in log ->
-                ErrorCategory.FolderProblem
+            TOOL_NO_SPACE.containsMatchIn(log) -> ErrorCategory.StorageFull
+            TOOL_BAD_TARGET.containsMatchIn(log) -> ErrorCategory.FolderProblem
             tool != "aria2c" -> ErrorCategory.Unknown
             code == 9 -> ErrorCategory.StorageFull
             code == 16 || code == 18 -> ErrorCategory.FolderProblem
@@ -296,6 +294,10 @@ object YtDlpErrors {
             "This website is (?:no longer supported|not supported)",
         )
 
+    // The reason stands at the end of a line. Elsewhere, the words can come from a title.
+    private val TOOL_NO_SPACE = Regex(": No space left on device\\.?$", RegexOption.MULTILINE)
+    private val TOOL_BAD_TARGET =
+        Regex(": (?:Read-only file system|File name too long)\\.?$", RegexOption.MULTILINE)
     private val AMBIGUOUS =
         rx(
             "Playback on other websites has been disabled",
@@ -303,6 +305,7 @@ object YtDlpErrors {
             "not available on this app",
             "The page needs to be reloaded",
             "deleted or geo-restricted",
+            "geo-restriction, or not being authenticated",
             "IP (?:address )?is (?:likely being )?(?:blocked|unable)",
             "may be blocked",
             "No video found\\. Check if this post is accessible",
