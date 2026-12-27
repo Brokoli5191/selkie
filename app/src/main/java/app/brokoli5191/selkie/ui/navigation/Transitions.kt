@@ -21,12 +21,14 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.LayoutDirection
 import kotlin.coroutines.cancellation.CancellationException
 
 /** A new page comes in from the side, just far enough to show the direction. */
-internal fun MotionScheme.openPage(): EnterTransition =
-    slideInHorizontally(defaultSpatialSpec<IntOffset>().endingAt(1)) { it / 8 } +
+internal fun MotionScheme.openPage(reading: LayoutDirection): EnterTransition =
+    slideInHorizontally(defaultSpatialSpec<IntOffset>().endingAt(1)) { reading.ahead(it / 8) } +
         fadeIn(defaultEffectsSpec())
 
 /** The page below stays where it is. */
@@ -38,9 +40,13 @@ internal fun MotionScheme.uncoverPage(): EnterTransition = fadeIn(defaultEffects
  * The page has faded out long before it has gone all the way. As long as it moves it still takes
  * the taps that are meant for the page below, so it stops a little earlier.
  */
-internal fun MotionScheme.closePage(): ExitTransition =
-    slideOutHorizontally(defaultSpatialSpec<IntOffset>().endingAt(24)) { it / 8 } +
+internal fun MotionScheme.closePage(reading: LayoutDirection): ExitTransition =
+    slideOutHorizontally(defaultSpatialSpec<IntOffset>().endingAt(24)) { reading.ahead(it / 8) } +
         fadeOut(fastEffectsSpec())
+
+/** Where people read from right to left, the next page lies on the left. */
+private fun LayoutDirection.ahead(distance: Int): Int =
+    if (this == LayoutDirection.Ltr) distance else -distance
 
 /**
  * The same spring, but it ends as soon as only this [distance] is left, in pixels. Usually that is
@@ -66,11 +72,12 @@ internal fun <T : Any> OverlayPages(
     content: @Composable (T) -> Unit,
 ) {
     val motion = MaterialTheme.motionScheme
+    val reading = LocalLayoutDirection.current
     AnimatedContent(
         targetState = page,
         transitionSpec = {
-            if (targetState == null) motion.uncoverPage() togetherWith motion.closePage()
-            else motion.openPage() togetherWith motion.coverPage()
+            if (targetState == null) motion.uncoverPage() togetherWith motion.closePage(reading)
+            else motion.openPage(reading) togetherWith motion.coverPage()
         },
         contentKey = { it?.let(key) },
     ) { shown ->

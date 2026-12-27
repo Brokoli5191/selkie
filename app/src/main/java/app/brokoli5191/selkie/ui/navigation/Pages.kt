@@ -4,6 +4,7 @@ import androidx.compose.animation.scaleOut
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.navigation.NavBackStackEntry
 import androidx.navigation.NavGraphBuilder
 import androidx.navigation.NavHostController
@@ -22,13 +23,14 @@ internal fun Pages(
     pages: NavGraphBuilder.() -> Unit,
 ) {
     val motion = MaterialTheme.motionScheme
+    val reading = LocalLayoutDirection.current
     NavHost(
         navController = controller,
         startDestination = start,
-        enterTransition = { motion.openPage() },
+        enterTransition = { motion.openPage(reading) },
         exitTransition = { motion.coverPage() },
         popEnterTransition = { motion.uncoverPage() },
-        popExitTransition = { motion.closePage() },
+        popExitTransition = { motion.closePage(reading) },
         predictivePopEnterTransition = { motion.uncoverPage() },
         predictivePopExitTransition = { scaleOut(targetScale = PULLED_BACK) },
         builder = pages,
