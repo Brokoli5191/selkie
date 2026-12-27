@@ -1,0 +1,250 @@
+package app.brokoli5191.selkie.download
+
+import app.brokoli5191.selkie.engine.ProcessOutput
+import app.brokoli5191.selkie.errors.ErrorCategory
+import app.brokoli5191.selkie.gallery.FakeGalleryDl
+import app.brokoli5191.selkie.gallery.GalleryDlArguments
+import app.brokoli5191.selkie.gallery.PostLookup
+import app.brokoli5191.selkie.gallery.postJson
+import app.brokoli5191.selkie.media.MediaType
+import java.io.File
+import kotlinx.coroutines.runBlocking
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Rule
+import org.junit.Test
+import org.junit.rules.TemporaryFolder
+
+/** The messages are real ones of yt-dlp 2026.12.12 and gallery-dl 1.32.23. */
+class LinkLookupTest {
+    @get:Rule val temporary = TemporaryFolder()
+
+    private var ytDlp = FakeYtDlp { _, _ -> video(VIDEO) }
+    private var galleryDl = FakeGalleryDl { nothing() }
+
+    private val lookup by lazy {
+        val connections = FakeConnections()
+        LinkLookup(
+            MediaLookup(ytDlp, YtDlpArguments("") { false }, connections, temporary.root),
+            PostLookup(galleryDl, GalleryDlArguments("ffmpeg", File("/cache")), connections),
+        )
+    }
+
+    private val tikTok = "https://vm.tiktok.com/ZGdhVtER2/"
+    private val photo = "https://www.tiktok.com/@mira.garten/photo/7240000000000000630"
+    private val tweet = "https://x.com/mira/status/20"
+    private val other = "https://odd.test/x1"
+
+    private fun lookUp(url: String): LinkLookup.Result = runBlocking {
+        lookup.lookUp(url, DownloadPreferences())
+    }
+
+    private fun video(fields: String) =
+        ProcessOutput(0, """{"id": "x1", "title": "T", "_type": "video", $fields}""")
+
+    private fun ytDlpFails(message: String) {
+        ytDlp = FakeYtDlp { _, _ -> ProcessOutput(1, stderr = "ERROR: $message") }
+    }
+
+    private fun galleryDlFinds(vararg extensions: String) {
+        galleryDl = FakeGalleryDl {
+            answer(postJson(*extensions))
+            end()
+        }
+    }
+
+    private fun FakeGalleryDl.Run.nothing(): ProcessOutput {
+        answer("[]")
+        return end()
+    }
+
+    private fun galleryDlFails(line: String, exitCode: Int = 0) {
+        galleryDl = FakeGalleryDl {
+            print(line)
+            answer("[]")
+            end(exitCode)
+        }
+    }
+
+    private fun galleryDlIsMissing() {
+        galleryDl = FakeGalleryDl { error("It is not there") }
+        galleryDl.version.value = null
+    }
+
+    private fun LinkLookup.Result.error() = (this as LinkLookup.Result.Failed).error
+
+    private fun LinkLookup.Result.pictures() = (this as LinkLookup.Result.Pictures).post
+
+    @Test
+    fun `gallery-dl has nothing to do with a video`() {
+        for (url in listOf(tikTok, tweet, other)) {
+            assertEquals("T", (lookUp(url) as LinkLookup.Result.Media).info.title)
+        }
+
+        assertTrue(galleryDl.calls.isEmpty())
+    }
+
+    @Test
+    fun `yt-dlp has nothing to do with an obvious photo link`() {
+        galleryDlFinds("jpg", "jpg", "mp3")
+
+        assertEquals(2, lookUp(photo).pictures().count(MediaType.Image))
+        assertTrue(ytDlp.calls.isEmpty())
+    }
+
+    @Test
+    fun `if there is only music on TikTok, the pictures are missing`() {
+        ytDlp = FakeYtDlp { _, _ -> video(MUSIC) }
+        galleryDlFinds("jpg", "jpg", "mp3")
+
+        assertEquals(3, lookUp(tikTok).pictures().parts.size)
+    }
+
+    @Test
+    fun `music from elsewhere is just music`() {
+        ytDlp = FakeYtDlp { _, _ -> video(MUSIC) }
+
+        val result = lookUp("https://soundcloud.com/mira/song")
+
+        assertEquals(null, (result as LinkLookup.Result.Media).problem)
+        assertTrue(galleryDl.calls.isEmpty())
+    }
+
+    @Test
+    fun `without the component there still is the music`() {
+        ytDlp = FakeYtDlp { _, _ -> video(MUSIC) }
+        galleryDlIsMissing()
+
+        val result = lookUp(tikTok) as LinkLookup.Result.Media
+
+        assertEquals("T", result.info.title)
+        assertEquals(ErrorCategory.ComponentMissing, result.problem?.category)
+    }
+
+    @Test
+    fun `a post without a video goes to gallery-dl`() {
+        ytDlpFails("[twitter] 20: No video could be found in this tweet")
+        galleryDlFinds("jpg")
+
+        assertEquals(1, lookUp(tweet).pictures().parts.size)
+    }
+
+    @Test
+    fun `a website that yt-dlp does not know goes to gallery-dl`() {
+        ytDlpFails("Unsupported URL: https://odd.test/x1")
+        galleryDlFinds("jpg")
+
+        assertEquals(1, lookUp(other).pictures().parts.size)
+    }
+
+    @Test
+    fun `a playlist without any video goes to gallery-dl`() {
+        ytDlp = FakeYtDlp { _, _ ->
+            ProcessOutput(0, """{"_type": "playlist", "id": "a", "title": "A", "entries": []}""")
+        }
+        galleryDlFinds("jpg", "jpg")
+
+        assertEquals(2, lookUp("https://imgur.com/x1").pictures().parts.size)
+    }
+
+    @Test
+    fun `an error that has nothing to do with pictures stays`() {
+        ytDlpFails("[twitter] 20: Unable to download JSON metadata: HTTP Error 503: X (caused by)")
+
+        assertEquals(ErrorCategory.Network, lookUp(tweet).error().category)
+        assertTrue(galleryDl.calls.isEmpty())
+    }
+
+    @Test
+    fun `asks for the component only where there can be pictures`() {
+        ytDlpFails("[twitter] 20: No video could be found in this tweet")
+        galleryDlIsMissing()
+
+        assertEquals(ErrorCategory.ComponentMissing, lookUp(tweet).error().category)
+        assertEquals(ErrorCategory.ComponentMissing, lookUp(photo).error().category)
+        assertEquals(ErrorCategory.NoVideoInPost, lookUp(other).error().category)
+    }
+
+    @Test
+    fun `nobody has to install anything because of an unclear error`() {
+        ytDlpFails("[Instagram] abc: Instagram sent an empty media response")
+        galleryDlIsMissing()
+
+        val error = lookUp("https://www.instagram.com/p/abc/").error()
+
+        assertEquals(ErrorCategory.Unknown, error.category)
+        assertTrue("empty media response" in error.message)
+    }
+
+    @Test
+    fun `shows the error that says more`() {
+        ytDlpFails("[twitter] 20: No video could be found in this tweet")
+        galleryDlFails("[twitter][error] AuthRequired: 'authenticated cookies' required", 16)
+        assertEquals(ErrorCategory.LoginRequired, lookUp(tweet).error().category)
+    }
+
+    @Test
+    fun `keeps the error of yt-dlp if gallery-dl does not know the website`() {
+        ytDlpFails("Unsupported URL: https://odd.test/x1")
+        galleryDl = FakeGalleryDl { end(64) }
+
+        val error = lookUp(other).error()
+
+        assertEquals(ErrorCategory.UnsupportedSite, error.category)
+        assertTrue(other in error.message)
+    }
+
+    @Test
+    fun `a post with nothing but text has no video`() {
+        ytDlpFails("[twitter] 20: No video could be found in this tweet")
+
+        val error = lookUp(tweet).error()
+
+        assertEquals(ErrorCategory.NoVideoInPost, error.category)
+        assertTrue("this tweet" in error.message)
+    }
+
+    @Test
+    fun `yt-dlp is the second choice for a photo link`() {
+        assertEquals("T", (lookUp(photo) as LinkLookup.Result.Media).info.title)
+    }
+
+    @Test
+    fun `gallery-dl is not asked twice about a photo link`() {
+        ytDlpFails("Unsupported URL: $photo")
+        galleryDlFails("[tiktok][error] HttpError: '403 Forbidden' for '$photo'")
+
+        val error = lookUp(photo).error()
+
+        assertEquals(1, galleryDl.calls.size)
+        assertEquals(ErrorCategory.Unknown, error.category)
+        assertTrue("403 Forbidden" in error.message)
+    }
+
+    // Pictures next to a video, which yt-dlp does not mention
+
+    @Test
+    fun `finds the pictures beside a video`() = runBlocking {
+        galleryDlFinds("mp4", "jpg")
+
+        assertEquals(2, lookup.lookUpPicturesBeside(tweet)?.parts?.size)
+        assertNull(lookup.lookUpPicturesBeside(tikTok))
+        assertNull(lookup.lookUpPicturesBeside(other))
+        assertEquals(1, galleryDl.calls.size)
+    }
+
+    @Test
+    fun `is silent if there are none or nobody can tell`() = runBlocking {
+        galleryDlFinds("mp4", "mp4")
+        assertNull(lookup.lookUpPicturesBeside(tweet))
+
+        galleryDl.version.value = null
+        assertNull(lookup.lookUpPicturesBeside(tweet))
+    }
+
+    private companion object {
+        const val VIDEO = """"formats": [{"format_id": "0", "vcodec": "h264", "acodec": "aac"}]"""
+        const val MUSIC = """"formats": [{"format_id": "0", "vcodec": "none", "acodec": "mp3"}]"""
+    }
+}

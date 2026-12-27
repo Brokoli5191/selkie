@@ -95,12 +95,17 @@ class TaskLogsTest {
     }
 
     @Test
-    fun `a new attempt has a new log`() {
+    fun `several programs write into the same log until a new attempt begins`() {
         logs.open("1").use { it.add("first") }
 
         logs.open("1").use { it.add("second") }
 
-        assertEquals(listOf("second"), logs.read("1"))
+        assertEquals(listOf("first", "second"), logs.read("1"))
+
+        logs.delete("1")
+        logs.open("1").use { it.add("third") }
+
+        assertEquals(listOf("third"), logs.read("1"))
     }
 
     @Test

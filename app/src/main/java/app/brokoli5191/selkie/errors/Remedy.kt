@@ -4,7 +4,7 @@ package app.brokoli5191.selkie.errors
 enum class Remedy {
     /** Opens the page of the website where people sign in. */
     SignIn,
-    /** Gets the newest yt-dlp first. */
+    /** Gets the newest version of the program first. */
     UpdateAndRetry,
     ChooseFormat,
     ChooseVideos,
@@ -12,6 +12,8 @@ enum class Remedy {
     /** Opens the page of Android that shows what takes up the space. */
     FreeSpace,
     ChooseFolder,
+    /** Fetches gallery-dl, which gets the pictures. */
+    InstallComponent,
     /** Although it was downloaded before. */
     DownloadAnyway,
     ShowDetails,
@@ -27,6 +29,7 @@ val ErrorCategory.remedy: Remedy?
             ErrorCategory.Network -> Remedy.Retry
             ErrorCategory.StorageFull -> Remedy.FreeSpace
             ErrorCategory.FolderProblem -> Remedy.ChooseFolder
+            ErrorCategory.ComponentMissing -> Remedy.InstallComponent
             ErrorCategory.Playlist -> Remedy.ChooseVideos
             ErrorCategory.AlreadyInArchive -> Remedy.DownloadAnyway
             ErrorCategory.Unknown -> Remedy.ShowDetails
@@ -34,5 +37,6 @@ val ErrorCategory.remedy: Remedy?
             ErrorCategory.GeoBlocked,
             ErrorCategory.Drm,
             ErrorCategory.UnsupportedSite,
-            ErrorCategory.NoVideoInPost -> null
+            ErrorCategory.NoVideoInPost,
+            ErrorCategory.DoesNotStart -> null
         }

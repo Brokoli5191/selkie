@@ -1,9 +1,12 @@
 package app.brokoli5191.selkie.crash
 
 import app.brokoli5191.selkie.engine.InstalledYtDlp
+import app.brokoli5191.selkie.gallery.InstalledGalleryDl
+import app.brokoli5191.selkie.gallery.InstalledPackage
 import app.brokoli5191.selkie.ui.Samples
 import java.io.File
 import java.io.IOException
+import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -20,7 +23,8 @@ class ReportsTest {
     @get:Rule val folder = TemporaryFolder()
 
     private val ytDlp by lazy { File(folder.root, "yt-dlp") }
-    private val reports by lazy { Reports(InstalledYtDlp(ytDlp)) }
+    private val galleryDl by lazy { InstalledGalleryDl(File(folder.root, "gallery-dl")) }
+    private val reports by lazy { Reports(InstalledYtDlp(ytDlp), galleryDl) }
 
     @Before
     fun choosePhone() {
@@ -38,6 +42,15 @@ class ReportsTest {
         assertEquals("yt-dlp 2026.12.12", ytDlp)
         assertTrue(android, Regex("""Android \S+ \(API 37\), [\w, -]+""").matches(android))
         assertEquals("samsung SM-S928B", phone)
+    }
+
+    @Test
+    fun `names gallery-dl only if it is there`() = runBlocking {
+        assertFalse("gallery-dl" in reports.versions())
+
+        galleryDl.replace(listOf(InstalledPackage("gallery-dl", "1.32.23", "")), File::mkdirs)
+
+        assertEquals("gallery-dl 1.32.23", reports.versions().lines()[2])
     }
 
     @Test

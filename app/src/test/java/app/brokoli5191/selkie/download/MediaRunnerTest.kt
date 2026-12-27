@@ -42,19 +42,6 @@ class MediaRunnerTest {
         unfinished = File(temporary.root, "staging")
     }
 
-    private class RecordedUpdates : TaskRunner.Updates {
-        val found = mutableListOf<MediaInfo>()
-        val progress = mutableListOf<Progress>()
-
-        override fun found(info: MediaInfo) {
-            found += info
-        }
-
-        override fun progress(progress: Progress) {
-            this.progress += progress
-        }
-    }
-
     /** One run of yt-dlp, which can do what a real one does. */
     private inner class Run(val arguments: List<String>, private val onLine: (String) -> Boolean) {
         private val staging = library.staging("1", hidden = false)
@@ -80,7 +67,7 @@ class MediaRunnerTest {
 
     private fun runner(
         ytDlp: FakeYtDlp,
-        remember: suspend (Task, MediaInfo, List<String>) -> Unit,
+        remember: Remember,
     ) =
         MediaRunner(
             ytDlp,
@@ -93,7 +80,7 @@ class MediaRunnerTest {
         )
 
     private fun runner(ytDlp: FakeYtDlp) =
-        runner(ytDlp) { _, info, files -> history += info to files }
+        runner(ytDlp) { _, info, files, _ -> history += info to files }
 
     private fun runner(play: suspend Run.() -> ProcessOutput) =
         runner(FakeYtDlp { arguments, onLine -> Run(arguments, onLine).play() })
@@ -438,7 +425,7 @@ class MediaRunnerTest {
             }
         }
         val runner =
-            runner(ytDlp) { _, info, files ->
+            runner(ytDlp) { _, info, files, _ ->
                 isRemembering.complete(Unit)
                 database.await()
                 history += info to files

@@ -1,5 +1,7 @@
 package app.brokoli5191.selkie.download
 
+import app.brokoli5191.selkie.gallery.Post
+import app.brokoli5191.selkie.gallery.PostPart
 import app.brokoli5191.selkie.media.MediaType
 import app.brokoli5191.selkie.net.toHttpsUrl
 import kotlin.math.roundToInt
@@ -39,9 +41,18 @@ fun VideoInfo.toTask(
     )
 }
 
-/** Downloads all parts of a post at once. */
+/** Downloads all videos of a post at once. */
 fun PlaylistResult.toTask(link: String, preferences: DownloadPreferences): Task =
     Task(link, Task.Job.Media(preferences), info = toMediaInfo())
+
+/** @param chosen the parts that somebody wants, in the order of the post */
+fun Post.toTask(link: String, preferences: DownloadPreferences, chosen: List<PostPart>): Task =
+    Task(
+        url = link,
+        // Nobody looks at the previews any more, and their addresses can be very long.
+        job = Task.Job.Post(preferences, chosen.map { it.copy(previewUrl = "") }),
+        info = toMediaInfo(chosen),
+    )
 
 /**
  * @param preferences the settings, for everything that cannot be chosen on that page. With the ones

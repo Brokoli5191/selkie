@@ -220,8 +220,8 @@ class DownloadNotificationsTest {
                 resultOf(it).extras.getCharSequence(Notification.EXTRA_BIG_TEXT).toString()
             }
 
-        assertTrue(before, "a newer version usually does" in before)
-        assertTrue(after, "Even the newest yt-dlp" in after)
+        assertTrue(before, "an update usually fixes that" in before)
+        assertTrue(after, "Even the newest version" in after)
     }
 
     @Test
@@ -286,7 +286,7 @@ class DownloadNotificationsTest {
     fun `says what a download does while its progress is not known`() {
         val looking = video("Otters", TaskState.LookingUp)
         val merging = Progress(Progress.Stage.Processing)
-        val updating = TaskState.UpdatingYtDlp(TestQueue.ERROR)
+        val updating = TaskState.Updating(TestQueue.ERROR)
 
         assertEquals("Fetching info", ongoing(looking).text)
         assertEquals("Downloading", ongoing(downloading).text)

@@ -11,8 +11,12 @@ import app.brokoli5191.selkie.cookies.CookieStore
 import app.brokoli5191.selkie.database.FakeCommandDao
 import app.brokoli5191.selkie.download.FakeConnections
 import app.brokoli5191.selkie.download.FakeYtDlp
+import app.brokoli5191.selkie.download.LinkLookup
 import app.brokoli5191.selkie.download.MediaLookup
 import app.brokoli5191.selkie.download.YtDlpArguments
+import app.brokoli5191.selkie.gallery.FakeGalleryDl
+import app.brokoli5191.selkie.gallery.GalleryDlArguments
+import app.brokoli5191.selkie.gallery.PostLookup
 import app.brokoli5191.selkie.service.DownloadNotifications
 import app.brokoli5191.selkie.service.QueueObserver
 import app.brokoli5191.selkie.service.TestQueue
@@ -67,19 +71,26 @@ class SharedLinkTest {
 
     private fun createViewModel(): SheetViewModel {
         val archive = File(application.cacheDir, "archive")
+        val media =
+            MediaLookup(
+                ytDlp = FakeYtDlp { _, _ -> error("not here") },
+                arguments = YtDlpArguments("") { false },
+                connections = FakeConnections(),
+                folder = File(application.cacheDir, "lookups"),
+            )
+        val posts =
+            PostLookup(
+                FakeGalleryDl { error("not here") },
+                GalleryDlArguments("ffmpeg", application.cacheDir),
+                FakeConnections(),
+            )
         return SheetViewModel(
-            lookup =
-                MediaLookup(
-                    ytDlp = FakeYtDlp { _, _ -> error("not here") },
-                    arguments = YtDlpArguments("") { false },
-                    connections = FakeConnections(),
-                    folder = File(application.cacheDir, "lookups"),
-                ),
+            lookup = LinkLookup(media, posts),
             downloader = queue.downloader,
             settings = settings,
             downloadSettings = DownloadSettings(settings, CookieStore(application), archive),
             commands = FakeCommandDao(),
-            repair = queue.repair,
+            repairOf = { queue.repair },
         )
     }
 

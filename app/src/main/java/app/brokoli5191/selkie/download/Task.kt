@@ -1,9 +1,12 @@
 package app.brokoli5191.selkie.download
 
 import app.brokoli5191.selkie.database.objects.CommandTemplate
+import app.brokoli5191.selkie.engine.Tool
 import app.brokoli5191.selkie.errors.ErrorCategory
 import app.brokoli5191.selkie.errors.Remedy
 import app.brokoli5191.selkie.errors.remedy
+import app.brokoli5191.selkie.gallery.PhotoSites
+import app.brokoli5191.selkie.gallery.PostPart
 import app.brokoli5191.selkie.media.MediaType
 import java.util.UUID
 import kotlinx.serialization.Serializable
@@ -23,9 +26,18 @@ data class Task(
     val createdAt: Long = System.currentTimeMillis(),
     /** Decides whose turn it is. Later than [createdAt] if the task was started again. */
     val queuedAt: Long = createdAt,
-    /** It has had its second chance with the newest yt-dlp, see [YtDlpRepair]. */
+    /** It has had its second chance with the newest version of a program, see [ToolRepair]. */
     val wasRepaired: Boolean = false,
 ) {
+    /** Null for a command, which says everything itself. */
+    val preferences: DownloadPreferences?
+        get() =
+            when (job) {
+                is Job.Media -> job.preferences
+                is Job.Post -> job.preferences
+                is Job.Command -> null
+            }
+
     /** Empty if [url] leads to a playlist and not to this one part of it. */
     val ownUrl: String
         get() = if ((job as? Job.Media)?.item?.isPicked == true) "" else url
@@ -37,7 +49,7 @@ data class Task(
     /** What helps if it has failed. A command can only be changed where it was written. */
     val remedy: Remedy?
         get() {
-            val remedy = (state as? TaskState.Failed)?.error?.category?.remedy
+            val remedy = (state as? TaskState.Failed)?.error?.remedy
             val isPossible =
                 when (remedy) {
                     Remedy.DownloadAnyway -> job is Job.Media
@@ -55,9 +67,11 @@ data class Task(
             val files = (state as? TaskState.Completed)?.files
             return when {
                 files != null -> files.mapNotNull(MediaType::ofFile).toSet()
-                job is Job.Command -> emptySet()
+                info.parts.isNotEmpty() -> info.parts.toSet()
                 info.isAudioOnly -> setOf(MediaType.Audio)
-                else -> setOf((job as Job.Media).preferences.type)
+                preferences?.type != MediaType.Video -> setOfNotNull(preferences?.type)
+                PhotoSites.isPhotoLink(url) -> setOf(MediaType.Image)
+                else -> setOf(MediaType.Video)
             }
         }
 
@@ -69,6 +83,14 @@ data class Task(
             val preferences: DownloadPreferences,
             val item: PlaylistItem? = null,
         ) : Job
+
+        /**
+         * Pictures and whatever else is in the same post.
+         *
+         * @param parts those that the user has chosen
+         */
+        @Serializable
+        data class Post(val preferences: DownloadPreferences, val parts: List<PostPart>) : Job
 
         @Serializable data class Command(val template: CommandTemplate) : Job
     }
@@ -86,13 +108,13 @@ sealed interface TaskState {
     @Serializable data object Downloading : TaskState
 
     /**
-     * Gets a newer yt-dlp and then tries again.
+     * Gets a program, or a newer version of it, and then tries again.
      *
-     * @param error what the old one could not do
-     * @param isWaiting other downloads still use the old one
+     * @param error what was not possible without it
+     * @param isWaiting other downloads still use the old version
      */
     @Serializable
-    data class UpdatingYtDlp(val error: TaskError, val isWaiting: Boolean = false) : TaskState
+    data class Updating(val error: TaskError, val isWaiting: Boolean = false) : TaskState
 
     /** Goes on by itself. */
     @Serializable data class WaitingForNetwork(val reason: Reason) : TaskState
@@ -103,8 +125,11 @@ sealed interface TaskState {
 
     @Serializable data class Failed(val error: TaskError) : TaskState
 
-    /** @param files paths or content URIs */
-    @Serializable data class Completed(val files: List<String>) : TaskState
+    /**
+     * @param files paths or content URIs
+     * @param missing how many parts of a post could not be downloaded
+     */
+    @Serializable data class Completed(val files: List<String>, val missing: Int = 0) : TaskState
 
     enum class Reason {
         Offline,
@@ -112,13 +137,13 @@ sealed interface TaskState {
         MobileData,
     }
 
-    /** yt-dlp is working on it. */
+    /** yt-dlp is working on it, or gallery-dl, which can ask yt-dlp for help at any time. */
     val usesYtDlp: Boolean
         get() = this == LookingUp || this == Downloading
 
     /** Something is being done for it right now. */
     val isRunning: Boolean
-        get() = usesYtDlp || this is UpdatingYtDlp
+        get() = usesYtDlp || this is Updating
 
     /** It is running or will be without any help. */
     val isActive: Boolean
@@ -139,17 +164,40 @@ data class TaskError(
     /** The original message, shortened. The complete output is in [TaskLogs]. */
     val message: String,
     val step: Step,
+    /** The program that could not do it. */
+    val tool: Tool = Tool.YtDlp,
 ) {
     enum class Step {
         LookUp,
         Download,
+        /** Fetching the program that is needed for it. */
+        Install,
     }
+
+    /** What helps, or null if nobody can do anything about it. */
+    val remedy: Remedy?
+        get() {
+            val remedy = category.remedy
+            return when (step) {
+                Step.LookUp,
+                Step.Download -> remedy
+
+                // Trying again means to install it, not to start the download without it.
+                Step.Install ->
+                    when (remedy) {
+                        null,
+                        Remedy.FreeSpace -> remedy
+
+                        else -> Remedy.InstallComponent
+                    }
+            }
+        }
 
     companion object {
         private const val MAX_LENGTH = 1000
 
-        fun of(category: ErrorCategory, message: String, step: Step) =
-            TaskError(category, message.withoutSecrets().trim().shorten(), step)
+        fun of(category: ErrorCategory, message: String, step: Step, tool: Tool = Tool.YtDlp) =
+            TaskError(category, message.withoutSecrets().trim().shorten(), step, tool)
 
         // The end tells more than the beginning, there may be many warnings before the error.
         private fun String.shorten() =

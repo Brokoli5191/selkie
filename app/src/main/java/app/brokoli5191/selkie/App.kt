@@ -10,6 +10,7 @@ import app.brokoli5191.selkie.download.Downloader
 import app.brokoli5191.selkie.download.Task
 import app.brokoli5191.selkie.download.TaskLogs
 import app.brokoli5191.selkie.engine.EngineSetup
+import app.brokoli5191.selkie.gallery.InstalledGalleryDl
 import app.brokoli5191.selkie.service.DownloadNotifications
 import app.brokoli5191.selkie.service.QueueObserver
 import app.brokoli5191.selkie.storage.MediaLibrary
@@ -48,6 +49,7 @@ class App : Application() {
         attempt("delete old logs") { koin.get<TaskLogs>().deleteAllBut(taskIds) }
         attempt("delete old parts") { koin.get<MediaLibrary>().deleteStagingAllBut(taskIds) }
         attempt("delete old cookies") { koin.get<CookieStore>().deleteOldCopies() }
+        attempt("delete an old gallery-dl") { koin.get<InstalledGalleryDl>().deleteLeftovers() }
         attempt("export the cookies") { koin.get<CookieStore>().export() }
         attempt("delete an old APK") { koin.get<AppUpdates>().deleteOutdatedApk() }
         // If this fails, the first download tries again and tells the user.

@@ -1,43 +1,238 @@
 package app.brokoli5191.selkie.download
 
 import app.brokoli5191.selkie.database.objects.CommandTemplate
-import kotlinx.coroutines.test.runTest
+import app.brokoli5191.selkie.errors.ErrorCategory
+import app.brokoli5191.selkie.gallery.FakeGalleryDl
+import app.brokoli5191.selkie.gallery.GalleryDlArguments
+import app.brokoli5191.selkie.gallery.PostLookup
+import app.brokoli5191.selkie.gallery.postJson
+import app.brokoli5191.selkie.media.MediaType
+import java.io.File
+import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Rule
 import org.junit.Test
+import org.junit.rules.TemporaryFolder
 
 class JobRunnerTest {
-    private class NamedRunner(private val name: String, private val calls: MutableList<String>) :
-        TaskRunner {
+    @get:Rule val temporary = TemporaryFolder()
+
+    private val calls = mutableListOf<String>()
+    private val updates = RecordedUpdates()
+    private val logs by lazy { TaskLogs(File(temporary.root, "logs")) }
+    private val library by lazy {
+        FakeMediaLibrary(File(temporary.root, "staging"), File(temporary.root, "saved"))
+    }
+
+    /** What yt-dlp would do. */
+    private var media: suspend (TaskRunner.Updates) -> TaskRunner.Result = { DONE }
+    private var galleryDl = FakeGalleryDl { end(64) }
+
+    private inner class NamedRunner(
+        private val name: String,
+        private val work: suspend (TaskRunner.Updates) -> TaskRunner.Result,
+    ) : TaskRunner {
         override suspend fun run(task: Task, updates: TaskRunner.Updates): TaskRunner.Result {
-            calls += "$name runs ${task.id}"
-            return DONE
+            calls += "$name runs"
+            logs.open(task.id).use { it.add("from $name") }
+            return work(updates)
         }
 
         override suspend fun cleanUp(task: Task) {
-            calls += "$name cleans up ${task.id}"
+            calls += "$name cleans up"
         }
     }
 
-    private object NoUpdates : TaskRunner.Updates {
-        override fun found(info: MediaInfo) = Unit
+    private val runner by lazy {
+        val connections = FakeConnections()
+        val arguments = GalleryDlArguments("ffmpeg", File("/cache"))
+        JobRunner(
+            media = NamedRunner("media") { media(it) },
+            posts =
+                PostRunner(
+                    galleryDl,
+                    arguments,
+                    PostLookup(galleryDl, arguments, connections),
+                    connections,
+                    library,
+                    logs,
+                    isOnline = { true },
+                    remember = { _, _, _, _ -> },
+                ),
+            commands = NamedRunner("command") { DONE },
+            logs = logs,
+        )
+    }
 
-        override fun progress(progress: Progress) = Unit
+    private val tikTok = "https://vm.tiktok.com/ZGdhVtER2/"
+    private val photo = "https://www.tiktok.com/@mira.garten/photo/7240000000000000630"
+    private val tweet = "https://x.com/mira/status/20"
+
+    private fun task(
+        url: String = "https://odd.test/x1",
+        preferences: DownloadPreferences = DownloadPreferences(),
+        item: PlaylistItem? = null,
+        info: MediaInfo = MediaInfo(),
+    ) = Task(url, Task.Job.Media(preferences, item), info = info, id = "1")
+
+    private fun run(task: Task) = runBlocking { runner.run(task, updates) }
+
+    private fun fails(category: ErrorCategory): TaskRunner.Result =
+        TaskRunner.Result.Failed(TaskError(category, "yt-dlp", TaskError.Step.LookUp))
+
+    private fun galleryDlHas(vararg extensions: String) {
+        galleryDl = FakeGalleryDl {
+            if ("--resolve-json" in arguments) {
+                answer(postJson(*extensions))
+            } else {
+                for (number in valueOf("--range").split(',')) {
+                    val extension = extensions[number.toInt() - 1]
+                    val file = File(valueOf("--directory"), "$number.$extension")
+                    file.writeText(number)
+                    print("@selkie@ begins")
+                    print("@selkie@ finished ${file.path}")
+                }
+            }
+            end()
+        }
+    }
+
+    private fun TaskRunner.Result.names() =
+        (this as TaskRunner.Result.Completed).files.map { File(it).name }
+
+    private fun TaskRunner.Result.error() = (this as TaskRunner.Result.Failed).error
+
+    private val music = MediaInfo(title = "Song", streams = listOf(MediaStream(audioCodec = "mp3")))
+
+    @Test
+    fun `every task gets to the runner for its job`() = runBlocking {
+        val command = task().copy(job = Task.Job.Command(CommandTemplate(1, "Audio", "-x")))
+        val post = task().copy(job = Task.Job.Post(DownloadPreferences(), emptyList()))
+
+        for (task in listOf(task(), command)) runner.run(task, updates)
+        for (task in listOf(task(), command, post)) runner.cleanUp(task)
+
+        assertEquals(
+            listOf(
+                "media runs",
+                "command runs",
+                "media cleans up",
+                "command cleans up",
+                "media cleans up",
+            ),
+            calls,
+        )
+        assertTrue(galleryDl.calls.isEmpty())
     }
 
     @Test
-    fun `every task gets to the runner for its job`() = runTest {
-        val calls = mutableListOf<String>()
-        val runner = JobRunner(NamedRunner("media", calls), NamedRunner("command", calls))
-        val command = task(2).copy(job = Task.Job.Command(CommandTemplate(1, "Audio", "-x")))
+    fun `an obvious photo link does not need yt-dlp`() {
+        galleryDlHas("jpg", "jpg")
 
-        for (task in listOf(task(1), command)) {
-            runner.run(task, NoUpdates)
-            runner.cleanUp(task)
+        assertEquals(2, run(task(photo)).names().size)
+        assertTrue(calls.isEmpty())
+    }
+
+    @Test
+    fun `yt-dlp stops when it has found only the music of a post`() {
+        media = {
+            it.found(music)
+            error("It should have been stopped")
+        }
+        galleryDlHas("jpg", "mp3")
+
+        val names = run(task(tikTok)).names()
+
+        assertEquals(listOf("Garden [7].jpg", "Garden [7].mp3"), names)
+        // Nobody sees the song in between.
+        assertEquals(listOf("Garden"), updates.found.map { it.title })
+    }
+
+    @Test
+    fun `yt-dlp goes on if the music is all that somebody wants`() {
+        media = {
+            it.found(music)
+            DONE
         }
 
-        assertEquals(
-            listOf("media runs 1", "media cleans up 1", "command runs 2", "command cleans up 2"),
-            calls,
-        )
+        assertEquals(DONE, run(task(tikTok, DownloadPreferences(type = MediaType.Audio))))
+        assertEquals(DONE, run(task("https://soundcloud.com/mira/song")))
+        assertTrue(galleryDl.calls.isEmpty())
+    }
+
+    @Test
+    fun `a post without a video goes to gallery-dl`() {
+        media = { fails(ErrorCategory.NoVideoInPost) }
+        galleryDlHas("jpg")
+
+        assertEquals(listOf("Garden [7].jpg"), run(task(tweet)).names())
+        assertEquals(listOf("from media"), logs.read("1"))
+    }
+
+    @Test
+    fun `an entry of a playlist can be a post as well`() {
+        media = { fails(ErrorCategory.NoVideoInPost) }
+        galleryDlHas("jpg")
+        val entry = PlaylistItem("Mira", index = 3, isPicked = false)
+
+        assertEquals(1, run(task(tweet, item = entry)).names().size)
+        assertEquals("yt-dlp", run(task(tweet, item = entry.copy(isPicked = true))).error().message)
+    }
+
+    @Test
+    fun `stays with yt-dlp if somebody has chosen one of its formats`() {
+        media = { fails(ErrorCategory.FormatUnavailable) }
+        galleryDlHas("jpg")
+
+        val result = run(task(tweet, DownloadPreferences(formatId = "137")))
+
+        assertEquals(ErrorCategory.FormatUnavailable, result.error().category)
+        assertTrue(galleryDl.calls.isEmpty())
+    }
+
+    @Test
+    fun `the error of yt-dlp stays if gallery-dl does not know more`() {
+        media = { fails(ErrorCategory.UnsupportedSite) }
+
+        assertEquals("yt-dlp", run(task()).error().message)
+        assertEquals(1, galleryDl.calls.size)
+    }
+
+    @Test
+    fun `asks for the component if that is all that is missing`() {
+        media = { fails(ErrorCategory.NoVideoInPost) }
+        galleryDl.version.value = null
+
+        assertEquals(ErrorCategory.ComponentMissing, run(task(tweet)).error().category)
+        assertEquals(ErrorCategory.NoVideoInPost, run(task()).error().category)
+        assertEquals(ErrorCategory.ComponentMissing, run(task(photo)).error().category)
+    }
+
+    @Test
+    fun `yt-dlp is the second choice for a photo link`() {
+        assertEquals(DONE, run(task(photo)))
+        assertEquals(listOf("media runs"), calls)
+    }
+
+    @Test
+    fun `a post stays with gallery-dl after a restart`() {
+        galleryDlHas("jpg")
+
+        run(task(tikTok, info = MediaInfo(parts = listOf(MediaType.Image))))
+
+        assertTrue(calls.isEmpty())
+    }
+
+    @Test
+    fun `each attempt has a log of its own`() {
+        run(task())
+        run(task())
+
+        assertEquals(listOf("from media"), logs.read("1"))
+    }
+
+    private companion object {
+        val DONE = TaskRunner.Result.Completed(listOf("done.mp4"))
     }
 }

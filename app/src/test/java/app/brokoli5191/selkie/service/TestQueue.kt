@@ -5,7 +5,7 @@ import android.content.Context
 import android.os.Looper
 import app.brokoli5191.selkie.download.DownloadPreferences
 import app.brokoli5191.selkie.download.Downloader
-import app.brokoli5191.selkie.download.FakeYtDlpRepair
+import app.brokoli5191.selkie.download.FakeToolRepair
 import app.brokoli5191.selkie.download.Progress
 import app.brokoli5191.selkie.download.Task
 import app.brokoli5191.selkie.download.TaskError
@@ -30,7 +30,7 @@ class TestQueue(stored: List<Task> = emptyList()) {
     val scope = CoroutineScope(SupervisorJob() + StandardTestDispatcher(scheduler))
     val network = MutableStateFlow(NetworkState(isConnected = true))
     val isHeld = MutableStateFlow(false)
-    val repair = FakeYtDlpRepair()
+    val repair = FakeToolRepair()
     private val runs = mutableMapOf<String, Run>()
 
     val downloader =
@@ -41,7 +41,7 @@ class TestQueue(stored: List<Task> = emptyList()) {
             networks = network,
             mobileDataAllowed = MutableStateFlow(false),
             isHeld = isHeld,
-            repair = repair,
+            repairOf = { repair },
             dispatcher = StandardTestDispatcher(scheduler),
         )
 

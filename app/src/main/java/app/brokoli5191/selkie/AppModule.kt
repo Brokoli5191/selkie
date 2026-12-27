@@ -9,8 +9,11 @@ import app.brokoli5191.selkie.download.Connections
 import app.brokoli5191.selkie.download.Downloader
 import app.brokoli5191.selkie.download.FileTaskStore
 import app.brokoli5191.selkie.download.JobRunner
+import app.brokoli5191.selkie.download.LinkLookup
 import app.brokoli5191.selkie.download.MediaLookup
 import app.brokoli5191.selkie.download.MediaRunner
+import app.brokoli5191.selkie.download.PostRunner
+import app.brokoli5191.selkie.download.Remember
 import app.brokoli5191.selkie.download.TaskLogs
 import app.brokoli5191.selkie.download.TaskRunner
 import app.brokoli5191.selkie.download.TaskStore
@@ -21,11 +24,19 @@ import app.brokoli5191.selkie.engine.ProcessRunner
 import app.brokoli5191.selkie.engine.PythonRuntime
 import app.brokoli5191.selkie.engine.PythonYtDlp
 import app.brokoli5191.selkie.engine.SystemProcessRunner
+import app.brokoli5191.selkie.engine.Tool
 import app.brokoli5191.selkie.engine.YtDlp
 import app.brokoli5191.selkie.engine.YtDlpGate
 import app.brokoli5191.selkie.engine.YtDlpReleases
 import app.brokoli5191.selkie.engine.YtDlpUpdater
 import app.brokoli5191.selkie.engine.unpackEngine
+import app.brokoli5191.selkie.gallery.GalleryDl
+import app.brokoli5191.selkie.gallery.GalleryDlArguments
+import app.brokoli5191.selkie.gallery.GalleryDlInstaller
+import app.brokoli5191.selkie.gallery.InstalledGalleryDl
+import app.brokoli5191.selkie.gallery.PostLookup
+import app.brokoli5191.selkie.gallery.PyPi
+import app.brokoli5191.selkie.gallery.PythonGalleryDl
 import app.brokoli5191.selkie.history.History
 import app.brokoli5191.selkie.media.decodesAv1
 import app.brokoli5191.selkie.net.networkStates
@@ -37,7 +48,8 @@ import app.brokoli5191.selkie.settings.DownloadSettings
 import app.brokoli5191.selkie.settings.MmkvSettingStore
 import app.brokoli5191.selkie.settings.Settings
 import app.brokoli5191.selkie.settings.Storage
-import app.brokoli5191.selkie.settings.YtDlpUpdates
+import app.brokoli5191.selkie.settings.ToolUpdates
+import app.brokoli5191.selkie.settings.Updates
 import app.brokoli5191.selkie.storage.DeviceFolderAccess
 import app.brokoli5191.selkie.storage.DeviceMediaLibrary
 import app.brokoli5191.selkie.storage.MediaLibrary
@@ -53,16 +65,18 @@ import app.brokoli5191.selkie.ui.settings.AppUpdateViewModel
 import app.brokoli5191.selkie.ui.settings.ArchiveViewModel
 import app.brokoli5191.selkie.ui.settings.DownloadArchive
 import app.brokoli5191.selkie.ui.settings.FoldersViewModel
+import app.brokoli5191.selkie.ui.settings.ToolsViewModel
 import app.brokoli5191.selkie.ui.settings.TroubleshootingViewModel
-import app.brokoli5191.selkie.ui.settings.YtDlpUpdateViewModel
 import app.brokoli5191.selkie.ui.sheet.SheetViewModel
 import app.brokoli5191.selkie.update.AppUpdates
 import com.tencent.mmkv.MMKV
 import java.io.File
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.flow.first
 import okhttp3.OkHttpClient
 import org.koin.core.module.Module
 import org.koin.core.module.dsl.viewModel
+import org.koin.core.qualifier.named
 import org.koin.dsl.module
 
 /** Everything that exists once in the app and how it fits together. */
@@ -116,6 +130,35 @@ fun appModule(context: Context, scope: CoroutineScope): Module = module {
         )
     }
 
+    // The program for pictures, which nobody has to install
+    single { InstalledGalleryDl(File(context.noBackupFilesDir, "gallery-dl")) }
+    single {
+        PythonGalleryDl(
+            processes = get(),
+            runtime = get(),
+            installed = get(),
+            gate = get(),
+            prepare = { get<EngineSetup>().ensureReady() },
+        )
+    }
+    single<GalleryDl> { get<PythonGalleryDl>() }
+    single {
+        GalleryDlInstaller(
+            http = get(),
+            pyPi = PyPi(http = get()),
+            installed = get(),
+            python = get<PythonGalleryDl>(),
+            folder = File(context.cacheDir, "gallery-dl-update"),
+        )
+    }
+    single {
+        GalleryDlArguments(
+            ffmpeg = get<PythonRuntime>().ffmpeg,
+            cache = File(get<InstalledGalleryDl>().home, "cache.sqlite3"),
+        )
+    }
+    single { PostLookup(galleryDl = get(), arguments = get(), connections = get()) }
+
     // The queue
     single { YtDlpArguments(get<PythonRuntime>().certificates) { decodesAv1 } }
     single<MediaLibrary> { DeviceMediaLibrary(context) { get<DownloadSettings>().folders() } }
@@ -128,10 +171,15 @@ fun appModule(context: Context, scope: CoroutineScope): Module = module {
             folder = File(context.cacheDir, "lookups"),
         )
     }
+    single { LinkLookup(media = get(), posts = get()) }
     single<TaskRunner> {
         val settings = get<Settings>()
         val history = get<History>()
+        val remember: Remember = { task, info, files, missing ->
+            history.add(info, files, sharedUrl = task.ownUrl, taskId = task.id, missing)
+        }
         JobRunner(
+            logs = get(),
             media =
                 MediaRunner(
                     ytDlp = get(),
@@ -140,9 +188,18 @@ fun appModule(context: Context, scope: CoroutineScope): Module = module {
                     library = get(),
                     logs = get(),
                     knownInfo = get<MediaLookup>()::find,
-                    remember = { task, info, files ->
-                        history.add(info, files, sharedUrl = task.ownUrl, taskId = task.id)
-                    },
+                    remember = remember,
+                ),
+            posts =
+                PostRunner(
+                    galleryDl = get(),
+                    arguments = get(),
+                    lookup = get(),
+                    connections = get(),
+                    library = get(),
+                    logs = get(),
+                    isOnline = { context.networkStates().first().isConnected },
+                    remember = remember,
                 ),
             commands =
                 CommandRunner(
@@ -166,7 +223,7 @@ fun appModule(context: Context, scope: CoroutineScope): Module = module {
             networks = context.networkStates(),
             mobileDataAllowed = get<Settings>().flow(Connection.MobileData),
             isHeld = get<YtDlpUpdater>().holdsTasks,
-            repair = get<YtDlpUpdates>(),
+            repairOf = { get<ToolUpdates>(named(it)) },
         )
     }
     single {
@@ -176,19 +233,35 @@ fun appModule(context: Context, scope: CoroutineScope): Module = module {
     single { QueueObserver(context, downloader = get(), notifications = get()) }
 
     // Updates and problems
-    single {
-        YtDlpUpdates(
+    single(named(Tool.YtDlp)) {
+        val settings = get<Settings>()
+        ToolUpdates(
+            tool = Tool.YtDlp,
             scope = scope,
-            settings = get(),
-            updater = get(),
-            installed = get(),
-            prepare = { get<EngineSetup>().ensureReady() },
+            settings = settings,
+            installed = get<InstalledYtDlp>().version,
+            installNewest = {
+                get<EngineSetup>().ensureReady()
+                get<YtDlpUpdater>().update(settings[Updates.Channel])
+            },
             isBusy = { get<Downloader>().tasks.value.any { it.state.isRunning } },
             networks = context.networkStates(),
         )
     }
+    single(named(Tool.GalleryDl)) {
+        ToolUpdates(
+            tool = Tool.GalleryDl,
+            scope = scope,
+            settings = get(),
+            installed = get<InstalledGalleryDl>().version,
+            installNewest = get<GalleryDlInstaller>()::install,
+            // It gets a folder of its own, so nobody has to wait.
+            isBusy = { false },
+            networks = context.networkStates(),
+        )
+    }
     single { AppUpdates(context, settings = get()) }
-    single { Reports(ytDlp = get()) }
+    single { Reports(ytDlp = get(), galleryDl = get()) }
 
     viewModel { HomeViewModel(get(), get(), get(), get(), get(), get(), get()) }
     viewModel {
@@ -198,7 +271,7 @@ fun appModule(context: Context, scope: CoroutineScope): Module = module {
             get(),
             get(),
             get(),
-            get<YtDlpUpdates>(),
+            { get<ToolUpdates>(named(it)) },
             get<EngineSetup>().isSlow,
         )
     }
@@ -217,7 +290,9 @@ fun appModule(context: Context, scope: CoroutineScope): Module = module {
         )
     }
     viewModel { AppUpdateViewModel(get(), get(), get(), get()) }
-    viewModel { YtDlpUpdateViewModel(get(), get(), get(), get(), get()) }
+    viewModel {
+        ToolsViewModel({ get<ToolUpdates>(named(it)) }, get(), get(), get(), get(), get())
+    }
     viewModel { TroubleshootingViewModel(get(), get(), get(), get<PythonYtDlp>().cache) }
     viewModel { CookiesViewModel(get(), get(), get(), get()) }
     viewModel { (url: String) -> SignInViewModel(url, get(), get(), get(), get()) }

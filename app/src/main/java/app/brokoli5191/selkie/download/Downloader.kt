@@ -1,6 +1,8 @@
 package app.brokoli5191.selkie.download
 
+import app.brokoli5191.selkie.engine.Tool
 import app.brokoli5191.selkie.errors.ErrorCategory
+import app.brokoli5191.selkie.errors.Remedy
 import app.brokoli5191.selkie.net.NetworkState
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
@@ -38,7 +40,7 @@ import kotlinx.coroutines.withTimeoutOrNull
  *
  * @param mobileDataAllowed the setting for all tasks
  * @param isHeld while true, no new task is started
- * @param repair for tasks that fail because yt-dlp is too old
+ * @param repairOf for tasks that fail because one of the programs is too old, or not there at all
  */
 class Downloader(
     private val scope: CoroutineScope,
@@ -47,7 +49,7 @@ class Downloader(
     private val networks: Flow<NetworkState>,
     private val mobileDataAllowed: Flow<Boolean>,
     private val isHeld: Flow<Boolean>,
-    private val repair: YtDlpRepair,
+    private val repairOf: (Tool) -> ToolRepair,
     dispatcher: CoroutineDispatcher = Dispatchers.Default,
     private val now: () -> Long = System::currentTimeMillis,
 ) {
@@ -103,12 +105,11 @@ class Downloader(
     private fun Task.startedAgain() =
         copy(state = TaskState.Queued, queuedAt = now(), wasRepaired = false)
 
-    /** Gets the newest yt-dlp for a failed task and starts it again. */
+    /** Gets the newest version of what a failed task needs, and starts it again. */
     fun updateAndRestart(id: String) =
         change(id) {
             val state = it.state
-            if (state is TaskState.Failed) it.copy(state = TaskState.UpdatingYtDlp(state.error))
-            else it
+            if (state is TaskState.Failed) it.copy(state = TaskState.Updating(state.error)) else it
         }
 
     /** Lets a single task use mobile data although the settings forbid it. */
@@ -173,8 +174,8 @@ class Downloader(
         val running = tasks.filter { it.state.isRunning }.mapTo(mutableSetOf(), Task::id)
         jobs.forEach { (id, job) -> if (id !in running) job.cancel() }
         tasks
-            .filter { it.state is TaskState.UpdatingYtDlp && it.id !in jobs }
-            .forEach { task -> launchFor(task) { updateYtDlpFor(task) } }
+            .filter { it.state is TaskState.Updating && it.id !in jobs }
+            .forEach { task -> launchFor(task) { updateFor(task) } }
 
         if (situation.isHeld) return
         // A canceled job still counts, its programs may need a moment to end.
@@ -204,15 +205,23 @@ class Downloader(
         }
     }
 
-    /** The new yt-dlp can only take the place of the old one when nobody uses that any more. */
+    /**
+     * The new yt-dlp can only take the place of the old one when nobody uses that any more. Two
+     * versions of gallery-dl can stand next to each other.
+     */
     private fun Task.waitingFor(isBusy: Boolean): Task {
         val state = state
-        return if (state !is TaskState.UpdatingYtDlp || state.isWaiting == isBusy) this
-        else copy(state = state.copy(isWaiting = isBusy))
+        if (state !is TaskState.Updating) return this
+        val isWaiting = isBusy && state.error.tool == Tool.YtDlp
+        return if (state.isWaiting == isWaiting) this
+        else copy(state = state.copy(isWaiting = isWaiting))
     }
 
     private fun start(task: Task) {
-        val isKnown = task.info.streams.isNotEmpty() || task.job is Task.Job.Command
+        val isKnown =
+            task.job !is Task.Job.Media ||
+                task.info.streams.isNotEmpty() ||
+                task.info.parts.isNotEmpty()
         change(task.id) {
             // It may have been canceled in this very moment.
             if (it.state != TaskState.Queued) it
@@ -220,10 +229,11 @@ class Downloader(
         }
         launchFor(task) {
             val networkAtStart = networkChanges.value
-            val ytDlpAtStart = repair.version
+            val versionsAtStart = Tool.entries.associateWith { repairOf(it).version }
             val result = run(task)
             if (result.isOutdated && !task.wasRepaired) {
-                giveSecondChance(task.id, (result as TaskRunner.Result.Failed).error, ytDlpAtStart)
+                val error = (result as TaskRunner.Result.Failed).error
+                giveSecondChance(task.id, error, versionsAtStart.getValue(error.tool))
                 return@launchFor
             }
             val isInterrupted = result.isNetworkProblem && hasLostNetwork(networkAtStart)
@@ -233,7 +243,7 @@ class Downloader(
                 when {
                     // The files are in their place, even if somebody pressed "Cancel" just now.
                     result is TaskRunner.Result.Completed ->
-                        it.copy(state = TaskState.Completed(result.files))
+                        it.copy(state = TaskState.Completed(result.files, result.missing))
 
                     !it.state.isRunning -> it
                     isInterrupted -> it.copy(state = TaskState.Queued)
@@ -256,35 +266,47 @@ class Downloader(
         }
     }
 
-    /** Lets a task try again if there is a yt-dlp by now that may understand the website. */
+    /** Lets a task try again if there is a version by now that may understand the website. */
     private suspend fun giveSecondChance(id: String, error: TaskError, failedVersion: String) {
         val result =
-            repair.repair(failedVersion) {
+            repairOf(error.tool).repair(failedVersion) {
                 change(id) {
-                    if (it.state.isRunning) it.copy(state = TaskState.UpdatingYtDlp(error)) else it
+                    if (it.state.isRunning) it.copy(state = TaskState.Updating(error)) else it
                 }
             }
         change(id) {
             when {
                 !it.state.isRunning -> it
-                result == YtDlpRepair.Result.Repaired ->
+                result == ToolRepair.Result.Repaired ->
                     it.copy(state = TaskState.Queued, wasRepaired = true)
 
                 else ->
                     it.copy(
                         state = TaskState.Failed(error),
-                        wasRepaired = result == YtDlpRepair.Result.NothingNewer,
+                        wasRepaired = result == ToolRepair.Result.NothingNewer,
                     )
             }
         }
     }
 
-    /** The user has asked for it, so the task gets another chance in any case. */
-    private suspend fun updateYtDlpFor(task: Task) {
-        val isNewest = repair.update()
+    /** The user has asked for it, so the task gets another chance even if there is no update. */
+    private suspend fun updateFor(task: Task) {
+        val error = (task.state as TaskState.Updating).error
+        val problem = repairOf(error.tool).update()
         change(task.id) {
-            if (it.state !is TaskState.UpdatingYtDlp) it
-            else it.copy(state = TaskState.Queued, queuedAt = now(), wasRepaired = isNewest)
+            when {
+                it.state !is TaskState.Updating -> it
+                // Without the program, there is nothing to try again with.
+                problem != null && error.remedy == Remedy.InstallComponent ->
+                    it.copy(state = TaskState.Failed(problem))
+
+                else ->
+                    it.copy(
+                        state = TaskState.Queued,
+                        queuedAt = now(),
+                        wasRepaired = problem == null,
+                    )
+            }
         }
     }
 
@@ -320,7 +342,7 @@ class Downloader(
 
     private fun TaskRunner.Result.toState(): TaskState =
         when (this) {
-            is TaskRunner.Result.Completed -> TaskState.Completed(files)
+            is TaskRunner.Result.Completed -> TaskState.Completed(files, missing)
             is TaskRunner.Result.Failed -> TaskState.Failed(error)
         }
 
@@ -361,7 +383,7 @@ class Downloader(
     private fun Task.afterRestart(): Task {
         val state = state
         return when {
-            state is TaskState.UpdatingYtDlp -> copy(state = TaskState.Failed(state.error))
+            state is TaskState.Updating -> copy(state = TaskState.Failed(state.error))
             state.isRunning || state == TaskState.Queued ->
                 copy(state = TaskState.Canceled(isInterrupted = true))
 

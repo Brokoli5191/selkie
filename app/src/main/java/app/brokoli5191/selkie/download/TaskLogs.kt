@@ -21,8 +21,15 @@ import kotlinx.coroutines.flow.update
 class TaskLogs(private val folder: File) {
     private val open = MutableStateFlow(emptyMap<String, Log>())
 
-    /** Starts a new log. The one from an earlier attempt is replaced. */
-    fun open(taskId: String): Log = Log(taskId).also { log -> open.update { it + (taskId to log) } }
+    /**
+     * Opens the log of a task, which several programs can write one after the other. Whoever begins
+     * a new attempt should [delete] the old one first.
+     */
+    fun open(taskId: String): Log {
+        val log = Log(taskId, read(taskId))
+        open.update { it + (taskId to log) }
+        return log
+    }
 
     /** All lines of the log, again whenever some are added or a new attempt begins. */
     @OptIn(ExperimentalCoroutinesApi::class)
@@ -55,8 +62,9 @@ class TaskLogs(private val folder: File) {
 
     private fun file(taskId: String) = File(folder, "$taskId.log")
 
-    inner class Log internal constructor(private val taskId: String) : AutoCloseable {
-        private val content = ArrayDeque<String>()
+    inner class Log internal constructor(private val taskId: String, before: List<String>) :
+        AutoCloseable {
+        private val content = ArrayDeque(before)
         private val version = MutableStateFlow(0)
 
         val lines: List<String>

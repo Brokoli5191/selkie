@@ -66,7 +66,7 @@ class SavingDownloadsTest {
             library = library,
             logs = TaskLogs(File(phone.root, "logs")),
             knownInfo = { null },
-            remember = { _, _, files -> history += files },
+            remember = { _, _, files, _ -> history += files },
         )
     }
 

@@ -43,12 +43,28 @@ class ErrorTextsTest {
                 ErrorCategory.StorageFull to Remedy.FreeSpace,
                 ErrorCategory.FolderProblem to Remedy.ChooseFolder,
                 ErrorCategory.NoVideoInPost to null,
+                ErrorCategory.ComponentMissing to Remedy.InstallComponent,
+                ErrorCategory.DoesNotStart to null,
                 ErrorCategory.Playlist to Remedy.ChooseVideos,
                 ErrorCategory.AlreadyInArchive to Remedy.DownloadAnyway,
                 ErrorCategory.Unknown to Remedy.ShowDetails,
             ),
             ErrorCategory.entries.associateWith { it.remedy },
         )
+    }
+
+    @Test
+    fun `after a failed installation the next step is to try that again`() {
+        val remedies =
+            mapOf(
+                ErrorCategory.Network to Remedy.InstallComponent,
+                ErrorCategory.Unknown to Remedy.InstallComponent,
+                ErrorCategory.StorageFull to Remedy.FreeSpace,
+                ErrorCategory.DoesNotStart to null,
+            )
+        for ((category, remedy) in remedies) {
+            assertEquals(remedy, error(category, TaskError.Step.Install).remedy)
+        }
     }
 
     @Test
@@ -84,11 +100,18 @@ class ErrorTextsTest {
                 context.getString(error(ErrorCategory.Unknown, it).title)
             }
 
-        assertEquals(listOf("Could not fetch video info", "Could not download file"), texts)
+        assertEquals(
+            listOf(
+                "Could not fetch video info",
+                "Could not download file",
+                "gallery-dl could not be installed",
+            ),
+            texts,
+        )
     }
 
     @Test
-    fun `only a newer yt-dlp can make a difference`() {
+    fun `only an update can make a difference`() {
         val changed =
             ErrorCategory.entries.filter { error(it).advice(true) != error(it).advice(false) }
 

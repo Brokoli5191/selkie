@@ -1,5 +1,6 @@
 package app.brokoli5191.selkie.download
 
+import app.brokoli5191.selkie.engine.Tool
 import app.brokoli5191.selkie.errors.ErrorCategory
 import app.brokoli5191.selkie.net.NetworkState
 import java.io.IOException
@@ -21,8 +22,10 @@ val OFFLINE = NetworkState.Offline
 
 val DONE = TaskRunner.Result.Completed(listOf("/video.mp4"))
 
-fun failure(category: ErrorCategory) =
-    TaskRunner.Result.Failed(TaskError.of(category, "It did not work", TaskError.Step.Download))
+fun failure(category: ErrorCategory, tool: Tool = Tool.YtDlp) =
+    TaskRunner.Result.Failed(
+        TaskError.of(category, "It did not work", TaskError.Step.Download, tool),
+    )
 
 /** A higher [number] is a younger task. */
 fun task(number: Int, state: TaskState = TaskState.Queued) =
@@ -96,7 +99,8 @@ class TestQueue(
     network: NetworkState = WIFI,
 ) {
     val runner = FakeTaskRunner()
-    val repair = FakeYtDlpRepair()
+    val repair = FakeToolRepair()
+    val galleryDlRepair = FakeToolRepair(Tool.GalleryDl)
     val networks = MutableStateFlow(network)
     val mobileDataAllowed = MutableStateFlow(false)
     val isHeld = MutableStateFlow(false)
@@ -108,7 +112,7 @@ class TestQueue(
             networks = networks,
             mobileDataAllowed = mobileDataAllowed,
             isHeld = isHeld,
-            repair = repair,
+            repairOf = ::repairOf,
             dispatcher = StandardTestDispatcher(test.testScheduler),
             now = { 1_000_000 + test.currentTime },
         )
@@ -116,6 +120,12 @@ class TestQueue(
     init {
         test.runCurrent()
     }
+
+    fun repairOf(tool: Tool): ToolRepair =
+        when (tool) {
+            Tool.YtDlp -> repair
+            Tool.GalleryDl -> galleryDlRepair
+        }
 
     fun enqueue(vararg numbers: Int) {
         downloader.enqueue(numbers.map { task(it) })

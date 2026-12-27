@@ -123,7 +123,7 @@ class DownloaderStressTest {
                 networks = flowOf(WIFI),
                 mobileDataAllowed = flowOf(false),
                 isHeld = flowOf(false),
-                repair = FakeYtDlpRepair(),
+                repairOf = { FakeToolRepair() },
             )
 
         withTimeout(60.seconds) {

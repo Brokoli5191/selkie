@@ -110,8 +110,8 @@ class DownloadNotifications(
         if (task.state == TaskState.LookingUp) {
             return texts.getString(R.string.status_fetching_video_info)
         }
-        (task.state as? TaskState.UpdatingYtDlp)?.let {
-            return texts.getString(ytDlpUpdateText(it.isWaiting))
+        (task.state as? TaskState.Updating)?.let {
+            return texts.getString(updateText(it.error, it.isWaiting))
         }
         if (progress?.stage == Progress.Stage.Processing) {
             return texts.getString(R.string.state_processing)
@@ -135,10 +135,19 @@ class DownloadNotifications(
                 .setContentTitle(task.title)
                 .setAutoCancel(true)
         when (val state = task.state) {
-            is TaskState.Completed ->
+            is TaskState.Completed -> {
+                val text =
+                    if (state.missing == 0) texts.getString(R.string.download_finish_notification)
+                    else
+                        texts.resources.getQuantityString(
+                            R.plurals.files_not_downloaded,
+                            state.missing,
+                            state.missing,
+                        )
                 builder
-                    .setContentText(texts.getString(R.string.download_finish_notification))
+                    .setContentText(text)
                     .setContentIntent(state.files.firstOrNull()?.let(::openFile) ?: openApp())
+            }
 
             is TaskState.Failed -> {
                 val title = texts.getString(state.error.title)

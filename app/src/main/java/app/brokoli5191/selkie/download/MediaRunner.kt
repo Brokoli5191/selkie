@@ -3,15 +3,12 @@ package app.brokoli5191.selkie.download
 import app.brokoli5191.selkie.engine.ProcessOutput
 import app.brokoli5191.selkie.engine.YtDlp
 import app.brokoli5191.selkie.errors.ErrorCategory
-import app.brokoli5191.selkie.errors.FileErrors
 import app.brokoli5191.selkie.errors.YtDlpErrors
 import app.brokoli5191.selkie.media.MediaType
 import app.brokoli5191.selkie.storage.MediaLibrary
 import app.brokoli5191.selkie.storage.Staging
 import java.io.File
 import java.io.IOException
-import kotlinx.coroutines.NonCancellable
-import kotlinx.coroutines.withContext
 
 /** Downloads videos and music with yt-dlp. */
 class MediaRunner(
@@ -21,7 +18,7 @@ class MediaRunner(
     private val library: MediaLibrary,
     private val logs: TaskLogs,
     private val knownInfo: (url: String) -> File?,
-    private val remember: suspend (Task, MediaInfo, files: List<String>) -> Unit,
+    private val remember: Remember,
 ) : TaskRunner {
 
     override suspend fun run(task: Task, updates: TaskRunner.Updates): TaskRunner.Result {
@@ -46,46 +43,24 @@ class MediaRunner(
                 attempt.run()
             }
             val output = attempt.output
-            if (output.succeeded) {
-                // If the task is canceled now, it is too late: a file that is already in the folder
-                // of the user has to be in the history as well.
-                withContext(NonCancellable) { save(attempt) }
-            } else {
-                attempt.failed(YtDlpErrors.categoryOf(output.stderr), output.errorMessage())
-            }
+            if (output.succeeded) save(attempt)
+            else attempt.failed(YtDlpErrors.categoryOf(output.stderr), output.errorMessage())
         }
     }
 
     override suspend fun cleanUp(task: Task) {
-        library.staging(task.id, task.media.preferences.hiddenFolder).delete()
+        library.staging(task.id, task.preferences?.hiddenFolder == true).delete()
         logs.delete(task.id)
     }
 
     private suspend fun save(attempt: Attempt): TaskRunner.Result {
         val info = attempt.media?.whole ?: attempt.task.info
-        val preferences = attempt.preferences
-        val files =
-            try {
-                library.publish(attempt.staging, info.isAudioOnly, preferences.hiddenFolder)
-            } catch (e: IOException) {
-                return cannotSave(e)
-            } catch (e: SecurityException) {
-                // The folder was chosen with the file picker, and Selkie may not use it any more.
-                return cannotSave(e)
+        val result =
+            library.deliver(attempt.staging, info.isAudioOnly, attempt.preferences) { files ->
+                remember(attempt.task, info, files, 0)
             }
-        if (files.isEmpty()) {
-            return attempt.failed(attempt.output.whyNothingWasDone(), attempt.output.stdout)
-        }
-        attempt.staging.delete()
-        // The file is there. That counts more than a history that cannot be written.
-        if (!preferences.incognito) runCatching { remember(attempt.task, info, files) }
-        return TaskRunner.Result.Completed(files)
+        return result ?: attempt.failed(attempt.output.whyNothingWasDone(), attempt.output.stdout)
     }
-
-    private fun cannotSave(e: Exception) =
-        TaskRunner.Result.Failed(
-            TaskError.of(FileErrors.categoryOf(e), e.message.orEmpty(), TaskError.Step.Download),
-        )
 
     /** One run of yt-dlp. */
     private inner class Attempt(
@@ -154,13 +129,8 @@ class MediaRunner(
 
         fun failed(category: ErrorCategory, message: String): TaskRunner.Result {
             val step = if (media == null) TaskError.Step.LookUp else TaskError.Step.Download
-            // ffmpeg often does not say why it failed. A full phone is the most frequent reason.
-            val isFull =
-                category == ErrorCategory.Unknown &&
-                    staging.root.exists() &&
-                    staging.root.usableSpace < ALMOST_FULL_BYTES
             return TaskRunner.Result.Failed(
-                TaskError.of(if (isFull) ErrorCategory.StorageFull else category, message, step),
+                TaskError.of(category.orFullStorage(staging), message, step),
             )
         }
     }
@@ -168,7 +138,6 @@ class MediaRunner(
     private companion object {
         const val ANNOUNCEMENT = """[info] Writing '{"info":"""
         const val SPONSORBLOCK_IS_DOWN = "Unable to communicate with SponsorBlock API"
-        const val ALMOST_FULL_BYTES = 10_000_000L
     }
 }
 

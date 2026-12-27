@@ -49,7 +49,7 @@ class FileTaskStoreTest {
                             MediaInfo(title = "\"Lied\"\u0000", streams = listOf(MediaStream("1"))),
                     ),
                 failed(5, ErrorCategory.Drm),
-                task(6, TaskState.UpdatingYtDlp(failure(ErrorCategory.ExtractorBroken).error)),
+                task(6, TaskState.Updating(failure(ErrorCategory.ExtractorBroken).error)),
                 failed(7, ErrorCategory.ExtractorBroken).copy(wasRepaired = true),
             )
 

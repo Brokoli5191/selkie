@@ -1,6 +1,8 @@
 package app.brokoli5191.selkie.download
 
+import app.brokoli5191.selkie.engine.Tool
 import app.brokoli5191.selkie.errors.ErrorCategory
+import app.brokoli5191.selkie.errors.Remedy
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runCurrent
@@ -15,8 +17,9 @@ import org.junit.Test
 @OptIn(ExperimentalCoroutinesApi::class)
 class DownloaderRepairTest {
     private val broken = failure(ErrorCategory.ExtractorBroken)
-    private val updating = TaskState.UpdatingYtDlp(broken.error)
+    private val updating = TaskState.Updating(broken.error)
     private val failed = TaskState.Failed(broken.error)
+    private val missing = failure(ErrorCategory.ComponentMissing, Tool.GalleryDl)
 
     private fun TestScope.queueWithRepair() = TestQueue(this).apply { repair.isAllowed = true }
 
@@ -50,6 +53,69 @@ class DownloaderRepairTest {
 
         queue.finish(2)
         assertEquals(updating, queue.stateOf(1))
+    }
+
+    @Test
+    fun `gallery-dl has an update of its own and waits for nobody`() = runTest {
+        val outdated = failure(ErrorCategory.ExtractorBroken, Tool.GalleryDl)
+        val queue = TestQueue(this)
+        queue.galleryDlRepair.isAllowed = true
+        queue.enqueue(1, 2)
+
+        queue.finish(1, outdated)
+        assertEquals(TaskState.Updating(outdated.error), queue.stateOf(1))
+        assertEquals(0, queue.repair.updates)
+        queue.galleryDlRepair.finish("2")
+        runCurrent()
+
+        assertEquals(listOf("2", "1"), queue.runner.activeIds)
+    }
+
+    @Test
+    fun `nobody gets gallery-dl without asking for it`() = runTest {
+        val queue = queueWithRepair()
+        queue.galleryDlRepair.isAllowed = true
+        queue.enqueue(1)
+
+        queue.finish(1, missing)
+
+        assertEquals(TaskState.Failed(missing.error), queue.stateOf(1))
+        assertEquals(0, queue.galleryDlRepair.updates)
+    }
+
+    @Test
+    fun `a download goes on once gallery-dl is installed`() = runTest {
+        val queue = TestQueue(this)
+        queue.enqueue(1)
+        queue.finish(1, missing)
+
+        queue.downloader.updateAndRestart("1")
+        runCurrent()
+        assertEquals(TaskState.Updating(missing.error), queue.stateOf(1))
+        assertEquals(0, queue.repair.updates)
+        queue.galleryDlRepair.finish("1.32.23")
+        runCurrent()
+
+        assertEquals(listOf("1"), queue.runner.activeIds)
+    }
+
+    @Test
+    fun `without gallery-dl there is nothing to try again with`() = runTest {
+        val queue = TestQueue(this)
+        queue.enqueue(1)
+        queue.finish(1, missing)
+
+        repeat(2) {
+            queue.downloader.updateAndRestart("1")
+            runCurrent()
+            queue.galleryDlRepair.finish(null)
+            runCurrent()
+
+            val error = queue.galleryDlRepair.problem
+            assertEquals(TaskState.Failed(error), queue.stateOf(1))
+            assertEquals(Remedy.InstallComponent, error.remedy)
+        }
+        assertEquals(1, queue.runner.runs.size)
     }
 
     @Test

@@ -8,7 +8,7 @@ enum class ErrorCategory {
     /** The website wants a login, an age check or a proof that no bot is asking. */
     LoginRequired,
 
-    /** yt-dlp does not understand the website any more. A newer version usually does. */
+    /** The program does not understand the website any more. A newer version usually does. */
     ExtractorBroken,
 
     /** Private, deleted, or not there yet. */
@@ -25,6 +25,12 @@ enum class ErrorCategory {
 
     /** A post that has only pictures, or only text. */
     NoVideoInPost,
+
+    /** There may be pictures, but gallery-dl is not installed. */
+    ComponentMissing,
+
+    /** gallery-dl was fetched, but this phone cannot run it. */
+    DoesNotStart,
 
     /** The link leads to a playlist, and nobody has chosen from it yet. */
     Playlist,

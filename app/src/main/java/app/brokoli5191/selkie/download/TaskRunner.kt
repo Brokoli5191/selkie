@@ -19,7 +19,8 @@ interface TaskRunner {
     }
 
     sealed interface Result {
-        data class Completed(val files: List<String>) : Result
+        /** @param missing how many parts of a post could not be downloaded */
+        data class Completed(val files: List<String>, val missing: Int = 0) : Result
 
         data class Failed(val error: TaskError) : Result
     }

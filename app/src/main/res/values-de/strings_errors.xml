@@ -3,8 +3,8 @@
     <string name="problem_login">Anmeldung nötig</string>
     <string name="problem_login_msg">Melde dich einmal auf der Website an, ab dann verwendet Selkie diese Anmeldung.</string>
     <string name="problem_broken">Die Website hat sich geändert</string>
-    <string name="problem_broken_msg">yt-dlp versteht sie nicht mehr, eine neuere Version aber meistens schon.</string>
-    <string name="problem_broken_newest_msg">Auch das neueste yt-dlp versteht sie noch nicht. Probier es in ein paar Tagen wieder.</string>
+    <string name="problem_broken_msg">Selkie versteht sie nicht mehr, ein Update hilft aber meistens.</string>
+    <string name="problem_broken_newest_msg">Auch die neueste Version versteht sie noch nicht. Probier es in ein paar Tagen wieder.</string>
     <string name="problem_unavailable">Nicht verfügbar</string>
     <string name="problem_unavailable_msg">Es ist privat, gelöscht oder noch nicht erschienen. Vielleicht verrät die Website mehr.</string>
     <string name="problem_geo">In deinem Land gesperrt</string>
@@ -14,19 +14,25 @@
     <string name="problem_format">Format nicht verfügbar</string>
     <string name="problem_format_msg">Auf der Website gibt es nur andere Formate. Such dir eines davon aus.</string>
     <string name="problem_unsupported">Website wird nicht unterstützt</string>
-    <string name="problem_unsupported_msg">yt-dlp findet hinter diesem Link nichts zum Herunterladen. Schau nach, ob er direkt zum Video führt.</string>
+    <string name="problem_unsupported_msg">Selkie findet hinter diesem Link nichts zum Herunterladen. Schau nach, ob er direkt zum Video oder Beitrag führt.</string>
     <string name="problem_network">Verbindungsproblem</string>
     <string name="problem_network_msg">Die Website ist nicht erreichbar oder überlastet. Versuch es in ein paar Minuten noch einmal.</string>
     <string name="problem_storage">Kein Platz mehr</string>
     <string name="problem_storage_msg">Mach auf deinem Handy Platz. Der Download geht danach dort weiter, wo er aufgehört hat.</string>
     <string name="problem_folder">Datei lässt sich nicht speichern</string>
     <string name="problem_folder_msg">Den Ordner gibt es nicht mehr, oder Android lässt Selkie das dort nicht speichern. Wähl einen anderen.</string>
-    <string name="problem_no_video">Kein Video in diesem Beitrag</string>
-    <string name="problem_no_video_msg">Er enthält nur Bilder oder Text.</string>
+    <string name="problem_no_video">Nichts zum Herunterladen</string>
+    <string name="problem_no_video_msg">In diesem Beitrag gibt es weder Video noch Ton.</string>
+    <string name="problem_component">Für Bilder fehlt eine Komponente</string>
+    <string name="problem_component_msg">Falls dieser Beitrag Bilder hat, holt sie gallery-dl. Das ist ein freies Programm von pypi.org mit rund 2 MB.</string>
+    <string name="problem_not_installed">gallery-dl konnte nicht installiert werden</string>
+    <string name="problem_not_installed_msg">pypi.org ist gerade nicht erreichbar. Schau, ob du Internet hast, und versuch es dann noch einmal.</string>
+    <string name="problem_does_not_start">gallery-dl läuft auf diesem Handy nicht</string>
+    <string name="problem_does_not_start_msg">Bilder aus Beiträgen kann Selkie hier nicht holen. Videos und Audio sind davon nicht betroffen.</string>
     <string name="problem_playlist">Das ist eine Playlist</string>
     <string name="problem_playlist_msg">Such dir aus, welche Videos davon du haben willst.</string>
     <string name="problem_archive">Schon einmal heruntergeladen</string>
-    <string name="problem_archive_msg">Es steht im Archiv, darum hat yt-dlp es ausgelassen.</string>
+    <string name="problem_archive_msg">Es steht im Archiv, darum hat Selkie es ausgelassen.</string>
     <string name="problem_unknown_msg">In den Details steht, was genau passiert ist.</string>
 
     <string name="sign_in">Anmelden</string>
@@ -34,10 +40,13 @@
     <string name="choose_other_format">Anderes Format wählen</string>
     <string name="open_storage_settings">Speichereinstellungen öffnen</string>
     <string name="choose_folder">Ordner wählen</string>
+    <string name="install_component">Komponente installieren</string>
     <string name="download_anyway">Trotzdem herunterladen</string>
     <string name="show_details">Details anzeigen</string>
     <string name="copy">Kopieren</string>
 
     <string name="state_updating_yt_dlp">yt-dlp wird aktualisiert</string>
     <string name="state_updating_yt_dlp_later">Aktualisiert yt-dlp, sobald die laufenden Downloads fertig sind</string>
+    <string name="state_updating_gallery_dl">gallery-dl wird aktualisiert</string>
+    <string name="state_installing_gallery_dl">gallery-dl wird installiert</string>
 </resources>

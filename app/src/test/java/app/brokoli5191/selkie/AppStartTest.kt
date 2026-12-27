@@ -14,6 +14,7 @@ import app.brokoli5191.selkie.download.TaskLogs
 import app.brokoli5191.selkie.download.TaskRunner
 import app.brokoli5191.selkie.download.TaskStore
 import app.brokoli5191.selkie.engine.EngineSetup
+import app.brokoli5191.selkie.engine.Tool
 import app.brokoli5191.selkie.engine.YtDlp
 import app.brokoli5191.selkie.engine.YtDlpUpdater
 import app.brokoli5191.selkie.history.History
@@ -23,7 +24,7 @@ import app.brokoli5191.selkie.service.QueueObserver
 import app.brokoli5191.selkie.service.TestQueue
 import app.brokoli5191.selkie.settings.DownloadSettings
 import app.brokoli5191.selkie.settings.Settings
-import app.brokoli5191.selkie.settings.YtDlpUpdates
+import app.brokoli5191.selkie.settings.ToolUpdates
 import app.brokoli5191.selkie.storage.MediaLibrary
 import app.brokoli5191.selkie.ui.command.CommandsViewModel
 import app.brokoli5191.selkie.ui.command.TemplateViewModel
@@ -34,8 +35,8 @@ import app.brokoli5191.selkie.ui.log.LogViewModel
 import app.brokoli5191.selkie.ui.settings.AppUpdateViewModel
 import app.brokoli5191.selkie.ui.settings.ArchiveViewModel
 import app.brokoli5191.selkie.ui.settings.FoldersViewModel
+import app.brokoli5191.selkie.ui.settings.ToolsViewModel
 import app.brokoli5191.selkie.ui.settings.TroubleshootingViewModel
-import app.brokoli5191.selkie.ui.settings.YtDlpUpdateViewModel
 import app.brokoli5191.selkie.ui.sheet.SheetViewModel
 import app.brokoli5191.selkie.update.AppUpdates
 import kotlinx.coroutines.test.runTest
@@ -45,6 +46,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.koin.core.parameter.parametersOf
+import org.koin.core.qualifier.named
 import org.koin.dsl.koinApplication
 import org.koin.dsl.module
 import org.robolectric.RobolectricTestRunner
@@ -75,7 +77,7 @@ class AppStartTest {
         koin.get<TaskStore>()
         koin.get<YtDlp>()
         koin.get<YtDlpUpdater>()
-        koin.get<YtDlpUpdates>()
+        for (tool in Tool.entries) koin.get<ToolUpdates>(named(tool))
         koin.get<EngineSetup>()
         koin.get<MediaLibrary>()
         koin.get<MediaLookup>()
@@ -96,7 +98,7 @@ class AppStartTest {
         koin.get<FoldersViewModel>()
         koin.get<ArchiveViewModel>()
         koin.get<AppUpdateViewModel>()
-        koin.get<YtDlpUpdateViewModel>()
+        koin.get<ToolsViewModel>()
         koin.get<TroubleshootingViewModel>()
         koin.close()
         queue.close()

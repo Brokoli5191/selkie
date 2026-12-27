@@ -10,31 +10,42 @@ import app.brokoli5191.selkie.errors.Remedy
 @get:StringRes
 val TaskError.title: Int
     get() =
-        when (category) {
-            ErrorCategory.LoginRequired -> R.string.problem_login
-            ErrorCategory.ExtractorBroken -> R.string.problem_broken
-            ErrorCategory.Unavailable -> R.string.problem_unavailable
-            ErrorCategory.GeoBlocked -> R.string.problem_geo
-            ErrorCategory.Drm -> R.string.problem_drm
-            ErrorCategory.FormatUnavailable -> R.string.problem_format
-            ErrorCategory.UnsupportedSite -> R.string.problem_unsupported
-            ErrorCategory.Network -> R.string.problem_network
-            ErrorCategory.StorageFull -> R.string.problem_storage
-            ErrorCategory.FolderProblem -> R.string.problem_folder
-            ErrorCategory.NoVideoInPost -> R.string.problem_no_video
-            ErrorCategory.Playlist -> R.string.problem_playlist
-            ErrorCategory.AlreadyInArchive -> R.string.problem_archive
-            ErrorCategory.Unknown ->
-                when (step) {
-                    TaskError.Step.LookUp -> R.string.fetch_info_error_msg
-                    TaskError.Step.Download -> R.string.download_error_msg
-                }
+        when {
+            category == ErrorCategory.DoesNotStart -> R.string.problem_does_not_start
+            step == TaskError.Step.Install -> R.string.problem_not_installed
+            else -> category.title(step)
         }
+
+@StringRes
+private fun ErrorCategory.title(step: TaskError.Step): Int =
+    when (this) {
+        ErrorCategory.LoginRequired -> R.string.problem_login
+        ErrorCategory.ExtractorBroken -> R.string.problem_broken
+        ErrorCategory.Unavailable -> R.string.problem_unavailable
+        ErrorCategory.GeoBlocked -> R.string.problem_geo
+        ErrorCategory.Drm -> R.string.problem_drm
+        ErrorCategory.FormatUnavailable -> R.string.problem_format
+        ErrorCategory.UnsupportedSite -> R.string.problem_unsupported
+        ErrorCategory.Network -> R.string.problem_network
+        ErrorCategory.StorageFull -> R.string.problem_storage
+        ErrorCategory.FolderProblem -> R.string.problem_folder
+        ErrorCategory.NoVideoInPost -> R.string.problem_no_video
+        ErrorCategory.ComponentMissing -> R.string.problem_component
+        ErrorCategory.DoesNotStart -> R.string.problem_does_not_start
+        ErrorCategory.Playlist -> R.string.problem_playlist
+        ErrorCategory.AlreadyInArchive -> R.string.problem_archive
+        ErrorCategory.Unknown ->
+            when (step) {
+                TaskError.Step.LookUp -> R.string.fetch_info_error_msg
+                TaskError.Step.Download -> R.string.download_error_msg
+                TaskError.Step.Install -> R.string.problem_not_installed
+            }
+    }
 
 /**
  * What to do about it, or why nobody can do anything.
  *
- * @param isNewest whether this has happened with the newest yt-dlp there is
+ * @param isNewest whether this has happened with the newest version there is
  */
 @StringRes
 fun TaskError.advice(isNewest: Boolean): Int =
@@ -48,10 +59,15 @@ fun TaskError.advice(isNewest: Boolean): Int =
         ErrorCategory.Drm -> R.string.problem_drm_msg
         ErrorCategory.FormatUnavailable -> R.string.problem_format_msg
         ErrorCategory.UnsupportedSite -> R.string.problem_unsupported_msg
-        ErrorCategory.Network -> R.string.problem_network_msg
+        ErrorCategory.Network ->
+            if (step == TaskError.Step.Install) R.string.problem_not_installed_msg
+            else R.string.problem_network_msg
+
         ErrorCategory.StorageFull -> R.string.problem_storage_msg
         ErrorCategory.FolderProblem -> R.string.problem_folder_msg
         ErrorCategory.NoVideoInPost -> R.string.problem_no_video_msg
+        ErrorCategory.ComponentMissing -> R.string.problem_component_msg
+        ErrorCategory.DoesNotStart -> R.string.problem_does_not_start_msg
         ErrorCategory.Playlist -> R.string.problem_playlist_msg
         ErrorCategory.AlreadyInArchive -> R.string.problem_archive_msg
         ErrorCategory.Unknown -> R.string.problem_unknown_msg
@@ -69,6 +85,7 @@ val Remedy.label: Int
             Remedy.Retry -> R.string.retry
             Remedy.FreeSpace -> R.string.open_storage_settings
             Remedy.ChooseFolder -> R.string.choose_folder
+            Remedy.InstallComponent -> R.string.install_component
             Remedy.DownloadAnyway -> R.string.download_anyway
             Remedy.ShowDetails -> R.string.show_details
         }

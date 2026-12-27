@@ -1,0 +1,152 @@
+package app.brokoli5191.selkie.gallery
+
+import app.brokoli5191.selkie.download.FakeConnections
+import app.brokoli5191.selkie.engine.ProcessOutput
+import app.brokoli5191.selkie.errors.ErrorCategory
+import app.brokoli5191.selkie.media.MediaType
+import java.io.File
+import java.io.IOException
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.awaitCancellation
+import kotlinx.coroutines.cancelAndJoin
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.runBlocking
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+class PostLookupTest {
+    private val url = "https://site.test/post/7"
+    private val connections = FakeConnections()
+    private val lines = mutableListOf<String>()
+
+    private fun lookup(galleryDl: GalleryDl) =
+        PostLookup(galleryDl, GalleryDlArguments("ffmpeg", File("/cache")), connections)
+
+    private fun lookUp(play: suspend FakeGalleryDl.Run.() -> ProcessOutput) = runBlocking {
+        lookup(FakeGalleryDl(play)).lookUp(url, lines::add)
+    }
+
+    private fun PostLookup.Result.error() = (this as PostLookup.Result.Failed).error
+
+    @Test
+    fun `finds the parts of a post`() {
+        val result = lookUp {
+            assertEquals(listOf("--", url), arguments.takeLast(2))
+            print("[tiktok][info] Solving JavaScript challenge")
+            answer(postJson("jpg", "jpg", "mp3"))
+            end()
+        }
+
+        val post = (result as PostLookup.Result.Found).post
+        assertEquals(2, post.count(MediaType.Image))
+        assertEquals(1, post.count(MediaType.Audio))
+        assertEquals(listOf("[tiktok][info] Solving JavaScript challenge"), lines)
+        assertEquals(0, connections.borrowed)
+    }
+
+    @Test
+    fun `an error within the answer is an error`() {
+        val result = lookUp {
+            answer(
+                """[[-1, {"error": "NotFoundError", "message": "Requested pin could not be found"}]]""",
+            )
+            end()
+        }
+
+        assertEquals(ErrorCategory.Unavailable, result.error().category)
+        assertEquals("NotFoundError: Requested pin could not be found", result.error().message)
+    }
+
+    @Test
+    fun `an error in the log counts although the answer is empty`() {
+        val result = lookUp {
+            print("[tiktok][error] Login required to access this post")
+            answer("[]")
+            end()
+        }
+
+        assertEquals(ErrorCategory.LoginRequired, result.error().category)
+    }
+
+    @Test
+    fun `what is there counts more than an error about something else`() {
+        val result = lookUp {
+            print("[tiktok][warning] Unable to download the cover")
+            answer(postJson("jpg"))
+            end(4)
+        }
+
+        assertTrue(result is PostLookup.Result.Found)
+    }
+
+    @Test
+    fun `an empty answer without a reason is no error`() {
+        assertEquals(
+            PostLookup.Result.Nothing,
+            lookUp {
+                print("[tiktok][info] Solving JavaScript challenge")
+                answer("[]")
+                end()
+            },
+        )
+    }
+
+    @Test
+    fun `an empty answer after a warning is one`() {
+        val result = lookUp {
+            print("[instagram][warning] HTTP redirect to login page")
+            answer("[]")
+            end()
+        }
+
+        assertTrue("login page" in result.error().message)
+    }
+
+    @Test
+    fun `says so if it does not know the website`() {
+        val result = lookUp { end(64) }
+
+        assertEquals(ErrorCategory.UnsupportedSite, result.error().category)
+    }
+
+    @Test
+    fun `says so if it is not installed`() = runBlocking {
+        val galleryDl = FakeGalleryDl { end() }
+        galleryDl.version.value = null
+        val lookup = lookup(galleryDl)
+
+        assertFalse(lookup.isPossible)
+        assertEquals(ErrorCategory.ComponentMissing, lookup.lookUp(url).error().category)
+        assertEquals(0, connections.borrowed)
+    }
+
+    @Test
+    fun `a program that cannot be started is an error and no crash`() {
+        val result = lookUp { throw IOException("error=13, Permission denied") }
+
+        assertEquals(ErrorCategory.Unknown, result.error().category)
+        assertTrue("Permission denied" in result.error().message)
+    }
+
+    @Test
+    fun `canceling is not an error`() = runBlocking {
+        val begun = CompletableDeferred<Unit>()
+        val lookup =
+            lookup(
+                FakeGalleryDl {
+                    begun.complete(Unit)
+                    awaitCancellation()
+                },
+            )
+        var result: PostLookup.Result? = null
+        val job = launch { result = lookup.lookUp(url) }
+        begun.await()
+
+        job.cancelAndJoin()
+
+        assertEquals(null, result)
+        assertEquals(0, connections.borrowed)
+    }
+}

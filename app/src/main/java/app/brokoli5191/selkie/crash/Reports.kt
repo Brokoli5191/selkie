@@ -6,21 +6,27 @@ import app.brokoli5191.selkie.download.Task
 import app.brokoli5191.selkie.download.TaskState
 import app.brokoli5191.selkie.download.withoutSecrets
 import app.brokoli5191.selkie.engine.InstalledYtDlp
+import app.brokoli5191.selkie.gallery.InstalledGalleryDl
 
 /** Writes down what somebody needs to know who shall find out why something went wrong. */
-class Reports(private val ytDlp: InstalledYtDlp) {
+class Reports(
+    private val ytDlp: InstalledYtDlp,
+    private val galleryDl: InstalledGalleryDl,
+) {
 
     fun versions(): String {
         val android =
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) Build.VERSION.RELEASE_OR_CODENAME
             else Build.VERSION.RELEASE
-        return """
-            Selkie ${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE})
-            yt-dlp ${ytDlp.version.value.ifEmpty { "is not unpacked" }}
-            Android $android (API ${Build.VERSION.SDK_INT}), ${Build.SUPPORTED_ABIS.joinToString()}
-            ${Build.MANUFACTURER} ${Build.MODEL}
-            """
-            .trimIndent()
+        val abis = Build.SUPPORTED_ABIS.joinToString()
+        return listOfNotNull(
+                "Selkie ${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE})",
+                "yt-dlp ${ytDlp.version.value.ifEmpty { "is not unpacked" }}",
+                galleryDl.version.value?.let { "gallery-dl $it" },
+                "Android $android (API ${Build.VERSION.SDK_INT}), $abis",
+                "${Build.MANUFACTURER} ${Build.MODEL}",
+            )
+            .joinToString("\n")
     }
 
     /**
