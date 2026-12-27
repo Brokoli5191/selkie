@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="add_link">Link</string>
-    <string name="home_empty">Teile in einer anderen App einen Link mit Selkie oder füge hier einen ein.</string>
+    <string name="home_empty">Teile in einer anderen App einen Link mit Selkie oder füg hier einen ein.</string>
     <string name="nothing_matches">Zu diesem Filter passt nichts.</string>
     <string name="all_downloads">Alle Downloads</string>
     <string name="filter_active">Aktiv</string>
@@ -19,7 +19,7 @@
     <string name="state_canceled_at">Abgebrochen bei %s</string>
     <string name="state_interrupted_at">Unterbrochen bei %s</string>
     <string name="time_left">noch %s</string>
-    <string name="file_deleted">Datei gelöscht</string>
+    <string name="file_deleted">Datei nicht gefunden</string>
 
     <string name="more_about">Mehr zu %s</string>
     <string name="open">Öffnen</string>
@@ -40,9 +40,8 @@
         <item quantity="one">%d Download aus der Liste entfernen?</item>
         <item quantity="other">%d Downloads aus der Liste entfernen?</item>
     </plurals>
-    <string name="remove_unfinished_msg">Was schon heruntergeladen ist, wird gelöscht.</string>
     <plurals name="delete_files_too">
-        <item quantity="one">Datei auch löschen</item>
-        <item quantity="other">Die %d Dateien auch löschen</item>
+        <item quantity="one">Auch die Datei löschen</item>
+        <item quantity="other">Auch die %d Dateien löschen</item>
     </plurals>
 </resources>

@@ -161,7 +161,7 @@ fun TaskDetails(task: Task, actions: DetailsActions, sheet: SheetScope) {
         notice = {
             if (state is TaskState.Failed) {
                 Notice(
-                    text = stringResource(state.error.advice(task.wasRepaired)),
+                    text = state.error.advice(task.wasRepaired)?.let { stringResource(it) },
                     icon = state.error.icon,
                     modifier = Modifier.padding(bottom = 16.dp),
                     title = stringResource(state.error.title),
@@ -370,7 +370,6 @@ private fun String.shortCodec(): String? = substringBefore('.').ifEmpty { null }
  *
  * @param fileCount how many finished files belong to it and are still there
  * @param count how many downloads leave the list
- * @param text what else is lost
  */
 @Composable
 fun RemoveDialog(
@@ -379,7 +378,6 @@ fun RemoveDialog(
     onConfirm: (withFiles: Boolean) -> Unit,
     onDismiss: () -> Unit,
     count: Int = 1,
-    text: String? = null,
 ) {
     var withFiles by rememberSaveable { mutableStateOf(false) }
     CardDialog(
@@ -399,7 +397,6 @@ fun RemoveDialog(
         },
     ) {
         Column(Modifier.verticalScroll(rememberScrollState())) {
-            if (text != null) Text(text, Modifier.padding(bottom = 8.dp))
             if (fileCount > 0) {
                 DialogCheck(
                     text = pluralStringResource(R.plurals.delete_files_too, fileCount, fileCount),

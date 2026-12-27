@@ -6,7 +6,7 @@
     <string name="share_behavior">When you share a link</string>
     <string name="share_ask">Ask first</string>
     <string name="share_at_once">Download at once</string>
-    <string name="look_up_first">Show a preview first</string>
+    <string name="look_up_first">Show a preview when asking</string>
 
     <string name="while_downloading">While downloads run</string>
     <string name="downloads_notifications">Notifications</string>
@@ -15,16 +15,12 @@
     <string name="work_in_background_limited">Android may stop long downloads to save power</string>
 
     <string name="downloads_extras">Extras</string>
-    <string name="create_thumbnail_desc">Goes to your image folder</string>
+    <string name="create_thumbnail_desc">Goes where your images go</string>
     <string name="sponsorblock_explained">Cuts advertisements out of YouTube videos</string>
     <string name="sponsor_categories">What is cut out</string>
     <string name="sponsor_everything">Everything</string>
     <!-- %s is one of the kinds below, for example "Digressions" -->
     <string name="sponsor_everything_but">Everything except “%s”</string>
-    <plurals name="sponsor_some">
-        <item quantity="one">%1$d of %2$d kind</item>
-        <item quantity="other">%1$d of %2$d kinds</item>
-    </plurals>
 
     <!-- Kinds of parts in a video that SponsorBlock can cut out -->
     <string name="sponsor_paid">Paid advertisements</string>
@@ -41,7 +37,7 @@
     <string name="what_selkie_remembers">History and archive</string>
     <string name="incognito_desc">Keeps downloads out of the history and the archive</string>
     <string name="nothing_twice">Download nothing twice</string>
-    <string name="nothing_twice_desc">Skips what is in the archive, even if you deleted the file</string>
+    <string name="nothing_twice_desc">Remembers videos and songs and skips them next time, even if you have deleted the file</string>
     <string name="nothing_twice_incognito">Not possible while Incognito is on</string>
     <string name="archive_title">Download archive</string>
 

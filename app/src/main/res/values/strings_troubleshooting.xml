@@ -11,7 +11,7 @@
 
     <string name="troubleshooting_then">If that does not help</string>
     <string name="troubleshooting_verbose">Detailed log</string>
-    <string name="troubleshooting_verbose_desc">Records every step of a download</string>
+    <string name="troubleshooting_verbose_desc">Turn it on and repeat the download before you report a problem</string>
     <string name="troubleshooting_versions">Copy versions</string>
     <string name="troubleshooting_versions_desc">For a bug report</string>
     <string name="troubleshooting_report_website">Report a problem with a website</string>
@@ -26,5 +26,5 @@
     <string name="unfinished_files_none">There are none</string>
     <string name="unfinished_files_question">Delete unfinished files?</string>
     <!-- %s is a size, for example "120 MB" -->
-    <string name="unfinished_files_question_desc">Frees %s. Downloads in the list are not affected.</string>
+    <string name="unfinished_files_question_desc">Frees %s. Downloads in the list stay.</string>
 </resources>

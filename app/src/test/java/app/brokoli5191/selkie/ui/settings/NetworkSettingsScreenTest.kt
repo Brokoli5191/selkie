@@ -94,7 +94,7 @@ class NetworkSettingsScreenTest {
         assertTrue(settings[Connection.LimitRate])
         assertEquals(2_500, settings[Connection.MaxRate])
 
-        row("2.5 MB/s").performClick()
+        row("2.5\u00A0MB/s").performClick()
         tap("KB/s")
         write("fast")
         compose.onNodeWithText("Save").assertIsNotEnabled()
@@ -103,7 +103,7 @@ class NetworkSettingsScreenTest {
         compose.waitForIdle()
         assertEquals(300, settings[Connection.MaxRate])
 
-        row("300 KB/s").performClick()
+        row("300\u00A0KB/s").performClick()
         write("")
         tap("Save")
         assertFalse(settings[Connection.LimitRate])

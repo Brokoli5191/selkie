@@ -184,11 +184,11 @@ class BackupPagesTest {
         compose.onNodeWithText("Open").performClick()
 
         waitForText("Replace")
-        tap("This overwrites what you have here.")
+        tap("Overwrites everything listed below. The rest stays.")
         waitForText("Some folders do not work here")
         scrollTo(hasText("Video: Clips")).assertExists()
         compose
-            .onNode(hasText("Replace") and !hasText("overwrites", substring = true))
+            .onNode(hasText("Replace") and !hasText("Overwrites", substring = true))
             .performClick()
 
         waitForText("Backup restored")

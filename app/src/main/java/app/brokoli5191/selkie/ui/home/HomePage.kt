@@ -12,7 +12,6 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.LifecycleStartEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.brokoli5191.selkie.R
@@ -118,13 +117,11 @@ fun HomePage(
     }
     state?.items?.get(keyToRemove)?.let { item ->
         val isGone = item.key in state?.withoutFiles.orEmpty()
-        val isDone = item.files.isNotEmpty()
         RemoveDialog(
             fileCount = if (isGone) 0 else item.files.size,
             size = item.size,
             onConfirm = { withFiles -> actions.remove(item, withFiles) },
             onDismiss = { keyToRemove = null },
-            text = if (isDone) null else stringResource(R.string.remove_unfinished_msg),
         )
     }
 }

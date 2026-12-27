@@ -5,24 +5,20 @@
     <string name="share_behavior">Wenn du einen Link teilst</string>
     <string name="share_ask">Zuerst fragen</string>
     <string name="share_at_once">Sofort laden</string>
-    <string name="look_up_first">Zuerst eine Vorschau zeigen</string>
+    <string name="look_up_first">Beim Nachfragen eine Vorschau zeigen</string>
 
     <string name="while_downloading">Während Downloads laufen</string>
     <string name="downloads_notifications">Benachrichtigungen</string>
     <string name="downloads_notifications_desc">Wenn ein Download fertig ist oder fehlschlägt</string>
     <string name="work_in_background">Im Hintergrund arbeiten</string>
-    <string name="work_in_background_limited">Android bricht lange Downloads vielleicht ab, um Strom zu sparen</string>
+    <string name="work_in_background_limited">Android könnte lange Downloads abbrechen, um Strom zu sparen</string>
 
     <string name="downloads_extras">Extras</string>
-    <string name="create_thumbnail_desc">Kommt in deinen Bilder-Ordner</string>
+    <string name="create_thumbnail_desc">Kommt dorthin, wo auch deine Bilder landen</string>
     <string name="sponsorblock_explained">Schneidet Werbung aus YouTube-Videos</string>
     <string name="sponsor_categories">Was herausgeschnitten wird</string>
     <string name="sponsor_everything">Alles</string>
     <string name="sponsor_everything_but">Alles außer „%s“</string>
-    <plurals name="sponsor_some">
-        <item quantity="one">%1$d von %2$d Art</item>
-        <item quantity="other">%1$d von %2$d Arten</item>
-    </plurals>
 
     <string name="sponsor_paid">Bezahlte Werbung</string>
     <string name="sponsor_self">Eigenwerbung</string>
@@ -38,7 +34,7 @@
     <string name="what_selkie_remembers">Verlauf und Archiv</string>
     <string name="incognito_desc">Downloads kommen weder in den Verlauf noch ins Archiv</string>
     <string name="nothing_twice">Nichts doppelt herunterladen</string>
-    <string name="nothing_twice_desc">Überspringt, was im Archiv steht, auch wenn du die Datei gelöscht hast</string>
+    <string name="nothing_twice_desc">Merkt sich Videos und Songs und überspringt sie beim nächsten Mal, auch wenn du die Datei gelöscht hast</string>
     <string name="nothing_twice_incognito">Geht nicht, solange Inkognito an ist</string>
     <string name="archive_title">Download-Archiv</string>
 

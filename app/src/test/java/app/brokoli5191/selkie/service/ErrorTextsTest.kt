@@ -74,7 +74,8 @@ class ErrorTextsTest {
         for (locale in listOf(Locale.ENGLISH, Locale.GERMAN)) {
             val texts = textsIn(locale)
             val titles = ErrorCategory.entries.map { texts.getString(error(it).title) }
-            val advice = ErrorCategory.entries.map { texts.getString(error(it).advice(false)) }
+            val advice =
+                ErrorCategory.entries.mapNotNull { error(it).advice(false) }.map(texts::getString)
 
             assertEquals(titles.size, titles.toSet().size)
             assertEquals(advice.size, advice.toSet().size)
@@ -84,12 +85,20 @@ class ErrorTextsTest {
     }
 
     @Test
+    fun `only a format that is gone needs no advice`() {
+        val withoutAdvice = ErrorCategory.entries.filter { error(it).advice(false) == null }
+
+        assertEquals(listOf(ErrorCategory.FormatUnavailable), withoutAdvice)
+        assertEquals(Remedy.ChooseFormat, error(withoutAdvice.single()).remedy)
+    }
+
+    @Test
     fun `the German texts are really in German`() {
         val (english, german) = listOf(Locale.ENGLISH, Locale.GERMAN).map(::textsIn)
 
         for (category in ErrorCategory.entries) {
             val error = error(category)
-            for (text in listOf(error.title, error.advice(false), error.advice(true))) {
+            for (text in listOfNotNull(error.title, error.advice(false), error.advice(true))) {
                 assertNotEquals(english.getString(text), german.getString(text))
             }
         }

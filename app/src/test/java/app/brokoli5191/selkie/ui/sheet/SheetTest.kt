@@ -130,7 +130,7 @@ class SheetTest {
         press("Continue")
 
         assertEquals(emptyList<List<String>>(), taken)
-        compose.onNodeWithText("There is no link in this text.").assertIsDisplayed()
+        compose.onNodeWithText("There is no link in this text").assertIsDisplayed()
     }
 
     @Test

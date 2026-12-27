@@ -3,7 +3,7 @@
 
     <!-- The page on which a backup is made -->
     <string name="backup_title">Backup</string>
-    <string name="backup_about">Files and unfinished downloads are not included.</string>
+    <string name="backup_about">Downloaded files and unfinished downloads are not included.</string>
     <string name="backup_parts">Contents</string>
     <string name="backup_settings">Settings and folders</string>
     <string name="backup_history">Download history</string>
@@ -55,8 +55,8 @@
     <!-- These are also what the main button says -->
     <string name="restore_add">Add</string>
     <string name="restore_replace">Replace</string>
-    <string name="restore_add_desc">Only adds what is missing. Your settings and logins stay.</string>
-    <string name="restore_replace_desc">This overwrites what you have here.</string>
+    <string name="restore_add_desc">Only adds what is missing</string>
+    <string name="restore_replace_desc">Overwrites everything listed below. The rest stays.</string>
     <string name="restore_do">Restore</string>
     <string name="restore_running">Restoring</string>
     <string name="restore_stays">Yours stay</string>
@@ -67,7 +67,7 @@
 
     <string name="restore_done">Backup restored</string>
     <string name="restore_done_almost">Only this is left:</string>
-    <string name="restore_sign_in">The login has expired</string>
+    <string name="restore_sign_in">Sign in again</string>
     <string name="restore_proxy_login">Enter its login again</string>
     <string name="restore_finish">To the downloads</string>
 

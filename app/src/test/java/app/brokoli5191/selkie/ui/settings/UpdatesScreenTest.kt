@@ -169,6 +169,7 @@ class UpdatesScreenTest {
         ytDlp = ToolState(null, ToolStatus.NotChecked(0))
         compose.waitForIdle()
         row("yt-dlp is not set up yet").assertExists()
+        compose.onNodeWithText("Not checked yet", substring = true).assertDoesNotExist()
 
         ytDlp = ToolState(null, ToolStatus.Failed(UpdateProblem.PhoneFull))
         compose.waitForIdle()

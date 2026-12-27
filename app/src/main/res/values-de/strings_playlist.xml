@@ -21,16 +21,16 @@
     <string name="playlist_range_from">Von</string>
     <string name="playlist_range_to">Bis</string>
     <plurals name="playlist_has">
-        <item quantity="one">Die Playlist hat %d&#160;Video.</item>
-        <item quantity="other">Die Playlist hat %d&#160;Videos.</item>
+        <item quantity="one">Die Playlist hat %d\u00A0Video</item>
+        <item quantity="other">Die Playlist hat %d\u00A0Videos</item>
     </plurals>
     <plurals name="playlist_only_has">
-        <item quantity="one">Die Playlist hat nur %d&#160;Video.</item>
-        <item quantity="other">Die Playlist hat nur %d&#160;Videos.</item>
+        <item quantity="one">Die Playlist hat nur %d\u00A0Video</item>
+        <item quantity="other">Die Playlist hat nur %d\u00A0Videos</item>
     </plurals>
-    <string name="playlist_first_is_one">Das erste Video hat die Nummer 1.</string>
-    <string name="playlist_range_reversed">Diese Zahl ist kleiner als die erste.</string>
-    <string name="playlist_range_missing">Keines dieser Videos ist verfügbar.</string>
+    <string name="playlist_first_is_one">Das erste Video hat die Nummer 1</string>
+    <string name="playlist_range_reversed">Diese Zahl ist kleiner als die erste</string>
+    <string name="playlist_range_missing">Keines dieser Videos ist verfügbar</string>
     <string name="playlist_keep_others">Bisherige Auswahl behalten</string>
     <string name="playlist_select_videos">Videos auswählen</string>
     <plurals name="playlist_select">

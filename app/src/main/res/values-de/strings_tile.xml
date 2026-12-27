@@ -4,7 +4,7 @@
     <string name="tile_subtitle">Zwischenablage</string>
 
     <string name="tile_add">Kachel für die Schnelleinstellungen</string>
-    <string name="tile_add_desc">Lädt den kopierten Link herunter</string>
+    <string name="tile_add_desc">Für Links, die du kopiert hast</string>
 
     <string name="tile_added">Kachel hinzugefügt</string>
     <string name="tile_exists">Die Kachel ist schon da</string>

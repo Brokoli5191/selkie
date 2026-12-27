@@ -68,7 +68,7 @@ class CopiedLinkTest : QuickDownloadTest() {
 
         val controller = open(tap).reveal()
 
-        assertEquals("There is no link in the clipboard.", ShadowToast.getTextOfLatestToast())
+        assertEquals("There is no link in the clipboard", ShadowToast.getTextOfLatestToast())
         assertTrue(controller.get().isFinishing)
         assertEquals(null, offered)
     }
@@ -77,7 +77,7 @@ class CopiedLinkTest : QuickDownloadTest() {
     fun `an empty clipboard is no problem`() {
         val controller = open(tap).reveal()
 
-        assertEquals("There is no link in the clipboard.", ShadowToast.getTextOfLatestToast())
+        assertEquals("There is no link in the clipboard", ShadowToast.getTextOfLatestToast())
         assertTrue(controller.get().isFinishing)
     }
 

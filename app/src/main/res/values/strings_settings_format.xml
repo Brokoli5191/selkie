@@ -8,12 +8,12 @@
     <string name="format_mkv_desc">Holds every format, but not every device plays it</string>
     <string name="format_mkv_because_of_subtitles">Needed for subtitles in the video</string>
     <string name="format_preview_picture">Embed the thumbnail</string>
-    <string name="format_preview_picture_desc">Some galleries show it</string>
+    <string name="format_preview_picture_desc">Some gallery apps show it</string>
     <string name="format_song_details">Song details</string>
     <string name="format_song_details_desc">Title, artist and cover</string>
     <string name="format_square_covers">Square covers</string>
-    <string name="format_square_covers_off">Only with song details</string>
-    <string name="format_own_sorting_desc">Tells yt-dlp which formats to take first</string>
+    <string name="format_square_covers_off">Only works with song details</string>
+    <string name="format_own_sorting_desc">Tells yt-dlp which formats to prefer</string>
     <!-- Why another setting cannot be changed: the setting "Your own sorting" is on -->
     <string name="format_own_sorting_decides">Your own sorting decides</string>
     <!-- The row with what somebody wrote for "Your own sorting" -->
@@ -34,10 +34,10 @@
         <item quantity="other">%1$s and %2$d more</item>
     </plurals>
     <string name="subtitles_automatic">Automatic subtitles</string>
-    <string name="subtitles_automatic_desc">Uses speech recognition if there are no others</string>
+    <string name="subtitles_automatic_desc">From speech recognition, translated if necessary</string>
     <string name="subtitles_translated">Translated subtitles</string>
-    <string name="subtitles_translated_desc">Machine translations by YouTube</string>
-    <string name="subtitles_translated_off">Only with automatic subtitles</string>
+    <string name="subtitles_translated_desc">YouTube also translates subtitles that people wrote</string>
+    <string name="subtitles_translated_off">Only works with automatic subtitles</string>
     <string name="subtitles_translated_question">Turn on translated subtitles?</string>
     <string name="subtitles_translated_warning">One video can have dozens of them. With too many, YouTube may block you for a while.</string>
     <string name="subtitles_turn_on">Turn on</string>

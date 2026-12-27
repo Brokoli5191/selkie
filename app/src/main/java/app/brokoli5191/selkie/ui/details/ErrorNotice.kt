@@ -54,7 +54,7 @@ fun ErrorNotice(
     val remedy = error.remedy
     val isUnknown = remedy == Remedy.ShowDetails
     Notice(
-        text = stringResource(error.advice(isNewest)),
+        text = error.advice(isNewest)?.let { stringResource(it) },
         icon = error.icon,
         modifier = modifier,
         title = stringResource(error.title),

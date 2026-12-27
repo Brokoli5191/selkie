@@ -3,9 +3,9 @@
     <!-- Asking for links -->
     <string name="add_link_title">Link hinzufügen</string>
     <string name="link">Link</string>
-    <string name="links_hint">Du kannst auch mehrere Links auf einmal einfügen.</string>
-    <string name="no_link_in_text">In diesem Text ist kein Link.</string>
-    <string name="no_link_in_clipboard">In der Zwischenablage ist kein Link.</string>
+    <string name="links_hint">Du kannst auch mehrere Links auf einmal einfügen</string>
+    <string name="no_link_in_text">In diesem Text ist kein Link</string>
+    <string name="no_link_in_clipboard">In der Zwischenablage ist kein Link</string>
     <string name="remove_link">Diesen Link entfernen</string>
 
     <!-- What shall become of them -->
@@ -59,13 +59,13 @@
     <string name="and_up_to">%1$s, bis %2$s</string>
     <string name="and_plays_everywhere">%s, läuft überall</string>
     <string name="plays_everywhere">Läuft überall</string>
-    <string name="plays_everywhere_desc">H.264 als MP4</string>
+    <string name="plays_everywhere_desc">H.264 als MP4. Auf YouTube höchstens 1080p.</string>
     <string name="best_quality_codecs">AV1 oder VP9. Alte Geräte spielen das oft nicht ab.</string>
     <string name="maximum_resolution">Maximale Auflösung</string>
     <string name="highest">Höchste</string>
     <string name="lowest">Niedrigste</string>
     <string name="lowest_resolution">Niedrigste Auflösung</string>
-    <string name="own_sorting">Deine eigene Sortierung</string>
+    <string name="own_sorting">Eigene Sortierung</string>
     <string name="as_on_website">Wie auf der Website</string>
     <string name="as_on_website_desc">Beste Qualität, ohne Umwandeln</string>
     <string name="only_if_available">Wenn die Website es anbietet</string>

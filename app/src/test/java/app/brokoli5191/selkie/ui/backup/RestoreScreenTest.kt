@@ -135,7 +135,7 @@ class RestoreScreenTest {
         assertEquals(listOf("choose Replace"), calls)
 
         state = RestoreSamples.replacing
-        row("This overwrites what you have here.").assertIsSelected()
+        row("Overwrites everything listed below. The rest stays.").assertIsSelected()
         part("Logins").assertTextContains("2 websites")
     }
 
@@ -149,7 +149,9 @@ class RestoreScreenTest {
         )
 
         compose.onNodeWithText("Replace").assertDoesNotExist()
-        compose.onNodeWithText("This overwrites what you have here.").assertDoesNotExist()
+        compose
+            .onNodeWithText("Overwrites everything listed below. The rest stays.")
+            .assertDoesNotExist()
         compose.onNodeWithText("Restore").performClick()
         assertEquals(listOf("restore"), calls)
     }
@@ -158,7 +160,7 @@ class RestoreScreenTest {
     fun `without a choice it says that something is replaced`() {
         show(RestoreSamples.replacing.copy(modes = listOf(RestoreMode.Replace)))
 
-        compose.onNodeWithText("This overwrites what you have here.").assertExists()
+        compose.onNodeWithText("Overwrites everything listed below. The rest stays.").assertExists()
     }
 
     @Test

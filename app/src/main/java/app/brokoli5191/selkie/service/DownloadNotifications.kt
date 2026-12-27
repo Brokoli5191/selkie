@@ -151,10 +151,11 @@ class DownloadNotifications(
 
             is TaskState.Failed -> {
                 val title = texts.getString(state.error.title)
-                val advice = texts.getString(state.error.advice(task.wasRepaired))
+                val advice = state.error.advice(task.wasRepaired)?.let(texts::getString)
+                val all = listOfNotNull(title, advice).joinToString("\n")
                 builder
                     .setContentText(title)
-                    .setStyle(NotificationCompat.BigTextStyle().bigText("$title. $advice"))
+                    .setStyle(NotificationCompat.BigTextStyle().bigText(all))
                     .setContentIntent(openApp())
                 when (task.remedy) {
                     Remedy.Retry,

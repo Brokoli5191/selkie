@@ -83,5 +83,5 @@ sealed interface SpeedEntry {
 @ReadOnlyComposable
 fun speedLimitText(kilobytes: Int, locale: Locale): String {
     val unit = SpeedUnit.fitting(kilobytes)
-    return "${unit.format(kilobytes, locale)} ${stringResource(unit.label)}"
+    return "${unit.format(kilobytes, locale)}\u00A0${stringResource(unit.label)}"
 }

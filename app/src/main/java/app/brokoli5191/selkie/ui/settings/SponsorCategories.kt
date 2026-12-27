@@ -3,7 +3,6 @@ package app.brokoli5191.selkie.ui.settings
 import androidx.annotation.StringRes
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.ReadOnlyComposable
-import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import app.brokoli5191.selkie.R
 import app.brokoli5191.selkie.ui.text.joined
@@ -94,10 +93,12 @@ fun SponsorChoice.summary(): String {
                 .filter { it in categories }
                 .map { stringResource(it.label) }
                 .joined()
-        else -> {
-            val all = SponsorCategory.entries.size
-            pluralStringResource(R.plurals.sponsor_some, all, categories.size, all)
-        }
+        else ->
+            stringResource(
+                R.string.selected_count,
+                categories.size,
+                SponsorCategory.entries.size,
+            )
     }
 }
 

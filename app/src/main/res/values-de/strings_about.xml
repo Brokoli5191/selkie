@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="about_fork">Selkie ist ein unabhängiger Fork von Seal. Seal und sein Autor JunkFood02 haben damit nichts zu tun.</string>
-    <string name="about_free_software">Werbung und Tracker gibt es keine.</string>
+    <string name="about_free_software">Es gibt weder Werbung noch Tracker.</string>
     <string name="about_version">Version %1$s</string>
     <string name="about_version_desc">Kopiert die Angaben für einen Fehlerbericht</string>
     <string name="about_source_code">Quellcode</string>
@@ -10,7 +10,7 @@
     <string name="about_license">Lizenz</string>
     <string name="about_license_name">GNU General Public License, Version 3</string>
     <string name="about_connections">Womit sich Selkie verbindet</string>
-    <string name="about_connections_desc">Mit den Websites deiner Links, mit GitHub und PyPI für Updates und mit SponsorBlock, falls eingeschaltet</string>
+    <string name="about_connections_desc">Mit den Websites hinter deinen Links, mit GitHub und PyPI für Updates und mit SponsorBlock, wenn es eingeschaltet ist</string>
 
     <!-- Credits -->
     <string name="credits_origin">Basiert auf</string>

@@ -258,7 +258,8 @@ private fun RowPlace.YtDlpRow(ytDlp: ToolState, onUpdate: () -> Unit) {
                     if (status is ToolStatus.Failed) R.string.tool_not_updated
                     else R.string.yt_dlp_not_unpacked,
                 ),
-            text = status.text(name, GITHUB),
+            // Before that there is nothing that could have been checked.
+            text = if (status is ToolStatus.NotChecked) null else status.text(name, GITHUB),
         ) {
             if (status.isBusy) Loading() else UpdateButton(onUpdate)
         }
@@ -387,7 +388,7 @@ private fun ToolStatus.text(name: String, server: String): String =
 @Composable
 private fun RowPlace.StatusRow(
     title: String,
-    text: String,
+    text: String?,
     content: (@Composable () -> Unit)? = null,
 ) {
     PlainRow {
@@ -399,12 +400,14 @@ private fun RowPlace.StatusRow(
                 },
             ) {
                 Text(title, style = MaterialTheme.typography.titleLarge)
-                Text(
-                    text = text,
-                    modifier = Modifier.padding(top = 4.dp),
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    style = MaterialTheme.typography.bodyMedium,
-                )
+                if (text != null) {
+                    Text(
+                        text = text,
+                        modifier = Modifier.padding(top = 4.dp),
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        style = MaterialTheme.typography.bodyMedium,
+                    )
+                }
             }
             if (content != null) {
                 Box(

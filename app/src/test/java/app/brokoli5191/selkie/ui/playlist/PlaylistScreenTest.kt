@@ -193,15 +193,15 @@ class PlaylistScreenTest {
         pressRow("range", "Select a range")
 
         enter("To", "48")
-        compose.onNodeWithText("The playlist only has 24\u00A0videos.").assertExists()
+        compose.onNodeWithText("The playlist only has 24\u00A0videos").assertExists()
         compose.onNodeWithText("Select videos").assertIsNotEnabled()
 
         enter("From", "9")
         enter("To", "4")
-        compose.onNodeWithText("This number is smaller than the first one.").assertExists()
+        compose.onNodeWithText("This number is smaller than the first one").assertExists()
 
         enter("From", "0")
-        compose.onNodeWithText("The first video has the number 1.").assertExists()
+        compose.onNodeWithText("The first video has the number 1").assertExists()
 
         enter("From", "")
         compose.onNodeWithText("Select videos").assertIsNotEnabled()

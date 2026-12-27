@@ -2,7 +2,7 @@
 <resources>
 
     <string name="backup_title">Backup</string>
-    <string name="backup_about">Dateien und unfertige Downloads sind nicht dabei.</string>
+    <string name="backup_about">Heruntergeladene Dateien und unfertige Downloads sind nicht dabei.</string>
     <string name="backup_parts">Inhalt</string>
     <string name="backup_settings">Einstellungen und Ordner</string>
     <string name="backup_history">Download-Verlauf</string>
@@ -47,19 +47,19 @@
     <string name="restore_wrong_password">Falsches Passwort</string>
     <string name="restore_add">Ergänzen</string>
     <string name="restore_replace">Ersetzen</string>
-    <string name="restore_add_desc">Fügt nur hinzu, was fehlt. Deine Einstellungen und Logins bleiben.</string>
-    <string name="restore_replace_desc">Das überschreibt, was du hier hast.</string>
+    <string name="restore_add_desc">Fügt nur hinzu, was fehlt</string>
+    <string name="restore_replace_desc">Überschreibt alles, was unten steht. Der Rest bleibt.</string>
     <string name="restore_do">Wiederherstellen</string>
     <string name="restore_running">Wird wiederhergestellt</string>
-    <string name="restore_stays">Deine bleiben</string>
+    <string name="restore_stays">Bleiben, wie sie sind</string>
     <string name="restore_folders">Einige Ordner funktionieren hier nicht</string>
     <string name="restore_folders_desc">Wähl andere aus, sonst nimmt Selkie die üblichen.</string>
     <string name="restore_failed">Das hat nicht geklappt</string>
-    <string name="restore_failed_desc">Geändert hat sich nichts. Schau, ob genug Platz frei ist, und probier es noch einmal.</string>
+    <string name="restore_failed_desc">Es hat sich nichts geändert. Schau, ob genug Platz frei ist, und probier es noch einmal.</string>
 
     <string name="restore_done">Backup wiederhergestellt</string>
     <string name="restore_done_almost">Nur das fehlt noch:</string>
-    <string name="restore_sign_in">Der Login ist abgelaufen</string>
+    <string name="restore_sign_in">Melde dich neu an</string>
     <string name="restore_proxy_login">Trag die Zugangsdaten neu ein</string>
     <string name="restore_finish">Zu den Downloads</string>
 
@@ -69,7 +69,7 @@
     <string name="restore_no_backup">Das ist kein Backup</string>
     <string name="restore_no_backup_desc">Selkie liest .selkie-Dateien und Exporte aus Seal.</string>
     <string name="restore_damaged">Das Backup ist beschädigt</string>
-    <string name="restore_damaged_desc">Ein Teil der Datei fehlt oder wurde verändert. Wiederhergestellt wurde nichts.</string>
+    <string name="restore_damaged_desc">Ein Teil der Datei fehlt oder wurde verändert. Es wurde nichts wiederhergestellt.</string>
     <string name="restore_too_new">Das Backup stammt aus einer neueren Version</string>
     <string name="restore_too_new_desc">Aktualisiere zuerst Selkie.</string>
     <string name="restore_folder">%1$s: %2$s</string>

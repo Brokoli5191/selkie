@@ -81,8 +81,8 @@ class FormatTextsTest {
         settings[Formats.Sorting] = "+size"
         settings[Formats.MaxResolution] = Resolution.P720
         settings[Formats.Quality] = AudioQuality.Kbps192
-        assertVideo("Your own sorting", "Deine eigene Sortierung")
-        assertAudio("Your own sorting", "Deine eigene Sortierung")
+        assertVideo("Your own sorting", "Eigene Sortierung")
+        assertAudio("Your own sorting", "Eigene Sortierung")
 
         settings[Formats.Audio] = AudioChoice.ToMp3
         assertAudio("MP3, 192 kbps", "MP3, 192 kbit/s")

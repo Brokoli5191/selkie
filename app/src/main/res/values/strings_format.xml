@@ -38,10 +38,10 @@
     <!-- Two times, for example "1:40 of 12:34" -->
     <string name="format_part_length">%1$s of %2$s</string>
     <string name="format_start_and_end">Start and end</string>
-    <string name="format_cut_is_rough">The cut can be a few seconds off.</string>
-    <string name="format_end_before_start">The end has to be after the start.</string>
+    <string name="format_cut_is_rough">The cut can be a few seconds off</string>
+    <string name="format_end_before_start">The end has to be after the start</string>
     <!-- %s is a time, for example "12:34" -->
-    <string name="format_video_ends_at">The video ends at %s.</string>
+    <string name="format_video_ends_at">The video ends at %s</string>
     <plurals name="format_split">
         <item quantity="one">Split into %d chapter</item>
         <item quantity="other">Split into %d chapters</item>
@@ -51,8 +51,8 @@
     <string name="format_not_with_part">Not possible with a part</string>
 
     <plurals name="format_share_address">
-        <item quantity="one">Share direct address</item>
-        <item quantity="other">Share direct addresses</item>
+        <item quantity="one">Share direct link</item>
+        <item quantity="other">Share direct links</item>
     </plurals>
-    <string name="format_share_address_desc">Works for a few hours</string>
+    <string name="format_share_address_desc">Works for a few hours, often only in your own network</string>
 </resources>

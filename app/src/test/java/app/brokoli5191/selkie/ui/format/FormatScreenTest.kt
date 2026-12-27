@@ -220,7 +220,7 @@ class FormatScreenTest {
 
         enter("End", "2000")
 
-        compose.onNodeWithText("The video ends at 12:34.").assertExists()
+        compose.onNodeWithText("The video ends at 12:34").assertExists()
         compose.onNode(hasText("Apply")).assertIsNotEnabled()
 
         enter("End", "1000")
@@ -258,7 +258,7 @@ class FormatScreenTest {
     fun `the addresses of the chosen formats can be shared`() {
         show()
 
-        pressRow("address", "Share direct addresses")
+        pressRow("address", "Share direct links")
 
         val addresses = FormatSamples.video.suggestedFormats.map { it.url }
         assertEquals(addresses.joinToString("\n"), lastSharedText())

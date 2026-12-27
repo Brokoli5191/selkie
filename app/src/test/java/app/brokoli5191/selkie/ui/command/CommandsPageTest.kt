@@ -114,7 +114,7 @@ class CommandsPageTest {
     @Test
     fun `one template is suggested first`() {
         show(songs, covers)
-        compose.onNodeWithText("Default template").performClick()
+        compose.onNodeWithText("Selected template").performClick()
         compose.onNode(hasText("Covers") and hasAnyAncestor(isDialog())).performClick()
 
         assertEquals(2, settings[Behavior.Template])

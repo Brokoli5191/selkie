@@ -190,8 +190,14 @@ class DownloadNotificationsTest {
 
         val notification = manager.allNotifications.single()
         assertEquals("No space left", notification.text)
-        val all = notification.extras.getCharSequence(Notification.EXTRA_BIG_TEXT).toString()
-        assertTrue(all, all.startsWith("No space left. Free up some space and try again."))
+        assertEquals("No space left\nFree up some space and try again.", notification.bigText)
+    }
+
+    @Test
+    fun `says nothing more if there is nothing to add`() {
+        val notification = resultOf(failed(ErrorCategory.FormatUnavailable))
+
+        assertEquals("Format not available", notification.bigText)
     }
 
     @Test
@@ -216,9 +222,7 @@ class DownloadNotificationsTest {
         val task = failed(ErrorCategory.ExtractorBroken)
 
         val (before, after) =
-            listOf(task, task.copy(wasRepaired = true)).map {
-                resultOf(it).extras.getCharSequence(Notification.EXTRA_BIG_TEXT).toString()
-            }
+            listOf(task, task.copy(wasRepaired = true)).map { resultOf(it).bigText }
 
         assertTrue(before, "An update usually helps" in before)
         assertTrue(after, "There is no update for this yet" in after)

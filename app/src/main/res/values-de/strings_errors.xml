@@ -1,30 +1,29 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="problem_login">Anmeldung nötig</string>
-    <string name="problem_login_msg">Selkie merkt sich den Login für die nächsten Downloads.</string>
+    <string name="problem_login">Login nötig</string>
+    <string name="problem_login_msg">Melde dich mit einem Konto an, das Zugriff hat. Selkie merkt sich den Login.</string>
     <string name="problem_broken">Die Website hat sich geändert</string>
     <string name="problem_broken_msg">Ein Update hilft meistens.</string>
     <string name="problem_broken_newest_msg">Dafür gibt es noch kein Update. Probier es in ein paar Tagen wieder.</string>
     <string name="problem_unavailable">Nicht verfügbar</string>
-    <string name="problem_unavailable_msg">Das ist privat, gelöscht oder noch nicht erschienen.</string>
+    <string name="problem_unavailable_msg">Das ist privat, gelöscht oder gerade nicht online.</string>
     <string name="problem_geo">In deinem Land gesperrt</string>
     <string name="problem_geo_msg">Das geht nur über ein VPN oder einen Proxy in einem anderen Land.</string>
     <string name="problem_drm">Kopierschutz</string>
     <string name="problem_drm_msg">Das ist mit DRM geschützt und lässt sich nicht herunterladen.</string>
     <string name="problem_format">Format nicht verfügbar</string>
-    <string name="problem_format_msg">Die Website hat nur andere Formate.</string>
-    <string name="problem_unsupported">Website wird nicht unterstützt</string>
+    <string name="problem_unsupported">Link wird nicht unterstützt</string>
     <string name="problem_unsupported_msg">Schau nach, ob der Link direkt zum Video oder Beitrag führt.</string>
     <string name="problem_network">Verbindungsproblem</string>
-    <string name="problem_network_msg">Die Website ist nicht erreichbar oder überlastet. Probier es in ein paar Minuten wieder.</string>
+    <string name="problem_network_msg">Die Website ist nicht erreichbar oder bekommt gerade zu viele Anfragen. Probier es später wieder.</string>
     <string name="problem_local_network">Kein Zugriff auf dein Netzwerk</string>
     <string name="problem_local_network_msg">Dafür braucht Selkie die Berechtigung „Geräte in der Nähe“.</string>
     <string name="problem_storage">Kein Platz mehr</string>
-    <string name="problem_storage_msg">Mach Platz und probier es noch einmal. Der Download läuft dort weiter, wo er aufgehört hat.</string>
+    <string name="problem_storage_msg">Mach Platz und probier es noch einmal.</string>
     <string name="problem_folder">Datei lässt sich nicht speichern</string>
-    <string name="problem_folder_msg">Den Ordner gibt es nicht mehr, oder Selkie darf dort nicht speichern.</string>
+    <string name="problem_folder_msg">Den Ordner gibt es nicht mehr, oder er nimmt diese Datei nicht an.</string>
     <string name="problem_no_video">Nichts zum Herunterladen</string>
-    <string name="problem_no_video_msg">In diesem Beitrag ist weder Video noch Ton.</string>
+    <string name="problem_no_video_msg">Hinter diesem Link ist weder Video noch Ton.</string>
     <string name="problem_not_installed">gallery-dl ließ sich nicht installieren</string>
     <string name="problem_not_installed_msg">pypi.org ist gerade nicht erreichbar.</string>
     <string name="problem_does_not_start">gallery-dl läuft auf diesem Handy nicht</string>
@@ -46,7 +45,7 @@
     <string name="copy">Kopieren</string>
 
     <string name="state_updating_yt_dlp">yt-dlp wird aktualisiert</string>
-    <string name="state_updating_yt_dlp_later">Aktualisiert yt-dlp nach den laufenden Downloads</string>
+    <string name="state_updating_yt_dlp_later">yt-dlp wird nach den laufenden Downloads aktualisiert</string>
     <string name="state_updating_gallery_dl">gallery-dl wird aktualisiert</string>
     <string name="state_installing_gallery_dl">gallery-dl wird installiert</string>
 </resources>

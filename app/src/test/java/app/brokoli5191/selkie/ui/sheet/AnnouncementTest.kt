@@ -103,7 +103,7 @@ class AnnouncementTest(animations: AnimationLevel) {
         assertEquals(
             listOf(
                 "example.com | example.com/1 | Connection problem | The website cannot be " +
-                    "reached or is overloaded. Try again in a few minutes. | Retry | Details",
+                    "reached or is getting too many requests. Try again later. | Retry | Details",
             ),
             heardAfter { copy(answer = failed(ErrorCategory.Network)) },
         )

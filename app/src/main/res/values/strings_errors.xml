@@ -2,30 +2,29 @@
 <resources>
     <!-- What went wrong in a few words, and then what to do about it -->
     <string name="problem_login">Login required</string>
-    <string name="problem_login_msg">Selkie remembers the login for the next downloads.</string>
+    <string name="problem_login_msg">Sign in with an account that has access. Selkie remembers the login.</string>
     <string name="problem_broken">The website has changed</string>
     <string name="problem_broken_msg">An update usually helps.</string>
     <string name="problem_broken_newest_msg">There is no update for this yet. Try again in a few days.</string>
     <string name="problem_unavailable">Not available</string>
-    <string name="problem_unavailable_msg">It is private, deleted or not out yet.</string>
+    <string name="problem_unavailable_msg">It is private, deleted or not online right now.</string>
     <string name="problem_geo">Blocked in your country</string>
     <string name="problem_geo_msg">It only works with a VPN or proxy in another country.</string>
     <string name="problem_drm">Copy protection</string>
     <string name="problem_drm_msg">This is protected with DRM and cannot be downloaded.</string>
     <string name="problem_format">Format not available</string>
-    <string name="problem_format_msg">The website only has other formats.</string>
-    <string name="problem_unsupported">Website not supported</string>
+    <string name="problem_unsupported">Link not supported</string>
     <string name="problem_unsupported_msg">Check that the link leads straight to the video or post.</string>
     <string name="problem_network">Connection problem</string>
-    <string name="problem_network_msg">The website cannot be reached or is overloaded. Try again in a few minutes.</string>
+    <string name="problem_network_msg">The website cannot be reached or is getting too many requests. Try again later.</string>
     <string name="problem_local_network">No access to your network</string>
     <string name="problem_local_network_msg">Selkie needs the permission “Nearby devices” for that.</string>
     <string name="problem_storage">No space left</string>
-    <string name="problem_storage_msg">Free up some space and try again. The download continues where it stopped.</string>
+    <string name="problem_storage_msg">Free up some space and try again.</string>
     <string name="problem_folder">Cannot save the file</string>
-    <string name="problem_folder_msg">The folder is gone, or Selkie may not save there.</string>
+    <string name="problem_folder_msg">The folder is gone or does not accept this file.</string>
     <string name="problem_no_video">Nothing to download</string>
-    <string name="problem_no_video_msg">There is no video or sound in this post.</string>
+    <string name="problem_no_video_msg">There is no video or sound behind this link.</string>
     <string name="problem_not_installed">gallery-dl could not be installed</string>
     <string name="problem_not_installed_msg">pypi.org cannot be reached right now.</string>
     <string name="problem_does_not_start">gallery-dl does not run on this phone</string>
@@ -48,7 +47,7 @@
     <string name="copy">Copy</string>
 
     <string name="state_updating_yt_dlp">Updating yt-dlp</string>
-    <string name="state_updating_yt_dlp_later">Updates yt-dlp after the running downloads</string>
+    <string name="state_updating_yt_dlp_later">yt-dlp will be updated after the running downloads</string>
     <string name="state_updating_gallery_dl">Updating gallery-dl</string>
     <string name="state_installing_gallery_dl">Installing gallery-dl</string>
 </resources>

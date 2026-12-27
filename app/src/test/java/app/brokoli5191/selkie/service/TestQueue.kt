@@ -119,6 +119,10 @@ val Notification.title: String
 val Notification.text: String
     get() = extras.getCharSequence(Notification.EXTRA_TEXT).toString()
 
+/** What it says as soon as somebody opens it up. */
+val Notification.bigText: String
+    get() = extras.getCharSequence(Notification.EXTRA_BIG_TEXT).toString()
+
 val Notification.percent: Int
     get() = extras.getInt(Notification.EXTRA_PROGRESS)
 

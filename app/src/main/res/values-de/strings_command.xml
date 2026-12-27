@@ -1,9 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="command_offer">Eigene Befehle für yt-dlp</string>
-    <string name="command_offer_desc">Neben Video und Audio steht dann auch „Befehl“ zur Wahl. „Alle Downloads“ zeigt diese Downloads nicht.</string>
+    <string name="command_offer_desc">Neben Video und Audio steht dann auch „Befehl“ zur Auswahl. Was du damit herunterlädst, fehlt unter „Alle Downloads“.</string>
     <string name="command_all_options">Alle Optionen von yt-dlp</string>
-    <string name="command_suggested">Standardvorlage</string>
+    <string name="command_suggested">Ausgewählte Vorlage</string>
 
     <string name="command_templates">Vorlagen</string>
     <string name="command_empty">Noch keine Vorlagen</string>
@@ -13,7 +13,7 @@
     <string name="command_use_example">Vorlage übernehmen</string>
 
     <string name="command_add_shortcut">Baustein hinzufügen</string>
-    <string name="command_add_shortcut_desc">Damit fügst du eine Option mit einem Tippen ein</string>
+    <string name="command_add_shortcut_desc">Damit fügst du eine Option mit einmal Tippen ein</string>
     <string name="command_shortcut_exists">Den Baustein hast du schon</string>
     <string name="command_remove_shortcut">%s entfernen</string>
     <string name="command_shortcut_removed">Baustein entfernt</string>
@@ -38,7 +38,7 @@
     <string name="command_missing">Gib mindestens eine Option ein</string>
     <string name="command_open_quote">Das schließende Anführungszeichen fehlt: %s</string>
     <string name="command_nothing_to_paste">In der Zwischenablage ist kein Text</string>
-    <string name="command_hint">Link, Ordner, Cookies und Netzwerkeinstellungen ergänzt Selkie selbst.</string>
+    <string name="command_hint">Link, Ordner, Cookies und Netzwerkeinstellungen ergänzt Selkie selbst</string>
     <plurals name="command_delete">
         <item quantity="one">Vorlage löschen?</item>
         <item quantity="other">%d Vorlagen löschen?</item>

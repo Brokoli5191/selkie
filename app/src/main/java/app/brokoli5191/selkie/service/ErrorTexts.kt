@@ -45,12 +45,12 @@ private fun ErrorCategory.title(step: TaskError.Step): Int =
     }
 
 /**
- * What to do about it, or why nobody can do anything.
+ * What to do about it, or why nobody can do anything. Null if the title and the button say it all.
  *
  * @param isNewest whether this has happened with the newest version there is
  */
 @StringRes
-fun TaskError.advice(isNewest: Boolean): Int =
+fun TaskError.advice(isNewest: Boolean): Int? =
     when (category) {
         ErrorCategory.LoginRequired -> R.string.problem_login_msg
         ErrorCategory.ExtractorBroken ->
@@ -59,7 +59,7 @@ fun TaskError.advice(isNewest: Boolean): Int =
         ErrorCategory.Unavailable -> R.string.problem_unavailable_msg
         ErrorCategory.GeoBlocked -> R.string.problem_geo_msg
         ErrorCategory.Drm -> R.string.problem_drm_msg
-        ErrorCategory.FormatUnavailable -> R.string.problem_format_msg
+        ErrorCategory.FormatUnavailable -> null
         ErrorCategory.UnsupportedSite -> R.string.problem_unsupported_msg
         ErrorCategory.Network ->
             if (step == TaskError.Step.Install) R.string.problem_not_installed_msg

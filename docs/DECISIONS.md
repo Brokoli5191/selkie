@@ -259,3 +259,4 @@ Technology
 - Every language shows how much of it there is, counted from the files with texts when the app is built. Otherwise somebody would choose French and believe that Selkie is broken.
 - Debug builds have the two languages that Android invents for tests, `en-XA` and `ar-XB`. They show texts that cannot be translated and pages that do not turn around before there is a translation.
 - A screen reader says what is new on a page 150 ms after it has arrived. Compose reports movements up to 100 ms late, and two places that spoke at the same time were read twice.
+- An error has a sentence only if its title and its button leave something open. "Format not available" with "Choose another format" does not.

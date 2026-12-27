@@ -25,8 +25,8 @@
     <string name="folder_closed_for_videos">Android erlaubt Videos nur in Ordnern wie Movies oder Download.</string>
     <string name="folder_closed_for_audio">Android erlaubt Songs nur in Ordnern wie Music oder Download.</string>
     <string name="folder_closed_for_images">Android erlaubt Bilder nur in Ordnern wie Pictures oder Download.</string>
-    <string name="folder_closed_for_commands">Befehle funktionieren nur in Download und Documents.</string>
-    <string name="folder_closed_for_subtitles">Untertitel funktionieren nur in Download und Documents.</string>
+    <string name="folder_closed_for_commands">Befehle können nur in Download und Documents speichern.</string>
+    <string name="folder_closed_for_subtitles">Android erlaubt Untertitel nur in Download und Documents.</string>
     <string name="folder_missing">Die SD-Karte mit diesem Ordner fehlt.</string>
     <string name="folder_unwritable">Android lässt dort keine Dateien zu.</string>
     <string name="folder_without_path">Öffne im Menü der Dateiauswahl zuerst dein Handy oder die SD-Karte und wähl den Ordner dort aus.</string>

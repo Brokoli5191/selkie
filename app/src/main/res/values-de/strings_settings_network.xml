@@ -1,14 +1,14 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="use_mobile_data_desc">Ein Hotspot zählt als mobile Daten</string>
+    <string name="use_mobile_data_desc">Gilt auch für Hotspots, die Android als solche erkennt</string>
 
     <string name="network_speed">Geschwindigkeit</string>
     <string name="network_parts">Verbindungen pro Download</string>
-    <string name="network_parts_desc">Mehr ist oft schneller, aber manche Websites sperren dich dafür</string>
+    <string name="network_parts_desc">Mit mehr geht es oft schneller, aber manche Websites sperren dich dafür</string>
     <string name="network_parts_aria2c">Das entscheidet aria2c selbst</string>
     <string name="network_parts_limited">Mit Tempolimit immer 1</string>
     <string name="network_aria2c">Mit aria2c herunterladen</string>
-    <string name="network_aria2c_desc">Bis zu 16 Verbindungen pro Datei, falls eine Website das Tempo drosselt</string>
+    <string name="network_aria2c_desc">Hilft mit bis zu 16 Verbindungen pro Datei, wenn eine Website das Tempo drosselt</string>
     <string name="network_aria2c_socks">Geht nicht mit einem SOCKS-Proxy</string>
 
     <string name="speed_limit">Tempolimit</string>
@@ -20,7 +20,7 @@
     <string name="speed_too_high">Höchstens 1000\u00A0MB/s</string>
 
     <string name="network_connection">Verbindung</string>
-    <string name="proxy_explained">Nur für Downloads, nicht für Anmeldungen, Vorschaubilder und Updates</string>
+    <string name="proxy_explained">Nur für Downloads, nicht für Logins, Vorschaubilder und Updates</string>
     <string name="proxy_address">Adresse des Proxys</string>
     <string name="proxy_address_none">Noch keine</string>
     <string name="proxy_hint">Zum Beispiel socks5://192.168.1.5:1080</string>

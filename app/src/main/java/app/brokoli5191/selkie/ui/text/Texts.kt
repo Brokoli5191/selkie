@@ -81,7 +81,11 @@ fun timeText(seconds: Int): String {
         }
     return MeasureFormat.getInstance(locale, MeasureFormat.FormatWidth.SHORT)
         .formatMeasures(*parts.toTypedArray())
+        .replace(BEFORE_UNIT, "\u00A0")
 }
+
+/** A line must not end between a number and its unit. */
+private val BEFORE_UNIT = Regex("(?<=\\p{Nd}) (?=\\p{L})")
 
 /** What a download is and how large, for example "Video, 84 MB". */
 @Composable @ReadOnlyComposable fun HistoryEntry.summary(): String = summary(types, size, missing)

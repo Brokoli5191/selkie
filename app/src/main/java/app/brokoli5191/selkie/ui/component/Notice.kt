@@ -34,12 +34,13 @@ enum class NoticeKind {
 /**
  * Something to know before going on.
  *
+ * @param text what [title] and [action] leave open
  * @param action the one thing to do about it
  * @param quietAction something else for those who want to know more
  */
 @Composable
 fun Notice(
-    text: String,
+    text: String?,
     @DrawableRes icon: Int,
     modifier: Modifier = Modifier,
     title: String? = null,
@@ -65,11 +66,13 @@ fun Notice(
                         style = MaterialTheme.typography.titleMedium,
                     )
                 }
-                Text(
-                    text = text,
-                    modifier = Modifier.padding(bottom = 4.dp),
-                    style = MaterialTheme.typography.bodyMedium,
-                )
+                if (text != null) {
+                    Text(
+                        text = text,
+                        modifier = Modifier.padding(bottom = 4.dp),
+                        style = MaterialTheme.typography.bodyMedium,
+                    )
+                }
                 if (action != null || quietAction != null) {
                     FlowRow(
                         modifier = Modifier.padding(top = 8.dp),

@@ -6,5 +6,5 @@
     <string name="log_to_end">To the end</string>
     <string name="log_not_begun">The log is still empty.</string>
     <string name="log_gone">This log is gone</string>
-    <string name="log_gone_desc">After a restart, only the logs of stopped downloads are left.</string>
+    <string name="log_gone_desc">After a restart, only the logs of failed and canceled downloads are left.</string>
 </resources>

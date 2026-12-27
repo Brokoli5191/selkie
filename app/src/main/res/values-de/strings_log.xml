@@ -5,5 +5,5 @@
     <string name="log_to_end">Zum Ende</string>
     <string name="log_not_begun">Das Protokoll ist noch leer.</string>
     <string name="log_gone">Dieses Protokoll ist weg</string>
-    <string name="log_gone_desc">Nach einem Neustart gibt es nur noch die Protokolle gestoppter Downloads.</string>
+    <string name="log_gone_desc">Nach einem Neustart sind nur die Protokolle von fehlgeschlagenen und abgebrochenen Downloads übrig.</string>
 </resources>

@@ -10,7 +10,7 @@
 
     <string name="troubleshooting_then">Wenn das nicht hilft</string>
     <string name="troubleshooting_verbose">Ausführliches Protokoll</string>
-    <string name="troubleshooting_verbose_desc">Schreibt jeden Schritt eines Downloads mit</string>
+    <string name="troubleshooting_verbose_desc">Schalt es ein und wiederhol den Download, bevor du ein Problem meldest</string>
     <string name="troubleshooting_versions">Versionen kopieren</string>
     <string name="troubleshooting_versions_desc">Für einen Fehlerbericht</string>
     <string name="troubleshooting_report_website">Problem mit einer Website melden</string>
@@ -23,5 +23,5 @@
     <string name="unfinished_files_desc">%s von entfernten Downloads</string>
     <string name="unfinished_files_none">Es gibt keine</string>
     <string name="unfinished_files_question">Unfertige Dateien löschen?</string>
-    <string name="unfinished_files_question_desc">Macht %s frei. Downloads in der Liste sind nicht betroffen.</string>
+    <string name="unfinished_files_question_desc">Macht %s frei. Downloads in der Liste bleiben.</string>
 </resources>

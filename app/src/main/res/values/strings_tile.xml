@@ -7,7 +7,7 @@
 
     <!-- The row in the settings that offers it. "Tile" and "quick settings" are Android's words. -->
     <string name="tile_add">Add a quick settings tile</string>
-    <string name="tile_add_desc">Downloads the copied link</string>
+    <string name="tile_add_desc">For links that you have copied</string>
 
     <!-- What became of it. Android has asked before, but it stops asking after three refusals. -->
     <string name="tile_added">Tile added</string>

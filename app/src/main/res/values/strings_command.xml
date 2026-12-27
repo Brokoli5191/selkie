@@ -1,10 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="command_offer">Use your own yt-dlp commands</string>
-    <string name="command_offer_desc">Shows Command next to Video and Audio. “All downloads” does not list these downloads.</string>
+    <string name="command_offer_desc">Adds “Command” next to Video and Audio. Downloads made with it do not appear in “All downloads”.</string>
     <string name="command_all_options">All options of yt-dlp</string>
     <!-- The template that is chosen when somebody opens the download sheet -->
-    <string name="command_suggested">Default template</string>
+    <string name="command_suggested">Selected template</string>
 
     <string name="command_templates">Templates</string>
     <string name="command_empty">No templates yet</string>
@@ -44,7 +44,7 @@
     <!-- %s is the rest of the line, beginning with the quote -->
     <string name="command_open_quote">The closing quotation mark is missing: %s</string>
     <string name="command_nothing_to_paste">There is no text in the clipboard</string>
-    <string name="command_hint">Selkie adds the link, your folder, cookies and network settings.</string>
+    <string name="command_hint">Selkie adds the link, your folder, cookies and network settings</string>
     <plurals name="command_delete">
         <item quantity="one">Delete template?</item>
         <item quantity="other">Delete %d templates?</item>
