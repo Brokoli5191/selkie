@@ -243,9 +243,10 @@ class PostReaderTest {
                 """,
             )
 
-        assertEquals("upjtjcx2npzz", post.id)
-        assertEquals("Reddit", post.title)
+        assertEquals("upjtjcx2npzz", post.title)
         assertEquals("Reddit", post.website)
+        // The next post can have a file with the same name.
+        assertEquals("", post.id)
     }
 
     @Test

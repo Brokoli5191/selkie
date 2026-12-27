@@ -54,6 +54,12 @@ class PostNamesTest {
         )
     }
 
+    @Test
+    fun `there are no empty brackets if the website has no ID for a post`() {
+        assertEquals("Blue Bay", path("Blue Bay", id = ""))
+        assertEquals("Blue Bay 2", path("Blue Bay", position = 2, siblings = 3, id = ""))
+    }
+
     /** The expected names are what yt-dlp 2026.12.12 makes of these titles. */
     @Test
     fun `replaces what a file system does not accept`() {

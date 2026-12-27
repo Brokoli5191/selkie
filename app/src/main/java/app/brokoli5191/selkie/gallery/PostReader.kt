@@ -43,17 +43,18 @@ class PostReader(private val link: String) {
         val first = files.firstOrNull() ?: return null
         val website =
             Websites.nameOf(post.text("category") ?: first.data.text("category").orEmpty())
-        val fileName = first.data.text("filename")
+        val id = post.id() ?: first.data.id()
         val siblings = files.groupingBy { it.type }.eachCount()
         val positions = mutableMapOf<MediaType, Int>()
         val author = post.author()
         return Post(
             website = website,
-            id = post.id() ?: first.data.id() ?: fileName.orEmpty(),
+            id = id.orEmpty(),
             title =
                 post.title()
+                    // Without an ID, nothing else would tell its files from those of other posts.
+                    ?: first.data.text("filename").takeIf { id == null }
                     ?: author
-                    ?: fileName.takeIf { website == Websites.NOWHERE }
                     ?: website,
             author = author.orEmpty(),
             url = files.map { it.page }.distinct().singleOrNull() ?: link,

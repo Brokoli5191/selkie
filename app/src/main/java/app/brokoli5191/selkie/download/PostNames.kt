@@ -11,8 +11,8 @@ class PostNames(private val info: MediaInfo, private val preferences: DownloadPr
     /** The path below the folder for this type of files, without an extension. */
     fun pathOf(part: PostPart): String {
         val folder = if (preferences.folderPerWebsite) clean(info.extractor) + "/" else ""
-        val id =
-            if (preferences.outputTemplate == OutputTemplate.TITLE) "" else " [${clean(info.id)}]"
+        val hasNoId = info.id.isEmpty() || preferences.outputTemplate == OutputTemplate.TITLE
+        val id = if (hasNoId) "" else " [${clean(info.id)}]"
         // With zeros in front, so that file managers put them in the right order.
         val number =
             if (part.siblings < 2) ""
