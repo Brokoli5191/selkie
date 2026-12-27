@@ -21,7 +21,8 @@ name that folder. Without them these tests are skipped, except in CI.
 ./gradlew :app:verifyRoborazziGenericDebug             # unit tests, compares the screenshots
 ./gradlew :app:recordRoborazziGenericDebug --tests '*HomeScreenshots'   # new screenshots
 ./gradlew :app:assembleGenericRelease                  # needs the signing variables, see docs/RELEASING.md
-./gradlew -p buildSrc test                             # tests of the version code
+./gradlew -p buildSrc test                             # tests of the version code and the translations
+./gradlew -q :app:missingTexts --language fr           # what a language does not have yet
 ```
 
 Unit tests exist for the debug build only. The first build downloads yt-dlp and checks its SHA-256
@@ -101,6 +102,10 @@ library, ffmpeg and aria2c are unpacked to `noBackupFilesDir/youtubedl-android/p
 - A text says in plain words what the title, the button or the switch leave open, as short as a whole
   sentence can be. If they leave nothing open, there is no text. German is written for the situation
   and not translated from English.
+- Any other language is only a folder with texts (`docs/TRANSLATING.md`). A text that gets another
+  meaning gets another name, or the old translations go on saying the old one. Sentences are never put
+  together in the code, lists come from `joined()`, numbers and sizes from `ui/text/Texts.kt`, and
+  layouts know start and end, not left and right.
 - The name of the app is Selkie. "Seal" stands only in credits, license notices, history and where
   Seal's exports are imported.
 - Cookies, passwords and proxies with a login never go to logs, crash reports or the clipboard

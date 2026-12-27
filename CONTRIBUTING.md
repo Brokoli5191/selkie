@@ -16,9 +16,15 @@ Selkie is a spare-time project. Bug reports and pull requests are welcome, answe
 
 - Open an issue first if the change is larger than a bug fix.
 - Use [Conventional Commits](https://www.conventionalcommits.org/) and keep commits small.
-- New text needs an English and a German string.
+- New text needs an English and a German string. What else to keep in mind is in
+  [docs/TRANSLATING.md](docs/TRANSLATING.md).
 - `./gradlew ktfmtCheck :app:lintGenericDebug :app:verifyRoborazziGenericDebug` has to pass. The last
   one runs all tests and compares the screenshots. If a page is meant to look different now, take new
   ones with `./gradlew :app:recordRoborazziGenericDebug` and look at them before you commit them.
+
+## Translations
+
+A language is a folder with texts, and you can add one or finish one without touching the code.
+[docs/TRANSLATING.md](docs/TRANSLATING.md) says how.
 
 By contributing you agree that your work is published under the [GPL-3.0](LICENSE).

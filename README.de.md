@@ -71,7 +71,8 @@ sich einiges geändert:
 - yt-dlp ist aktueller, und die App bringt die JavaScript-Engine mit, die yt-dlp mittlerweile für
   YouTube braucht.
 - Selkie spricht Deutsch und Englisch. Seals andere Sprachen sind noch drin, aber rund neun von zehn
-  Texten sind neu und stehen dort auf Englisch.
+  Texten sind neu und stehen dort auf Englisch. Wie du sie übersetzt, steht in
+  [docs/TRANSLATING.md](docs/TRANSLATING.md) (auf Englisch).
 - Auf F-Droid gibt es Selkie nicht.
 
 Du kannst beide Apps nebeneinander installieren. Den Verlauf speicherst du in Seal als Datei und
@@ -98,7 +99,7 @@ Selkie läuft ab Android 7.0 (API 24). Ein paar Dinge brauchen eine neuere Versi
 
 | | Ab |
 | --- | --- |
-| Farben aus deinem Hintergrundbild | Android 12 |
+| Farben aus dem Hintergrundbild | Android 12 |
 | Knopf in den Einstellungen, der die Kachel hinzufügt. Davor findest du sie, wenn du die Schnelleinstellungen bearbeitest. | Android 13 |
 | Fortschritt in der Statusleiste | Android 16 |
 

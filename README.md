@@ -67,7 +67,7 @@ are different now:
   the hint for files that you already have were not in Seal.
 - yt-dlp is newer, and the app contains the JavaScript engine that yt-dlp needs for YouTube by now.
 - Selkie speaks English and German. The other languages of Seal are still in the app, but about nine of
-  ten texts are new and appear in English there.
+  ten texts are new and appear in English there. You can [help translate them](docs/TRANSLATING.md).
 - Selkie is not on F-Droid.
 
 You can install both apps at the same time. In Seal, save your history to a file and restore it in
