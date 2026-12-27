@@ -8,6 +8,7 @@ object ProjectLinks {
     const val REPOSITORY = "https://github.com/$OWNER/$NAME"
     const val RELEASES = "$REPOSITORY/releases"
     const val ISSUES = "$REPOSITORY/issues"
+    const val LICENSE = "$REPOSITORY/blob/main/LICENSE"
 
     /** The app Selkie was forked from. */
     const val UPSTREAM = "https://github.com/JunkFood02/Seal"
