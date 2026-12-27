@@ -122,7 +122,11 @@ fun RowPlace.SwitchRow(
     }
 }
 
-/** One of several things of which only one can be chosen. */
+/**
+ * One of several things of which only one can be chosen.
+ *
+ * @param longClickLabel what a screen reader says about [onLongClick]
+ */
 @Composable
 fun RowPlace.ChoiceRow(
     title: String,
@@ -131,6 +135,8 @@ fun RowPlace.ChoiceRow(
     modifier: Modifier = Modifier,
     text: String? = null,
     enabled: Boolean = true,
+    onLongClick: (() -> Unit)? = null,
+    longClickLabel: String? = null,
 ) {
     val haptics = LocalHapticFeedback.current
     SegmentedListItem(
@@ -145,6 +151,8 @@ fun RowPlace.ChoiceRow(
         leadingContent = { RadioButton(selected, onClick = null, enabled = enabled) },
         supportingContent = text?.let { { Text(it) } },
         verticalAlignment = Alignment.CenterVertically,
+        onLongClick = onLongClick,
+        onLongClickLabel = longClickLabel,
         colors = rowColors(color),
         contentPadding = RowPadding,
     ) {
@@ -152,7 +160,11 @@ fun RowPlace.ChoiceRow(
     }
 }
 
-/** One of several things of which any number can be chosen. */
+/**
+ * One of several things of which any number can be chosen.
+ *
+ * @param longClickLabel what a screen reader says about [onLongClick]
+ */
 @Composable
 fun RowPlace.CheckRow(
     title: String,
@@ -161,6 +173,8 @@ fun RowPlace.CheckRow(
     modifier: Modifier = Modifier,
     text: String? = null,
     enabled: Boolean = true,
+    onLongClick: (() -> Unit)? = null,
+    longClickLabel: String? = null,
 ) {
     val haptics = LocalHapticFeedback.current
     SegmentedListItem(
@@ -175,6 +189,8 @@ fun RowPlace.CheckRow(
         leadingContent = { Checkbox(checked, onCheckedChange = null, enabled = enabled) },
         supportingContent = text?.let { { Text(it) } },
         verticalAlignment = Alignment.CenterVertically,
+        onLongClick = onLongClick,
+        onLongClickLabel = longClickLabel,
         colors = rowColors(color),
         contentPadding = RowPadding,
     ) {
