@@ -21,11 +21,13 @@ import app.brokoli5191.selkie.settings.Settings
 import app.brokoli5191.selkie.settings.StartType
 import app.brokoli5191.selkie.ui.sheet.SheetState.Step
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -37,6 +39,8 @@ class SheetViewModel(
     private val settings: Settings,
     private val downloadSettings: DownloadSettings,
     private val commands: CommandDao,
+    /** Whether answers take longer because the programs have to be unpacked first. */
+    val isSettingUp: Flow<Boolean> = flowOf(false),
 ) : ViewModel() {
     private val mutableState = MutableStateFlow(SheetState())
     val state: StateFlow<SheetState> = mutableState.asStateFlow()

@@ -25,6 +25,7 @@ import app.brokoli5191.selkie.engine.YtDlp
 import app.brokoli5191.selkie.engine.YtDlpGate
 import app.brokoli5191.selkie.engine.YtDlpReleases
 import app.brokoli5191.selkie.engine.YtDlpUpdater
+import app.brokoli5191.selkie.engine.unpackEngine
 import app.brokoli5191.selkie.history.History
 import app.brokoli5191.selkie.media.decodesAv1
 import app.brokoli5191.selkie.net.networkStates
@@ -81,7 +82,7 @@ fun appModule(context: Context, scope: CoroutineScope): Module = module {
     single<ProcessRunner> { SystemProcessRunner() }
     single { YtDlpGate() }
     single { InstalledYtDlp(get<PythonRuntime>().ytDlp) }
-    single { EngineSetup(context, ytDlp = get()) }
+    single { EngineSetup { unpackEngine(context, ytDlp = get()) } }
     single {
         PythonYtDlp(
             processes = get(),
@@ -176,6 +177,6 @@ fun appModule(context: Context, scope: CoroutineScope): Module = module {
     single { Reports(ytDlp = get()) }
 
     viewModel { HomeViewModel(get(), get(), get(), get(), get(), get(), get()) }
-    viewModel { SheetViewModel(get(), get(), get(), get(), get()) }
+    viewModel { SheetViewModel(get(), get(), get(), get(), get(), get<EngineSetup>().isSlow) }
     viewModel { HistoryViewModel(get(), get(), get(), get()) }
 }

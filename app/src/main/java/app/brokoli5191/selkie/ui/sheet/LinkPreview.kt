@@ -1,5 +1,6 @@
 package app.brokoli5191.selkie.ui.sheet
 
+import androidx.annotation.StringRes
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.SizeTransform
 import androidx.compose.animation.fadeIn
@@ -42,13 +43,18 @@ import app.brokoli5191.selkie.ui.component.Notice
 import app.brokoli5191.selkie.ui.component.NoticeKind
 import app.brokoli5191.selkie.ui.component.experimental.Loading
 
-/** Begins with the bare link and grows as soon as there is more to see. */
+/**
+ * Begins with the bare link and grows as soon as there is more to see.
+ *
+ * @param isSettingUp whether it takes longer than usual because of the first start
+ */
 @Composable
 internal fun LinkPreview(
     link: String,
     answer: Answer,
     onAskAgain: () -> Unit,
     modifier: Modifier = Modifier,
+    isSettingUp: Boolean = false,
 ) {
     val motion = MaterialTheme.motionScheme
     AnimatedContent(
@@ -63,8 +69,15 @@ internal fun LinkPreview(
         contentKey = { if (it == Answer.Loading) Answer.None::class else it::class },
     ) { shown ->
         when (shown) {
-            Answer.None -> BareLink(link, isLoading = false)
-            Answer.Loading -> BareLink(link, isLoading = true)
+            Answer.None -> BareLink(link)
+            Answer.Loading ->
+                BareLink(
+                    link = link,
+                    work =
+                        if (isSettingUp) R.string.welcome_setting_up
+                        else R.string.status_fetching_video_info,
+                )
+
             is Answer.Media ->
                 MediaHeader(shown.info.toMediaInfo(), isSoundOnly = shown.info.isSoundOnly)
 
@@ -79,7 +92,7 @@ internal fun LinkPreview(
 
             is Answer.Failed ->
                 Column {
-                    BareLink(link, isLoading = false)
+                    BareLink(link)
                     Notice(
                         text = stringResource(shown.error.step.message),
                         icon = R.drawable.ic_error,
@@ -93,14 +106,15 @@ internal fun LinkPreview(
     }
 }
 
+/** @param work what is being done to find out more */
 @Composable
-private fun BareLink(link: String, isLoading: Boolean) {
+private fun BareLink(link: String, @StringRes work: Int? = null) {
     Row(
         modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Box(Modifier.size(48.dp), contentAlignment = Alignment.Center) {
-            if (isLoading) Loading() else Icon(painterResource(R.drawable.ic_link), null)
+            if (work != null) Loading() else Icon(painterResource(R.drawable.ic_link), null)
         }
         Column(Modifier.padding(start = 12.dp)) {
             Text(
@@ -111,9 +125,7 @@ private fun BareLink(link: String, isLoading: Boolean) {
                 style = MaterialTheme.typography.titleLarge,
             )
             Text(
-                text =
-                    if (isLoading) stringResource(R.string.status_fetching_video_info)
-                    else link.withoutScheme,
+                text = work?.let { stringResource(it) } ?: link.withoutScheme,
                 modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 maxLines = 1,

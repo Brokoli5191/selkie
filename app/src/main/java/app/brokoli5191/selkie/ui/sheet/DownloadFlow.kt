@@ -41,6 +41,7 @@ import app.brokoli5191.selkie.ui.sheet.SheetState.Step
 fun DownloadFlow(viewModel: SheetViewModel, settings: Settings, onClosed: () -> Unit = {}) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val templates by viewModel.templates.collectAsStateWithLifecycle()
+    val isSettingUp by viewModel.isSettingUp.collectAsStateWithLifecycle(initialValue = false)
     val storage = rememberStorageAccess()
     val context = LocalContext.current
     fun leave() {
@@ -63,6 +64,7 @@ fun DownloadFlow(viewModel: SheetViewModel, settings: Settings, onClosed: () -> 
                 willFit = viewModel.willTakeSuggestion(state),
                 isStorageClosed = storage.isDenied,
                 actions = actions,
+                isSettingUp = isSettingUp,
             )
         }
     } else {
@@ -123,6 +125,7 @@ internal fun SheetSteps(
     willFit: Boolean,
     isStorageClosed: Boolean,
     actions: SheetActions,
+    isSettingUp: Boolean = false,
 ) {
     val motion = MaterialTheme.motionScheme
     AnimatedContent(
@@ -138,7 +141,15 @@ internal fun SheetSteps(
         if (asksForLinks) {
             LinksStep(state.links, settings[Memory.SavedLinks], actions)
         } else {
-            OptionsStep(state, settings, templates, willFit, isStorageClosed, actions)
+            OptionsStep(
+                state = state,
+                settings = settings,
+                templates = templates,
+                willFit = willFit,
+                isStorageClosed = isStorageClosed,
+                actions = actions,
+                isSettingUp = isSettingUp,
+            )
         }
     }
 }

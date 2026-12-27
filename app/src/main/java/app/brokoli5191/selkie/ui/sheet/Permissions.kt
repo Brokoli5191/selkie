@@ -27,7 +27,7 @@ fun Context.canSaveFiles(): Boolean =
     Build.VERSION.SDK_INT > Build.VERSION_CODES.Q ||
         isGranted(Manifest.permission.WRITE_EXTERNAL_STORAGE)
 
-private fun Context.isGranted(permission: String): Boolean =
+internal fun Context.isGranted(permission: String): Boolean =
     ContextCompat.checkSelfPermission(this, permission) == PackageManager.PERMISSION_GRANTED
 
 /** Gets the permission to save files before something needs it. */

@@ -51,6 +51,7 @@ import kotlinx.coroutines.withTimeoutOrNull
  *
  * @param willFit whether the formats that yt-dlp has suggested are those it is going to take
  * @param isStorageClosed whether Android keeps Selkie from saving files
+ * @param isSettingUp whether the answer takes longer because of the first start
  */
 @Composable
 internal fun OptionsStep(
@@ -61,6 +62,7 @@ internal fun OptionsStep(
     isStorageClosed: Boolean,
     actions: SheetActions,
     modifier: Modifier = Modifier,
+    isSettingUp: Boolean = false,
 ) {
     var showsMore by rememberSaveable { mutableStateOf(false) }
     val scroll = rememberScrollState()
@@ -92,7 +94,7 @@ internal fun OptionsStep(
         }
         val link = state.links.singleOrNull()
         if (link == null) LinkList(state.links, actions)
-        else LinkPreview(link, state.answer, onAskAgain = actions::askAgain)
+        else LinkPreview(link, state.answer, actions::askAgain, isSettingUp = isSettingUp)
 
         KindChoice(state, settings, actions, Modifier.padding(top = 20.dp))
         RowGroup(Modifier.padding(top = 12.dp)) {
