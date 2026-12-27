@@ -20,6 +20,7 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.TextStyle
 import app.brokoli5191.selkie.ui.theme.SelkieShapes
 import app.brokoli5191.selkie.ui.theme.inset
+import app.brokoli5191.selkie.ui.theme.problem
 
 /**
  * A place to write.
@@ -70,13 +71,13 @@ fun TextInput(
 
 /** A tone of its own instead of a line around it or below it. */
 @Composable
-private fun fieldColors(container: Color): TextFieldColors {
+internal fun fieldColors(container: Color): TextFieldColors {
     val colors = MaterialTheme.colorScheme
     return TextFieldDefaults.colors(
         focusedContainerColor = container,
         unfocusedContainerColor = container,
         disabledContainerColor = container,
-        errorContainerColor = colors.errorContainer,
+        errorContainerColor = colors.problem,
         errorTextColor = colors.onErrorContainer,
         errorLabelColor = colors.onErrorContainer,
         errorLeadingIconColor = colors.onErrorContainer,
