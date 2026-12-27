@@ -5,9 +5,11 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
+import androidx.compose.material3.LocalRippleConfiguration
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.hasAnyAncestor
@@ -42,6 +44,22 @@ class ButtonPairScreenshots(look: Look) : ScreenshotTest(look) {
         }
     }
 
+    @Composable
+    private fun Cards() {
+        Surface(color = MaterialTheme.colorScheme.screen) {
+            Column(
+                modifier = Modifier.fillMaxSize().safeDrawingPadding().padding(16.dp),
+                verticalArrangement = Arrangement.spacedBy(16.dp),
+            ) {
+                Card("rest", "Skip", "Download")
+                Card("first", "Skip", "Download")
+                Card("second", "Skip", "Download", isMain = true)
+                Card("long", "Überspringen", "Herunterladen", isMain = true)
+                Card("stacked", "Überspringen", "Einstellungen öffnen", isMain = true)
+            }
+        }
+    }
+
     private fun hold(card: String, button: String, finger: Int) {
         compose.onNode(hasText(button) and hasAnyAncestor(hasTestTag(card))).performTouchInput {
             down(finger, center)
@@ -52,19 +70,9 @@ class ButtonPairScreenshots(look: Look) : ScreenshotTest(look) {
     @Test
     fun `two buttons that fill a card`() {
         show {
-            SelkieTheme(selkieColors(look.isDark)) {
-                Surface(color = MaterialTheme.colorScheme.screen) {
-                    Column(
-                        modifier = Modifier.fillMaxSize().safeDrawingPadding().padding(16.dp),
-                        verticalArrangement = Arrangement.spacedBy(16.dp),
-                    ) {
-                        Card("rest", "Skip", "Download")
-                        Card("first", "Skip", "Download")
-                        Card("second", "Skip", "Download", isMain = true)
-                        Card("long", "Überspringen", "Herunterladen", isMain = true)
-                        Card("stacked", "Überspringen", "Einstellungen öffnen", isMain = true)
-                    }
-                }
+            // The ripple grows by the clock of the computer and would look different every time.
+            CompositionLocalProvider(LocalRippleConfiguration provides null) {
+                SelkieTheme(selkieColors(look.isDark)) { Cards() }
             }
         }
         hold("first", "Skip", finger = 0)
