@@ -1,0 +1,54 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="phone_storage">Interner Speicher</string>
+
+    <!-- Ordner -->
+    <string name="folder_all_types">Video, Audio und Bilder</string>
+    <string name="folder_all_hidden">Alles kommt in den versteckten Ordner</string>
+    <string name="folder_all_on_sd_card">Alles kommt auf die SD-Karte</string>
+    <string name="folder_use_usual">Wieder den üblichen Ordner verwenden</string>
+    <string name="folder_sd_card">SD-Karte</string>
+    <string name="folder_sd_card_desc">Speichert alles in einem Ordner auf der Karte</string>
+    <string name="folder_sd_card_place">Ordner auf der Karte</string>
+    <string name="folder_hidden">Versteckter Ordner</string>
+    <string name="folder_hidden_desc">Galerien und Musik-Apps zeigen nicht, was darin liegt</string>
+    <string name="folder_hidden_counts">Zählt nicht, solange der versteckte Ordner eingeschaltet ist</string>
+    <string name="folder_subfolders">Unterordner</string>
+    <string name="folder_per_website">Einer für jede Website</string>
+    <string name="folder_per_playlist">Einer für jede Playlist</string>
+    <string name="folder_example">Beispiel</string>
+    <string name="folder_example_playlist">Meine Playlist</string>
+
+    <!-- Probleme mit einem Ordner -->
+    <string name="folder_cannot_save_in">In %s kann Selkie nicht speichern</string>
+    <string name="folder_cannot_save">Dort kann Selkie nicht speichern</string>
+    <string name="folder_closed_for_videos">Android lässt Apps Videos nur in bestimmten Ordnern speichern, zum Beispiel in Movies oder Download.</string>
+    <string name="folder_closed_for_audio">Android lässt Apps Songs nur in bestimmten Ordnern speichern, zum Beispiel in Music oder Download.</string>
+    <string name="folder_closed_for_images">Android lässt Apps Bilder nur in bestimmten Ordnern speichern, zum Beispiel in Pictures oder Download.</string>
+    <string name="folder_closed_for_commands">Befehle schreiben auch unfertige Dateien. Das erlaubt Android nur in Download und Documents.</string>
+    <string name="folder_closed_for_subtitles">Android lässt Apps dort keine Untertitel speichern. In Download und Documents klappt alles.</string>
+    <string name="folder_missing">Der Ordner ist nicht da. Vielleicht fehlt die SD-Karte.</string>
+    <string name="folder_unwritable">Android kann dort keine Dateien anlegen.</string>
+    <string name="folder_without_path">Android verrät nicht, wo dieser Ordner liegt. Öffne im Menü der Dateiauswahl zuerst dein Handy oder die SD-Karte.</string>
+    <string name="folder_choose_another">Anderen Ordner wählen</string>
+    <string name="folder_allow_all_files">Zugriff auf alle Dateien erlauben</string>
+    <string name="folder_sd_card_problem">Selkie kann die SD-Karte nicht verwenden</string>
+    <string name="folder_sd_card_forgotten">Android hat vergessen, dass Selkie den Ordner verwenden darf. Wähle ihn noch einmal.</string>
+    <string name="folder_sd_card_missing">Der Ordner ist nicht da. Steckt die Karte im Handy?</string>
+    <string name="folder_choose_on_sd_card">Ordner auf der Karte wählen</string>
+
+    <!-- Dateinamen -->
+    <string name="file_names">Dateinamen</string>
+    <string name="file_names_title_and_id">Titel + ID</string>
+    <string name="file_names_own">Eigene</string>
+    <string name="file_names_template">Deine Vorlage</string>
+    <string name="file_names_plain">Einfache Dateinamen</string>
+    <string name="file_names_plain_desc">Nur Buchstaben, Ziffern und wenige Zeichen, die jedes Gerät versteht</string>
+    <string name="file_names_example_title">Mein Video</string>
+    <string name="file_names_example_uploader">Mein Kanal</string>
+    <string name="file_names_example">Zum Beispiel %s</string>
+    <string name="file_names_no_title">Der Titel fehlt. Schreib dafür %s.</string>
+    <string name="file_names_no_limit">Manche Titel sind zu lang. Schreib für den Titel %s.</string>
+    <string name="file_names_no_extension">Am Ende muss %s stehen</string>
+    <string name="file_names_outside">Die Dateien müssen in deinem Ordner bleiben. Der Name darf also nicht mit / oder ~ beginnen und nicht mit .. nach oben führen.</string>
+</resources>

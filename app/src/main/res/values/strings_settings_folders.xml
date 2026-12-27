@@ -1,0 +1,65 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- The storage of the phone, in contrast to an SD card -->
+    <string name="phone_storage">Internal storage</string>
+
+    <!-- Folders -->
+    <string name="folder_all_types">Video, audio and images</string>
+    <string name="folder_all_hidden">Everything goes to the hidden folder</string>
+    <string name="folder_all_on_sd_card">Everything goes to the SD card</string>
+    <!-- Sets a folder back to the one that Selkie uses by itself -->
+    <string name="folder_use_usual">Use the usual folder again</string>
+    <string name="folder_sd_card">SD card</string>
+    <string name="folder_sd_card_desc">Saves everything in one folder on the card</string>
+    <string name="folder_sd_card_place">Folder on the card</string>
+    <string name="folder_hidden">Hidden folder</string>
+    <string name="folder_hidden_desc">Galleries and music apps do not show what is in there</string>
+    <string name="folder_hidden_counts">Does not count while the hidden folder is on</string>
+    <string name="folder_subfolders">Subfolders</string>
+    <string name="folder_per_website">One for each website</string>
+    <string name="folder_per_playlist">One for each playlist</string>
+    <!-- Below it stands a place, for example "Download/Selkie/Youtube/My playlist" -->
+    <string name="folder_example">Example</string>
+    <string name="folder_example_playlist">My playlist</string>
+
+    <!-- Problems with a folder -->
+    <!-- %s is a folder, for example "Music/Old" -->
+    <string name="folder_cannot_save_in">Selkie cannot save in %s</string>
+    <string name="folder_cannot_save">Selkie cannot save there</string>
+    <!-- Movies, Music, Pictures, Documents and Download are the names of folders on the phone -->
+    <string name="folder_closed_for_videos">Android lets apps save videos only in certain folders, for example in Movies or Download.</string>
+    <string name="folder_closed_for_audio">Android lets apps save songs only in certain folders, for example in Music or Download.</string>
+    <string name="folder_closed_for_images">Android lets apps save images only in certain folders, for example in Pictures or Download.</string>
+    <string name="folder_closed_for_commands">Commands also write unfinished files. Android lets apps do that only in Download and Documents.</string>
+    <string name="folder_closed_for_subtitles">Android does not let apps save subtitles there. In Download and Documents, everything works.</string>
+    <string name="folder_missing">The folder is not there. The SD card may be missing.</string>
+    <string name="folder_unwritable">Android cannot create any files there.</string>
+    <string name="folder_without_path">Android does not say where this folder is. In the menu of the file picker, open your phone or the SD card first.</string>
+    <string name="folder_choose_another">Choose another folder</string>
+    <string name="folder_allow_all_files">Allow access to all files</string>
+    <string name="folder_sd_card_problem">Selkie cannot use the SD card</string>
+    <string name="folder_sd_card_forgotten">Android has forgotten that Selkie may use the folder. Choose it once more.</string>
+    <string name="folder_sd_card_missing">The folder is not there. Is the card in your phone?</string>
+    <string name="folder_choose_on_sd_card">Choose folder on the card</string>
+
+    <!-- File names -->
+    <!-- Followed by the choices "Title", "Title + ID" and "Your own". They have to be short. -->
+    <string name="file_names">File names</string>
+    <!-- The ID is a short code that a website gives to every video -->
+    <string name="file_names_title_and_id">Title + ID</string>
+    <string name="file_names_own">Your own</string>
+    <string name="file_names_template">Your template</string>
+    <string name="file_names_plain">Plain file names</string>
+    <string name="file_names_plain_desc">Only letters, digits and a few signs that every device understands</string>
+    <!-- The title of a video, in an example of a file name -->
+    <string name="file_names_example_title">My video</string>
+    <!-- Who uploaded that video -->
+    <string name="file_names_example_uploader">My channel</string>
+    <!-- %s is a file name, for example "My video.mp4" -->
+    <string name="file_names_example">For example %s</string>
+    <!-- %s is what to write in the language of yt-dlp -->
+    <string name="file_names_no_title">The title is missing. Write %s for it.</string>
+    <string name="file_names_no_limit">Some titles are too long. Write %s for the title.</string>
+    <string name="file_names_no_extension">The end has to be %s</string>
+    <string name="file_names_outside">The files have to stay in your folder, so the name cannot begin with / or ~ or lead upwards with ..</string>
+</resources>
