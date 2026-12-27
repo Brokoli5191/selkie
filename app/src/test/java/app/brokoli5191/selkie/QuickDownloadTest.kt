@@ -3,6 +3,7 @@ package app.brokoli5191.selkie
 import android.app.Application
 import android.content.Intent
 import android.os.Bundle
+import android.os.Looper
 import androidx.test.core.app.ApplicationProvider
 import app.brokoli5191.selkie.cookies.CookieStore
 import app.brokoli5191.selkie.database.FakeCommandDao
@@ -27,6 +28,7 @@ import app.brokoli5191.selkie.ui.fakeSettings
 import app.brokoli5191.selkie.ui.sheet.SheetState
 import app.brokoli5191.selkie.ui.sheet.SheetViewModel
 import java.io.File
+import java.util.concurrent.TimeUnit
 import kotlinx.coroutines.test.StandardTestDispatcher
 import org.junit.After
 import org.junit.Before
@@ -37,6 +39,7 @@ import org.koin.core.module.dsl.viewModel
 import org.koin.dsl.module
 import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.Shadows.shadowOf
 import org.robolectric.android.controller.ActivityController
 
 /** The sheet on top of another app, with everything behind it that it needs. */
@@ -79,6 +82,13 @@ abstract class QuickDownloadTest {
                 },
             )
         }
+    }
+
+    /** What the window shows only follows after some frames. */
+    protected fun settle() {
+        queue.settle()
+        shadowOf(Looper.getMainLooper()).idleFor(1, TimeUnit.SECONDS)
+        queue.settle()
     }
 
     @After

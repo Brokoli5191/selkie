@@ -419,6 +419,8 @@ class SheetViewModel(
             return false
         }
         finish(newTasks(templates))
+        // Nothing has to slide out.
+        mutableState.update { it.copy(step = Step.Closed) }
         return true
     }
 
@@ -480,18 +482,18 @@ class SheetViewModel(
         state.value.replaces?.let(downloader::remove)
         settings[Memory.LastType] = state.value.chosenKind
         settings[Memory.SavedLinks] -= state.value.links.toSet()
-        done()
+        done(hasDownloads = true)
     }
 
     fun saveForLater() {
         if (isOver) return
         settings[Memory.SavedLinks] = (settings[Memory.SavedLinks] + state.value.links).distinct()
-        done()
+        done(hasDownloads = false)
     }
 
-    private fun done() {
+    private fun done(hasDownloads: Boolean) {
         stopAsking()
-        mutableState.update { it.copy(isDone = true) }
+        mutableState.update { it.copy(isDone = true, hasDownloads = hasDownloads) }
     }
 
     fun close() {

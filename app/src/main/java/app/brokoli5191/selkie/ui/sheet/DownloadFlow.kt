@@ -28,8 +28,6 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.brokoli5191.selkie.R
-import app.brokoli5191.selkie.ui.component.CardDialog
-import app.brokoli5191.selkie.ui.component.DialogButton
 import app.brokoli5191.selkie.cookies.loginPageOf
 import app.brokoli5191.selkie.database.objects.CommandTemplate
 import app.brokoli5191.selkie.errors.Remedy
@@ -38,6 +36,8 @@ import app.brokoli5191.selkie.links.linksInClipboard
 import app.brokoli5191.selkie.settings.DownloadKind
 import app.brokoli5191.selkie.settings.Memory
 import app.brokoli5191.selkie.settings.Settings
+import app.brokoli5191.selkie.ui.component.CardDialog
+import app.brokoli5191.selkie.ui.component.DialogButton
 import app.brokoli5191.selkie.ui.component.experimental.Sheet
 import app.brokoli5191.selkie.ui.component.experimental.SheetScope
 import app.brokoli5191.selkie.ui.component.openStorageSettings
@@ -164,7 +164,11 @@ private val Step.isOnSheet: Boolean
 @Composable
 private fun LeaveWhenDone(state: SheetState, settings: Settings, leave: () -> Unit) {
     val askAndLeave = rememberNotificationQuestion(settings, then = leave)
-    LaunchedEffect(state.isDone) { if (state.isDone) askAndLeave() }
+    LaunchedEffect(state.isDone) {
+        if (state.isDone) {
+            if (state.hasDownloads) askAndLeave() else leave()
+        }
+    }
 }
 
 /** Android keeps Selkie from saving files, and that is why nothing happens. */

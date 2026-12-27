@@ -31,15 +31,16 @@ class QuickDownloadActivity : AppCompatActivity() {
     private val settings: Settings by inject()
     private val queueObserver: QueueObserver by inject()
 
-    /** Null as long as somebody still has to look into the clipboard. */
+    /** Empty if nothing is left to do, null as long as somebody has to look into the clipboard. */
     private var links: List<String>? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         links = savedInstanceState?.getStringArrayList(LINKS)
         val state = sheet.state.value
-        // Somebody has turned the phone while the sheet was sliding out.
-        if (state.isDone) return finish()
+        // Somebody has turned the phone while the sheet was sliding out, or while Android was
+        // asking about notifications.
+        if (state.isDone || links?.isEmpty() == true) return finish()
         // After any other rotation the sheet is there already.
         if (state.step == SheetState.Step.Closed) links?.let { take(it) } ?: take(intent)
         setSelkieContent(settings) { DownloadFlow(sheet, settings, onClosed = ::finish) }
@@ -88,20 +89,24 @@ class QuickDownloadActivity : AppCompatActivity() {
     private fun take(links: List<String>, @StringRes nothing: Int = R.string.no_link_in_text) {
         this.links = links
         when {
-            links.isEmpty() -> say(nothing)
+            links.isEmpty() -> {
+                say(nothing)
+                finish()
+            }
+
             settings[Behavior.AskFirst] || !canSaveFiles() -> sheet.open(links)
             else ->
                 lifecycleScope.launch {
-                    if (sheet.downloadAtOnce(links)) say(R.string.download_started)
+                    if (sheet.downloadAtOnce(links)) {
+                        // DownloadFlow closes the window. It may have a question before that.
+                        this@QuickDownloadActivity.links = emptyList()
+                        say(R.string.download_started)
+                    }
                 }
         }
     }
 
-    /** Says something and disappears. */
-    private fun say(@StringRes text: Int) {
-        Toast.makeText(this, text, Toast.LENGTH_SHORT).show()
-        finish()
-    }
+    private fun say(@StringRes text: Int) = Toast.makeText(this, text, Toast.LENGTH_SHORT).show()
 
     companion object {
         private const val ACTION_CLIPBOARD = "app.brokoli5191.selkie.action.CLIPBOARD"

@@ -592,6 +592,7 @@ class SheetViewModelTest {
         open(link)
         viewModel.saveForLater()
         assertTrue(state.isDone)
+        assertFalse(state.hasDownloads)
         assertTrue(tasks.isEmpty())
 
         open(link, otherLink)
@@ -600,6 +601,7 @@ class SheetViewModelTest {
 
         open(link)
         viewModel.download()
+        assertTrue(state.hasDownloads)
         assertEquals(listOf(otherLink), settings[Memory.SavedLinks])
     }
 

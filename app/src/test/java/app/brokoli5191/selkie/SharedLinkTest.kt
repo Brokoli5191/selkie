@@ -1,5 +1,6 @@
 package app.brokoli5191.selkie
 
+import android.Manifest
 import android.content.ComponentName
 import android.content.Intent
 import android.content.pm.PackageManager
@@ -7,12 +8,15 @@ import android.os.Bundle
 import androidx.core.net.toUri
 import app.brokoli5191.selkie.download.MediaInfo
 import app.brokoli5191.selkie.settings.Behavior
+import app.brokoli5191.selkie.settings.Memory
 import java.io.File
 import kotlinx.coroutines.launch
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import org.robolectric.Shadows.shadowOf
+import org.robolectric.android.controller.ActivityController
 import org.robolectric.shadows.ShadowToast
 
 /** What happens after another app has shared a link. */
@@ -82,15 +86,65 @@ class SharedLinkTest : QuickDownloadTest() {
         assertEquals(1, queued.size)
     }
 
+    private fun downloadAtOnce(state: Bundle? = null): ActivityController<QuickDownloadActivity> {
+        settings[Behavior.AskFirst] = false
+        val controller = open(share("https://example.com/a"), state).start().resume().visible()
+        settle()
+        return controller
+    }
+
     @Test
     fun `downloads at once if the user does not want to be asked`() {
-        settings[Behavior.AskFirst] = false
+        settings[Memory.AskedForNotifications] = true
 
-        val controller = open(share("https://example.com/a"))
-        queue.settle()
+        val controller = downloadAtOnce()
 
         assertEquals(listOf("https://example.com/a"), queued)
+        assertEquals("Download started", ShadowToast.getTextOfLatestToast())
         assertTrue(controller.get().isFinishing)
+    }
+
+    // Android shows no dialog for a window that is closing.
+    @Test
+    fun `asks about notifications before it closes`() {
+        val activity = downloadAtOnce().get()
+
+        val question = shadowOf(activity).lastRequestedPermission
+        val permissions = question.requestedPermissions
+        assertEquals(listOf(Manifest.permission.POST_NOTIFICATIONS), permissions.asList())
+        assertFalse(activity.isFinishing)
+
+        val answers = intArrayOf(PackageManager.PERMISSION_DENIED)
+        activity.onRequestPermissionsResult(question.requestCode, permissions, answers)
+        settle()
+        assertTrue(activity.isFinishing)
+        assertEquals(1, queued.size)
+    }
+
+    @Test
+    fun `does not download again if Android ends the process during that question`() {
+        val state = Bundle()
+        downloadAtOnce().pause().stop().saveInstanceState(state)
+
+        val controller = open(share("https://example.com/a"), state)
+        settle()
+
+        assertTrue(controller.get().isFinishing)
+        assertEquals(1, queued.size)
+    }
+
+    // The question comes only once, and it should come when there is something to tell.
+    @Test
+    fun `asks nothing if a link is only kept for later`() {
+        val controller = open(share("https://example.com/a")).start().resume().visible()
+        settle()
+
+        viewModel!!.saveForLater()
+        settle()
+
+        assertTrue(controller.get().isFinishing)
+        assertEquals(null, shadowOf(controller.get()).lastRequestedPermission)
+        assertFalse(settings[Memory.AskedForNotifications])
     }
 
     @Test

@@ -6,6 +6,7 @@ import android.content.Intent
 import android.os.Bundle
 import androidx.core.content.getSystemService
 import app.brokoli5191.selkie.settings.Behavior
+import app.brokoli5191.selkie.settings.Memory
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -83,9 +84,11 @@ class CopiedLinkTest : QuickDownloadTest() {
     @Test
     fun `downloads at once if the user does not want to be asked`() {
         settings[Behavior.AskFirst] = false
+        settings[Memory.AskedForNotifications] = true
         copy(link)
 
         val controller = open(tap).reveal()
+        settle()
 
         assertEquals(listOf(link), queued)
         assertEquals("Download started", ShadowToast.getTextOfLatestToast())
