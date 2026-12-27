@@ -39,6 +39,7 @@ import app.brokoli5191.selkie.history.HistoryEntry
 import app.brokoli5191.selkie.media.MediaType
 import app.brokoli5191.selkie.ui.component.BackAction
 import app.brokoli5191.selkie.ui.component.EmptyState
+import app.brokoli5191.selkie.ui.component.EndSelectionAction
 import app.brokoli5191.selkie.ui.component.FilterChips
 import app.brokoli5191.selkie.ui.component.FilterToggle
 import app.brokoli5191.selkie.ui.component.Heading
@@ -122,15 +123,7 @@ fun HistoryScreen(
         snackbars = snackbars,
         listState = listState,
         navigation = {
-            if (isChoosing) {
-                IconAction(
-                    icon = R.drawable.ic_close,
-                    label = stringResource(R.string.history_end_selection),
-                    onClick = actions::chooseNone,
-                )
-            } else {
-                BackAction(actions::back)
-            }
+            if (isChoosing) EndSelectionAction(actions::chooseNone) else BackAction(actions::back)
         },
         mainActionPosition = FabPosition.Center,
         bar =

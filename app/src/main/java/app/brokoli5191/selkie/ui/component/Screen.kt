@@ -174,6 +174,12 @@ fun BackAction(onBack: () -> Unit) {
     IconAction(R.drawable.ic_arrow_back, stringResource(R.string.back), onClick = onBack)
 }
 
+/** Takes the place of [BackAction] as long as something is chosen. */
+@Composable
+fun EndSelectionAction(onEnd: () -> Unit) {
+    IconAction(R.drawable.ic_close, stringResource(R.string.end_selection), onClick = onEnd)
+}
+
 @Composable
 private fun SmallTitle(title: String, isVisible: Boolean) {
     val motion = MaterialTheme.motionScheme

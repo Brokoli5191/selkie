@@ -4,6 +4,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Checkbox
+import androidx.compose.material3.FabPosition
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SegmentedListItem
@@ -20,11 +21,6 @@ import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.role
-import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.semantics.toggleableState
-import androidx.compose.ui.state.ToggleableState
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.input.KeyboardType
@@ -36,6 +32,8 @@ import app.brokoli5191.selkie.database.objects.OptionShortcut
 import app.brokoli5191.selkie.settings.Behavior
 import app.brokoli5191.selkie.settings.Settings
 import app.brokoli5191.selkie.ui.component.ActionRow
+import app.brokoli5191.selkie.ui.component.BackAction
+import app.brokoli5191.selkie.ui.component.EndSelectionAction
 import app.brokoli5191.selkie.ui.component.IconAction
 import app.brokoli5191.selkie.ui.component.MainButton
 import app.brokoli5191.selkie.ui.component.PickerRow
@@ -45,6 +43,7 @@ import app.brokoli5191.selkie.ui.component.RowGroupScope
 import app.brokoli5191.selkie.ui.component.RowPadding
 import app.brokoli5191.selkie.ui.component.RowPlace
 import app.brokoli5191.selkie.ui.component.Screen
+import app.brokoli5191.selkie.ui.component.SelectionToolbar
 import app.brokoli5191.selkie.ui.component.SwitchRow
 import app.brokoli5191.selkie.ui.component.TextDialog
 import app.brokoli5191.selkie.ui.component.TextRow
@@ -98,27 +97,34 @@ fun CommandsScreen(
     val shown = state.takeIf { settings[Behavior.Commands] }
     val templates = shown?.templates.orEmpty()
     var isAddingShortcut by rememberSaveable { mutableStateOf(false) }
+    val isSelecting = selected.isNotEmpty()
     val templatesTitle = stringResource(R.string.command_templates)
     val shortcutsTitle = stringResource(R.string.command_shortcuts)
     Screen(
         title =
-            if (selected.isEmpty()) stringResource(R.string.commands)
-            else stringResource(R.string.selected_item_count, selected.size),
+            if (isSelecting) stringResource(R.string.selected_item_count, selected.size)
+            else stringResource(R.string.commands),
         onBack = actions::back,
-        actions = { if (selected.isNotEmpty()) SelectionActions(templates, selected, actions) },
+        actions = {
+            if (isSelecting) {
+                IconAction(
+                    icon = R.drawable.ic_select_all,
+                    label = stringResource(R.string.select_all),
+                    onClick = { actions.select(templates.ids()) },
+                    enabled = selected.size < templates.size,
+                )
+            }
+        },
         mainAction =
-            if (shown == null || selected.isNotEmpty()) {
-                null
-            } else {
-                {
-                    MainButton(
-                        text = stringResource(R.string.new_template),
-                        onClick = actions::writeTemplate,
-                        icon = R.drawable.ic_add,
-                    )
-                }
+            if (shown == null) null
+            else {
+                { MainActionOrSelection(selected, actions) }
             },
         snackbars = snackbars,
+        navigation = {
+            if (isSelecting) EndSelectionAction(actions::back) else BackAction(actions::back)
+        },
+        mainActionPosition = if (isSelecting) FabPosition.Center else FabPosition.End,
     ) {
         group {
             offer(settings, templates)
@@ -167,6 +173,32 @@ fun CommandsScreen(
             onConfirm = { actions.add(OptionShortcut(option = it)) },
             onDismiss = { isAddingShortcut = false },
         )
+    }
+}
+
+private fun List<CommandTemplate>.ids(): Set<Int> = mapTo(mutableSetOf(), CommandTemplate::id)
+
+@Composable
+private fun MainActionOrSelection(selected: Set<Int>, actions: CommandsActions) {
+    if (selected.isEmpty()) {
+        MainButton(
+            text = stringResource(R.string.new_template),
+            onClick = actions::writeTemplate,
+            icon = R.drawable.ic_add,
+        )
+    } else {
+        SelectionToolbar(selected.size) {
+            IconAction(
+                icon = R.drawable.ic_content_copy,
+                label = stringResource(R.string.export_to_clipboard),
+                onClick = { actions.export(selected) },
+            )
+            IconAction(
+                icon = R.drawable.ic_delete,
+                label = stringResource(R.string.delete),
+                onClick = { actions.delete(selected) },
+            )
+        }
     }
 }
 
@@ -245,71 +277,46 @@ private fun RowPlace.TemplateRow(
     selected: Set<Int>,
     actions: CommandsActions,
 ) {
+    val options: @Composable () -> Unit = {
+        Text(
+            text = template.template.firstLine,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            style = MaterialTheme.typography.bodyMedium.monospaced(),
+        )
+    }
+    if (selected.isEmpty()) {
+        SegmentedListItem(
+            onClick = { actions.edit(template) },
+            shapes = shapes,
+            supportingContent = options,
+            verticalAlignment = Alignment.CenterVertically,
+            onLongClick = { actions.select(setOf(template.id)) },
+            onLongClickLabel = stringResource(R.string.command_select),
+            colors = rowColors(color),
+            contentPadding = RowPadding,
+        ) {
+            Text(template.name)
+        }
+        return
+    }
     val haptics = LocalHapticFeedback.current
-    val isSelecting = selected.isNotEmpty()
     val isSelected = template.id in selected
     SegmentedListItem(
-        onClick = {
-            if (isSelecting) {
-                haptics.performHapticFeedback(HapticFeedbackType.SegmentTick)
-                actions.select(if (isSelected) selected - template.id else selected + template.id)
-            } else {
-                actions.edit(template)
-            }
+        checked = isSelected,
+        onCheckedChange = {
+            haptics.performHapticFeedback(HapticFeedbackType.SegmentTick)
+            actions.select(if (it) selected + template.id else selected - template.id)
         },
         shapes = shapes,
-        modifier =
-            if (isSelecting) {
-                Modifier.semantics {
-                    role = Role.Checkbox
-                    toggleableState = ToggleableState(isSelected)
-                }
-            } else {
-                Modifier
-            },
-        leadingContent =
-            if (isSelecting) ({ Checkbox(isSelected, onCheckedChange = null) }) else null,
-        supportingContent = {
-            Text(
-                text = template.template.firstLine,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-                style = MaterialTheme.typography.bodyMedium.monospaced(),
-            )
-        },
+        trailingContent = { Checkbox(isSelected, onCheckedChange = null) },
+        supportingContent = options,
         verticalAlignment = Alignment.CenterVertically,
-        onLongClick = if (isSelecting) null else ({ actions.select(setOf(template.id)) }),
-        onLongClickLabel = stringResource(R.string.command_select),
         colors = rowColors(color),
         contentPadding = RowPadding,
     ) {
         Text(template.name)
     }
-}
-
-@Composable
-private fun SelectionActions(
-    templates: List<CommandTemplate>,
-    selected: Set<Int>,
-    actions: CommandsActions,
-) {
-    if (selected.size < templates.size) {
-        IconAction(
-            icon = R.drawable.ic_select_all,
-            label = stringResource(R.string.select_all),
-            onClick = { actions.select(templates.mapTo(mutableSetOf(), CommandTemplate::id)) },
-        )
-    }
-    IconAction(
-        icon = R.drawable.ic_content_copy,
-        label = stringResource(R.string.export_to_clipboard),
-        onClick = { actions.export(selected) },
-    )
-    IconAction(
-        icon = R.drawable.ic_delete,
-        label = stringResource(R.string.delete),
-        onClick = { actions.delete(selected) },
-    )
 }
 
 @Composable

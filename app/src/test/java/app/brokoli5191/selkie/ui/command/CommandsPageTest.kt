@@ -149,7 +149,7 @@ class CommandsPageTest {
         show(songs)
         repeat(2) {
             find("Songs").performTouchInput { longClick() }
-            if (it == 0) compose.onNodeWithContentDescription("Back").performClick()
+            if (it == 0) compose.onNodeWithContentDescription("End selection").performClick()
             else compose.runOnUiThread { compose.activity.onBackPressedDispatcher.onBackPressed() }
             compose.onNodeWithContentDescription("Delete").assertDoesNotExist()
         }

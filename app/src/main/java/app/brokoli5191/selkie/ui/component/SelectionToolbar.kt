@@ -3,6 +3,7 @@ package app.brokoli5191.selkie.ui.component
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
+import androidx.compose.animation.core.MutableTransitionState
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -46,9 +47,12 @@ fun SelectionToolbar(
     actions: @Composable RowScope.() -> Unit,
 ) {
     val shownCount = remember { LastCount() }.update(count)
-    val name = stringResource(R.string.history_selection)
+    val name = stringResource(R.string.selection)
+    // Comes up as well if it only now gets its place.
+    val visibility = remember { MutableTransitionState(false) }
+    visibility.targetState = count > 0
     AnimatedVisibility(
-        visible = count > 0,
+        visibleState = visibility,
         modifier = modifier,
         enter = comeUp(),
         exit = goDown(),

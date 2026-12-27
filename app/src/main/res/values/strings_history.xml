@@ -8,8 +8,8 @@
 
     <!-- Selection. The first one is what a long press does, for a screen reader. -->
     <string name="history_select">Select</string>
-    <string name="history_selection">Selection</string>
-    <string name="history_end_selection">End selection</string>
+    <string name="selection">Selection</string>
+    <string name="end_selection">End selection</string>
     <string name="history_copy_links">Copy links</string>
     <string name="history_links_copied">Links copied to clipboard</string>
     <string name="history_too_many_files">You can share up to %d files at once.</string>

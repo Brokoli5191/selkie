@@ -6,8 +6,8 @@
     <string name="history_clear_search">Suche leeren</string>
 
     <string name="history_select">Auswählen</string>
-    <string name="history_selection">Auswahl</string>
-    <string name="history_end_selection">Auswahl beenden</string>
+    <string name="selection">Auswahl</string>
+    <string name="end_selection">Auswahl beenden</string>
     <string name="history_copy_links">Links kopieren</string>
     <string name="history_links_copied">Links in die Zwischenablage kopiert</string>
     <string name="history_too_many_files">Du kannst höchstens %d Dateien auf einmal teilen.</string>
