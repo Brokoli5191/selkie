@@ -2,8 +2,12 @@ package app.brokoli5191.selkie.net
 
 import android.app.Application
 import android.net.ConnectivityManager
+import android.net.IpPrefix
+import android.net.LinkAddress
+import android.net.LinkProperties
 import android.net.NetworkCapabilities
 import android.net.NetworkInfo
+import android.net.RouteInfo
 import android.os.Build
 import androidx.core.content.getSystemService
 import androidx.test.core.app.ApplicationProvider
@@ -23,6 +27,7 @@ import org.robolectric.Shadows.shadowOf
 import org.robolectric.shadows.ShadowNetworkCapabilities
 import org.robolectric.shadows.ShadowNetworkInfo
 import org.robolectric.util.ReflectionHelpers
+import org.robolectric.util.ReflectionHelpers.ClassParameter.from
 
 @RunWith(RobolectricTestRunner::class)
 class LocalNetworkTest {
@@ -40,7 +45,7 @@ class LocalNetworkTest {
 
     @Before fun connectToWifi() = connectTo(NetworkCapabilities.TRANSPORT_WIFI)
 
-    private fun connectTo(vararg transports: Int) {
+    private fun connectTo(vararg transports: Int, properties: LinkProperties? = null) {
         val manager = application.getSystemService<ConnectivityManager>()!!
         shadowOf(manager)
             .setActiveNetworkInfo(
@@ -55,6 +60,30 @@ class LocalNetworkTest {
         val capabilities = ShadowNetworkCapabilities.newInstance()
         transports.forEach(shadowOf(capabilities)::addTransportType)
         shadowOf(manager).setNetworkCapabilities(manager.activeNetwork, capabilities)
+        shadowOf(manager).setLinkProperties(manager.activeNetwork, properties)
+    }
+
+    /** A VPN on top of a Wi-Fi that takes what belongs to [taken], but nothing of [left]. */
+    private fun connectToVpn(vararg taken: String, left: List<String> = emptyList()) {
+        val properties = LinkProperties()
+        taken.forEach { properties.addRoute(route(it, RouteInfo.RTN_UNICAST)) }
+        left.forEach { properties.addRoute(route(it, RouteInfo.RTN_THROW)) }
+        connectTo(
+            NetworkCapabilities.TRANSPORT_WIFI,
+            NetworkCapabilities.TRANSPORT_VPN,
+            properties = properties,
+        )
+    }
+
+    private fun route(prefix: String, type: Int): RouteInfo {
+        val (address, length) = prefix.split('/')
+        return ReflectionHelpers.callConstructor(
+            RouteInfo::class.java,
+            from(IpPrefix::class.java, IpPrefix(InetAddress.getByName(address), length.toInt())),
+            from(InetAddress::class.java, null),
+            from(String::class.java, null),
+            from(Int::class.javaPrimitiveType, type),
+        )
     }
 
     private fun blocks(link: String) = runBlocking { network.blocks(link) }
@@ -131,6 +160,47 @@ class LocalNetworkTest {
 
         connectTo(NetworkCapabilities.TRANSPORT_WIFI, NetworkCapabilities.TRANSPORT_VPN)
         assertFalse(blocks("http://10.0.0.20/otters.mp4"))
+    }
+
+    // Many of them only take the devices at work, or the questions for addresses.
+    @Test
+    fun `a VPN does not help with what it leaves to the Wi-Fi`() {
+        connectToVpn("10.0.0.0/8")
+        assertTrue(blocks("http://192.168.1.20/otters.mp4"))
+        assertFalse(blocks("http://10.0.0.20/otters.mp4"))
+
+        connectToVpn("0.0.0.0/0", "::/0")
+        assertFalse(blocks("http://192.168.1.20/otters.mp4"))
+        assertFalse(blocks("http://[fd12:3456::20]/otters.mp4"))
+
+        connectToVpn("0.0.0.0/0", "::/0", left = listOf("192.168.0.0/16"))
+        assertTrue(blocks("http://192.168.1.20/otters.mp4"))
+        assertFalse(blocks("http://10.0.0.20/otters.mp4"))
+    }
+
+    // Android asks the name server of the VPN for it, permission or not.
+    @Test
+    fun `a VPN looks for local names like for all others`() {
+        connectToVpn("10.0.0.0/8")
+
+        assertFalse(blocks("http://nas.local/otters.mp4"))
+        assertEquals(listOf("nas.local"), lookedUp)
+    }
+
+    // Where every device has an address for the whole internet.
+    @Test
+    fun `the neighbors count, whatever their addresses begin with`() {
+        val own =
+            ReflectionHelpers.callConstructor(
+                LinkAddress::class.java,
+                from(String::class.java, "2a02:8388:1:2::5/64"),
+            )
+        val properties = LinkProperties().apply { setLinkAddresses(listOf(own)) }
+        connectTo(NetworkCapabilities.TRANSPORT_WIFI, properties = properties)
+
+        assertTrue(blocks("http://[2a02:8388:1:2::20]/otters.mp4"))
+        assertFalse(blocks("http://[2a02:8388:1:3::20]/otters.mp4"))
+        assertFalse(blocks("https://example.com/watch"))
     }
 
     // The proxy looks for the website, so the network must not hear its name.

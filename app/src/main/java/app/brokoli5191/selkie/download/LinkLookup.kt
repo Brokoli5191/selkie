@@ -91,12 +91,14 @@ class LinkLookup(
     }
 
     /** The playlist of videos that the video behind the link belongs to. */
-    suspend fun lookUpPlaylist(url: String, preferences: DownloadPreferences): Result =
-        when (val answer = media.lookUp(url, preferences, wholePlaylist = true)) {
+    suspend fun lookUpPlaylist(url: String, preferences: DownloadPreferences): Result {
+        if (isBlocked(url)) return Result.Failed(TaskError.ofLocalNetwork())
+        return when (val answer = media.lookUp(url, preferences, wholePlaylist = true)) {
             is MediaLookup.Result.Media -> Result.Media(answer.info)
             is MediaLookup.Result.Playlist -> Result.Playlist(answer.playlist)
             is MediaLookup.Result.Failed -> Result.Failed(answer.error)
         }
+    }
 
     /**
      * Looks for pictures next to the videos that yt-dlp has found, because it does not mention

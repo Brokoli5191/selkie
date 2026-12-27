@@ -101,7 +101,9 @@ internal fun rememberLocalNetworkQuestion(
         rememberLauncherForActivityResult(RequestPermission()) { isAllowed ->
             when {
                 isAllowed -> onAllowed()
-                // There was no question at all.
+                // There was no question at all. If somebody has closed the very first one without
+                // an
+                // answer, that looks the same, and the settings are where they can still agree.
                 !couldExplain && !canExplain() -> openSettings()
             }
         }

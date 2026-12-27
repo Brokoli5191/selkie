@@ -107,7 +107,9 @@ class LinkLookupTest {
     fun `nobody tries what Android does not allow`() {
         for (url in listOf(other, photo)) {
             blocked = url
+            val playlist = runBlocking { lookup.lookUpPlaylist(url, DownloadPreferences()) }
 
+            assertEquals(ErrorCategory.LocalNetwork, playlist.error().category)
             assertEquals(ErrorCategory.LocalNetwork, lookUp(url).error().category)
         }
 
