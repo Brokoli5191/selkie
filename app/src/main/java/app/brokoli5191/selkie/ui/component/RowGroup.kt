@@ -18,6 +18,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import app.brokoli5191.selkie.ui.theme.SelkieShapes
 import app.brokoli5191.selkie.ui.theme.card
+import app.brokoli5191.selkie.ui.theme.dividingLongWords
 import app.brokoli5191.selkie.ui.theme.inset
 
 /** A place in a group of rows. The rows in `Rows.kt` take their shape and color from it. */
@@ -94,7 +95,7 @@ fun Heading(text: String, modifier: Modifier = Modifier) {
                 heading()
             },
         color = MaterialTheme.colorScheme.onSurfaceVariant,
-        style = MaterialTheme.typography.titleSmall,
+        style = MaterialTheme.typography.titleSmall.dividingLongWords(text),
     )
 }
 

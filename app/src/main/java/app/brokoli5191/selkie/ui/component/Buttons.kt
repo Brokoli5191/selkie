@@ -17,6 +17,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import app.brokoli5191.selkie.ui.theme.dividingLongWords
 
 /** What is most likely wanted next, on a page that has no [MainButton]. */
 @Composable
@@ -64,7 +65,11 @@ private fun Label(text: String, @DrawableRes icon: Int?) {
         Icon(painterResource(icon), contentDescription = null, modifier = Modifier.size(20.dp))
         Spacer(Modifier.width(10.dp))
     }
-    Text(text, textAlign = TextAlign.Center, style = MaterialTheme.typography.titleSmall)
+    Text(
+        text = text,
+        textAlign = TextAlign.Center,
+        style = MaterialTheme.typography.titleSmall.dividingLongWords(text),
+    )
 }
 
 private val ButtonHeight = 52.dp

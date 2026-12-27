@@ -2,8 +2,6 @@
 <resources>
     <string name="settings_subtitles">Untertitel</string>
     <string name="settings_folders">Ordner</string>
-    <string name="settings_downloads">Downloads</string>
-    <string name="settings_updates">Updates</string>
     <string name="settings_quality_up_to">Beste Qualität, bis %s</string>
     <string name="settings_audio">Audio: %s</string>
     <string name="settings_asks_first">Fragt zuerst</string>

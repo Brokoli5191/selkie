@@ -1,9 +1,13 @@
 package app.brokoli5191.selkie.ui.theme
 
 import androidx.compose.material3.Typography
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.ReadOnlyComposable
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.Hyphens
 import androidx.compose.ui.text.style.LineBreak
 import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.ui.unit.sp
@@ -56,6 +60,26 @@ private fun TextStyle.paragraph() =
         lineBreak = LineBreak.Paragraph,
         textDirection = TextDirection.Content,
     )
+
+/** Whether the letters are so large that things need more space than usual. */
+val hasLargeText: Boolean
+    @Composable @ReadOnlyComposable get() = LocalDensity.current.fontScale > 1.3f
+
+/**
+ * Large letters can make a single word wider than its place, and then it breaks anywhere. With this
+ * it breaks between two syllables. Android would divide shorter words as well, only to fill the
+ * lines, so a [title] without a long word stays as it is.
+ */
+@Composable
+@ReadOnlyComposable
+fun TextStyle.dividingLongWords(title: String): TextStyle =
+    if (hasLargeText && title.splitToSequence(' ').any { it.length > LONG_WORD }) {
+        copy(hyphens = Hyphens.Auto)
+    } else {
+        this
+    }
+
+private const val LONG_WORD = 12
 
 /** Digits of equal width, so that a number does not jump around while it counts. */
 fun TextStyle.counting(): TextStyle = copy(fontFeatureSettings = "tnum")

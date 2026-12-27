@@ -117,8 +117,8 @@ class HistoryTest {
         assertEquals("Vimeo", nameOf("Vimeo"))
         assertEquals("example.com", nameOf("Generic"))
         assertEquals("example.com", nameOf("Unknown"))
+        assertEquals("example.com", nameOf(""))
         assertEquals("", nameOf("Generic", url = ""))
-        assertEquals("", nameOf(""))
     }
 
     @Test

@@ -48,6 +48,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import app.brokoli5191.selkie.R
+import app.brokoli5191.selkie.ui.theme.dividingLongWords
 import app.brokoli5191.selkie.ui.theme.screen
 
 /**
@@ -217,7 +218,7 @@ private fun LargeTitle(title: String, subtitle: String?, isAtTop: Boolean, actio
             Text(
                 text = title,
                 modifier = Modifier.semantics { heading() },
-                style = MaterialTheme.typography.displaySmallEmphasized,
+                style = MaterialTheme.typography.displaySmallEmphasized.dividingLongWords(title),
             )
         }
         if (subtitle != null) {

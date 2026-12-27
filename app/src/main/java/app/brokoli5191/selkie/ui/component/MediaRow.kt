@@ -11,11 +11,11 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import app.brokoli5191.selkie.media.MediaType
+import app.brokoli5191.selkie.ui.theme.hasLargeText
 
 /**
  * A download in a list: its picture, its title and what else there is to say about it.
@@ -58,12 +58,11 @@ fun MediaTitle(title: String, modifier: Modifier = Modifier) {
         text = title,
         modifier = modifier,
         // The same words need twice as many lines in large letters.
-        maxLines = if (LocalDensity.current.fontScale > 1.3f) 4 else 2,
+        maxLines = if (hasLargeText) 4 else 2,
         overflow = TextOverflow.Ellipsis,
         style = MaterialTheme.typography.bodyLarge,
     )
 }
 
 /** Of a picture beside a title. Large letters need the space more than the picture does. */
-@Composable
-fun smallPictureWidth(): Dp = if (LocalDensity.current.fontScale > 1.5f) 72.dp else 104.dp
+@Composable fun smallPictureWidth(): Dp = if (hasLargeText) 72.dp else 104.dp

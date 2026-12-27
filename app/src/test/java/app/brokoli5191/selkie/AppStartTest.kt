@@ -25,8 +25,17 @@ import app.brokoli5191.selkie.settings.DownloadSettings
 import app.brokoli5191.selkie.settings.Settings
 import app.brokoli5191.selkie.settings.YtDlpUpdates
 import app.brokoli5191.selkie.storage.MediaLibrary
+import app.brokoli5191.selkie.ui.command.CommandsViewModel
+import app.brokoli5191.selkie.ui.command.TemplateViewModel
 import app.brokoli5191.selkie.ui.fakeSettings
+import app.brokoli5191.selkie.ui.history.HistoryViewModel
 import app.brokoli5191.selkie.ui.home.HomeViewModel
+import app.brokoli5191.selkie.ui.log.LogViewModel
+import app.brokoli5191.selkie.ui.settings.AppUpdateViewModel
+import app.brokoli5191.selkie.ui.settings.ArchiveViewModel
+import app.brokoli5191.selkie.ui.settings.FoldersViewModel
+import app.brokoli5191.selkie.ui.settings.TroubleshootingViewModel
+import app.brokoli5191.selkie.ui.settings.YtDlpUpdateViewModel
 import app.brokoli5191.selkie.ui.sheet.SheetViewModel
 import app.brokoli5191.selkie.update.AppUpdates
 import kotlinx.coroutines.test.runTest
@@ -35,6 +44,7 @@ import org.junit.Assert.assertSame
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
+import org.koin.core.parameter.parametersOf
 import org.koin.dsl.koinApplication
 import org.koin.dsl.module
 import org.robolectric.RobolectricTestRunner
@@ -79,6 +89,15 @@ class AppStartTest {
         koin.get<Reports>()
         koin.get<HomeViewModel>()
         koin.get<SheetViewModel>()
+        koin.get<HistoryViewModel>()
+        koin.get<LogViewModel> { parametersOf("1") }
+        koin.get<CommandsViewModel>()
+        koin.get<TemplateViewModel> { parametersOf(0) }
+        koin.get<FoldersViewModel>()
+        koin.get<ArchiveViewModel>()
+        koin.get<AppUpdateViewModel>()
+        koin.get<YtDlpUpdateViewModel>()
+        koin.get<TroubleshootingViewModel>()
         koin.close()
         queue.close()
     }

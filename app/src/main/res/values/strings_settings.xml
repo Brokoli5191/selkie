@@ -3,8 +3,6 @@
     <!-- The page that leads to all the others. The second line of a row says what is set now. -->
     <string name="settings_subtitles">Subtitles</string>
     <string name="settings_folders">Folders</string>
-    <string name="settings_downloads">Downloads</string>
-    <string name="settings_updates">Updates</string>
     <!-- %s is a resolution, for example "1080p" -->
     <string name="settings_quality_up_to">Best quality, up to %s</string>
     <!-- %s is a format, for example "MP3, 192 kbps" -->

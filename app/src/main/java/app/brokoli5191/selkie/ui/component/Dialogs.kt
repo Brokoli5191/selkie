@@ -17,6 +17,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Checkbox
+import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Text
@@ -44,6 +45,7 @@ import androidx.compose.ui.window.DialogProperties
 import app.brokoli5191.selkie.R
 import app.brokoli5191.selkie.ui.theme.SelkieShapes
 import app.brokoli5191.selkie.ui.theme.card
+import app.brokoli5191.selkie.ui.theme.dividingLongWords
 
 /**
  * Asks before something happens.
@@ -218,7 +220,7 @@ fun CardDialog(
         modifier = Modifier.padding(24.dp),
         confirmButton = confirm ?: cancel,
         dismissButton = if (confirm == null) null else cancel,
-        title = { Text(title) },
+        title = { Text(title, style = LocalTextStyle.current.dividingLongWords(title)) },
         text = content,
         containerColor = MaterialTheme.colorScheme.card,
         // Otherwise it depends on the phone how close it comes to the edges.

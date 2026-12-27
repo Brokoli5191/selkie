@@ -61,7 +61,7 @@ fun SettingsScreen(settings: Settings, place: String, version: String, navigator
             page(Route.Folders, R.string.settings_folders, R.drawable.ic_folder) { place }
         }
         group {
-            page(Route.Downloads, R.string.settings_downloads, R.drawable.ic_download) {
+            page(Route.Downloads, R.string.downloads_title, R.drawable.ic_download) {
                 stringResource(
                     if (settings[Behavior.AskFirst]) R.string.settings_asks_first
                     else R.string.settings_downloads_at_once,
@@ -89,10 +89,10 @@ fun SettingsScreen(settings: Settings, place: String, version: String, navigator
             }
         }
         group {
-            page(Route.Updates, R.string.settings_updates, R.drawable.ic_update) {
+            page(Route.Updates, R.string.updates_title, R.drawable.ic_update) {
                 updatesText(settings)
             }
-            page(Route.Troubleshooting, R.string.trouble_shooting, R.drawable.ic_build) {
+            page(Route.Troubleshooting, R.string.troubleshooting_title, R.drawable.ic_build) {
                 stringResource(R.string.settings_troubleshooting)
             }
             page(Route.About, R.string.about, R.drawable.ic_info) {
