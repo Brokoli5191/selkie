@@ -24,16 +24,19 @@ fun Context.linksInClipboard(): List<String> {
     return findLinks(texts.joinToString("\n"))
 }
 
-/** A link as people write it, for example `youtube.com/watch?v=abc`. */
-val String.withoutScheme: String
-    get() = substringAfter("://").removePrefix("www.")
-
 /**
- * The website of a link, for example `youtube.com`, without the login that can be in front of it.
+ * A link as people write it, for example `youtube.com/watch?v=abc`. A login in front of the website
+ * is left out, because others can see the screen and the notifications.
  */
+val String.forDisplay: String
+    get() = host + substringAfter("://").dropWhile { it !in END_OF_HOST }
+
+/** The website of a link, for example `youtube.com`. */
 val String.host: String
     get() =
         substringAfter("://")
-            .takeWhile { it !in "/?#\n" }
+            .takeWhile { it !in END_OF_HOST }
             .substringAfterLast('@')
             .removePrefix("www.")
+
+private const val END_OF_HOST = "/?#\n"

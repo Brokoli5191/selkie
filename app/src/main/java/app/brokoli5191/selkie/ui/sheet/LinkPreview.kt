@@ -33,8 +33,8 @@ import androidx.compose.ui.unit.dp
 import app.brokoli5191.selkie.R
 import app.brokoli5191.selkie.download.MediaInfo
 import app.brokoli5191.selkie.download.toMediaInfo
+import app.brokoli5191.selkie.links.forDisplay
 import app.brokoli5191.selkie.links.host
-import app.brokoli5191.selkie.links.withoutScheme
 import app.brokoli5191.selkie.media.MediaType
 import app.brokoli5191.selkie.service.message
 import app.brokoli5191.selkie.ui.component.LengthLabel
@@ -125,7 +125,7 @@ private fun BareLink(link: String, @StringRes work: Int? = null) {
                 style = MaterialTheme.typography.titleLarge,
             )
             Text(
-                text = work?.let { stringResource(it) } ?: link.withoutScheme,
+                text = work?.let { stringResource(it) } ?: link.forDisplay,
                 modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 maxLines = 1,

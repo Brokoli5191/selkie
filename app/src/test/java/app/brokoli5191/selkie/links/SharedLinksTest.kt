@@ -89,7 +89,15 @@ class SharedLinksTest {
 
     @Test
     fun `a link is shown the way people write it`() {
-        assertEquals("example.com/watch?v=1", "https://www.example.com/watch?v=1".withoutScheme)
+        assertEquals("example.com/watch?v=1", "https://www.example.com/watch?v=1".forDisplay)
+        assertEquals("example.com", "https://example.com".forDisplay)
+        assertEquals("example.com?q=1", "https://example.com?q=1".forDisplay)
+    }
+
+    @Test
+    fun `nobody sees the login in a link`() {
+        assertEquals("example.com/1", "https://otter:secret@example.com/1".forDisplay)
+        assertEquals("example.com/@otters", "https://example.com/@otters".forDisplay)
     }
 
     @Test

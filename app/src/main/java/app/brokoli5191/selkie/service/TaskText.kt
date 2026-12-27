@@ -5,12 +5,14 @@ import android.text.format.Formatter
 import app.brokoli5191.selkie.R
 import app.brokoli5191.selkie.download.Task
 import app.brokoli5191.selkie.download.TaskError
+import app.brokoli5191.selkie.links.forDisplay
 
 /** The best name for a task that is known so far. */
 val Task.title: String
     get() =
         when (val job = job) {
-            is Task.Job.Media -> job.preferences.title.ifEmpty { info.title }.ifEmpty { url }
+            is Task.Job.Media ->
+                job.preferences.title.ifEmpty { info.title }.ifEmpty { url.forDisplay }
             is Task.Job.Command -> job.template.name
         }
 
