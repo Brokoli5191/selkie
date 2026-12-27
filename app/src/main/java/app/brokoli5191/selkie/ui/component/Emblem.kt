@@ -15,21 +15,21 @@ import androidx.compose.ui.unit.dp
 import app.brokoli5191.selkie.ui.theme.SelkieShapes
 import app.brokoli5191.selkie.ui.theme.isDark
 
-/** The seal of the app icon in the colors of the theme, looking out of round water. */
+/** The animal of the app icon in the colors of the theme, looking out of round water. */
 @Composable
-fun Seal(modifier: Modifier = Modifier) {
+fun Emblem(modifier: Modifier = Modifier) {
     val colors = MaterialTheme.colorScheme
     val sky = colors.primaryContainer
     val fur = if (colors.isDark) colors.onPrimaryContainer else colors.surfaceContainerLowest
     val ink = if (colors.isDark) colors.primaryContainer else colors.onPrimaryContainer
     val water =
         if (colors.isDark) lerp(colors.primaryContainer, colors.primary, 0.5f) else colors.primary
-    val picture = remember(sky, fur, ink, water) { seal(sky, fur, ink, water) }
+    val picture = remember(sky, fur, ink, water) { draw(sky, fur, ink, water) }
     Image(picture, contentDescription = null, modifier = modifier.clip(SelkieShapes.Pill))
 }
 
 /** The same paths as in `ic_launcher_foreground.xml`. */
-private fun seal(sky: Color, fur: Color, ink: Color, water: Color): ImageVector =
+private fun draw(sky: Color, fur: Color, ink: Color, water: Color): ImageVector =
     ImageVector.Builder(
             defaultWidth = 128.dp,
             defaultHeight = 128.dp,

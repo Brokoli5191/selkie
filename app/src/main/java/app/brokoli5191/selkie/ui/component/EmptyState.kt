@@ -20,7 +20,7 @@ fun EmptyState(text: String, modifier: Modifier = Modifier, title: String? = nul
         modifier = modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 40.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        Seal(Modifier.size(136.dp))
+        Emblem(Modifier.size(136.dp))
         if (title != null) {
             Text(
                 text = title,

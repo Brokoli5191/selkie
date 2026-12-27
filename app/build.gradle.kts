@@ -130,6 +130,7 @@ android {
                 test.systemProperty("robolectric.pixelCopyRenderMode", "hardware")
                 // Numbers and dates look the same on every computer, and files can have any name.
                 test.environment("LC_ALL", "C.UTF-8")
+                test.systemProperty("user.timezone", "UTC")
                 // -ProbolectricJars=<dir> runs without network.
                 providers.gradleProperty("robolectricJars").orNull?.let { dir ->
                     test.systemProperty("robolectric.offline", "true")

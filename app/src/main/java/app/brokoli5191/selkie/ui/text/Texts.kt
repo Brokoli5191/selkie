@@ -1,0 +1,115 @@
+package app.brokoli5191.selkie.ui.text
+
+import android.icu.text.MeasureFormat
+import android.icu.util.Measure
+import android.icu.util.MeasureUnit
+import android.text.format.DateUtils
+import androidx.annotation.StringRes
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.ReadOnlyComposable
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
+import app.brokoli5191.selkie.R
+import app.brokoli5191.selkie.download.Task
+import app.brokoli5191.selkie.download.TaskState
+import app.brokoli5191.selkie.history.HistoryEntry
+import app.brokoli5191.selkie.links.host
+import app.brokoli5191.selkie.media.MediaType
+import app.brokoli5191.selkie.service.message
+import app.brokoli5191.selkie.service.toSizeText
+import java.text.NumberFormat
+import java.util.Locale
+
+/** The language that the app speaks, which can be another one than that of the phone. */
+private val locale: Locale
+    @Composable @ReadOnlyComposable get() = LocalConfiguration.current.locales[0]
+
+@get:StringRes
+val MediaType.label: Int
+    get() =
+        when (this) {
+            MediaType.Video -> R.string.video
+            MediaType.Audio -> R.string.audio
+            MediaType.Image -> R.string.images
+        }
+
+/** For example "40 %". */
+@Composable
+@ReadOnlyComposable
+fun percentText(fraction: Float): String =
+    NumberFormat.getPercentInstance(locale).format(fraction.coerceIn(0f, 1f))
+
+/** For example "84 MB". */
+@Composable
+@ReadOnlyComposable
+fun sizeText(bytes: Long): String = bytes.toSizeText(LocalContext.current)
+
+/** The length of a video as players write it, for example "1:12:40". */
+fun lengthText(seconds: Int): String =
+    DateUtils.formatElapsedTime(seconds.toLong()).removePrefix("0")
+
+/** For example "2 min" or "1 h 20 min". Nobody needs the seconds if there are minutes. */
+@Composable
+@ReadOnlyComposable
+fun timeText(seconds: Int): String {
+    val minutes = (seconds + 30) / 60
+    val parts =
+        when {
+            seconds < 60 -> listOf(Measure(seconds, MeasureUnit.SECOND))
+            minutes < 60 -> listOf(Measure(minutes, MeasureUnit.MINUTE))
+            else ->
+                listOf(
+                    Measure(minutes / 60, MeasureUnit.HOUR),
+                    Measure(minutes % 60, MeasureUnit.MINUTE),
+                )
+        }
+    return MeasureFormat.getInstance(locale, MeasureFormat.FormatWidth.SHORT)
+        .formatMeasures(*parts.toTypedArray())
+}
+
+/** What a download is and how large, for example "Video, 84 MB". */
+@Composable @ReadOnlyComposable fun HistoryEntry.summary(): String = summary(types, size)
+
+/** What there is to say about a task that is not running. */
+@Composable
+@ReadOnlyComposable
+fun Task.status(): String =
+    when (val state = state) {
+        // The heading above them says already that they wait.
+        TaskState.Queued -> info.uploader.ifEmpty { url.host }
+        TaskState.LookingUp -> stringResource(R.string.status_fetching_video_info)
+        TaskState.Downloading -> stringResource(R.string.status_downloading)
+        is TaskState.WaitingForNetwork -> stringResource(state.reason.message)
+        is TaskState.Canceled -> state.status()
+        is TaskState.Failed -> stringResource(state.error.step.message)
+        is TaskState.Completed -> summary(types, info.size)
+    }
+
+@Composable
+@ReadOnlyComposable
+private fun TaskState.Canceled.status(): String {
+    val fraction = fraction
+    return when {
+        fraction == null && isInterrupted -> stringResource(R.string.state_interrupted)
+        fraction == null -> stringResource(R.string.status_canceled)
+        isInterrupted -> stringResource(R.string.state_interrupted_at, percentText(fraction))
+        else -> stringResource(R.string.state_canceled_at, percentText(fraction))
+    }
+}
+
+@Composable
+@ReadOnlyComposable
+private fun summary(types: Set<MediaType>, size: Long?): String {
+    val names = MediaType.entries.filter { it in types }.map { stringResource(it.label) }
+    val parts = names + listOfNotNull(size?.let { sizeText(it) })
+    return parts.joinToString().ifEmpty { stringResource(R.string.status_completed) }
+}
+
+@get:StringRes
+private val TaskState.Reason.message: Int
+    get() =
+        when (this) {
+            TaskState.Reason.Offline -> R.string.state_waiting_for_network
+            TaskState.Reason.MobileData -> R.string.state_waiting_for_wifi
+        }

@@ -1,330 +1,317 @@
 package app.brokoli5191.selkie.ui.component
 
-import android.content.res.Configuration
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
-import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.HelpOutline
-import androidx.compose.material.icons.outlined.SignalCellularConnectedNoInternet4Bar
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.text.input.TextFieldLineLimits
+import androidx.compose.foundation.text.input.rememberTextFieldState
+import androidx.compose.foundation.text.input.selectAll
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.AlertDialogDefaults
-import androidx.compose.material3.BasicAlertDialog
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.Icon
-import androidx.compose.material3.LocalContentColor
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.Checkbox
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ProvideTextStyle
-import androidx.compose.material3.Surface
+import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.tooling.preview.Preview
-import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.DialogProperties
 import app.brokoli5191.selkie.R
-import app.brokoli5191.selkie.ui.theme.SelkieTheme
+import app.brokoli5191.selkie.ui.theme.SelkieShapes
+import app.brokoli5191.selkie.ui.theme.card
 
-private val DialogVerticalPadding = PaddingValues(vertical = 24.dp)
-private val IconPadding = PaddingValues(bottom = 16.dp)
-private val DialogHorizontalPadding = PaddingValues(horizontal = 24.dp)
-private val TitlePadding = PaddingValues(bottom = 16.dp)
-private val TextPadding = PaddingValues(bottom = 24.dp)
-private val ButtonsMainAxisSpacing = 8.dp
-private val ButtonsCrossAxisSpacing = 12.dp
-
+/**
+ * Asks before something happens.
+ *
+ * @param action what will happen, as the label of the button
+ * @param isDestructive whether something is lost by it
+ */
 @Composable
-fun HelpDialog(
+fun ConfirmDialog(
+    title: String,
     text: String,
-    onDismissRequest: () -> Unit = {},
-    dismissButton: @Composable (() -> Unit)? = null,
-    confirmButton: @Composable () -> Unit = {
-        ConfirmButton(text = stringResource(id = R.string.got_it)) { onDismissRequest() }
-    },
+    action: String,
+    onConfirm: () -> Unit,
+    onDismiss: () -> Unit,
+    isDestructive: Boolean = false,
 ) {
-    AlertDialog(
-        onDismissRequest = onDismissRequest,
-        title = { Text(text = stringResource(id = R.string.how_does_it_work)) },
-        icon = { Icon(Icons.Outlined.HelpOutline, null) },
-        text = { Text(text = text) },
-        confirmButton = confirmButton,
-        dismissButton = dismissButton,
-    )
+    CardDialog(
+        title = title,
+        onDismiss = onDismiss,
+        confirm = {
+            val colors = MaterialTheme.colorScheme
+            DialogButton(
+                text = action,
+                onClick = {
+                    onDismiss()
+                    onConfirm()
+                },
+                color = if (isDestructive) colors.error else colors.primary,
+            )
+        },
+    ) {
+        Text(text, Modifier.verticalScroll(rememberScrollState()))
+    }
 }
 
-@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
+/** One of several things. A tap chooses and closes. */
 @Composable
-fun SelkieDialog(
-    modifier: Modifier = Modifier,
-    onDismissRequest: () -> Unit,
-    confirmButton: @Composable (() -> Unit)?,
-    dismissButton: @Composable (() -> Unit)? = null,
-    icon: @Composable (() -> Unit)? = null,
-    title: @Composable (() -> Unit)? = null,
-    text: @Composable (() -> Unit)? = null,
-    shape: Shape = AlertDialogDefaults.shape,
-    containerColor: Color = AlertDialogDefaults.containerColor,
-    iconContentColor: Color = AlertDialogDefaults.iconContentColor,
-    titleContentColor: Color = AlertDialogDefaults.titleContentColor,
-    textContentColor: Color = AlertDialogDefaults.textContentColor,
-    tonalElevation: Dp = AlertDialogDefaults.TonalElevation,
-    properties: DialogProperties = DialogProperties(),
+fun <T> ChoiceDialog(
+    title: String,
+    options: List<T>,
+    selected: T?,
+    onSelect: (T) -> Unit,
+    label: @Composable (T) -> String,
+    onDismiss: () -> Unit,
+    explanation: (@Composable (T) -> String?)? = null,
 ) {
-    BasicAlertDialog(
-        onDismissRequest = onDismissRequest,
-        modifier = modifier,
-        properties = properties,
-    ) {
-        Surface(
-            modifier = modifier,
-            shape = shape,
-            color = containerColor,
-            tonalElevation = tonalElevation,
-        ) {
-            Column(modifier = Modifier.padding(DialogVerticalPadding)) {
-                icon?.let {
-                    CompositionLocalProvider(LocalContentColor provides iconContentColor) {
-                        Box(
-                            Modifier.padding(IconPadding)
-                                .padding(DialogHorizontalPadding)
-                                .align(Alignment.CenterHorizontally),
-                        ) {
-                            icon()
-                        }
-                    }
-                }
-                title?.let {
-                    CompositionLocalProvider(LocalContentColor provides titleContentColor) {
-                        val textStyle =
-                            MaterialTheme.typography.headlineSmall.copy(
-                                textAlign = TextAlign.Center,
-                            )
-                        ProvideTextStyle(textStyle) {
-                            Box(
-                                // Align the title to the center when an icon is present.
-                                Modifier.padding(TitlePadding)
-                                    .padding(DialogHorizontalPadding)
-                                    .align(
-                                        if (icon == null) {
-                                            Alignment.Start
-                                        } else {
-                                            Alignment.CenterHorizontally
-                                        },
-                                    ),
-                            ) {
-                                title()
-                            }
-                        }
-                    }
-                }
-                text?.let {
-                    CompositionLocalProvider(LocalContentColor provides textContentColor) {
-                        val textStyle = MaterialTheme.typography.bodyMedium
-                        ProvideTextStyle(textStyle) {
-                            Box(
-                                Modifier.weight(weight = 1f, fill = false)
-                                    .padding(TextPadding)
-                                    .align(Alignment.Start),
-                            ) {
-                                text()
-                            }
-                        }
-                    }
-                }
-                Box(modifier = Modifier.align(Alignment.End).padding(DialogHorizontalPadding)) {
-                    val textStyle = MaterialTheme.typography.labelLarge
-                    ProvideTextStyle(value = textStyle) {
-                        FlowRow(
-                            horizontalArrangement = Arrangement.spacedBy(ButtonsMainAxisSpacing),
-                            verticalArrangement = Arrangement.spacedBy(ButtonsCrossAxisSpacing),
-                        ) {
-                            dismissButton?.invoke()
-                            confirmButton?.invoke()
-                        }
-                    }
-                }
+    CardDialog(title = title, onDismiss = onDismiss) {
+        Column(Modifier.selectableGroup().verticalScroll(rememberScrollState())) {
+            options.forEach { option ->
+                DialogChoice(
+                    text = label(option),
+                    selected = option == selected,
+                    onClick = {
+                        onDismiss()
+                        onSelect(option)
+                    },
+                    explanation = explanation?.invoke(option),
+                )
             }
         }
     }
 }
 
+/** Any number of several things. */
 @Composable
-fun SelkieDialogButtonVariant(
-    modifier: Modifier = Modifier,
-    shape: Shape = MiddleButtonShape,
+fun <T> MultiChoiceDialog(
+    title: String,
+    options: List<T>,
+    selected: Set<T>,
+    onConfirm: (Set<T>) -> Unit,
+    label: @Composable (T) -> String,
+    onDismiss: () -> Unit,
+    explanation: (@Composable (T) -> String?)? = null,
+) {
+    var chosen by remember { mutableStateOf(selected) }
+    CardDialog(
+        title = title,
+        onDismiss = onDismiss,
+        confirm = {
+            DialogButton(
+                text = stringResource(R.string.save),
+                onClick = {
+                    onDismiss()
+                    onConfirm(chosen)
+                },
+            )
+        },
+    ) {
+        Column(Modifier.verticalScroll(rememberScrollState())) {
+            options.forEach { option ->
+                DialogCheck(
+                    text = label(option),
+                    checked = option in chosen,
+                    onCheckedChange = { chosen = if (it) chosen + option else chosen - option },
+                    explanation = explanation?.invoke(option),
+                )
+            }
+        }
+    }
+}
+
+/**
+ * Asks for a text.
+ *
+ * @param hint what to write, below the field
+ * @param problemOf says what is wrong with a text, or null if it can be saved
+ */
+@Composable
+fun TextDialog(
+    title: String,
+    value: String,
+    onConfirm: (String) -> Unit,
+    onDismiss: () -> Unit,
+    hint: String? = null,
+    placeholder: String? = null,
+    keyboardType: KeyboardType = KeyboardType.Text,
+    lineLimits: TextFieldLineLimits = TextFieldLineLimits.SingleLine,
+    problemOf: @Composable (String) -> String? = { null },
+) {
+    val field = rememberTextFieldState(value)
+    val problem = problemOf(field.text.toString())
+    val focus = remember { FocusRequester() }
+    fun confirm() {
+        onDismiss()
+        onConfirm(field.text.toString())
+    }
+    CardDialog(
+        title = title,
+        onDismiss = onDismiss,
+        confirm = {
+            DialogButton(stringResource(R.string.save), ::confirm, isEnabled = problem == null)
+        },
+    ) {
+        TextInput(
+            state = field,
+            modifier = Modifier.focusRequester(focus),
+            placeholder = placeholder,
+            hint = hint,
+            problem = problem,
+            keyboardOptions =
+                KeyboardOptions(keyboardType = keyboardType, imeAction = ImeAction.Done),
+            onKeyboardAction = { if (problem == null) confirm() },
+            lineLimits = lineLimits,
+        )
+    }
+    LaunchedEffect(focus) {
+        field.edit { selectAll() }
+        focus.requestFocus()
+    }
+}
+
+/**
+ * A dialog that can always be left without a change.
+ *
+ * @param confirm a [DialogButton] that does what the dialog is about
+ */
+@Composable
+fun CardDialog(
+    title: String,
+    onDismiss: () -> Unit,
+    confirm: (@Composable () -> Unit)? = null,
+    content: @Composable () -> Unit,
+) {
+    val cancel: @Composable () -> Unit = {
+        DialogButton(stringResource(R.string.cancel), onDismiss)
+    }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        modifier = Modifier.padding(horizontal = 24.dp),
+        confirmButton = confirm ?: cancel,
+        dismissButton = if (confirm == null) null else cancel,
+        title = { Text(title) },
+        text = content,
+        containerColor = MaterialTheme.colorScheme.card,
+        // Otherwise it depends on the phone how close it comes to the edges.
+        properties = DialogProperties(usePlatformDefaultWidth = false),
+    )
+}
+
+@Composable
+fun DialogButton(
     text: String,
     onClick: () -> Unit,
-) {
-    Box() {
-        Surface(
-            modifier = modifier.clickable(onClick = onClick).fillMaxWidth().height(48.dp),
-            color = MaterialTheme.colorScheme.secondaryFixed,
-            shape = shape,
-        ) {}
-        Text(
-            text = text,
-            style = MaterialTheme.typography.labelLarge,
-            color = MaterialTheme.colorScheme.onSecondaryFixed,
-            modifier = Modifier.align(Alignment.Center),
-        )
-    }
-}
-
-@Preview(name = "dark", uiMode = Configuration.UI_MODE_NIGHT_YES)
-@Preview(name = "light", uiMode = Configuration.UI_MODE_NIGHT_NO)
-@Composable
-private fun ButtonVariantPreview() {
-    SelkieTheme {
-        SelkieDialogVariant(
-            onDismissRequest = {},
-            modifier = Modifier,
-            icon = {
-                Icon(
-                    imageVector = Icons.Outlined.SignalCellularConnectedNoInternet4Bar,
-                    contentDescription = null,
-                )
-            },
-            title = {
-                Text(
-                    text = "Download with cellular network?",
-                    style = MaterialTheme.typography.titleLarge,
-                    textAlign = TextAlign.Center,
-                )
-            },
-            buttons = {
-                SelkieDialogButtonVariant(
-                    text = stringResource(R.string.allow_always),
-                    shape = TopButtonShape,
-                ) {}
-                SelkieDialogButtonVariant(
-                    text = stringResource(id = R.string.allow_once),
-                    shape = MiddleButtonShape,
-                ) {}
-                SelkieDialogButtonVariant(
-                    text = stringResource(R.string.dont_allow),
-                    shape = BottomButtonShape,
-                ) {}
-            },
-        )
-    }
-}
-
-val TopButtonShape =
-    RoundedCornerShape(topStart = 12.dp, topEnd = 12.dp, bottomStart = 4.dp, bottomEnd = 4.dp)
-
-val MiddleButtonShape = RoundedCornerShape(4.dp)
-
-val BottomButtonShape =
-    RoundedCornerShape(topStart = 4.dp, topEnd = 4.dp, bottomStart = 12.dp, bottomEnd = 12.dp)
-
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
-fun SelkieDialogVariant(
-    onDismissRequest: () -> Unit,
     modifier: Modifier = Modifier,
-    buttons: @Composable (() -> Unit)? = null,
-    icon: @Composable (() -> Unit)? = null,
-    title: @Composable (() -> Unit)? = null,
-    text: @Composable (() -> Unit)? = null,
-    shape: Shape = AlertDialogDefaults.shape,
-    containerColor: Color = MaterialTheme.colorScheme.surfaceContainer,
-    iconContentColor: Color = AlertDialogDefaults.iconContentColor,
-    titleContentColor: Color = AlertDialogDefaults.titleContentColor,
-    textContentColor: Color = AlertDialogDefaults.textContentColor,
-    tonalElevation: Dp = AlertDialogDefaults.TonalElevation,
-    properties: DialogProperties = DialogProperties(),
-) {
-    AlertDialog(onDismissRequest = onDismissRequest, modifier = modifier, properties = properties) {
-        Surface(
-            modifier = modifier,
-            shape = shape,
-            color = containerColor,
-            tonalElevation = tonalElevation,
-        ) {
-            Column(modifier = Modifier.padding(DialogVerticalPadding)) {
-                icon?.let {
-                    CompositionLocalProvider(LocalContentColor provides iconContentColor) {
-                        Box(
-                            Modifier.padding(IconPadding)
-                                .padding(DialogHorizontalPadding)
-                                .align(Alignment.CenterHorizontally),
-                        ) {
-                            icon()
-                        }
-                    }
-                }
-                title?.let {
-                    CompositionLocalProvider(LocalContentColor provides titleContentColor) {
-                        val textStyle = MaterialTheme.typography.headlineSmall
-                        ProvideTextStyle(textStyle.copy(textAlign = TextAlign.Center)) {
-                            Box(
-                                // Align the title to the center when an icon is present.
-                                Modifier.padding(TitlePadding)
-                                    .padding(DialogHorizontalPadding)
-                                    .align(
-                                        if (icon == null) {
-                                            Alignment.Start
-                                        } else {
-                                            Alignment.CenterHorizontally
-                                        },
-                                    ),
-                            ) {
-                                title()
-                            }
-                        }
-                    }
-                }
-                text?.let {
-                    CompositionLocalProvider(LocalContentColor provides textContentColor) {
-                        val textStyle = MaterialTheme.typography.bodyMedium
-                        ProvideTextStyle(textStyle) {
-                            Box(
-                                Modifier.weight(weight = 1f, fill = false)
-                                    .padding(TextPadding)
-                                    .align(Alignment.Start),
-                            ) {
-                                text()
-                            }
-                        }
-                    }
-                }
-                Column(
-                    verticalArrangement = Arrangement.spacedBy(4.dp),
-                    modifier = Modifier.padding(DialogHorizontalPadding),
-                ) {
-                    buttons?.invoke()
-                }
-            }
-        }
-    }
-}
-
-@Composable
-fun DialogSubtitle(
-    modifier: Modifier = Modifier,
-    text: String,
+    isEnabled: Boolean = true,
     color: Color = MaterialTheme.colorScheme.primary,
 ) {
-    Text(
-        text = text,
+    TextButton(
+        onClick = onClick,
+        shapes = ButtonDefaults.shapes(),
+        modifier = modifier,
+        enabled = isEnabled,
+        colors = ButtonDefaults.textButtonColors(contentColor = color),
+    ) {
+        Text(text)
+    }
+}
+
+/** One of several things to choose from in a dialog. */
+@Composable
+fun DialogChoice(
+    text: String,
+    selected: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    explanation: String? = null,
+) {
+    val haptics = LocalHapticFeedback.current
+    OptionRow(
+        label = text,
+        explanation = explanation,
         modifier =
-            modifier.fillMaxWidth().padding(horizontal = 24.dp).padding(top = 16.dp, bottom = 4.dp),
-        color = color,
-        style = MaterialTheme.typography.labelLarge,
-    )
+            modifier.selectable(selected, role = Role.RadioButton) {
+                haptics.performHapticFeedback(HapticFeedbackType.SegmentTick)
+                onClick()
+            },
+    ) {
+        RadioButton(selected, onClick = null)
+    }
+}
+
+/** Something that can be added to what the dialog does. */
+@Composable
+fun DialogCheck(
+    text: String,
+    checked: Boolean,
+    onCheckedChange: (Boolean) -> Unit,
+    modifier: Modifier = Modifier,
+    explanation: String? = null,
+) {
+    val haptics = LocalHapticFeedback.current
+    OptionRow(
+        label = text,
+        explanation = explanation,
+        modifier =
+            modifier.toggleable(checked, role = Role.Checkbox) {
+                haptics.performHapticFeedback(HapticFeedbackType.SegmentTick)
+                onCheckedChange(it)
+            },
+    ) {
+        Checkbox(checked, onCheckedChange = null)
+    }
+}
+
+@Composable
+private fun OptionRow(
+    label: String,
+    explanation: String?,
+    modifier: Modifier,
+    control: @Composable () -> Unit,
+) {
+    Row(
+        modifier =
+            Modifier.fillMaxWidth()
+                .clip(SelkieShapes.Option)
+                .then(modifier)
+                .heightIn(min = 56.dp)
+                .padding(vertical = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        control()
+        Column(Modifier.padding(start = 16.dp)) {
+            Text(
+                text = label,
+                color = MaterialTheme.colorScheme.onSurface,
+                style = MaterialTheme.typography.bodyLarge,
+            )
+            if (explanation != null) Text(explanation, style = MaterialTheme.typography.bodyMedium)
+        }
+    }
 }

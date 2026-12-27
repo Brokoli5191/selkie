@@ -50,10 +50,10 @@ object SelkieShapes {
     val Media: Shape = RoundedCornerShape(2.dp)
 
     /** A card or a panel that stands by itself. */
-    val Card: CornerBasedShape = SelkieShape(all = Outer)
+    val Card: SelkieShape = SelkieShape(all = Outer)
 
-    /** A card while a finger is on it. */
-    val CardPressed: CornerBasedShape = SelkieShape(all = CornerSize(20.dp))
+    /** A card or a row while a finger is on it. */
+    val CardPressed: SelkieShape = SelkieShape(all = CornerSize(20.dp))
 
     val Sheet: Shape = RoundedCornerShape(topStart = 32.dp, topEnd = 32.dp)
 
@@ -138,24 +138,28 @@ object SelkieShapes {
     fun stacked(index: Int, count: Int, accent: Boolean = false): ToggleButtonShapes =
         (if (accent) stackedAccent else stacked)[groupIndex(index, count)]
 
-    private val rows = groups { isFirst, isLast ->
+    private val restingRows = groups { isFirst, isLast ->
         val top = if (isFirst) Outer else Inner
         val bottom = if (isLast) Outer else Inner
-        val rest =
-            SelkieShape(topStart = top, topEnd = top, bottomEnd = bottom, bottomStart = bottom)
-        val active = SelkieShape(all = CornerSize(20.dp))
+        SelkieShape(topStart = top, topEnd = top, bottomEnd = bottom, bottomStart = bottom)
+    }
+
+    private val rows = restingRows.map {
         ListItemShapes(
-            shape = rest,
-            selectedShape = active,
-            pressedShape = active,
-            focusedShape = rest,
-            hoveredShape = rest,
-            draggedShape = active,
+            shape = it,
+            selectedShape = CardPressed,
+            pressedShape = CardPressed,
+            focusedShape = it,
+            hoveredShape = it,
+            draggedShape = CardPressed,
         )
     }
 
     /** One of several rows that belong together: large corners outside, small ones inside. */
     fun row(index: Int, count: Int): ListItemShapes = rows[groupIndex(index, count)]
+
+    /** The same for something that is not one of Material's list items. */
+    fun restingRow(index: Int, count: Int): SelkieShape = restingRows[groupIndex(index, count)]
 
     /** The same instances again and again, because components animate when they get a new one. */
     private fun <T> groups(shapes: (isFirst: Boolean, isLast: Boolean) -> T): List<T> =

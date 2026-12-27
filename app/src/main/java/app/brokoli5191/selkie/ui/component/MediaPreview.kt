@@ -5,9 +5,11 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -17,7 +19,9 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
 import app.brokoli5191.selkie.R
 import app.brokoli5191.selkie.media.MediaType
+import app.brokoli5191.selkie.ui.text.lengthText
 import app.brokoli5191.selkie.ui.theme.SelkieShapes
+import app.brokoli5191.selkie.ui.theme.counting
 import app.brokoli5191.selkie.ui.theme.inset
 import coil3.compose.AsyncImage
 
@@ -54,6 +58,23 @@ fun MediaPreview(
         )
         overlay()
     }
+}
+
+/** How long a video is, on top of its picture. Nothing if nobody knows. */
+@Composable
+fun LengthLabel(seconds: Int?, modifier: Modifier = Modifier) {
+    if (seconds == null || seconds <= 0) return
+    val colors = MaterialTheme.colorScheme
+    Text(
+        text = lengthText(seconds),
+        modifier =
+            modifier
+                .padding(6.dp)
+                .background(colors.inverseSurface, SelkieShapes.Media)
+                .padding(horizontal = 6.dp, vertical = 2.dp),
+        color = colors.inverseOnSurface,
+        style = MaterialTheme.typography.labelMedium.counting(),
+    )
 }
 
 @get:DrawableRes

@@ -50,13 +50,15 @@ fun <T> ConnectedChoice(
 ) {
     val labels = options.map { label(it) }
     BoxWithConstraints(modifier.fillMaxWidth().selectableGroup()) {
-        val needed = widestLabel(labels) + SidePadding * 2 + if (icon == null) 0.dp else IconSpace
+        val needed = widestLabel(labels) + SidePadding * 2
         val isStacked = (needed + Gap) * options.size - Gap > maxWidth
+        // The words are more important than the icons.
+        val hasIcons = isStacked || (needed + IconSpace + Gap) * options.size - Gap <= maxWidth
         val option: @Composable (Int, Modifier) -> Unit = { index, optionModifier ->
             val value = options[index]
             Option(
                 text = labels[index],
-                icon = icon?.invoke(value),
+                icon = icon?.takeIf { hasIcons }?.invoke(value),
                 isSelected = value == selected,
                 isEnabled = enabled(value),
                 onSelect = { onSelect(value) },
