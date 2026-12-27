@@ -227,9 +227,10 @@ private fun TaskProgress(
                 style = MaterialTheme.typography.bodyMedium.counting(),
             )
             DownloadProgress(
-                fraction = current?.fraction.takeUnless { isProcessing },
+                fraction = current?.fraction,
                 isRunning = true,
                 modifier = Modifier.padding(top = 8.dp),
+                isFinishing = isProcessing,
             )
         }
     }

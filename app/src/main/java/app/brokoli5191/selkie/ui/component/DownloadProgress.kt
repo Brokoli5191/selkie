@@ -8,6 +8,9 @@ import androidx.compose.material3.WavyProgressIndicatorDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.ProgressBarRangeInfo
+import androidx.compose.ui.semantics.progressBarRangeInfo
+import androidx.compose.ui.semantics.semantics
 import app.brokoli5191.selkie.ui.theme.LocalMotion
 import app.brokoli5191.selkie.ui.theme.Motion
 import app.brokoli5191.selkie.ui.theme.inset
@@ -17,12 +20,20 @@ import app.brokoli5191.selkie.ui.theme.inset
  * download waits.
  *
  * @param fraction from 0 to 1, or null while nobody can say
+ * @param isFinishing whether everything is there and only has to be put together, which nobody can
+ *   measure either
  */
 @Composable
-fun DownloadProgress(fraction: Float?, isRunning: Boolean, modifier: Modifier = Modifier) {
+fun DownloadProgress(
+    fraction: Float?,
+    isRunning: Boolean,
+    modifier: Modifier = Modifier,
+    isFinishing: Boolean = false,
+) {
     val colors = MaterialTheme.colorScheme
     val canWave = LocalMotion.current == Motion.Full
-    if (fraction == null && isRunning && canWave) {
+    val isUnknown = isRunning && (fraction == null || isFinishing)
+    if (isUnknown && canWave) {
         LinearWavyProgressIndicator(
             modifier = modifier.fillMaxWidth(),
             color = colors.primary,
@@ -32,12 +43,15 @@ fun DownloadProgress(fraction: Float?, isRunning: Boolean, modifier: Modifier = 
     }
     val shown by
         animateFloatAsState(
-            targetValue = fraction ?: 0f,
+            targetValue = if (isFinishing) 1f else fraction ?: 0f,
             animationSpec = MaterialTheme.motionScheme.slowEffectsSpec(),
         )
     LinearWavyProgressIndicator(
         progress = { shown },
-        modifier = modifier.fillMaxWidth(),
+        modifier =
+            modifier.fillMaxWidth().semantics {
+                if (isUnknown) progressBarRangeInfo = ProgressBarRangeInfo.Indeterminate
+            },
         color = if (isRunning) colors.primary else colors.outline,
         trackColor = colors.inset,
         amplitude = {

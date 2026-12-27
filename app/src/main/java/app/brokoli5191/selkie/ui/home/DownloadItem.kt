@@ -380,9 +380,10 @@ private fun RunningStatus(state: TaskState, progress: () -> Progress?) {
         }
     }
     DownloadProgress(
-        fraction = fraction.takeUnless { isProcessing },
+        fraction = fraction,
         isRunning = true,
         modifier = Modifier.padding(top = 10.dp),
+        isFinishing = isProcessing,
     )
 }
 

@@ -6,6 +6,9 @@ import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.LoadingIndicator
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.ProgressBarRangeInfo
+import androidx.compose.ui.semantics.progressBarRangeInfo
+import androidx.compose.ui.semantics.semantics
 import app.brokoli5191.selkie.ui.theme.LocalMotion
 import app.brokoli5191.selkie.ui.theme.Motion
 
@@ -19,6 +22,10 @@ fun Loading(modifier: Modifier = Modifier) {
         LoadingIndicator(modifier)
     } else {
         // It would jump from one shape to the next, so it stays with its first one.
-        LoadingIndicator(progress = { 0f }, modifier = modifier)
+        LoadingIndicator(
+            progress = { 0f },
+            modifier =
+                modifier.semantics { progressBarRangeInfo = ProgressBarRangeInfo.Indeterminate },
+        )
     }
 }

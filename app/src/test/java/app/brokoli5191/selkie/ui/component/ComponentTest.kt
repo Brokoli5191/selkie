@@ -14,6 +14,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.hapticfeedback.HapticFeedback
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.semantics.ProgressBarRangeInfo
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
@@ -36,6 +37,7 @@ import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTextReplacement
 import androidx.compose.ui.unit.dp
 import app.brokoli5191.selkie.R
+import app.brokoli5191.selkie.ui.component.experimental.Loading
 import app.brokoli5191.selkie.ui.component.experimental.Sheet
 import app.brokoli5191.selkie.ui.component.experimental.SheetScope
 import app.brokoli5191.selkie.ui.theme.LocalMotion
@@ -210,6 +212,34 @@ class ComponentTest {
         compose
             .onNodeWithContentDescription("Parts")
             .assert(SemanticsMatcher.expectValue(SemanticsProperties.StateDescription, "12 parts"))
+    }
+
+    private fun hasProgress(info: ProgressBarRangeInfo) =
+        SemanticsMatcher.expectValue(SemanticsProperties.ProgressBarRangeInfo, info)
+
+    @Test
+    fun `without motion nobody hears a percentage that nobody knows`() {
+        var fraction by mutableStateOf<Float?>(null)
+        var isFinishing by mutableStateOf(false)
+        show {
+            CompositionLocalProvider(LocalMotion provides Motion.Reduced) {
+                DownloadProgress(fraction, isRunning = true, isFinishing = isFinishing)
+            }
+        }
+        compose.onNode(hasProgress(ProgressBarRangeInfo.Indeterminate)).assertExists()
+
+        fraction = 0.5f
+        compose.onNode(hasProgress(ProgressBarRangeInfo(0.5f, 0f..1f))).assertExists()
+
+        isFinishing = true
+        compose.onNode(hasProgress(ProgressBarRangeInfo.Indeterminate)).assertExists()
+    }
+
+    @Test
+    fun `without motion waiting has no percentage either`() {
+        show { CompositionLocalProvider(LocalMotion provides Motion.Reduced) { Loading() } }
+
+        compose.onNode(hasProgress(ProgressBarRangeInfo.Indeterminate)).assertExists()
     }
 
     private fun framesToEnd(motion: Motion): Int {
