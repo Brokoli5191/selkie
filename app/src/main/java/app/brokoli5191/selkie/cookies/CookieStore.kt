@@ -4,6 +4,7 @@ import android.content.Context
 import android.database.Cursor
 import android.database.sqlite.SQLiteDatabase
 import android.net.Uri
+import android.provider.DocumentsContract
 import android.util.Log
 import android.webkit.CookieManager
 import android.webkit.WebSettings
@@ -148,6 +149,9 @@ class CookieStore(private val context: Context) {
             } catch (e: Exception) {
                 // Each app that offers places for files has its own way to fail.
                 Log.w(TAG, "Could not save the cookies", e)
+                // Some of them can be in there already, and nobody would know.
+                runCatching { DocumentsContract.deleteDocument(context.contentResolver, document) }
+                    .onFailure { Log.w(TAG, "Could not delete the unfinished file", it) }
                 false
             }
         }

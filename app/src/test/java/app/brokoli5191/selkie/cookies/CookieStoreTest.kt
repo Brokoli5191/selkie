@@ -4,6 +4,8 @@ import android.app.Application
 import android.net.Uri
 import androidx.test.core.app.ApplicationProvider
 import app.brokoli5191.selkie.download.MediaLookup
+import app.brokoli5191.selkie.storage.FakeSdCard
+import app.brokoli5191.selkie.storage.ShadowDocumentsProvider
 import java.io.ByteArrayOutputStream
 import java.io.File
 import java.io.IOException
@@ -23,7 +25,9 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertTrue
+import org.junit.Rule
 import org.junit.Test
+import org.junit.rules.TemporaryFolder
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows.shadowOf
@@ -417,5 +421,21 @@ class CookieStoreTest {
         }
 
         assertFalse(store.saveTo(document))
+    }
+
+    @get:Rule val folder = TemporaryFolder()
+
+    // Some of them can be in there, and nobody would look for them.
+    @Test
+    @Config(shadows = [ShadowDocumentsProvider::class])
+    fun `nothing is left of a file that could not be written`() = runTest {
+        browser.createDatabase { add(".example.com", "id", "abc") }
+        val place = FakeSdCard.insert(folder.root)
+        val file = place.newDocument("cookies.txt")
+        place.redirect = { File(folder.root, "missing/${it.name}") }
+
+        assertFalse(store.saveTo(file))
+
+        assertEquals(emptySet<String>(), place.paths())
     }
 }
