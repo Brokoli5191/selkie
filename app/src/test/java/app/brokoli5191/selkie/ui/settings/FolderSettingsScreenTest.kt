@@ -298,7 +298,7 @@ class FolderSettingsScreenTest {
         compose.onNodeWithText("The title is missing.", substring = true).assertIsDisplayed()
         compose.onNodeWithText("Save").assertIsNotEnabled()
 
-        val template = "%(uploader)s - %(title).200B.%(ext)s"
+        val template = "%(uploader)s - %(title).160B.%(ext)s"
         field.performTextReplacement("$template ")
         tap("Save")
         assertEquals(template, settings[Storage.NameTemplate])

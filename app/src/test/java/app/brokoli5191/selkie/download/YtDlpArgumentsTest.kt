@@ -225,7 +225,7 @@ class YtDlpArgumentsTest {
         val command = download(preferences, PlaylistItem("Mix", 1, isPicked = false))
 
         assertEquals(
-            "%(extractor_key)s/%(playlist)s/${OutputTemplate.TITLE_AND_ID}",
+            "%(extractor_key)s/%(playlist).200B/${OutputTemplate.TITLE_AND_ID}",
             command.valueOf("--output"),
         )
     }

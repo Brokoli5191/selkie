@@ -278,7 +278,7 @@ class YtDlpArguments(private val certificates: String, private val decodesAv1: (
         val folder = buildString {
             if (preferences.folderPerWebsite) append("%(extractor_key)s/")
             if (preferences.folderPerPlaylist && !item?.playlistTitle.isNullOrEmpty()) {
-                append("%(playlist)s/")
+                append("%(playlist).200B/")
             }
         }
         val name =

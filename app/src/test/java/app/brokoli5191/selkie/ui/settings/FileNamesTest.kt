@@ -27,14 +27,14 @@ class FileNamesTest {
             mapOf(
                 OutputTemplate.TITLE to "My video.mp4",
                 OutputTemplate.TITLE_AND_ID to "My video [a1B2c3D4e5F].mp4",
-                "%(uploader)s/%(title).200B.%(ext)s" to "Selkie/My video.mp4",
-                "%(playlist_index)03d - %(title).200B.%(ext)s" to "003 - My video.mp4",
-                "%(title).200B %(height)dp.%(ext)s" to "My video 1080p.mp4",
+                "%(uploader)s/%(title).160B.%(ext)s" to "Selkie/My video.mp4",
+                "%(playlist_index)03d - %(title).160B.%(ext)s" to "003 - My video.mp4",
+                "%(title).160B %(height)dp.%(ext)s" to "My video 1080p.mp4",
                 "%(title).2B.%(ext)s" to "My.mp4",
                 "%(title).5s.%(ext)s" to "My vi.mp4",
                 "%(title)-20s|.%(ext)s" to "My video            |.mp4",
-                "100%% %(title).200B.%(ext)s" to "100% My video.mp4",
-                "50% %(title).200B.%(ext)s" to "50% My video.mp4",
+                "100%% %(title).160B.%(ext)s" to "100% My video.mp4",
+                "50% %(title).160B.%(ext)s" to "50% My video.mp4",
             )
         for ((template, name) in names) assertEquals(template, name, nameOf(template))
     }
@@ -59,7 +59,7 @@ class FileNamesTest {
 
     @Test
     fun `there is no example for what only yt-dlp knows`() {
-        assertNull(nameOf("%(like_count)s %(title).200B.%(ext)s"))
+        assertNull(nameOf("%(like_count)s %(title).160B.%(ext)s"))
         assertNull(nameOf("%(title.:4)s.%(ext)s"))
         assertNull(nameOf("%(title)j.%(ext)s"))
         assertNull(nameOf("%(title"))
@@ -73,12 +73,12 @@ class FileNamesTest {
             listOf(
                 OutputTemplate.TITLE,
                 OutputTemplate.TITLE_AND_ID,
-                "%(uploader)s/%(title).200B.%(ext)s",
+                "%(uploader)s/%(title).160B.%(ext)s",
                 "%(title).50s.%(ext)s",
                 "%(title.:50)s.%(ext)s",
                 "%(fulltitle).100B.%(ext)s",
                 "%(title,id).100B.%(ext)s",
-                "a..b/%(title).200B.%(ext)s",
+                "a..b/%(title).160B.%(ext)s",
             )
         for (template in templates) assertNull(template, templateProblem(template))
     }
@@ -95,8 +95,8 @@ class FileNamesTest {
             "",
             "%(id)s.%(ext)s",
             "title.%(ext)s",
-            "%(playlist_title).200B.%(ext)s",
-            "%(section_title).200B.%(ext)s",
+            "%(playlist_title).160B.%(ext)s",
+            "%(section_title).160B.%(ext)s",
         )
     }
 
@@ -106,7 +106,9 @@ class FileNamesTest {
             TemplateProblem.NoLimit,
             "%(title)s.%(ext)s",
             "%(uploader)s - %(title)s.%(ext)s",
-            "%(title).200B/%(title)s.%(ext)s",
+            "%(title).160B/%(title)s.%(ext)s",
+            // yt-dlp needs some of the 255 bytes for itself while it works.
+            "%(title).200B.%(ext)s",
         )
     }
 
@@ -114,10 +116,10 @@ class FileNamesTest {
     fun `the extension has to be at the end`() {
         assertProblem(
             TemplateProblem.NoExtension,
-            "%(title).200B",
-            "%(title).200B.mp4",
-            "%(title).200B%(ext)s",
-            "%(title).200B.%(ext)s (1)",
+            "%(title).160B",
+            "%(title).160B.mp4",
+            "%(title).160B%(ext)s",
+            "%(title).160B.%(ext)s (1)",
         )
     }
 
@@ -125,18 +127,18 @@ class FileNamesTest {
     fun `files cannot leave their folder`() {
         assertProblem(
             TemplateProblem.LeavesFolder,
-            "/storage/%(title).200B.%(ext)s",
-            "~/%(title).200B.%(ext)s",
-            "../%(title).200B.%(ext)s",
-            "Clips/../../%(title).200B.%(ext)s",
+            "/storage/%(title).160B.%(ext)s",
+            "~/%(title).160B.%(ext)s",
+            "../%(title).160B.%(ext)s",
+            "Clips/../../%(title).160B.%(ext)s",
         )
     }
 
     @Test
     fun `mistakes are shown as they were written`() {
         assertProblem(TemplateProblem.Unreadable("%(title).%(ext)s"), "%(title).%(ext)s")
-        assertProblem(TemplateProblem.Unreadable("%(id)"), "%(title).200B %(id) .%(ext)s")
-        assertProblem(TemplateProblem.Unreadable("%(id"), "%(title).200B.%(ext)s %(id")
+        assertProblem(TemplateProblem.Unreadable("%(id)"), "%(title).160B %(id) .%(ext)s")
+        assertProblem(TemplateProblem.Unreadable("%(id"), "%(title).160B.%(ext)s %(id")
     }
 
     // Subfolders

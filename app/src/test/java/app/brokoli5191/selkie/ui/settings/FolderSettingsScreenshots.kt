@@ -64,7 +64,7 @@ class FolderSettingsScreenshots(look: Look) : ScreenshotTest(look) {
         settings[Storage.FolderPerWebsite] = true
         settings[Storage.FolderPerPlaylist] = true
         settings[Storage.PlainNames] = true
-        settings[Storage.NameTemplate] = "%(uploader)s/%(title).200B.%(ext)s"
+        settings[Storage.NameTemplate] = "%(uploader)s/%(title).160B.%(ext)s"
         state = state.copy(volumes = listOf(phone, sampleCard))
         photograph("settings/folders_changed")
         scrollTo("Plain file names")

@@ -133,10 +133,19 @@ enum class SubtitleConversion(val format: String?) {
 
 /** How files are named, in the language of yt-dlp's `-o`. */
 object OutputTemplate {
-    const val BASENAME = "%(title).200B"
+    /**
+     * Android allows 255 bytes for a name. While it works, yt-dlp needs up to 50 of them for
+     * itself, as in `.fhls-audio-128000-Audio.mp4.part-Frag12.part`.
+     */
+    const val MAX_TITLE_BYTES = 160
+
+    /** Enough for every website. Of a link to a file, yt-dlp can take all of it for the ID. */
+    const val MAX_ID_BYTES = 40
+
+    const val BASENAME = "%(title).${MAX_TITLE_BYTES}B"
     const val EXTENSION = ".%(ext)s"
     const val TITLE = BASENAME + EXTENSION
-    const val TITLE_AND_ID = "$BASENAME [%(id)s]$EXTENSION"
+    const val TITLE_AND_ID = "$BASENAME [%(id).${MAX_ID_BYTES}B]$EXTENSION"
 
     /** For a part of a video, with the seconds at which it begins and ends. */
     const val CLIP = "$BASENAME [%(section_start)d-%(section_end)d]$EXTENSION"

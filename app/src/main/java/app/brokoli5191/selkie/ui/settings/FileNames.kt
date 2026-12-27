@@ -11,7 +11,7 @@ internal sealed interface TemplateProblem {
 
     data object NoTitle : TemplateProblem
 
-    /** Android has a limit of 255 bytes for a name. Some titles are longer than that. */
+    /** Some titles are longer than a name on Android can be, and yt-dlp adds something to them. */
     data object NoLimit : TemplateProblem
 
     data object NoExtension : TemplateProblem
@@ -28,8 +28,7 @@ internal fun templateProblem(template: String): TemplateProblem? {
     val titles = Field.findAll(template).filter { Title.containsMatchIn(it.name) }
     return when {
         titles.none() -> TemplateProblem.NoTitle
-        titles.any { it.limit == null && !TitleWithLimit.containsMatchIn(it.name) } ->
-            TemplateProblem.NoLimit
+        titles.any { !it.isShort } -> TemplateProblem.NoLimit
         !template.endsWith(OutputTemplate.EXTENSION) -> TemplateProblem.NoExtension
         template.startsWith('/') || template.startsWith('~') || ".." in template.split('/') ->
             TemplateProblem.LeavesFolder
@@ -87,6 +86,10 @@ private val Title = Regex("""(?<![\w.])(?:full)?title(?!\w)""")
 
 /** `%(title.:50)s` takes only the first characters. */
 private val TitleWithLimit = Regex("""(?<![\w.])(?:full)?title\.-?\d*:-?\d+""")
+
+private val MatchResult.isShort: Boolean
+    get() =
+        limit?.let { it <= OutputTemplate.MAX_TITLE_BYTES } ?: TitleWithLimit.containsMatchIn(name)
 
 private fun MatchResult.write(value: String?, isPlain: Boolean): String? {
     if (value == null) return null

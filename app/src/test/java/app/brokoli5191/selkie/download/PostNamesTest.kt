@@ -85,9 +85,9 @@ class PostNamesTest {
     fun `is never too long for Android`() {
         val long = path("🍅".repeat(300), position = 12, siblings = 300, id = "x".repeat(400))
 
+        assertEquals("🍅".repeat(40) + " [" + "x".repeat(40) + "] 012", long)
         assertTrue(long.encodeToByteArray().size <= 240)
-        assertTrue(long, long.endsWith(" 012"))
         assertFalse(long, '\uFFFD' in long.encodeToByteArray().decodeToString())
-        assertEquals(200, path("a".repeat(500)).substringBefore(" [").length)
+        assertEquals(160, path("a".repeat(500)).substringBefore(" [").length)
     }
 }
