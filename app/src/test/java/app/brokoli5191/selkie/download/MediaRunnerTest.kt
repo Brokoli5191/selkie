@@ -226,7 +226,9 @@ class MediaRunnerTest {
         assertEquals("The list says it from the beginning", listOf(info), updates.found)
         assertEquals("It does not have to find them again", images, updates.images)
         // Once the video is there, nobody can tell how much is left.
-        assertEquals(listOf(1f, null, null), updates.progress.map { it.fraction })
+        assertEquals(listOf(1f, null, null, null), updates.progress.map { it.fraction })
+        // Copying to an SD card takes a while, and that needs no network.
+        assertEquals(Progress.Stage.Processing, updates.progress.last().stage)
     }
 
     @Test

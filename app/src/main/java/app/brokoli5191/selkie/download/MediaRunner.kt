@@ -164,13 +164,16 @@ class MediaRunner(
             val info = info ?: task.info.takeIf { hasMedia() } ?: return null
             // The bar has been full once, and it would have to begin again.
             updates.progress(Progress())
-            return images.download(
-                parts,
-                PostNames(info, preferences),
-                staging,
-                log,
-                areExtras = true,
-            )
+            val result =
+                images.download(
+                    parts,
+                    PostNames(info, preferences),
+                    staging,
+                    log,
+                    areExtras = true,
+                )
+            if (result.error == null) updates.progress(Progress(Progress.Stage.Processing))
+            return result
         }
 
         private fun hasMedia(): Boolean =
