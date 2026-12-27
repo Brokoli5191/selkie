@@ -87,27 +87,35 @@ class MediaRunner(
         lateinit var output: ProcessOutput
             private set
 
+        /** The answer to an earlier lookup, if yt-dlp got one. */
+        private var known: File? = null
+
         suspend fun run() {
             staging.info.delete()
-            val item = task.media.item
             // An old answer has nothing in it that a new yt-dlp has learned.
-            val asksAgain = item?.isPicked == true || task.wasRepaired
-            output = connections.use { connection ->
-                val command =
-                    arguments.download(
-                        url = task.url,
-                        item = item,
-                        preferences = preferences,
-                        connection = connection,
-                        staging = staging,
-                        known =
-                            if (asksAgain) null
-                            else knownInfo(task.url, connection.cookies != null),
-                    )
-                ytDlp.run(command, ::follow)
+            output = download(asks = task.media.item?.isPicked == true || task.wasRepaired)
+            // Signing out deletes the answers, and so does Android when it needs the space.
+            if (!output.succeeded && announced == 0 && known?.exists() == false) {
+                log.add("[selkie] The earlier answer is gone, asking the website again")
+                output = download(asks = true)
             }
             // It may have been the very last line.
             readAnnouncement()
+        }
+
+        /** @param asks whether the website is asked even if there is an answer from before */
+        private suspend fun download(asks: Boolean): ProcessOutput = connections.use { connection ->
+            known = if (asks) null else knownInfo(task.url, connection.cookies != null)
+            val command =
+                arguments.download(
+                    url = task.url,
+                    item = task.media.item,
+                    preferences = preferences,
+                    connection = connection,
+                    staging = staging,
+                    known = known,
+                )
+            ytDlp.run(command, ::follow)
         }
 
         /** Returns false for lines that nobody wants to read afterwards. */

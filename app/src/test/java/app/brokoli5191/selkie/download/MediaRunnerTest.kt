@@ -547,6 +547,40 @@ class MediaRunnerTest {
         assertEquals(listOf(false, true), ytDlp.calls.map { "--load-info-json" in it })
     }
 
+    // Somebody has signed out while yt-dlp was starting.
+    @Test
+    fun `asks the website if the earlier answer has vanished`() = runTest {
+        val answer = temporary.newFile("known.json")
+        known[false] = answer
+        val ytDlp = FakeYtDlp { arguments, onLine ->
+            if ("--load-info-json" in arguments) {
+                answer.delete()
+                ProcessOutput(1, stderr = "FileNotFoundError: [Errno 2] No such file: '$answer'")
+            } else {
+                Run(arguments, onLine).run {
+                    announce(video())
+                    finish("One [x1].mp4")
+                    ProcessOutput(0)
+                }
+            }
+        }
+
+        val result = runner(ytDlp).run()
+
+        assertEquals(listOf("One [x1].mp4"), result.names())
+        assertEquals(listOf(true, false), ytDlp.calls.map { "--load-info-json" in it })
+    }
+
+    @Test
+    fun `an error of the website is no reason to ask again`() = runTest {
+        known[false] = temporary.newFile("known.json")
+        val ytDlp = FakeYtDlp { _, _ -> ProcessOutput(1, stderr = "ERROR: Private video") }
+
+        runner(ytDlp).run()
+
+        assertEquals(1, ytDlp.calls.size)
+    }
+
     // The old answer comes from a yt-dlp that did not understand the website.
     @Test
     fun `asks the website again after yt-dlp was updated`() = runTest {
