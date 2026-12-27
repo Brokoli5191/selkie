@@ -72,6 +72,8 @@ object Credits {
             Credit("Koin", "Apache-2.0", "https://github.com/InsertKoinIO/koin"),
             Credit("Stately", "Apache-2.0", "https://github.com/touchlab/Stately"),
             Credit("Coil", "Apache-2.0", "https://github.com/coil-kt/coil"),
+            // A part of it comes with Coil.
+            Credit("Accompanist", "Apache-2.0", "https://github.com/google/accompanist"),
             Credit("OkHttp", "Apache-2.0", "https://github.com/square/okhttp"),
             Credit("Okio", "Apache-2.0", "https://github.com/square/okio"),
             // OkHttp and Selkie find out with it which hosts belong together.
