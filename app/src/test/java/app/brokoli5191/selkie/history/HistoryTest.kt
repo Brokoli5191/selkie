@@ -214,6 +214,20 @@ class HistoryTest {
         )
     }
 
+    // The app can end between the two, and then the task starts again and is saved once more.
+    @Test
+    fun `a task belongs to the last entry that it has made`() = runTest {
+        val first = file("a.mp4")
+        val second = file("a (1).mp4")
+        for (file in listOf(first, second)) {
+            time += 1_000
+            history.add(MediaInfo(title = file.name), listOf(file.path), "https://t.co/a", "7")
+        }
+
+        assertEquals(listOf("a (1).mp4", "a.mp4"), titles())
+        assertEquals(listOf("7", null), entries().map { it.taskId })
+    }
+
     @Test
     fun `forgets a download and leaves its files alone`() = runTest {
         val files = listOf(file("a1.jpg"), file("a2.jpg"))

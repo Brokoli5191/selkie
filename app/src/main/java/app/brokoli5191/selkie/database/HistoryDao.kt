@@ -33,10 +33,14 @@ interface HistoryDao {
 
     @Insert suspend fun insert(files: List<DownloadedFile>)
 
-    /** Adds an entry. If another one had a file at the same place, it loses it. */
+    /**
+     * Adds an entry. If another one had a file at the same place, it loses it. A task can come
+     * twice, if the app has ended before it was noted as done, and belongs to the latest one then.
+     */
     @Transaction
     suspend fun add(entry: StoredEntry) {
         entry.files.forEach { forget(it.path) }
+        entry.info.taskId?.let { forgetTask(it) }
         val id = insert(entry.info).toInt()
         insert(entry.files.map { it.copy(entryId = id) })
     }
@@ -65,6 +69,9 @@ interface HistoryDao {
         deleteFile(path)
         entries.filter { fileCount(it) == 0 }.let { delete(it) }
     }
+
+    @Query("UPDATE DownloadedVideoInfo SET taskId = NULL WHERE taskId = :taskId")
+    suspend fun forgetTask(taskId: String)
 
     @Query("SELECT DISTINCT entryId FROM DownloadedFile WHERE path = :path")
     suspend fun entriesWith(path: String): List<Int>

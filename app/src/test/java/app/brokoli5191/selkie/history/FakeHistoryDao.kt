@@ -40,6 +40,13 @@ class FakeHistoryDao : HistoryDao {
         }
     }
 
+    override suspend fun forgetTask(taskId: String) = entries.update { all ->
+        all.map { entry ->
+            if (entry.info.taskId != taskId) entry
+            else entry.copy(info = entry.info.copy(taskId = null))
+        }
+    }
+
     override suspend fun entriesWith(path: String): List<Int> =
         entries.value.filter { entry -> entry.files.any { it.path == path } }.map { it.info.id }
 
