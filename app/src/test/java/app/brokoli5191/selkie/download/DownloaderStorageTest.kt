@@ -91,6 +91,22 @@ class DownloaderStorageTest {
         assertEquals(listOf("3"), store.writes.last().map { it.id })
     }
 
+    // Android can end the app as soon as nothing is running, and then somebody would be asked to go
+    // on with what is there already.
+    @Test
+    fun `a task that is done is taken out at once`() = runTest {
+        val store = FakeTaskStore()
+        val queue = TestQueue(this, store)
+        queue.enqueue(1, 2)
+        advanceTimeBy(1.seconds)
+
+        queue.finish(1)
+        assertEquals(listOf("2"), store.writes.last().map { it.id })
+        queue.finish(2)
+        assertEquals(emptyList<Task>(), store.writes.last())
+        assertEquals(3, store.writes.size)
+    }
+
     @Test
     fun `tasks that ran when the app was closed do not start by themselves`() = runTest {
         val states = listOf(TaskState.Queued, TaskState.LookingUp, TaskState.Downloading)

@@ -198,9 +198,10 @@ private fun RestingDownload(
 @Composable
 private fun Suggestion(task: Task, actions: DownloadActions) {
     val remedy = task.remedy
+    val waiting = task.state as? TaskState.WaitingForNetwork
     val (label, action) =
         when {
-            task.state == TaskState.WaitingForNetwork(TaskState.Reason.MobileData) ->
+            waiting?.reason == TaskState.Reason.MobileData ->
                 R.string.use_mobile_data to { actions.allowMobileData(task) }
 
             remedy == null || remedy == Remedy.Retry || remedy == Remedy.ShowDetails -> return

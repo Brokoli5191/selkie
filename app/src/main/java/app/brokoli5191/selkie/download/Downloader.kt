@@ -4,6 +4,7 @@ import app.brokoli5191.selkie.engine.Tool
 import app.brokoli5191.selkie.errors.ErrorCategory
 import app.brokoli5191.selkie.errors.Remedy
 import app.brokoli5191.selkie.net.NetworkState
+import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.CoroutineDispatcher
@@ -109,8 +110,10 @@ class Downloader(
     fun updateAndRestart(id: String) =
         change(id) {
             val state = it.state
-            if (state is TaskState.Failed) it.copy(state = TaskState.Updating(state.error)) else it
+            if (state is TaskState.Failed) it.copy(state = wantedUpdate(state.error)) else it
         }
+
+    private fun wantedUpdate(error: TaskError) = TaskState.Updating(error, isWanted = true)
 
     /** Lets a single task use mobile data although the settings forbid it. */
     fun allowMobileData(id: String) = change(id) { it.copy(allowMobileData = true) }
@@ -178,8 +181,11 @@ class Downloader(
             .forEach { task -> launchFor(task) { updateFor(task) } }
 
         if (situation.isHeld) return
-        // A canceled job still counts, its programs may need a moment to end.
-        val free = MAX_RUNNING - jobs.size
+        // A canceled job still counts, its programs may need a moment to end. One that waits for a
+        // new yt-dlp has none, and it can wait for hours if a recording is running.
+        val updating =
+            tasks.filter { it.state is TaskState.Updating }.mapTo(mutableSetOf(), Task::id)
+        val free = MAX_RUNNING - jobs.keys.count { it !in updating }
         tasks
             .filter { it.state == TaskState.Queued && it.id !in jobs }
             .sortedBy(Task::queuedAt)
@@ -196,12 +202,21 @@ class Downloader(
                 !network.isMetered || situation.mobileDataAllowed || allowMobileData -> null
                 else -> TaskState.Reason.MobileData
             }
+        val update =
+            when (state) {
+                // What Selkie does by itself follows other rules, for example for mobile data.
+                is TaskState.Updating -> state.error.takeIf { state.isWanted }
+                is TaskState.WaitingForNetwork -> state.update
+                else -> null
+            }
         return when {
-            obstacle == null ->
-                if (state is TaskState.WaitingForNetwork) copy(state = TaskState.Queued) else this
+            obstacle != null ->
+                if (state.isRunning && id in situation.processing) this
+                else copy(state = TaskState.WaitingForNetwork(obstacle, update))
 
-            state.isRunning && id in situation.processing -> this
-            else -> copy(state = TaskState.WaitingForNetwork(obstacle))
+            state !is TaskState.WaitingForNetwork -> this
+            update != null -> copy(state = wantedUpdate(update))
+            else -> copy(state = TaskState.Queued)
         }
     }
 
@@ -361,7 +376,9 @@ class Downloader(
         while (true) {
             tasks.first { it.unfinished() != saved }
             // Changes often come together. But if there is no end to them, it does not wait for it.
-            withTimeoutOrNull(MAX_SAVE_DELAY) { tasks.debounce(SAVE_DELAY).first() }
+            withTimeoutOrNull(MAX_SAVE_DELAY) {
+                tasks.debounce { if (it.hasDone(saved)) Duration.ZERO else SAVE_DELAY }.first()
+            }
             val latest = tasks.value.unfinished()
             if (runCatching { store.save(latest) }.isSuccess) {
                 saved = latest
@@ -374,6 +391,15 @@ class Downloader(
 
     /** Those that are done are in the history. */
     private fun List<Task>.unfinished() = filterNot { it.state is TaskState.Completed }
+
+    /**
+     * Whether one of the [saved] tasks is done by now. Android can end the app at any time once
+     * nothing is running any more, and nobody shall be asked to go on with what is there already.
+     */
+    private fun List<Task>.hasDone(saved: List<Task>): Boolean {
+        val unfinished = saved.mapTo(mutableSetOf(), Task::id)
+        return any { it.state is TaskState.Completed && it.id in unfinished }
+    }
 
     /**
      * What was running or about to run does not start by itself: it may be the reason why the app

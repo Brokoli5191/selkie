@@ -116,12 +116,23 @@ sealed interface TaskState {
      *
      * @param error what was not possible without it
      * @param isWaiting other downloads still use the old version
+     * @param isWanted somebody has asked for it. Otherwise Selkie found out by itself that it needs
+     *   a newer version.
      */
     @Serializable
-    data class Updating(val error: TaskError, val isWaiting: Boolean = false) : TaskState
+    data class Updating(
+        val error: TaskError,
+        val isWaiting: Boolean = false,
+        val isWanted: Boolean = false,
+    ) : TaskState
 
-    /** Goes on by itself. */
-    @Serializable data class WaitingForNetwork(val reason: Reason) : TaskState
+    /**
+     * Goes on by itself.
+     *
+     * @param update what somebody wants to have an update against before that
+     */
+    @Serializable
+    data class WaitingForNetwork(val reason: Reason, val update: TaskError? = null) : TaskState
 
     /** @param isInterrupted nobody canceled it, the app was closed */
     @Serializable

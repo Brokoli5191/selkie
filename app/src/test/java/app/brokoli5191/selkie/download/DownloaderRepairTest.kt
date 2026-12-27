@@ -91,7 +91,7 @@ class DownloaderRepairTest {
 
         queue.downloader.updateAndRestart("1")
         runCurrent()
-        assertEquals(TaskState.Updating(missing.error), queue.stateOf(1))
+        assertEquals(TaskState.Updating(missing.error, isWanted = true), queue.stateOf(1))
         assertEquals(0, queue.repair.updates)
         queue.galleryDlRepair.finish("1.32.23")
         runCurrent()
@@ -248,10 +248,47 @@ class DownloaderRepairTest {
 
         queue.change(OFFLINE)
         testScheduler.advanceTimeBy(5_000)
+        // Nobody has asked for the update. It may not even be allowed any more later on.
         assertEquals(TaskState.WaitingForNetwork(TaskState.Reason.Offline), queue.stateOf(1))
         queue.change(WIFI)
 
         assertEquals(listOf("1"), queue.runner.activeIds)
+    }
+
+    @Test
+    fun `whoever wants gallery-dl gets it once there is a network`() = runTest {
+        val waiting = TaskState.WaitingForNetwork(TaskState.Reason.MobileData, missing.error)
+        val queue = TestQueue(this)
+        queue.enqueue(1)
+        queue.finish(1, missing)
+        queue.change(MOBILE_DATA)
+
+        queue.downloader.updateAndRestart("1")
+        runCurrent()
+        assertEquals(waiting, queue.stateOf(1))
+        queue.change(OFFLINE)
+        testScheduler.advanceTimeBy(5_000)
+        assertEquals(waiting.copy(reason = TaskState.Reason.Offline), queue.stateOf(1))
+        queue.change(WIFI)
+
+        assertEquals(TaskState.Updating(missing.error, isWanted = true), queue.stateOf(1))
+        queue.galleryDlRepair.finish("1.32.23")
+        runCurrent()
+        assertEquals(listOf("1"), queue.runner.activeIds)
+    }
+
+    // An update waits until nobody uses the old yt-dlp any more, and a live stream can go on for
+    // hours.
+    @Test
+    fun `tasks that wait for an update do not keep others from running`() = runTest {
+        val queue = queueWithRepair()
+        queue.enqueue(1, 2, 3, 4, 5)
+
+        queue.finish(2, broken)
+        queue.finish(3, broken)
+
+        assertEquals(updating.copy(isWaiting = true), queue.stateOf(2))
+        assertEquals(listOf("1", "4", "5"), queue.runner.activeIds)
     }
 
     @Test
@@ -263,7 +300,7 @@ class DownloaderRepairTest {
 
             queue.downloader.updateAndRestart("1")
             runCurrent()
-            assertEquals(updating, queue.stateOf(1))
+            assertEquals(updating.copy(isWanted = true), queue.stateOf(1))
             finishUpdate(queue, version)
 
             assertEquals(listOf("1"), queue.runner.activeIds)
