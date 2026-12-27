@@ -83,7 +83,7 @@ General
 - Format selection, clips and several audio tracks have no switch in the settings any more, because they are always there.
 - Titles of pages and rows are divided between syllables if a long word does not fit in large letters. In titles of dialogs and on the main button the letters shrink until every word is whole. Other text stays as it is, because Android would then divide words only to fill the lines.
 - A number and its unit never stand on two lines.
-- A screen reader says what a link leads to, what went wrong and that the same is already there, because the sheet changes by itself and nobody would notice otherwise.
+- A screen reader says what a link leads to, what went wrong, what else is in a post and that the same is already there, because the sheet changes by itself and nobody would notice otherwise. It says each of these once, when everything has arrived, and stays silent about what goes away.
 
 Home and history
 

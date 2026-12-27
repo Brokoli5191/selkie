@@ -32,6 +32,7 @@ import app.brokoli5191.selkie.settings.Setting
 import app.brokoli5191.selkie.settings.Settings
 import app.brokoli5191.selkie.settings.Subtitles
 import app.brokoli5191.selkie.ui.component.ActionRow
+import app.brokoli5191.selkie.ui.component.Arrival
 import app.brokoli5191.selkie.ui.component.ConnectedChoice
 import app.brokoli5191.selkie.ui.component.MainSplitButton
 import app.brokoli5191.selkie.ui.component.Notice
@@ -148,15 +149,16 @@ internal fun StorageNotice(actions: SheetActions) {
 /** The post has more than what stands above. */
 @Composable
 private fun AboutImages(state: SheetState, actions: SheetActions) {
-    (state.answer as? Answer.Media)?.withoutImages?.let {
-        ErrorNotice(it.error, it.isNewest, actions::fix, Modifier.padding(top = 16.dp))
+    Arrival((state.answer as? Answer.Media)?.withoutImages) { problem ->
+        ErrorNotice(
+            error = problem.error,
+            isNewest = problem.isNewest,
+            onFix = actions::fix,
+            modifier = Modifier.padding(top = 16.dp),
+        )
     }
-    val motion = MaterialTheme.motionScheme
-    AnimatedVisibility(
-        visible = state.withImages != null,
-        enter = expandVertically(motion.defaultSpatialSpec()) + fadeIn(motion.defaultEffectsSpec()),
-    ) {
-        val count = state.withImages?.count(MediaType.Image) ?: 0
+    Arrival(state.withImages) { post ->
+        val count = post.count(MediaType.Image)
         RowGroup(Modifier.padding(top = 16.dp)) {
             row {
                 ActionRow(

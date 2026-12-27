@@ -3,6 +3,7 @@ package app.brokoli5191.selkie.ui.sheet
 import androidx.annotation.StringRes
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.SizeTransform
+import androidx.compose.animation.core.updateTransition
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
@@ -25,9 +26,7 @@ import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.heading
-import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Constraints
@@ -43,6 +42,7 @@ import app.brokoli5191.selkie.media.MediaType
 import app.brokoli5191.selkie.service.updateText
 import app.brokoli5191.selkie.ui.component.LengthLabel
 import app.brokoli5191.selkie.ui.component.MediaPreview
+import app.brokoli5191.selkie.ui.component.announced
 import app.brokoli5191.selkie.ui.component.experimental.Loading
 import app.brokoli5191.selkie.ui.component.isLow
 import app.brokoli5191.selkie.ui.component.isNarrow
@@ -64,10 +64,14 @@ internal fun LinkPreview(
     isSettingUp: Boolean = false,
 ) {
     val motion = MaterialTheme.motionScheme
-    AnimatedContent(
-        targetState = answer,
-        // It stays while its content changes, so a screen reader notices what the link leads to.
-        modifier = modifier.fillMaxWidth().semantics { liveRegion = LiveRegionMode.Polite },
+    val change = updateTransition(answer)
+    val hasArrived = change.currentState == answer
+    change.AnimatedContent(
+        // Until there is an answer, only the line about the work speaks.
+        modifier =
+            modifier
+                .fillMaxWidth()
+                .announced(hasArrived && answer != Answer.None && !answer.isOnItsWay),
         transitionSpec = {
             fadeIn(motion.defaultEffectsSpec())
                 .togetherWith(fadeOut(motion.fastEffectsSpec()))
@@ -137,8 +141,7 @@ private fun BareLink(link: String, @StringRes work: Int? = null) {
             )
             Text(
                 text = work?.let { stringResource(it) } ?: link.forDisplay,
-                modifier =
-                    Modifier.semantics { if (work != null) liveRegion = LiveRegionMode.Polite },
+                modifier = Modifier.announced(work != null),
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 maxLines = if (work == null) 1 else 3,
                 overflow = TextOverflow.Ellipsis,

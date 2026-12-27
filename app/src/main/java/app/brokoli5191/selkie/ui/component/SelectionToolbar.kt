@@ -46,7 +46,7 @@ fun SelectionToolbar(
     modifier: Modifier = Modifier,
     actions: @Composable RowScope.() -> Unit,
 ) {
-    val shownCount = remember { LastCount() }.update(count)
+    val shownCount = latest(count.takeIf { it > 0 }) ?: 0
     val name = stringResource(R.string.selection)
     // Comes up as well if it only now gets its place.
     val visibility = remember { MutableTransitionState(false) }
@@ -68,16 +68,6 @@ fun SelectionToolbar(
             leadingContent = { ChosenCount(shownCount) },
             content = actions,
         )
-    }
-}
-
-/** While the toolbar leaves it keeps the number that it had. */
-private class LastCount {
-    private var latest = 0
-
-    fun update(count: Int): Int {
-        if (count > 0) latest = count
-        return latest
     }
 }
 

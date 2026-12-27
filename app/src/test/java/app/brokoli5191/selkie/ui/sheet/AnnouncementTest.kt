@@ -1,6 +1,5 @@
 package app.brokoli5191.selkie.ui.sheet
 
-import android.view.accessibility.AccessibilityManager
 import androidx.activity.ComponentActivity
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -15,12 +14,15 @@ import app.brokoli5191.selkie.history.HistoryFile
 import app.brokoli5191.selkie.history.SavedCopy
 import app.brokoli5191.selkie.history.Wanted
 import app.brokoli5191.selkie.media.MediaType
+import app.brokoli5191.selkie.settings.AnimationLevel
+import app.brokoli5191.selkie.settings.Appearance
 import app.brokoli5191.selkie.settings.DownloadKind
 import app.brokoli5191.selkie.ui.Samples
 import app.brokoli5191.selkie.ui.ScreenReader
 import app.brokoli5191.selkie.ui.fakeSettings
 import app.brokoli5191.selkie.ui.nobody
 import app.brokoli5191.selkie.ui.sheet.SheetState.Step
+import app.brokoli5191.selkie.ui.theme.MotionSpeed
 import app.brokoli5191.selkie.ui.theme.SelkieTheme
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -28,12 +30,15 @@ import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
-import org.robolectric.RobolectricTestRunner
+import org.robolectric.ParameterizedRobolectricTestRunner
 
 /** What somebody hears who does not see the sheet. */
-@RunWith(RobolectricTestRunner::class)
-class AnnouncementTest {
-    @get:Rule val compose = createAndroidComposeRule<ComponentActivity>()
+@RunWith(ParameterizedRobolectricTestRunner::class)
+class AnnouncementTest(animations: AnimationLevel) {
+    private val settings = fakeSettings().apply { this[Appearance.Animations] = animations }
+
+    @get:Rule
+    val compose = createAndroidComposeRule<ComponentActivity>(MotionSpeed(settings) { 1f })
 
     private val link = "https://example.com/1"
     private var state by
@@ -42,13 +47,12 @@ class AnnouncementTest {
 
     @Before
     fun show() {
-        val manager = compose.activity.getSystemService(AccessibilityManager::class.java)
-        reader = ScreenReader(compose, manager)
+        reader = ScreenReader(compose, compose.activity)
         compose.setContent {
-            SelkieTheme(fakeSettings()) {
+            SelkieTheme(settings) {
                 SheetSteps(
                     state = state,
-                    settings = fakeSettings(),
+                    settings = settings,
                     templates = emptyList(),
                     willFit = false,
                     isStorageClosed = false,
@@ -59,8 +63,8 @@ class AnnouncementTest {
         reader.listen()
     }
 
-    private fun heardAfter(answer: Answer): List<String> {
-        state = state.copy(answer = answer)
+    private fun heardAfter(change: SheetState.() -> SheetState): List<String> {
+        state = state.change()
         return reader.listen()
     }
 
@@ -69,33 +73,91 @@ class AnnouncementTest {
             VideoInfo(id = "1", title = "Otters", uploader = "Zoo"),
             DownloadPreferences(),
         )
+    private val post =
+        Post(
+            website = "Example",
+            id = "1",
+            title = "Three otters",
+            author = "Zoo",
+            url = link,
+            parts = List(3) { PostPart(MediaType.Image, link, it + 1, it + 1, siblings = 3) },
+        )
+
+    private fun failed(category: ErrorCategory) = Answer.Failed(Samples.error(category))
 
     @Test
     fun `what the link leads to`() {
-        assertEquals(listOf("Otters | Zoo"), heardAfter(video))
+        assertEquals(listOf("Otters | Zoo"), heardAfter { copy(answer = video) })
     }
 
     @Test
-    fun `why nobody knows what the link leads to`() {
-        val heard = heardAfter(Answer.Failed(Samples.error(ErrorCategory.Network))).single()
+    fun `that a post has images`() {
+        val images = Answer.Images.of(post, DownloadKind.Video)
 
-        assertTrue(heard, "Connection problem | The website cannot be reached" in heard)
+        assertEquals(listOf("Three otters"), heardAfter { copy(answer = images) })
+    }
+
+    @Test
+    fun `why nobody knows what the link leads to, and that there is another try`() {
+        assertEquals(
+            listOf(
+                "example.com | example.com/1 | Connection problem | The website cannot be " +
+                    "reached or has too much to do. Try it again in a few minutes. | Retry | Details",
+            ),
+            heardAfter { copy(answer = failed(ErrorCategory.Network)) },
+        )
+        assertEquals(listOf("Fetching info"), heardAfter { copy(answer = Answer.Loading) })
+    }
+
+    @Test
+    fun `that yt-dlp has to be updated first`() {
+        val updating = Answer.Updating(Samples.error(ErrorCategory.ExtractorBroken), false)
+
+        assertEquals(listOf("Updating yt-dlp"), heardAfter { copy(answer = updating) })
+    }
+
+    @Test
+    fun `that somebody has changed the type and there is a question now`() {
+        assertEquals(emptyList<String>(), heardAfter { copy(answer = Answer.None) })
+        assertEquals(listOf("Fetching info"), heardAfter { copy(answer = Answer.Loading) })
     }
 
     @Test
     fun `that the same is already there`() {
         val copy = SavedCopy(listOf(HistoryFile("Otters.mp4", MediaType.Video)))
 
-        state = state.copy(copies = mapOf(Wanted(link) to listOf(copy)))
-
-        assertEquals(listOf("You already have this | Open"), reader.listen())
+        assertEquals(
+            listOf("You already have this | Open"),
+            heardAfter { copy(copies = mapOf(Wanted(link) to listOf(copy))) },
+        )
+        assertEquals(emptyList<String>(), heardAfter { copy(kind = DownloadKind.Audio) })
     }
 
     @Test
-    fun `that a post has images`() {
-        val parts = List(3) { PostPart(MediaType.Image, link, it + 1, it + 1, siblings = 3) }
-        val post = Post("Example", "1", "Three otters", "Zoo", link, parts)
+    fun `that the images are missing`() {
+        val music = video.copy(withoutImages = failed(ErrorCategory.ComponentMissing))
 
-        assertEquals(listOf("Three otters"), heardAfter(Answer.Images.of(post, DownloadKind.Video)))
+        val (title, problem) = heardAfter { copy(answer = music) }
+
+        assertEquals("Otters | Zoo", title)
+        assertTrue(problem, problem.startsWith("Images need a component | If this post has images"))
+        assertTrue(problem, problem.endsWith("Install component | Details"))
+    }
+
+    @Test
+    fun `that there are images as well`() {
+        heardAfter { copy(answer = video) }
+
+        assertEquals(
+            listOf("This post also has 3 images"),
+            heardAfter { copy(withImages = post) },
+        )
+        assertEquals(emptyList<String>(), heardAfter { copy(withImages = null) })
+    }
+
+    companion object {
+        @JvmStatic
+        @ParameterizedRobolectricTestRunner.Parameters(name = "{0}")
+        fun levels() = listOf(AnimationLevel.System, AnimationLevel.Reduced, AnimationLevel.Off)
     }
 }
