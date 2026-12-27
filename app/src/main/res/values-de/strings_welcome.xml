@@ -12,7 +12,7 @@
     <string name="welcome_storage">Dateien speichern</string>
     <string name="welcome_storage_desc">Ohne das kann Selkie nichts herunterladen</string>
     <string name="welcome_allowed">Erlaubt</string>
-    <string name="welcome_refused">Nicht erlaubt. Das kannst du in den Android-Einstellungen ändern.</string>
+    <string name="welcome_refused">Nicht erlaubt. Das kannst du in den Einstellungen von Android ändern.</string>
 
     <string name="welcome_restore_desc">Wenn du Selkie oder Seal schon verwendet hast</string>
     <string name="welcome_setting_up">Selkie wird eingerichtet</string>

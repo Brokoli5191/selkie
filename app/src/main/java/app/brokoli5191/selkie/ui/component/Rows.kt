@@ -11,7 +11,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.ListItemColors
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.LocalContentColor
-import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.SegmentedListItem
@@ -46,7 +45,6 @@ import androidx.compose.ui.unit.dp
 import app.brokoli5191.selkie.R
 import app.brokoli5191.selkie.ui.theme.CardGap
 import app.brokoli5191.selkie.ui.theme.counting
-import app.brokoli5191.selkie.ui.theme.dividingLongWords
 import app.brokoli5191.selkie.ui.theme.off
 import kotlin.math.roundToInt
 
@@ -77,7 +75,7 @@ fun RowPlace.ActionRow(
         colors = rowColors(color),
         contentPadding = RowPadding,
     ) {
-        RowTitle(title)
+        DividingText(title)
     }
 }
 
@@ -160,7 +158,7 @@ fun RowPlace.ChoiceRow(
         colors = rowColors(color),
         contentPadding = RowPadding,
     ) {
-        RowTitle(title)
+        DividingText(title)
     }
 }
 
@@ -198,7 +196,7 @@ fun RowPlace.CheckRow(
         colors = rowColors(color),
         contentPadding = RowPadding,
     ) {
-        RowTitle(title)
+        DividingText(title)
     }
 }
 
@@ -411,12 +409,8 @@ fun RowPlace.TextRow(
 }
 
 @Composable
-private fun RowTitle(title: String) =
-    Text(title, style = LocalTextStyle.current.dividingLongWords(title))
-
-@Composable
 private fun RowTitle(title: String, text: String?, enabled: Boolean = true) {
-    RowTitle(title)
+    DividingText(title)
     if (text != null) {
         Text(
             text = text,

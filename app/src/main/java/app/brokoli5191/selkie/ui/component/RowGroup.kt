@@ -7,7 +7,6 @@ import androidx.compose.foundation.lazy.LazyItemScope
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.material3.ListItemShapes
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.ui.Modifier
@@ -18,7 +17,6 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import app.brokoli5191.selkie.ui.theme.SelkieShapes
 import app.brokoli5191.selkie.ui.theme.card
-import app.brokoli5191.selkie.ui.theme.dividingLongWords
 import app.brokoli5191.selkie.ui.theme.inset
 
 /** A place in a group of rows. The rows in `Rows.kt` take their shape and color from it. */
@@ -88,14 +86,14 @@ fun LazyListScope.heading(text: String, key: Any) {
 
 @Composable
 fun Heading(text: String, modifier: Modifier = Modifier) {
-    Text(
+    DividingText(
         text = text,
         modifier =
             modifier.padding(start = 8.dp, top = 8.dp, end = 8.dp, bottom = 10.dp).semantics {
                 heading()
             },
         color = MaterialTheme.colorScheme.onSurfaceVariant,
-        style = MaterialTheme.typography.titleSmall.dividingLongWords(text),
+        style = MaterialTheme.typography.titleSmall,
     )
 }
 

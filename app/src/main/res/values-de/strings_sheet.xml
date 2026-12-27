@@ -33,7 +33,7 @@
     <string name="link_saved">Für später gemerkt</string>
     <string name="download_started">Download gestartet</string>
     <string name="already_saved">Das hast du schon</string>
-    <string name="storage_permission_missing">Selkie darf keine Dateien speichern. Das kannst du in den Android-Einstellungen ändern.</string>
+    <string name="storage_permission_missing">Selkie darf keine Dateien speichern. Das kannst du in den Einstellungen von Android ändern.</string>
 
     <!-- The parts of a post -->
     <string name="selected_count">%1$d von %2$d ausgewählt</string>
