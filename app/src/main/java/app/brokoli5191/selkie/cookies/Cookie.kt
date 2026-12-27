@@ -25,10 +25,15 @@ fun List<Cookie>.toNetscapeFile(): String = buildString {
                 cookie.host.startsWith('.').toString().uppercase(),
                 cookie.path,
                 cookie.isSecure.toString().uppercase(),
-                (cookie.expiresAt ?: 0).toString(),
+                (cookie.expiresAt ?: 0).coerceAtLeast(0).toString(),
                 cookie.name,
                 cookie.value,
             )
+        // The format has no way to write these. yt-dlp would print the line with the value of the
+        // cookie as a warning, and it would end up in the log.
+        if (fields.any { SEPARATOR in it }) continue
         append(fields.joinToString("\t")).append('\n')
     }
 }
+
+private val SEPARATOR = Regex("[\\t\\r\\n]")
