@@ -1,22 +1,20 @@
 package app.brokoli5191.selkie.ui.cookies
 
 import androidx.navigation.NavGraphBuilder
-import androidx.navigation.compose.composable
-import androidx.navigation.toRoute
 import app.brokoli5191.selkie.download.Downloader
-import app.brokoli5191.selkie.ui.navigation.Navigator
+import app.brokoli5191.selkie.ui.navigation.Navigators
 import app.brokoli5191.selkie.ui.navigation.Route
+import app.brokoli5191.selkie.ui.navigation.page
 import org.koin.compose.getKoin
 
-fun NavGraphBuilder.cookiePages(navigator: Navigator) {
-    composable<Route.Cookies> { CookiesPage(navigator) }
-    composable<Route.SignIn> { entry ->
-        val route = entry.toRoute<Route.SignIn>()
+fun NavGraphBuilder.cookiePages(navigators: Navigators) {
+    page<Route.Cookies>(navigators) { CookiesPage(it) }
+    page<Route.SignIn>(navigators) { navigator ->
         val koin = getKoin()
         SignInPage(
-            url = route.url,
+            url = url,
             onDone = {
-                route.taskId?.let { koin.get<Downloader>().restart(it) }
+                taskId?.let { koin.get<Downloader>().restart(it) }
                 navigator.back()
             },
             onBack = navigator::back,

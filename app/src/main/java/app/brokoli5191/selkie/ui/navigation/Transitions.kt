@@ -5,6 +5,9 @@ import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.FiniteAnimationSpec
+import androidx.compose.animation.core.SpringSpec
+import androidx.compose.animation.core.spring
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInHorizontally
@@ -18,19 +21,33 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.unit.IntOffset
 import kotlin.coroutines.cancellation.CancellationException
 
 /** A new page comes in from the side, just far enough to show the direction. */
 internal fun MotionScheme.openPage(): EnterTransition =
-    slideInHorizontally(defaultSpatialSpec()) { it / 8 } + fadeIn(defaultEffectsSpec())
+    slideInHorizontally(defaultSpatialSpec<IntOffset>().endingAt(1)) { it / 8 } +
+        fadeIn(defaultEffectsSpec())
 
 /** The page below stays where it is. */
 internal fun MotionScheme.coverPage(): ExitTransition = fadeOut(fastEffectsSpec())
 
 internal fun MotionScheme.uncoverPage(): EnterTransition = fadeIn(defaultEffectsSpec())
 
+/**
+ * The page has faded out long before it has gone all the way. As long as it moves it still takes
+ * the taps that are meant for the page below, so it stops a little earlier.
+ */
 internal fun MotionScheme.closePage(): ExitTransition =
-    slideOutHorizontally(defaultSpatialSpec()) { it / 8 } + fadeOut(fastEffectsSpec())
+    slideOutHorizontally(defaultSpatialSpec<IntOffset>().endingAt(24)) { it / 8 } +
+        fadeOut(fastEffectsSpec())
+
+/**
+ * The same spring, but it ends as soon as only this [distance] is left, in pixels. Usually that is
+ * a hundredth of one, for which it needs twice the time.
+ */
+private fun FiniteAnimationSpec<IntOffset>.endingAt(distance: Int): FiniteAnimationSpec<IntOffset> =
+    if (this is SpringSpec) spring(dampingRatio, stiffness, IntOffset(distance, distance)) else this
 
 /** How small a page gets while a finger pulls it back. */
 internal const val PULLED_BACK = 0.9f

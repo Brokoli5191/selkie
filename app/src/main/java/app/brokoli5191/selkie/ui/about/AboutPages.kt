@@ -4,20 +4,21 @@ import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.navigation.NavGraphBuilder
-import androidx.navigation.compose.composable
 import app.brokoli5191.selkie.BuildConfig
 import app.brokoli5191.selkie.R
 import app.brokoli5191.selkie.crash.Reports
 import app.brokoli5191.selkie.ui.component.OtherApps
 import app.brokoli5191.selkie.ui.component.rememberOtherApps
 import app.brokoli5191.selkie.ui.navigation.Navigator
+import app.brokoli5191.selkie.ui.navigation.Navigators
 import app.brokoli5191.selkie.ui.navigation.Route
+import app.brokoli5191.selkie.ui.navigation.page
 import app.brokoli5191.selkie.util.ProjectLinks
 import org.koin.compose.koinInject
 
-fun NavGraphBuilder.aboutPages(navigator: Navigator) {
-    composable<Route.About> { AboutPage(navigator) }
-    composable<Route.Credits> { CreditsPage(navigator) }
+fun NavGraphBuilder.aboutPages(navigators: Navigators) {
+    page<Route.About>(navigators) { AboutPage(it) }
+    page<Route.Credits>(navigators) { CreditsPage(it) }
 }
 
 @Composable

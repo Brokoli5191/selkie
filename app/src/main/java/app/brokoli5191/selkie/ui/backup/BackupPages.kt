@@ -9,19 +9,14 @@ import androidx.activity.result.contract.ActivityResultContracts.OpenDocument
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.core.net.toUri
-import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.LifecycleStartEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavGraphBuilder
-import androidx.navigation.compose.composable
-import androidx.navigation.toRoute
 import app.brokoli5191.selkie.R
 import app.brokoli5191.selkie.backup.BackupDocuments
 import app.brokoli5191.selkie.backup.BackupFile
@@ -34,7 +29,9 @@ import app.brokoli5191.selkie.storage.nameOf
 import app.brokoli5191.selkie.ui.component.OtherApps
 import app.brokoli5191.selkie.ui.component.rememberOtherApps
 import app.brokoli5191.selkie.ui.navigation.Navigator
+import app.brokoli5191.selkie.ui.navigation.Navigators
 import app.brokoli5191.selkie.ui.navigation.Route
+import app.brokoli5191.selkie.ui.navigation.page
 import app.brokoli5191.selkie.ui.settings.FolderChoices
 import app.brokoli5191.selkie.ui.settings.FolderFixes
 import app.brokoli5191.selkie.ui.settings.RefusedFolderDialog
@@ -48,11 +45,10 @@ import org.koin.androidx.compose.koinViewModel
 import org.koin.compose.koinInject
 import org.koin.core.parameter.parametersOf
 
-fun NavGraphBuilder.backupPages(navigator: Navigator) {
-    composable<Route.Backup> { BackupPage(navigator) }
-    composable<Route.Restore> { entry ->
-        val file = entry.toRoute<Route.Restore>().file.toUri()
-        RestorePage(navigator, koinViewModel { parametersOf(file) })
+fun NavGraphBuilder.backupPages(navigators: Navigators) {
+    page<Route.Backup>(navigators) { BackupPage(it) }
+    page<Route.Restore>(navigators) {
+        RestorePage(it, koinViewModel { parametersOf(file.toUri()) })
     }
 }
 
@@ -67,15 +63,7 @@ internal fun BackupPage(navigator: Navigator, viewModel: BackupViewModel = koinV
     val scope = rememberCoroutineScope()
     val snackbars = remember { SnackbarHostState() }
     val apps = rememberOtherApps(snackbars)
-    // Android hands over the file before the page is in front again, and until then no other page
-    // opens.
-    var chosen by rememberSaveable { mutableStateOf<String?>(null) }
-    LifecycleResumeEffect(chosen) {
-        chosen?.let { navigator.open(Route.Restore(it)) }
-        chosen = null
-        onPauseOrDispose {}
-    }
-    val toRestore = rememberBackupPicker(apps) { chosen = it.toString() }
+    val toRestore = rememberBackupPicker(apps) { navigator.open(Route.Restore(it.toString())) }
     val place =
         rememberLauncherForActivityResult(CreateDocument(BackupDocuments.MIME_TYPE)) { document ->
             if (document != null) {

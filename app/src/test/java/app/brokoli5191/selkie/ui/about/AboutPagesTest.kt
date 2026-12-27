@@ -52,7 +52,7 @@ class AboutPagesTest {
                 KoinIsolatedContext(koin) {
                     SelkieTheme {
                         NavHost(controller, startDestination = Route.About) {
-                            aboutPages(PagesOnly(controller))
+                            aboutPages { PagesOnly(controller, it) }
                         }
                     }
                 }

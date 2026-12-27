@@ -88,9 +88,8 @@ class SettingsPagesTest {
                 val controller = rememberNavController()
                 SelkieTheme(settings) {
                     NavHost(controller, startDestination = Route.Settings) {
-                        val navigator = PagesOnly(controller)
-                        settingsPages(navigator)
-                        behaviorPages(navigator)
+                        settingsPages { PagesOnly(controller, it) }
+                        behaviorPages { PagesOnly(controller, it) }
                     }
                 }
             }

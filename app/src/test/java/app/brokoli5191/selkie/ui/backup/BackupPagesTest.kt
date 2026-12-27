@@ -115,7 +115,7 @@ class BackupPagesTest {
                             val controller = rememberNavController()
                             NavHost(controller, startDestination = Route.Home) {
                                 composable<Route.Home> { Text("Downloads") }
-                                backupPages(PagesOnly(controller))
+                                backupPages { PagesOnly(controller, it) }
                             }
                             LaunchedEffect(Unit) { controller.navigate(page) }
                         }

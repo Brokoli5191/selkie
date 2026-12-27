@@ -24,7 +24,6 @@ import androidx.core.app.ActivityCompat
 import androidx.lifecycle.compose.LifecycleStartEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavGraphBuilder
-import androidx.navigation.compose.composable
 import app.brokoli5191.selkie.R
 import app.brokoli5191.selkie.engine.Tool
 import app.brokoli5191.selkie.engine.YtDlpChannel
@@ -38,7 +37,9 @@ import app.brokoli5191.selkie.ui.component.openAppSettings
 import app.brokoli5191.selkie.ui.component.rememberOtherApps
 import app.brokoli5191.selkie.ui.component.textInClipboard
 import app.brokoli5191.selkie.ui.navigation.Navigator
+import app.brokoli5191.selkie.ui.navigation.Navigators
 import app.brokoli5191.selkie.ui.navigation.Route
+import app.brokoli5191.selkie.ui.navigation.page
 import app.brokoli5191.selkie.ui.sheet.rememberLocalNetworkQuestion
 import app.brokoli5191.selkie.util.ProjectLinks
 import java.util.Locale
@@ -49,13 +50,13 @@ import kotlinx.coroutines.withContext
 import org.koin.androidx.compose.koinViewModel
 import org.koin.compose.koinInject
 
-fun NavGraphBuilder.behaviorPages(navigator: Navigator) {
-    composable<Route.Downloads> { DownloadsPage(navigator) }
-    composable<Route.Archive> { ArchivePage(navigator) }
-    composable<Route.Network> { NetworkPage(navigator) }
-    composable<Route.Updates> { UpdatesPage(navigator) }
-    composable<Route.Language> { LanguagePage(navigator) }
-    composable<Route.Troubleshooting> { TroubleshootingPage(navigator) }
+fun NavGraphBuilder.behaviorPages(navigators: Navigators) {
+    page<Route.Downloads>(navigators) { DownloadsPage(it) }
+    page<Route.Archive>(navigators) { ArchivePage(it) }
+    page<Route.Network>(navigators) { NetworkPage(it) }
+    page<Route.Updates>(navigators) { UpdatesPage(it) }
+    page<Route.Language>(navigators) { LanguagePage(it) }
+    page<Route.Troubleshooting>(navigators) { TroubleshootingPage(it) }
 }
 
 @Composable

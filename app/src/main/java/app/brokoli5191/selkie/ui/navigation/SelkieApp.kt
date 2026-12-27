@@ -1,6 +1,5 @@
 package app.brokoli5191.selkie.ui.navigation
 
-import androidx.compose.animation.scaleOut
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
@@ -13,8 +12,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.navigation.NavBackStackEntry
 import androidx.navigation.NavHostController
-import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.rememberNavController
 import app.brokoli5191.selkie.download.Task
 import app.brokoli5191.selkie.settings.Memory
@@ -40,7 +39,7 @@ fun SelkieApp(settings: Settings, sheet: SheetViewModel) {
     var backup by rememberSaveable { mutableStateOf<String?>(null) }
     Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.screen)) {
         if (settings[Memory.WasWelcomed]) {
-            Pages(sheet, backup, onBackupOpened = { backup = null })
+            AppPages(sheet, backup, onBackupOpened = { backup = null })
             DownloadFlow(sheet, settings)
         } else {
             WelcomeScreen(
@@ -57,29 +56,20 @@ fun SelkieApp(settings: Settings, sheet: SheetViewModel) {
 
 /** @param backup a file to restore on top of the first page */
 @Composable
-private fun Pages(sheet: SheetViewModel, backup: String?, onBackupOpened: () -> Unit) {
+private fun AppPages(sheet: SheetViewModel, backup: String?, onBackupOpened: () -> Unit) {
     val controller = rememberNavController()
-    val navigator = remember(controller, sheet) { AppNavigator(controller, sheet) }
-    val motion = MaterialTheme.motionScheme
-    NavHost(
-        navController = controller,
-        startDestination = Route.Home,
-        enterTransition = { motion.openPage() },
-        exitTransition = { motion.coverPage() },
-        popEnterTransition = { motion.uncoverPage() },
-        popExitTransition = { motion.closePage() },
-        predictivePopEnterTransition = { motion.uncoverPage() },
-        predictivePopExitTransition = { scaleOut(targetScale = PULLED_BACK) },
-    ) {
-        homePages(navigator)
-        historyPages(navigator)
-        logPages(navigator)
-        settingsPages(navigator)
-        behaviorPages(navigator)
-        cookiePages(navigator)
-        commandPages(navigator)
-        backupPages(navigator)
-        aboutPages(navigator)
+    val navigators: Navigators =
+        remember(controller, sheet) { { page -> AppNavigator(controller, page, sheet) } }
+    Pages(controller, start = Route.Home) {
+        homePages(navigators)
+        historyPages(navigators)
+        logPages(navigators)
+        settingsPages(navigators)
+        behaviorPages(navigators)
+        cookiePages(navigators)
+        commandPages(navigators)
+        backupPages(navigators)
+        aboutPages(navigators)
     }
     LaunchedEffect(backup) {
         if (backup != null) {
@@ -89,8 +79,11 @@ private fun Pages(sheet: SheetViewModel, backup: String?, onBackupOpened: () -> 
     }
 }
 
-private class AppNavigator(controller: NavHostController, private val sheet: SheetViewModel) :
-    PageNavigator(controller) {
+private class AppNavigator(
+    controller: NavHostController,
+    page: NavBackStackEntry,
+    private val sheet: SheetViewModel,
+) : PageNavigator(controller, page) {
     override fun download(links: List<String>) = sheet.open(links)
 
     override fun chooseAgain(task: Task) = sheet.chooseAgain(task)

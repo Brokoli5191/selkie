@@ -1,5 +1,6 @@
 package app.brokoli5191.selkie.ui.navigation
 
+import androidx.navigation.NavBackStackEntry
 import androidx.navigation.NavHostController
 import app.brokoli5191.selkie.download.Task
 
@@ -33,7 +34,8 @@ internal class RecordingNavigator : Navigator {
 }
 
 /** The navigator of the app without the sheet for downloads. */
-internal class PagesOnly(controller: NavHostController) : PageNavigator(controller) {
+internal class PagesOnly(controller: NavHostController, page: NavBackStackEntry) :
+    PageNavigator(controller, page) {
     override fun download(links: List<String>) = error("Nobody asked for a download")
 
     override fun chooseAgain(task: Task) = error("Nobody wants to choose again")

@@ -155,7 +155,7 @@ class CookiePagesTest {
         show {
             val controller = rememberNavController()
             NavHost(controller, startDestination = start) {
-                cookiePages(PagesOnly(controller))
+                cookiePages { PagesOnly(controller, it) }
             }
         }
     }

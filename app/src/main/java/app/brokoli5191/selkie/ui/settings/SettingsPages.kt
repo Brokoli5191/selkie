@@ -8,7 +8,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.navigation.NavGraphBuilder
-import androidx.navigation.compose.composable
 import app.brokoli5191.selkie.BuildConfig
 import app.brokoli5191.selkie.R
 import app.brokoli5191.selkie.media.MediaType
@@ -19,17 +18,19 @@ import app.brokoli5191.selkie.settings.Storage
 import app.brokoli5191.selkie.storage.DeviceFolderAccess
 import app.brokoli5191.selkie.ui.component.rememberOtherApps
 import app.brokoli5191.selkie.ui.navigation.Navigator
+import app.brokoli5191.selkie.ui.navigation.Navigators
 import app.brokoli5191.selkie.ui.navigation.Route
+import app.brokoli5191.selkie.ui.navigation.page
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import org.koin.compose.koinInject
 
-fun NavGraphBuilder.settingsPages(navigator: Navigator) {
-    composable<Route.Settings> { SettingsPage(navigator) }
-    composable<Route.Format> { FormatPage(navigator) }
-    composable<Route.Subtitles> { SubtitlePage(navigator) }
-    composable<Route.Folders> { FolderPage(navigator) }
-    composable<Route.Appearance> {
+fun NavGraphBuilder.settingsPages(navigators: Navigators) {
+    page<Route.Settings>(navigators) { SettingsPage(it) }
+    page<Route.Format>(navigators) { FormatPage(it) }
+    page<Route.Subtitles>(navigators) { SubtitlePage(it) }
+    page<Route.Folders>(navigators) { FolderPage(it) }
+    page<Route.Appearance>(navigators) { navigator ->
         AppearanceScreen(
             settings = koinInject<Settings>(),
             onBack = navigator::back,

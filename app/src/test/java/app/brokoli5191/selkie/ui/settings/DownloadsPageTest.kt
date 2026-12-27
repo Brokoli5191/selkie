@@ -48,7 +48,7 @@ class DownloadsPageTest {
             val controller = rememberNavController()
             SelkieTheme(settings) {
                 NavHost(controller, startDestination = Route.Downloads) {
-                    behaviorPages(PagesOnly(controller))
+                    behaviorPages { PagesOnly(controller, it) }
                 }
             }
         }

@@ -56,7 +56,7 @@ class NetworkPageTest {
             CompositionLocalProvider(LocalActivityResultRegistryOwner provides user) {
                 SelkieTheme(settings) {
                     NavHost(controller, startDestination = Route.Network) {
-                        behaviorPages(PagesOnly(controller))
+                        behaviorPages { PagesOnly(controller, it) }
                     }
                 }
             }
