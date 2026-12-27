@@ -16,6 +16,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
@@ -32,6 +33,7 @@ import app.brokoli5191.selkie.ui.component.LengthLabel
 import app.brokoli5191.selkie.ui.component.MediaPreview
 import app.brokoli5191.selkie.ui.component.TextDialog
 import app.brokoli5191.selkie.ui.component.isNarrow
+import app.brokoli5191.selkie.ui.theme.SelkieShapes
 
 /** What the page is about. Large letters and narrow windows get the picture above the title. */
 @Composable
@@ -69,7 +71,7 @@ private fun Picture(media: MediaInfo, isSoundOnly: Boolean, onOpen: (address: St
         type = if (isSoundOnly) MediaType.Audio else MediaType.Video,
         modifier =
             if (address.isEmpty()) shape
-            else shape.clickable(role = Role.Button) { onOpen(address) },
+            else shape.clip(SelkieShapes.Media).clickable(role = Role.Button) { onOpen(address) },
         contentDescription =
             if (address.isEmpty()) null else stringResource(R.string.format_open_picture),
     ) {
