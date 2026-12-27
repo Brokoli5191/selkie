@@ -1,14 +1,22 @@
 package app.brokoli5191.selkie.ui.sheet
 
+import androidx.compose.ui.test.hasScrollToNodeAction
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performScrollToNode
 import app.brokoli5191.selkie.database.objects.CommandTemplate
 import app.brokoli5191.selkie.download.DownloadPreferences
 import app.brokoli5191.selkie.download.Format
 import app.brokoli5191.selkie.download.PlaylistEntry
 import app.brokoli5191.selkie.download.PlaylistResult
+import app.brokoli5191.selkie.download.TaskError
 import app.brokoli5191.selkie.download.VideoInfo
+import app.brokoli5191.selkie.engine.Tool
 import app.brokoli5191.selkie.errors.ErrorCategory
+import app.brokoli5191.selkie.gallery.Post
+import app.brokoli5191.selkie.gallery.PostPart
+import app.brokoli5191.selkie.media.MediaType
 import app.brokoli5191.selkie.settings.Behavior
 import app.brokoli5191.selkie.settings.DownloadKind
 import app.brokoli5191.selkie.settings.Memory
@@ -147,7 +155,118 @@ class SheetScreenshots(look: Look) : ScreenshotTest(look) {
 
     @Test fun message() = sheet("message", failed(ErrorCategory.LoginRequired), press = "Details")
 
-    @Test fun updating() = sheet("updating", options(Answer.Updating(isWaiting = true)))
+    @Test
+    fun updating() {
+        val error = Samples.error(ErrorCategory.ExtractorBroken)
+        sheet("updating", options(Answer.Updating(error, isWaiting = true)))
+    }
+
+    /** @param types of the parts, every picture has a shape of its own */
+    private fun post(vararg types: MediaType, isCut: Boolean = false) =
+        Post(
+            website = "Instagram",
+            id = "C1",
+            title = "The garden in October",
+            author = "Mira Garten",
+            url = link,
+            parts =
+                types.mapIndexed { index, type ->
+                    val shape = listOf("tall", "wide", "cover")[index % 3]
+                    PostPart(
+                        type = type,
+                        page = link,
+                        number = index + 1,
+                        position = types.take(index + 1).count { it == type },
+                        siblings = types.count { it == type },
+                        previewUrl = "https://example.com/$shape$index",
+                        width = if (shape == "wide") 1920 else 1080,
+                        height = if (shape == "tall") 1350 else 1080,
+                        duration = if (type == MediaType.Image) null else 42,
+                    )
+                },
+            isCut = isCut,
+        )
+
+    private fun images(count: Int) = post(*Array(count) { MediaType.Image })
+
+    private fun allOf(post: Post) = options(Answer.Images.of(post, DownloadKind.Video))
+
+    @Test fun images() = sheet("images", allOf(images(8)))
+
+    @Test
+    fun imagesChosen() {
+        val post = images(12)
+        val chosen = post.parts.filter { it.number in setOf(1, 2, 5) }.toSet()
+        sheet("imagesChosen", options(Answer.Images(post, chosen)))
+    }
+
+    @Test fun noImages() = sheet("noImages", options(Answer.Images(images(5), emptySet())))
+
+    @Test
+    fun mixed() =
+        sheet(
+            "mixed",
+            allOf(post(MediaType.Image, MediaType.Video, MediaType.Image, MediaType.Audio)),
+        )
+
+    @Test fun imagesMore() = sheet("imagesMore", allOf(images(3)), isOpen = true)
+
+    @Test fun oneImage() = sheet("oneImage", allOf(images(1)))
+
+    @Test
+    fun manyImages() {
+        sheet("manyImages", allOf(post(*Array(300) { MediaType.Image }, isCut = true)))
+        compose
+            .onNode(hasScrollToNodeAction())
+            .performScrollToNode(hasText("Selkie only shows", substring = true))
+        photograph("sheet/manyImagesEnd")
+    }
+
+    @Test
+    fun withImages() =
+        sheet(
+            "withImages",
+            options(Answer.Media(video, DownloadPreferences()))
+                .copy(withImages = post(MediaType.Video, MediaType.Image, MediaType.Image)),
+        )
+
+    private val withoutComponent =
+        TaskError(
+            category = ErrorCategory.ComponentMissing,
+            message = "gallery-dl is not installed",
+            step = TaskError.Step.LookUp,
+            tool = Tool.GalleryDl,
+        )
+
+    @Test
+    fun onlyMusic() =
+        sheet(
+            "onlyMusic",
+            options(
+                Answer.Media(
+                    song,
+                    DownloadPreferences(),
+                    withoutImages = Answer.Failed(withoutComponent),
+                ),
+                DownloadKind.Audio,
+            ),
+        )
+
+    @Test fun component() = sheet("component", options(Answer.Failed(withoutComponent)))
+
+    @Test
+    fun installing() =
+        sheet("installing", options(Answer.Updating(withoutComponent, isWaiting = false)))
+
+    @Test
+    fun notInstalled() {
+        val error =
+            withoutComponent.copy(
+                category = ErrorCategory.Network,
+                step = TaskError.Step.Install,
+            )
+        sheet("notInstalled", options(Answer.Failed(error)))
+    }
 
     @Test
     fun command() {

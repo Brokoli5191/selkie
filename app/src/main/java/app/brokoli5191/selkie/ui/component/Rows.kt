@@ -19,6 +19,7 @@ import androidx.compose.material3.Slider
 import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
+import androidx.compose.material3.TriStateCheckbox
 import androidx.compose.material3.rememberSliderState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -32,6 +33,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
@@ -195,6 +197,48 @@ fun RowPlace.CheckRow(
         contentPadding = RowPadding,
     ) {
         RowTitle(title)
+    }
+}
+
+/**
+ * Chooses everything in a list, or nothing if everything is chosen.
+ *
+ * @param chosen how many are chosen
+ * @param count how many there are
+ */
+@Composable
+fun RowPlace.AllRow(
+    title: String,
+    chosen: Int,
+    count: Int,
+    onToggle: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val haptics = LocalHapticFeedback.current
+    val state =
+        when (chosen) {
+            0 -> ToggleableState.Off
+            count -> ToggleableState.On
+            else -> ToggleableState.Indeterminate
+        }
+    ActionRow(
+        title = title,
+        onClick = {
+            haptics.performHapticFeedback(
+                if (state == ToggleableState.On) HapticFeedbackType.ToggleOff
+                else HapticFeedbackType.ToggleOn,
+            )
+            onToggle()
+        },
+        modifier =
+            modifier.semantics {
+                role = Role.Checkbox
+                toggleableState = state
+            },
+        text = stringResource(R.string.selected_count, chosen, count),
+        enabled = count > 0,
+    ) {
+        TriStateCheckbox(state, onClick = null, enabled = count > 0)
     }
 }
 

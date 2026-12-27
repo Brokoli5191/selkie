@@ -21,8 +21,8 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.dp
 import app.brokoli5191.selkie.R
 import app.brokoli5191.selkie.download.TaskError
+import app.brokoli5191.selkie.errors.ErrorCategory
 import app.brokoli5191.selkie.errors.Remedy
-import app.brokoli5191.selkie.errors.remedy
 import app.brokoli5191.selkie.service.advice
 import app.brokoli5191.selkie.service.label
 import app.brokoli5191.selkie.service.title
@@ -35,10 +35,10 @@ import app.brokoli5191.selkie.ui.theme.SelkieShapes
 import app.brokoli5191.selkie.ui.theme.inset
 
 /**
- * Says why a link could not be looked up and offers what helps. What yt-dlp has written stays one
- * tap away.
+ * Says why a link could not be looked up and offers what helps. What the program has written stays
+ * one tap away.
  *
- * @param isNewest whether this has happened with the newest yt-dlp there is
+ * @param isNewest whether this has happened with the newest version there is
  * @param onFix gets everything except [Remedy.ShowDetails]
  */
 @Composable
@@ -49,14 +49,14 @@ fun ErrorNotice(
     modifier: Modifier = Modifier,
 ) {
     var showsMessage by rememberSaveable { mutableStateOf(false) }
-    val remedy = error.category.remedy?.forLookup
+    val remedy = error.remedy?.forLookup
     val isUnknown = remedy == Remedy.ShowDetails
     Notice(
         text = stringResource(error.advice(isNewest)),
-        icon = R.drawable.ic_error,
+        icon = error.icon,
         modifier = modifier,
         title = stringResource(error.title),
-        kind = NoticeKind.Problem,
+        kind = error.kind,
         action = remedy?.let { stringResource(it.label) },
         onAction = { if (isUnknown) showsMessage = true else remedy?.let(onFix) },
         // If nobody knows what is wrong, it can only be tried once more.
@@ -78,7 +78,18 @@ private val Remedy.forLookup: Remedy
             else -> this
         }
 
-/** The words of yt-dlp itself, for whoever wants to look them up or pass them on. */
+/** Nothing is wrong. Nobody has needed the program before. */
+private val TaskError.isOffer: Boolean
+    get() = category == ErrorCategory.ComponentMissing
+
+@get:DrawableRes
+internal val TaskError.icon: Int
+    get() = if (isOffer) R.drawable.ic_image else R.drawable.ic_error
+
+internal val TaskError.kind: NoticeKind
+    get() = if (isOffer) NoticeKind.Hint else NoticeKind.Problem
+
+/** The words of the program itself, for whoever wants to look them up or pass them on. */
 @Composable
 fun MessageDialog(message: String, onDismiss: () -> Unit) {
     val context = LocalContext.current
@@ -122,6 +133,7 @@ val Remedy.icon: Int
             Remedy.Retry -> R.drawable.ic_refresh
             Remedy.FreeSpace -> R.drawable.ic_hard_drive
             Remedy.ChooseFolder -> R.drawable.ic_folder
+            Remedy.InstallComponent -> R.drawable.ic_download
             Remedy.DownloadAnyway -> R.drawable.ic_download
             Remedy.ShowDetails -> R.drawable.ic_article
         }

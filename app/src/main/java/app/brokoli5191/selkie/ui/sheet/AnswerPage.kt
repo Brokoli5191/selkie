@@ -13,7 +13,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import app.brokoli5191.selkie.errors.Remedy
-import app.brokoli5191.selkie.service.ytDlpUpdateText
+import app.brokoli5191.selkie.service.updateText
 import app.brokoli5191.selkie.ui.component.Screen
 import app.brokoli5191.selkie.ui.component.ScreenFrame
 import app.brokoli5191.selkie.ui.component.experimental.Loading
@@ -45,7 +45,7 @@ internal fun AnswerPage(
                     Loading()
                     if (answer is Answer.Updating) {
                         Text(
-                            text = stringResource(ytDlpUpdateText(answer.isWaiting)),
+                            text = stringResource(updateText(answer.error, answer.isWaiting)),
                             modifier = Modifier.padding(top = 16.dp),
                             textAlign = TextAlign.Center,
                         )
@@ -66,6 +66,7 @@ internal fun AnswerPage(
             }
 
         is Answer.Media,
-        is Answer.Playlist -> content(answer)
+        is Answer.Playlist,
+        is Answer.Images -> content(answer)
     }
 }

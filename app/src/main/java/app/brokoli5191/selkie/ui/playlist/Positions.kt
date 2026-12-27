@@ -1,7 +1,6 @@
 package app.brokoli5191.selkie.ui.playlist
 
 import androidx.compose.runtime.saveable.Saver
-import androidx.compose.ui.state.ToggleableState
 
 /** Adds the video at this [position], or takes it away. */
 internal fun Set<Int>.toggle(position: Int): Set<Int> =
@@ -10,14 +9,6 @@ internal fun Set<Int>.toggle(position: Int): Set<Int> =
 /** Adds all [positions], or takes them away if none of them is missing. */
 internal fun Set<Int>.toggleAll(positions: Set<Int>): Set<Int> =
     if (containsAll(positions)) this - positions else this + positions
-
-/** How many of [positions] are chosen: all of them, some or none. */
-internal fun Set<Int>.stateOf(positions: Set<Int>): ToggleableState =
-    when (positions.count { it in this }) {
-        0 -> ToggleableState.Off
-        positions.size -> ToggleableState.On
-        else -> ToggleableState.Indeterminate
-    }
 
 /** What is wrong with a range that somebody has typed. */
 enum class RangeProblem {

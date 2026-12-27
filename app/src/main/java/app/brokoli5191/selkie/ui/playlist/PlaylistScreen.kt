@@ -8,7 +8,6 @@ import androidx.compose.foundation.text.input.clearText
 import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TriStateCheckbox
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
@@ -17,27 +16,21 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
-import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.semantics.toggleableState
-import androidx.compose.ui.state.ToggleableState
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
 import app.brokoli5191.selkie.R
 import app.brokoli5191.selkie.download.PlaylistResult
 import app.brokoli5191.selkie.ui.component.ActionRow
+import app.brokoli5191.selkie.ui.component.AllRow
 import app.brokoli5191.selkie.ui.component.EmptyState
 import app.brokoli5191.selkie.ui.component.IconAction
 import app.brokoli5191.selkie.ui.component.MainButton
-import app.brokoli5191.selkie.ui.component.RowPlace
 import app.brokoli5191.selkie.ui.component.Screen
 import app.brokoli5191.selkie.ui.component.TextInput
 import app.brokoli5191.selkie.ui.component.animatedItem
@@ -104,10 +97,12 @@ fun PlaylistScreen(
                 row(key = "all") {
                     AllRow(
                         title =
-                            if (isSearching) R.string.playlist_select_found
-                            else R.string.select_all,
-                        chosen = chosen,
-                        positions = positions,
+                            stringResource(
+                                if (isSearching) R.string.playlist_select_found
+                                else R.string.select_all,
+                            ),
+                        chosen = positions.count { it in chosen },
+                        count = positions.size,
                         onToggle = { chosen = chosen.toggleAll(positions) },
                     )
                 }
@@ -193,47 +188,6 @@ private fun SearchField(query: TextFieldState, modifier: Modifier = Modifier) {
         keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
         onKeyboardAction = { keyboard?.hide() },
     )
-}
-
-/**
- * Chooses everything at once, or nothing.
- *
- * @param positions of the videos that it is about
- */
-@Composable
-private fun RowPlace.AllRow(
-    title: Int,
-    chosen: Set<Int>,
-    positions: Set<Int>,
-    onToggle: () -> Unit,
-) {
-    val haptics = LocalHapticFeedback.current
-    val state = chosen.stateOf(positions)
-    val canChange = positions.isNotEmpty()
-    ActionRow(
-        title = stringResource(title),
-        onClick = {
-            haptics.performHapticFeedback(
-                if (state == ToggleableState.On) HapticFeedbackType.ToggleOff
-                else HapticFeedbackType.ToggleOn,
-            )
-            onToggle()
-        },
-        modifier =
-            Modifier.semantics {
-                role = Role.Checkbox
-                toggleableState = state
-            },
-        text =
-            stringResource(
-                R.string.playlist_selected_count,
-                positions.count { it in chosen },
-                positions.size,
-            ),
-        enabled = canChange,
-    ) {
-        TriStateCheckbox(state, onClick = null, enabled = canChange)
-    }
 }
 
 /** So many videos can be found by looking. */

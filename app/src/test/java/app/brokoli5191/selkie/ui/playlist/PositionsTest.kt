@@ -1,7 +1,6 @@
 package app.brokoli5191.selkie.ui.playlist
 
 import androidx.compose.runtime.saveable.SaverScope
-import androidx.compose.ui.state.ToggleableState
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -33,16 +32,6 @@ class PositionsTest {
 
         assertEquals(setOf(9, 2, 3), setOf(9, 2).toggleAll(found))
         assertEquals(setOf(9), setOf(9, 2, 3).toggleAll(found))
-    }
-
-    @Test
-    fun `the state says whether all are chosen, some or none`() {
-        val all = setOf(1, 2, 3)
-
-        assertEquals(ToggleableState.Off, setOf(9).stateOf(all))
-        assertEquals(ToggleableState.Indeterminate, setOf(9, 1).stateOf(all))
-        assertEquals(ToggleableState.On, setOf(9, 1, 2, 3).stateOf(all))
-        assertEquals(ToggleableState.Off, setOf(9).stateOf(emptySet()))
     }
 
     @Test

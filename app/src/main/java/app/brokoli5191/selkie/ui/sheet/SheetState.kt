@@ -5,6 +5,9 @@ import app.brokoli5191.selkie.download.DownloadPreferences
 import app.brokoli5191.selkie.download.PlaylistResult
 import app.brokoli5191.selkie.download.TaskError
 import app.brokoli5191.selkie.download.VideoInfo
+import app.brokoli5191.selkie.gallery.Post
+import app.brokoli5191.selkie.gallery.PostPart
+import app.brokoli5191.selkie.media.MediaType
 import app.brokoli5191.selkie.settings.DownloadKind
 
 /** Where somebody is on the way from links to downloads. */
@@ -16,6 +19,8 @@ data class SheetState(
     val kind: DownloadKind = DownloadKind.Video,
     /** What is behind the link. Nobody asks if there are several. */
     val answer: Answer = Answer.None,
+    /** The same post as in [answer], but with the images that yt-dlp has not mentioned. */
+    val withImages: Post? = null,
     /** What is in the playlist to which the video behind the link belongs. */
     val wholePlaylist: Answer = Answer.None,
     /** The task that has failed. The new ones take its place. */
@@ -54,21 +59,61 @@ sealed interface Answer {
     data object Loading : Answer
 
     /**
-     * Needs a newer yt-dlp first.
+     * Needs another program or a newer one first.
      *
+     * @param error what was not possible without it
      * @param isWaiting whether downloads still use the old one
      */
-    data class Updating(val isWaiting: Boolean) : Answer
+    data class Updating(val error: TaskError, val isWaiting: Boolean) : Answer
 
-    /** @param lookedUpFor what yt-dlp has made its suggestion for */
-    data class Media(val info: VideoInfo, val lookedUpFor: DownloadPreferences) : Answer
+    /**
+     * @param lookedUpFor what yt-dlp has made its suggestion for
+     * @param withoutImages why only the music of a post is here
+     */
+    data class Media(
+        val info: VideoInfo,
+        val lookedUpFor: DownloadPreferences,
+        val withoutImages: Failed? = null,
+    ) : Answer
 
     data class Playlist(val playlist: PlaylistResult) : Answer
 
-    /** @param isNewest whether this is all that the newest yt-dlp has to say */
+    /** Images, and maybe videos and music next to them. */
+    data class Images(val post: Post, val chosen: Set<PostPart>) : Answer {
+        /** In the order of the post. */
+        val chosenParts: List<PostPart>
+            get() = post.parts.filter(chosen::contains)
+
+        fun toggled(part: PostPart) =
+            copy(chosen = if (part in chosen) chosen - part else chosen + part)
+
+        /** Chooses everything, or nothing if everything is chosen. */
+        fun allToggled() =
+            copy(chosen = if (chosen.size < post.parts.size) post.parts.toSet() else emptySet())
+
+        companion object {
+            /** Everything is chosen at first, except for those who are here for the music. */
+            fun of(post: Post, kind: DownloadKind): Images {
+                val music = post.parts.filter { it.type == MediaType.Audio }
+                val wantsMusic = kind == DownloadKind.Audio && music.isNotEmpty()
+                return Images(post, (if (wantsMusic) music else post.parts).toSet())
+            }
+        }
+    }
+
+    /** @param isNewest whether this is all that the newest version has to say */
     data class Failed(val error: TaskError, val isNewest: Boolean = false) : Answer
 
     /** Whether there is more to come without any help. */
     val isOnItsWay: Boolean
         get() = this == Loading || this is Updating
+
+    /** What did not work, even if there is something else to show. */
+    val problem: Failed?
+        get() =
+            when (this) {
+                is Failed -> this
+                is Media -> withoutImages
+                else -> null
+            }
 }

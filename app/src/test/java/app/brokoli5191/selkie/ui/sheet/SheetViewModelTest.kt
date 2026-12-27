@@ -9,15 +9,21 @@ import app.brokoli5191.selkie.download.DownloadPreferences
 import app.brokoli5191.selkie.download.FakeConnections
 import app.brokoli5191.selkie.download.FakeYtDlp
 import app.brokoli5191.selkie.download.FormatChoice
+import app.brokoli5191.selkie.download.LinkLookup
 import app.brokoli5191.selkie.download.MediaLookup
 import app.brokoli5191.selkie.download.Resolution
 import app.brokoli5191.selkie.download.Task
+import app.brokoli5191.selkie.download.TaskState
 import app.brokoli5191.selkie.download.TestQueue
 import app.brokoli5191.selkie.download.YtDlpArguments
 import app.brokoli5191.selkie.download.failure
 import app.brokoli5191.selkie.engine.ProcessOutput
 import app.brokoli5191.selkie.errors.ErrorCategory
 import app.brokoli5191.selkie.errors.Remedy
+import app.brokoli5191.selkie.gallery.FakeGalleryDl
+import app.brokoli5191.selkie.gallery.GalleryDlArguments
+import app.brokoli5191.selkie.gallery.PostLookup
+import app.brokoli5191.selkie.gallery.postJson
 import app.brokoli5191.selkie.media.MediaType
 import app.brokoli5191.selkie.settings.Behavior
 import app.brokoli5191.selkie.settings.DownloadKind
@@ -58,6 +64,8 @@ class SheetViewModelTest {
 
     private val link = "https://example.com/1"
     private val otherLink = "https://example.com/2"
+    private val photo = "https://www.tiktok.com/@mira/photo/7240000000000000630"
+    private val tweet = "https://x.com/mira/status/20"
     private val settings = fakeSettings()
     private val songs = CommandTemplate(id = 1, name = "Songs", template = "-x")
     private val covers = CommandTemplate(id = 2, name = "Covers", template = "--write-thumbnail")
@@ -73,6 +81,15 @@ class SheetViewModelTest {
             canceled += url
             throw e
         }
+    }
+
+    /** What gallery-dl finds in every post, by the endings of the files. */
+    private var postFiles = emptyList<String>()
+    private var galleryDlError: String? = null
+    private val galleryDl = FakeGalleryDl {
+        galleryDlError?.let(::print)
+        answer(if (postFiles.isEmpty()) "[]" else postJson(*postFiles.toTypedArray()))
+        end()
     }
     private lateinit var queue: TestQueue
     private lateinit var viewModel: SheetViewModel
@@ -94,12 +111,22 @@ class SheetViewModelTest {
     private fun newViewModel(dispatcher: CoroutineDispatcher, commands: CommandDao) =
         SheetViewModel(
             lookup =
-                MediaLookup(
-                    ytDlp = ytDlp,
-                    arguments = YtDlpArguments("certificates") { false },
-                    connections = FakeConnections(),
-                    folder = folder.root,
-                    dispatcher = dispatcher,
+                LinkLookup(
+                    media =
+                        MediaLookup(
+                            ytDlp = ytDlp,
+                            arguments = YtDlpArguments("certificates") { false },
+                            connections = FakeConnections(),
+                            folder = folder.root,
+                            dispatcher = dispatcher,
+                        ),
+                    posts =
+                        PostLookup(
+                            galleryDl,
+                            GalleryDlArguments("ffmpeg", folder.root),
+                            FakeConnections(),
+                            dispatcher,
+                        ),
                 ),
             downloader = queue.downloader,
             settings = settings,
@@ -110,7 +137,7 @@ class SheetViewModelTest {
                     File(folder.root, "archive"),
                 ),
             commands = commands,
-            repair = queue.repair,
+            repairOf = queue::repairOf,
         )
 
     private fun TestScope.open(vararg links: String) {
@@ -594,13 +621,16 @@ class SheetViewModelTest {
     private val error: Answer.Failed
         get() = state.answer as Answer.Failed
 
+    private val updating: Answer.Updating?
+        get() = state.answer as? Answer.Updating
+
     @Test
     fun `asks again with a newer yt-dlp`() = runSheetTest {
         queue.repair.isAllowed = true
         open(link)
 
         failWithOldYtDlp(next = foundVideo("Otters"))
-        assertEquals(Answer.Updating(isWaiting = false), state.answer)
+        assertEquals(false, updating?.isWaiting)
         finishUpdate("2")
 
         assertEquals("Otters", title)
@@ -642,7 +672,7 @@ class SheetViewModelTest {
 
         viewModel.fix(Remedy.UpdateAndRetry)
         runCurrent()
-        assertEquals(Answer.Updating(isWaiting = false), state.answer)
+        assertEquals(false, updating?.isWaiting)
         finishUpdate("2")
 
         assertEquals("Otters", title)
@@ -669,7 +699,7 @@ class SheetViewModelTest {
 
         failWithOldYtDlp()
 
-        assertEquals(Answer.Updating(isWaiting = true), state.answer)
+        assertEquals(true, updating?.isWaiting)
     }
 
     @Test
@@ -683,6 +713,189 @@ class SheetViewModelTest {
 
         assertEquals(SheetState(), state)
         assertEquals(1, ytDlp.calls.size)
+    }
+
+    private val images: Answer.Images
+        get() = state.answer as Answer.Images
+
+    private fun TestScope.openPost(vararg files: String, url: String = photo) {
+        postFiles = files.asList()
+        open(url)
+    }
+
+    @Test
+    fun `shows everything that is in a post with images`() = runSheetTest {
+        openPost("jpg", "mp4", "mp3")
+
+        assertEquals(Step.Options, state.step)
+        assertEquals(3, images.post.parts.size)
+        assertEquals(images.post.parts, images.chosenParts)
+        assertTrue(ytDlp.calls.isEmpty())
+    }
+
+    @Test
+    fun `whoever wants audio gets the music of a post at first`() = runSheetTest {
+        settings[Memory.LastType] = DownloadKind.Audio
+
+        openPost("jpg", "mp3")
+        assertEquals(listOf(MediaType.Audio), images.chosenParts.map { it.type })
+
+        openPost("jpg", "jpg")
+        assertEquals(2, images.chosen.size)
+    }
+
+    @Test
+    fun `downloads the parts of a post that somebody has chosen`() = runSheetTest {
+        openPost("jpg", "png", "mp3")
+        val (first, second, music) = images.post.parts
+
+        viewModel.toggle(music)
+        viewModel.toggle(first)
+        viewModel.toggle(first)
+        viewModel.toggle(second)
+        viewModel.download()
+
+        val task = tasks.single()
+        val part = (task.job as Task.Job.Post).parts.single()
+        assertEquals(photo, task.url)
+        assertEquals("Garden", task.info.title)
+        assertEquals(setOf(MediaType.Image), task.types)
+        assertEquals(first.number, part.number)
+        // The queue is written to a file, and nobody looks at the previews any more.
+        assertTrue(first.previewUrl.isNotEmpty())
+        assertEquals("", part.previewUrl)
+    }
+
+    @Test
+    fun `there is nothing to download as long as nothing is chosen`() = runSheetTest {
+        openPost("jpg", "jpg")
+
+        viewModel.toggleAll()
+        viewModel.download()
+        assertTrue(tasks.isEmpty())
+        assertFalse(state.isDone)
+
+        viewModel.toggle(images.post.parts.first())
+        viewModel.toggleAll()
+        assertEquals(2, images.chosen.size)
+    }
+
+    @Test
+    fun `mentions the images next to the video of a post`() = runSheetTest {
+        openPost("mp4", "jpg", "jpg", url = tweet)
+        answer(foundVideo("Otters"), tweet)
+        assertEquals("Otters", title)
+        assertEquals(2, state.withImages?.count(MediaType.Image))
+
+        viewModel.showImages()
+
+        assertEquals(3, images.chosen.size)
+        assertNull(state.withImages)
+    }
+
+    @Test
+    fun `a post without a video shows its images`() = runSheetTest {
+        openPost("jpg", url = tweet)
+
+        answer(failed("[twitter] 20: No video could be found in this tweet"), tweet)
+
+        assertEquals(1, images.chosen.size)
+        assertNull(state.withImages)
+    }
+
+    private fun TestScope.finishInstallation(isSuccess: Boolean) {
+        if (isSuccess) galleryDl.version.value = "1.32.23"
+        queue.galleryDlRepair.finish(galleryDl.version.value)
+        runCurrent()
+    }
+
+    @Test
+    fun `shows the images as soon as gallery-dl is installed`() = runSheetTest {
+        galleryDl.version.value = null
+        // Other downloads do not have to wait for it, nor the other way round.
+        queue.enqueue(1)
+        openPost("jpg", "jpg")
+        assertEquals(ErrorCategory.ComponentMissing, error.error.category)
+        assertEquals(0, queue.galleryDlRepair.updates)
+
+        viewModel.fix(Remedy.InstallComponent)
+        runCurrent()
+        assertEquals(ErrorCategory.ComponentMissing, updating?.error?.category)
+        assertEquals(false, updating?.isWaiting)
+        finishInstallation(isSuccess = true)
+
+        assertEquals(2, images.chosen.size)
+        assertEquals(0, queue.repair.updates)
+    }
+
+    @Test
+    fun `says why gallery-dl could not be installed`() = runSheetTest {
+        galleryDl.version.value = null
+        openPost("jpg")
+
+        repeat(2) {
+            viewModel.fix(Remedy.InstallComponent)
+            runCurrent()
+            finishInstallation(isSuccess = false)
+
+            assertEquals(queue.galleryDlRepair.problem, error.error)
+        }
+        assertEquals(2, queue.galleryDlRepair.updates)
+    }
+
+    @Test
+    fun `the music of a post stays while its images are missing`() = runSheetTest {
+        galleryDl.version.value = null
+        val post = "https://www.tiktok.com/@mira/video/7240000000000000630"
+        open(post)
+        answer(foundVideo("Song", SOUND), post)
+        assertEquals("Song", title)
+        assertEquals(ErrorCategory.ComponentMissing, state.answer.problem?.error?.category)
+
+        viewModel.fix(Remedy.InstallComponent)
+        runCurrent()
+        finishInstallation(isSuccess = false)
+        assertEquals("Song", title)
+        assertEquals(queue.galleryDlRepair.problem, state.answer.problem?.error)
+
+        postFiles = listOf("jpg", "mp3")
+        viewModel.fix(Remedy.InstallComponent)
+        runCurrent()
+        finishInstallation(isSuccess = true)
+        assertEquals(1, images.post.count(MediaType.Image))
+    }
+
+    @Test
+    fun `an outdated gallery-dl is updated and not yt-dlp`() = runSheetTest {
+        galleryDlError = "[tiktok][error] An unexpected error occurred: KeyError - 'items'."
+        queue.galleryDlRepair.isAllowed = true
+        openPost()
+        assertEquals(ErrorCategory.ExtractorBroken, updating?.error?.category)
+
+        galleryDlError = null
+        postFiles = listOf("jpg", "jpg")
+        queue.galleryDlRepair.finish("1.33.0")
+        runCurrent()
+
+        assertEquals(2, images.chosen.size)
+        assertEquals(0, queue.repair.updates)
+    }
+
+    @Test
+    fun `images have no formats to choose from`() = runSheetTest {
+        postFiles = listOf("jpg", "jpg")
+        val error = failure(ErrorCategory.FormatUnavailable).error
+        val task =
+            Task(photo, Task.Job.Media(DownloadPreferences()), TaskState.Failed(error), id = "1")
+        queue.downloader.enqueue(task)
+
+        viewModel.chooseAgain(task)
+        assertEquals(Step.Formats, state.step)
+        runCurrent()
+        assertEquals(Step.Options, state.step)
+        viewModel.download()
+
+        assertEquals(2, (tasks.single().job as Task.Job.Post).parts.size)
     }
 
     @Test

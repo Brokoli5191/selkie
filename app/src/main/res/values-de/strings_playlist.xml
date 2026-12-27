@@ -12,7 +12,6 @@
     <string name="playlist_empty">Diese Playlist ist leer.</string>
     <string name="playlist_select_found">Alle gefundenen auswählen</string>
     <!-- Two numbers, for example "12 of 48 selected" -->
-    <string name="playlist_selected_count">%1$d von %2$d ausgewählt</string>
     <string name="playlist_private_video">Privates Video</string>
     <string name="playlist_deleted_video">Gelöschtes Video</string>
     <!-- Takes the place of a title, %d is the place of the video in the playlist -->

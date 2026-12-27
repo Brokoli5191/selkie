@@ -23,8 +23,20 @@ internal fun SheetPage(
     scroll: ScrollState = rememberScrollState(),
     content: @Composable ColumnScope.() -> Unit,
 ) {
+    SheetFrame(button, modifier) { place ->
+        Column(place.verticalScroll(scroll), content = content)
+    }
+}
+
+/** The same for something that scrolls on its own. */
+@Composable
+internal fun SheetFrame(
+    button: @Composable () -> Unit,
+    modifier: Modifier = Modifier,
+    content: @Composable (place: Modifier) -> Unit,
+) {
     Column(modifier.padding(horizontal = 16.dp)) {
-        Column(Modifier.weight(1f, fill = false).verticalScroll(scroll), content = content)
+        content(Modifier.weight(1f, fill = false))
         Box(Modifier.padding(vertical = 16.dp)) { button() }
     }
 }

@@ -34,6 +34,25 @@
     <string name="try_again">Try again</string>
     <string name="storage_permission_missing">Selkie is not allowed to save files. You can change that in the settings of Android.</string>
 
+    <!-- The parts of a post. The numbers are for example "3 of 12". -->
+    <string name="selected_count">%1$d of %2$d selected</string>
+    <string name="image_number">Image %1$d of %2$d</string>
+    <string name="video_number">Video %1$d of %2$d</string>
+    <string name="audio_number">Audio %1$d of %2$d</string>
+    <plurals name="download_images">
+        <item quantity="one">Download %d image</item>
+        <item quantity="other">Download %d images</item>
+    </plurals>
+    <plurals name="download_files">
+        <item quantity="one">Download %d file</item>
+        <item quantity="other">Download %d files</item>
+    </plurals>
+    <plurals name="post_has_images">
+        <item quantity="one">This post also has %d image</item>
+        <item quantity="other">This post also has %d images</item>
+    </plurals>
+    <string name="post_is_cut">Selkie only shows the first %d files of this post.</string>
+
     <!-- Formats -->
     <!-- %s is a size, for example "84 MB" -->
     <string name="about_size">about %s</string>

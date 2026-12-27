@@ -20,6 +20,8 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.layout.layout
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
@@ -28,6 +30,8 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import app.brokoli5191.selkie.R
 import app.brokoli5191.selkie.download.MediaInfo
@@ -36,12 +40,13 @@ import app.brokoli5191.selkie.errors.Remedy
 import app.brokoli5191.selkie.links.forDisplay
 import app.brokoli5191.selkie.links.host
 import app.brokoli5191.selkie.media.MediaType
-import app.brokoli5191.selkie.service.ytDlpUpdateText
+import app.brokoli5191.selkie.service.updateText
 import app.brokoli5191.selkie.ui.component.LengthLabel
 import app.brokoli5191.selkie.ui.component.MediaPreview
 import app.brokoli5191.selkie.ui.component.experimental.Loading
 import app.brokoli5191.selkie.ui.component.isLow
 import app.brokoli5191.selkie.ui.details.ErrorNotice
+import kotlin.math.roundToInt
 
 /**
  * Begins with the bare link and grows as soon as there is more to see.
@@ -78,18 +83,22 @@ internal fun LinkPreview(
                         else R.string.status_fetching_video_info,
                 )
 
-            is Answer.Updating -> BareLink(link, ytDlpUpdateText(shown.isWaiting))
-            is Answer.Media ->
-                MediaHeader(shown.info.toMediaInfo(), isSoundOnly = shown.info.isSoundOnly)
+            is Answer.Updating -> BareLink(link, updateText(shown.error, shown.isWaiting))
+            is Answer.Media -> {
+                val type = if (shown.info.isSoundOnly) MediaType.Audio else MediaType.Video
+                MediaHeader(shown.info.toMediaInfo(), type)
+            }
 
             is Answer.Playlist -> {
                 val count = shown.playlist.entries.orEmpty().size
                 MediaHeader(
                     info = shown.playlist.toMediaInfo(),
-                    isSoundOnly = false,
+                    type = MediaType.Video,
                     label = pluralStringResource(R.plurals.video_count, count, count),
                 )
             }
+
+            is Answer.Images -> MediaHeader(shown.post.toMediaInfo(), MediaType.Image)
 
             is Answer.Failed ->
                 Column {
@@ -138,11 +147,17 @@ private fun BareLink(link: String, @StringRes work: Int? = null) {
 /**
  * A large picture above the title. A cover, no picture at all or one in a window that is not high
  * enough stands beside it instead.
+ *
+ * @param ratio how much wider than high the large picture is
  */
 @Composable
-private fun MediaHeader(info: MediaInfo, isSoundOnly: Boolean, label: String? = null) {
-    val isSmall = isSoundOnly || isLow || info.thumbnailUrl.isEmpty()
-    val type = if (isSoundOnly) MediaType.Audio else MediaType.Video
+internal fun MediaHeader(
+    info: MediaInfo,
+    type: MediaType,
+    label: String? = null,
+    ratio: Float = 16f / 9,
+) {
+    val isSmall = type == MediaType.Audio || isLow || info.thumbnailUrl.isEmpty()
     val picture: @Composable (Modifier) -> Unit = { modifier ->
         MediaPreview(info.thumbnailUrl.ifEmpty { null }, type, modifier) {
             LengthLabel(info.duration, Modifier.align(Alignment.BottomEnd))
@@ -151,21 +166,30 @@ private fun MediaHeader(info: MediaInfo, isSoundOnly: Boolean, label: String? = 
     if (isSmall) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             picture(
-                if (isSoundOnly) Modifier.size(104.dp)
+                if (type == MediaType.Audio) Modifier.size(104.dp)
                 else Modifier.width(if (isLow) 152.dp else 104.dp).aspectRatio(16f / 9),
             )
             MediaTitle(info, label, Modifier.padding(start = 16.dp, end = 8.dp))
         }
     } else {
+        val highest = LocalWindowInfo.current.containerDpSize.height / 2
         Column {
-            picture(Modifier.fillMaxWidth().aspectRatio(16f / 9))
+            picture(Modifier.asWideAsPossible(ratio, highest))
             MediaTitle(info, label, Modifier.padding(start = 8.dp, top = 14.dp, end = 8.dp))
         }
     }
 }
 
+/** The height follows from the [ratio], but on a tablet there must be room for more than that. */
+private fun Modifier.asWideAsPossible(ratio: Float, highest: Dp) = layout { content, constraints ->
+    val width = constraints.maxWidth
+    val height = (width / ratio).roundToInt().coerceAtMost(highest.roundToPx())
+    val picture = content.measure(Constraints.fixed(width, height))
+    layout(width, height) { picture.place(0, 0) }
+}
+
 @Composable
-private fun MediaTitle(info: MediaInfo, label: String?, modifier: Modifier) {
+internal fun MediaTitle(info: MediaInfo, label: String?, modifier: Modifier) {
     Column(modifier) {
         Text(
             text = info.title,

@@ -11,8 +11,6 @@
     <string name="playlist_nothing_found">No title in this playlist matches that.</string>
     <string name="playlist_empty">This playlist is empty.</string>
     <string name="playlist_select_found">Select all found</string>
-    <!-- Two numbers, for example "12 of 48 selected" -->
-    <string name="playlist_selected_count">%1$d of %2$d selected</string>
     <string name="playlist_private_video">Private video</string>
     <string name="playlist_deleted_video">Deleted video</string>
     <!-- Takes the place of a title, %d is the place of the video in the playlist -->

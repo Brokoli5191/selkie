@@ -35,6 +35,25 @@
     <string name="try_again">Noch einmal versuchen</string>
     <string name="storage_permission_missing">Selkie darf keine Dateien speichern. Das kannst du in den Android-Einstellungen ändern.</string>
 
+    <!-- The parts of a post -->
+    <string name="selected_count">%1$d von %2$d ausgewählt</string>
+    <string name="image_number">Bild %1$d von %2$d</string>
+    <string name="video_number">Video %1$d von %2$d</string>
+    <string name="audio_number">Audio %1$d von %2$d</string>
+    <plurals name="download_images">
+        <item quantity="one">%d Bild herunterladen</item>
+        <item quantity="other">%d Bilder herunterladen</item>
+    </plurals>
+    <plurals name="download_files">
+        <item quantity="one">%d Datei herunterladen</item>
+        <item quantity="other">%d Dateien herunterladen</item>
+    </plurals>
+    <plurals name="post_has_images">
+        <item quantity="one">Dieser Beitrag hat auch %d Bild</item>
+        <item quantity="other">Dieser Beitrag hat auch %d Bilder</item>
+    </plurals>
+    <string name="post_is_cut">Selkie zeigt nur die ersten %d Dateien dieses Beitrags.</string>
+
     <!-- Formats -->
     <string name="about_size">etwa %s</string>
     <string name="up_to">Bis %s</string>

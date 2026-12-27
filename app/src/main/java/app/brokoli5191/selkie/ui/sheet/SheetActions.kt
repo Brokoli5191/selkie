@@ -1,6 +1,7 @@
 package app.brokoli5191.selkie.ui.sheet
 
 import app.brokoli5191.selkie.errors.Remedy
+import app.brokoli5191.selkie.gallery.PostPart
 import app.brokoli5191.selkie.settings.DownloadKind
 
 /** What can be done on the sheet for new downloads. */
@@ -22,6 +23,15 @@ interface SheetActions {
 
     /** Does what helps if nobody could find out what is behind the link. */
     fun fix(remedy: Remedy)
+
+    /** Chooses a part of a post, or not. */
+    fun toggle(part: PostPart)
+
+    /** Chooses all parts of a post, or none. */
+    fun toggleAll()
+
+    /** Shows the images next to the videos of a post. */
+    fun showImages()
 
     fun showFormats()
 

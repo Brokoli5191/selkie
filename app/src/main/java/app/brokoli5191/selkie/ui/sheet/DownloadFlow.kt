@@ -22,6 +22,7 @@ import app.brokoli5191.selkie.R
 import app.brokoli5191.selkie.cookies.loginPageOf
 import app.brokoli5191.selkie.database.objects.CommandTemplate
 import app.brokoli5191.selkie.errors.Remedy
+import app.brokoli5191.selkie.gallery.PostPart
 import app.brokoli5191.selkie.links.linksInClipboard
 import app.brokoli5191.selkie.settings.DownloadKind
 import app.brokoli5191.selkie.settings.Memory
@@ -134,7 +135,21 @@ private fun LeaveWhenDone(state: SheetState, settings: Settings, leave: () -> Un
     LaunchedEffect(state.isDone) { if (state.isDone) askAndLeave() }
 }
 
-/** What is on the sheet. It grows and shrinks with the step. */
+private enum class Page {
+    Links,
+    Options,
+    Images,
+}
+
+private val SheetState.page: Page
+    get() =
+        when {
+            step == Step.Links -> Page.Links
+            answer is Answer.Images && kind != DownloadKind.Command -> Page.Images
+            else -> Page.Options
+        }
+
+/** What is on the sheet. It grows and shrinks with the page. */
 @Composable
 internal fun SheetSteps(
     state: SheetState,
@@ -147,27 +162,37 @@ internal fun SheetSteps(
 ) {
     val motion = MaterialTheme.motionScheme
     AnimatedContent(
-        targetState = state.step == Step.Links,
+        // What disappears keeps what it has shown until then.
+        targetState = state,
         transitionSpec = {
             fadeIn(motion.defaultEffectsSpec())
                 .togetherWith(fadeOut(motion.fastEffectsSpec()))
                 .using(SizeTransform(clip = false) { _, _ -> motion.defaultSpatialSpec() })
         },
-        // The button is at the same place in both of them.
+        // The button is at the same place in all of them.
         contentAlignment = Alignment.BottomCenter,
-    ) { asksForLinks ->
-        if (asksForLinks) {
-            LinksStep(state.links, settings[Memory.SavedLinks], actions)
-        } else {
-            OptionsStep(
-                state = state,
-                settings = settings,
-                templates = templates,
-                willFit = willFit,
-                isStorageClosed = isStorageClosed,
-                actions = actions,
-                isSettingUp = isSettingUp,
-            )
+        contentKey = SheetState::page,
+    ) { shown ->
+        when (shown.page) {
+            Page.Links -> LinksStep(shown.links, settings[Memory.SavedLinks], actions)
+            Page.Images ->
+                ImagesStep(
+                    answer = shown.answer as Answer.Images,
+                    settings = settings,
+                    isStorageClosed = isStorageClosed,
+                    actions = actions,
+                )
+
+            Page.Options ->
+                OptionsStep(
+                    state = shown,
+                    settings = settings,
+                    templates = templates,
+                    willFit = willFit,
+                    isStorageClosed = isStorageClosed,
+                    actions = actions,
+                    isSettingUp = isSettingUp,
+                )
         }
     }
 }
@@ -197,6 +222,12 @@ private class Actions(
     override fun fix(remedy: Remedy) {
         if (remedy == Remedy.SignIn) sheet.close { fix.invoke(remedy) } else fix.invoke(remedy)
     }
+
+    override fun toggle(part: PostPart) = viewModel.toggle(part)
+
+    override fun toggleAll() = viewModel.toggleAll()
+
+    override fun showImages() = viewModel.showImages()
 
     override fun showFormats() = sheet.close(viewModel::showFormats)
 

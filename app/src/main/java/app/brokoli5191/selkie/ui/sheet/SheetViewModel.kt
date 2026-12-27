@@ -6,15 +6,17 @@ import app.brokoli5191.selkie.database.CommandDao
 import app.brokoli5191.selkie.database.objects.CommandTemplate
 import app.brokoli5191.selkie.download.Downloader
 import app.brokoli5191.selkie.download.FormatChoice
-import app.brokoli5191.selkie.download.MediaLookup
+import app.brokoli5191.selkie.download.LinkLookup
 import app.brokoli5191.selkie.download.Task
 import app.brokoli5191.selkie.download.TaskError
-import app.brokoli5191.selkie.download.YtDlpRepair
+import app.brokoli5191.selkie.download.ToolRepair
 import app.brokoli5191.selkie.download.choosesLike
 import app.brokoli5191.selkie.download.toTask
 import app.brokoli5191.selkie.download.toTasks
+import app.brokoli5191.selkie.engine.Tool
 import app.brokoli5191.selkie.errors.ErrorCategory
 import app.brokoli5191.selkie.errors.Remedy
+import app.brokoli5191.selkie.gallery.PostPart
 import app.brokoli5191.selkie.media.MediaType
 import app.brokoli5191.selkie.settings.Behavior
 import app.brokoli5191.selkie.settings.DownloadKind
@@ -39,12 +41,12 @@ import kotlinx.coroutines.launch
 
 /** Turns links into tasks for the queue. */
 class SheetViewModel(
-    private val lookup: MediaLookup,
+    private val lookup: LinkLookup,
     private val downloader: Downloader,
     private val settings: Settings,
     private val downloadSettings: DownloadSettings,
     private val commands: CommandDao,
-    private val repair: YtDlpRepair,
+    private val repairOf: (Tool) -> ToolRepair,
     /** Whether answers take longer because the programs have to be unpacked first. */
     val isSettingUp: Flow<Boolean> = flowOf(false),
 ) : ViewModel() {
@@ -139,19 +141,46 @@ class SheetViewModel(
     /** Does what helps against an error, as far as nobody has to leave the sheet for it. */
     fun fix(remedy: Remedy) {
         val state = state.value
-        val updatesFirst = remedy == Remedy.UpdateAndRetry
-        if (state.step == Step.Playlist && !state.isAboutPlaylist) askForPlaylist(updatesFirst)
-        else ask(updatesFirst)
+        val isAboutPlaylist = state.step == Step.Playlist && !state.isAboutPlaylist
+        val answer = if (isAboutPlaylist) state.wholePlaylist else state.answer
+        val needsUpdate = remedy == Remedy.UpdateAndRetry || remedy == Remedy.InstallComponent
+        val problem = answer.problem?.error?.takeIf { needsUpdate }
+        if (isAboutPlaylist) askForPlaylist(problem) else ask(problem)
     }
 
-    private fun ask(updatesFirst: Boolean = false) {
+    /** @param problem what an update shall help against before it asks */
+    private fun ask(problem: TaskError? = null) {
         question?.cancel()
-        mutableState.update { it.copy(answer = Answer.Loading) }
+        val before = state.value.answer
+        mutableState.update { it.copy(answer = Answer.Loading, withImages = null) }
         question = viewModelScope.launch {
-            answer(wholePlaylist = false, updatesFirst) { answer ->
+            answer(wholePlaylist = false, problem, before) { answer ->
                 mutableState.update { it.with(answer) }
             }
+            lookForImages()
         }
+    }
+
+    /** yt-dlp does not say that there are images next to the videos of a post. */
+    private suspend fun lookForImages() {
+        val state = state.value
+        if (state.answer !is Answer.Media && state.answer !is Answer.Playlist) return
+        val post = lookup.lookUpPicturesBeside(state.links.single()) ?: return
+        mutableState.update { it.copy(withImages = post) }
+    }
+
+    /** Shows everything that is in the post, and not only its videos. */
+    fun showImages() = mutableState.update {
+        val post = it.withImages ?: return@update it
+        it.copy(answer = Answer.Images.of(post, DownloadKind.Video), withImages = null)
+    }
+
+    fun toggle(part: PostPart) = changeChoice { it.toggled(part) }
+
+    fun toggleAll() = changeChoice(Answer.Images::allToggled)
+
+    private fun changeChoice(change: (Answer.Images) -> Answer.Images) = mutableState.update {
+        if (it.answer is Answer.Images) it.copy(answer = change(it.answer)) else it
     }
 
     private fun SheetState.with(answer: Answer): SheetState {
@@ -166,16 +195,21 @@ class SheetViewModel(
                     answer is Answer.Media && step == Step.Playlist && isAboutPlaylist ->
                         Step.Options
 
+                    // The sheet shows everything there is to choose from.
+                    answer is Answer.Images && (step == Step.Formats || step == Step.Playlist) ->
+                        Step.Options
+
                     else -> step
                 },
         )
     }
 
-    private fun askForPlaylist(updatesFirst: Boolean = false) {
+    private fun askForPlaylist(problem: TaskError? = null) {
         playlistQuestion?.cancel()
+        val before = state.value.wholePlaylist
         mutableState.update { it.copy(wholePlaylist = Answer.Loading) }
         playlistQuestion = viewModelScope.launch {
-            answer(wholePlaylist = true, updatesFirst) { answer ->
+            answer(wholePlaylist = true, problem, before) { answer ->
                 mutableState.update {
                     it.copy(wholePlaylist = if (answer is Answer.Media) NO_PLAYLIST else answer)
                 }
@@ -183,45 +217,76 @@ class SheetViewModel(
         }
     }
 
-    /** @param show gets what there is to say in the meantime, and at last the answer */
+    /**
+     * @param problem what an update shall help against before it asks
+     * @param before the answer that had this problem
+     * @param show gets what there is to say in the meantime, and at last the answer
+     */
     private suspend fun answer(
         wholePlaylist: Boolean,
-        updatesFirst: Boolean,
+        problem: TaskError?,
+        before: Answer,
         show: (Answer) -> Unit,
     ) {
-        val showUpdate = {
-            show(Answer.Updating(downloader.tasks.value.any { it.state.usesYtDlp }))
-        }
         var isNewest = false
-        if (updatesFirst) {
-            showUpdate()
-            isNewest = repair.update()
+        if (problem != null) {
+            show(updating(problem))
+            val failure = repairOf(problem.tool).update()
+            // Without the program, the website has nothing else to say.
+            if (failure != null && problem.remedy == Remedy.InstallComponent) {
+                return show(before.with(Answer.Failed(failure)))
+            }
+            isNewest = failure == null
             show(Answer.Loading)
         }
-        val version = repair.version
+        val versions = Tool.entries.associateWith { repairOf(it).version }
         val answer = lookUp(wholePlaylist, isNewest)
-        val isOutdated =
-            answer is Answer.Failed && answer.error.category == ErrorCategory.ExtractorBroken
-        if (!isOutdated || updatesFirst) return show(answer)
-
-        when (repair.repair(version, showUpdate)) {
-            YtDlpRepair.Result.Repaired -> {
+        val error = answer.problem?.error
+        if (error?.category != ErrorCategory.ExtractorBroken || problem != null) {
+            return show(answer)
+        }
+        val result =
+            repairOf(error.tool).repair(versions.getValue(error.tool)) { show(updating(error)) }
+        when (result) {
+            ToolRepair.Result.Repaired -> {
                 show(Answer.Loading)
                 show(lookUp(wholePlaylist, isNewest = true))
             }
 
-            YtDlpRepair.Result.NothingNewer -> show(answer.copy(isNewest = true))
-            YtDlpRepair.Result.NotUpdated -> show(answer)
+            ToolRepair.Result.NothingNewer ->
+                show(answer.with(Answer.Failed(error, isNewest = true)))
+
+            ToolRepair.Result.NotUpdated -> show(answer)
         }
     }
 
+    private fun updating(error: TaskError): Answer {
+        val isInUse = downloader.tasks.value.any { it.state.usesYtDlp }
+        return Answer.Updating(error, isWaiting = isInUse && error.tool == Tool.YtDlp)
+    }
+
+    /** The music of a post is still there, whatever is wrong with its images. */
+    private fun Answer.with(problem: Answer.Failed): Answer =
+        if (this is Answer.Media) copy(withoutImages = problem) else problem
+
     private suspend fun lookUp(wholePlaylist: Boolean, isNewest: Boolean): Answer {
-        val preferences = preferences(state.value.kind)
+        val kind = state.value.kind
+        val preferences = preferences(kind)
         val link = state.value.links.single()
-        return when (val result = lookup.lookUp(link, preferences, wholePlaylist)) {
-            is MediaLookup.Result.Media -> Answer.Media(result.info, preferences)
-            is MediaLookup.Result.Playlist -> Answer.Playlist(result.playlist)
-            is MediaLookup.Result.Failed -> Answer.Failed(result.error, isNewest)
+        val result =
+            if (wholePlaylist) lookup.lookUpPlaylist(link, preferences)
+            else lookup.lookUp(link, preferences)
+        return when (result) {
+            is LinkLookup.Result.Media ->
+                Answer.Media(
+                    info = result.info,
+                    lookedUpFor = preferences,
+                    withoutImages = result.problem?.let { Answer.Failed(it, isNewest) },
+                )
+
+            is LinkLookup.Result.Playlist -> Answer.Playlist(result.playlist)
+            is LinkLookup.Result.Pictures -> Answer.Images.of(result.post, kind)
+            is LinkLookup.Result.Failed -> Answer.Failed(result.error, isNewest)
         }
     }
 
@@ -288,6 +353,13 @@ class SheetViewModel(
         return when (val answer = state.answer) {
             is Answer.Media -> listOf(answer.info.toTask(link, preferences, answer.lookedUpFor))
             is Answer.Playlist -> listOf(answer.playlist.toTask(link, preferences))
+            is Answer.Images ->
+                listOfNotNull(
+                    answer.chosenParts
+                        .takeIf { it.isNotEmpty() }
+                        ?.let { answer.post.toTask(link, preferences, it) },
+                )
+
             else -> state.links.map { Task(it, Task.Job.Media(preferences)) }
         }
     }

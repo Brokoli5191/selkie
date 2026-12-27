@@ -23,6 +23,7 @@ import androidx.compose.ui.unit.dp
 import app.brokoli5191.selkie.R
 import app.brokoli5191.selkie.database.objects.CommandTemplate
 import app.brokoli5191.selkie.download.toMediaInfo
+import app.brokoli5191.selkie.media.MediaType
 import app.brokoli5191.selkie.settings.Behavior
 import app.brokoli5191.selkie.settings.Connection
 import app.brokoli5191.selkie.settings.DownloadKind
@@ -40,6 +41,7 @@ import app.brokoli5191.selkie.ui.component.RowGroup
 import app.brokoli5191.selkie.ui.component.RowGroupScope
 import app.brokoli5191.selkie.ui.component.SwitchRow
 import app.brokoli5191.selkie.ui.component.icon
+import app.brokoli5191.selkie.ui.details.ErrorNotice
 import app.brokoli5191.selkie.ui.text.audioFormatText
 import app.brokoli5191.selkie.ui.text.videoFormatText
 import kotlin.time.Duration.Companion.seconds
@@ -81,19 +83,11 @@ internal fun OptionsStep(
         modifier = modifier,
         scroll = scroll,
     ) {
-        if (isStorageClosed) {
-            Notice(
-                text = stringResource(R.string.storage_permission_missing),
-                icon = R.drawable.ic_folder,
-                modifier = Modifier.padding(bottom = 16.dp),
-                kind = NoticeKind.Problem,
-                action = stringResource(R.string.open_settings),
-                onAction = actions::openAndroidSettings,
-            )
-        }
+        if (isStorageClosed) StorageNotice(actions)
         val link = state.links.singleOrNull()
         if (link == null) LinkList(state.links, actions)
         else LinkPreview(link, state.answer, onFix = actions::fix, isSettingUp = isSettingUp)
+        if (!isCommand) AboutImages(state, actions)
 
         val hasCommands = settings[Behavior.Commands] && templates.isNotEmpty()
         KindChoice(state, hasCommands, actions, Modifier.padding(top = 20.dp))
@@ -130,6 +124,43 @@ internal fun OptionsStep(
     }
 }
 
+/** Android keeps Selkie from saving files. */
+@Composable
+internal fun StorageNotice(actions: SheetActions) {
+    Notice(
+        text = stringResource(R.string.storage_permission_missing),
+        icon = R.drawable.ic_folder,
+        modifier = Modifier.padding(bottom = 16.dp),
+        kind = NoticeKind.Problem,
+        action = stringResource(R.string.open_settings),
+        onAction = actions::openAndroidSettings,
+    )
+}
+
+/** The post has more than what stands above. */
+@Composable
+private fun AboutImages(state: SheetState, actions: SheetActions) {
+    (state.answer as? Answer.Media)?.withoutImages?.let {
+        ErrorNotice(it.error, it.isNewest, actions::fix, Modifier.padding(top = 16.dp))
+    }
+    val motion = MaterialTheme.motionScheme
+    AnimatedVisibility(
+        visible = state.withImages != null,
+        enter = expandVertically(motion.defaultSpatialSpec()) + fadeIn(motion.defaultEffectsSpec()),
+    ) {
+        val count = state.withImages?.count(MediaType.Image) ?: 0
+        RowGroup(Modifier.padding(top = 16.dp)) {
+            row {
+                ActionRow(
+                    title = pluralStringResource(R.plurals.post_has_images, count, count),
+                    onClick = actions::showImages,
+                    icon = R.drawable.ic_image,
+                )
+            }
+        }
+    }
+}
+
 /** What else the button does if the format of the settings is not the right one. */
 private fun RowGroupScope.moreRows(state: SheetState, settings: Settings, actions: SheetActions) {
     val isCommand = state.kind == DownloadKind.Command
@@ -148,6 +179,11 @@ private fun RowGroupScope.moreRows(state: SheetState, settings: Settings, action
     if (!isCommand) {
         switch(settings, Extras.SaveThumbnail, R.string.create_thumbnail, R.drawable.ic_image)
     }
+    linkRows(settings, actions)
+}
+
+/** What can be done with every link. */
+internal fun RowGroupScope.linkRows(settings: Settings, actions: SheetActions) {
     switch(settings, Connection.Cookies, R.string.use_cookies, R.drawable.ic_cookie)
     row {
         ActionRow(
