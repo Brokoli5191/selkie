@@ -1,5 +1,6 @@
 package app.brokoli5191.selkie.download
 
+import app.brokoli5191.selkie.links.withoutMirror
 import app.brokoli5191.selkie.media.MediaType
 import app.brokoli5191.selkie.storage.Staging
 import java.io.File
@@ -65,7 +66,7 @@ class YtDlpArguments(private val certificates: String, private val decodesAv1: (
         // for the download as well, so they have to be in there. This writes no files.
         this += listOf("--write-subs", "--write-auto-subs")
         if (preferences.subtitles?.translated != true) skipTranslatedSubtitles()
-        this += listOf("--", url)
+        this += listOf("--", url.withoutMirror)
     }
 
     /**
@@ -142,7 +143,7 @@ class YtDlpArguments(private val certificates: String, private val decodesAv1: (
         // The links in the answer die when they get too old or when the phone changes the network.
         // yt-dlp then asks the website again, but only if it may stop at the first error.
         if (known != null) this += listOf("--abort-on-error", "--load-info-json", known.path)
-        else this += listOf("--", url)
+        else this += listOf("--", url.withoutMirror)
     }
 
     /**

@@ -1,5 +1,6 @@
 package app.brokoli5191.selkie.cookies
 
+import app.brokoli5191.selkie.links.X_MIRRORS
 import app.brokoli5191.selkie.links.host
 
 /** Where people sign in to the website behind [url], or its front page if that is not known. */
@@ -13,20 +14,21 @@ fun loginPageOf(url: String): String {
 
 /** Those that only lead to another website. */
 private val SHORT_HOSTS =
-    mapOf(
-        "youtu.be" to "youtube.com",
-        "fb.watch" to "facebook.com",
-        "instagr.am" to "instagram.com",
-        "redd.it" to "reddit.com",
-        "v.redd.it" to "reddit.com",
-        "pin.it" to "pinterest.com",
-        "b23.tv" to "bilibili.com",
-        "nico.ms" to "nicovideo.jp",
-        "t.co" to "x.com",
-        "twitter.com" to "x.com",
-        "mobile.twitter.com" to "x.com",
-        "on.soundcloud.com" to "soundcloud.com",
-    )
+    X_MIRRORS.associateWith { "x.com" } +
+        mapOf(
+            "youtu.be" to "youtube.com",
+            "fb.watch" to "facebook.com",
+            "instagr.am" to "instagram.com",
+            "redd.it" to "reddit.com",
+            "v.redd.it" to "reddit.com",
+            "pin.it" to "pinterest.com",
+            "b23.tv" to "bilibili.com",
+            "nico.ms" to "nicovideo.jp",
+            "t.co" to "x.com",
+            "twitter.com" to "x.com",
+            "mobile.twitter.com" to "x.com",
+            "on.soundcloud.com" to "soundcloud.com",
+        )
 
 private val LOGIN_PAGES =
     mapOf(

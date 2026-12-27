@@ -21,6 +21,7 @@ class YtDlpArgumentsTest {
         known: File? = null,
         extractors: String? = null,
         allowsGaps: Boolean = false,
+        url: String = this.url,
     ) =
         arguments.download(
             url,
@@ -37,6 +38,7 @@ class YtDlpArgumentsTest {
         preferences: DownloadPreferences = DownloadPreferences(),
         connection: ConnectionSettings = ConnectionSettings(),
         wholePlaylist: Boolean = false,
+        url: String = this.url,
     ) = arguments.lookUp(url, preferences, connection, wholePlaylist)
 
     /** What stands behind each occurrence of [option]. */
@@ -311,6 +313,15 @@ class YtDlpArgumentsTest {
     fun `only the wanted extractors work on a link`() {
         assertEquals("odd.*,end", download(extractors = "odd.*").valueOf("--use-extractors"))
         assertFalse("--use-extractors" in download())
+    }
+
+    @Test
+    fun `a post is asked for where it is and not at a mirror`() {
+        val mirror = "http://fxtwitter.com/mira/status/20?s=46"
+
+        assertEquals("https://x.com/mira/status/20?s=46", lookUp(url = mirror).last())
+        assertEquals("https://x.com/mira/status/20?s=46", download(url = mirror).last())
+        assertEquals(url, lookUp().last())
     }
 
     @Test

@@ -21,6 +21,7 @@ class LoginPagesTest {
     fun `knows the short names of websites`() {
         assertEquals("https://www.youtube.com/signin", loginPageOf("https://youtu.be/abc?t=3"))
         assertEquals("https://x.com/i/flow/login", loginPageOf("https://twitter.com/a/status/1"))
+        assertEquals("https://x.com/i/flow/login", loginPageOf("https://fixupx.com/a/status/1"))
         assertEquals("https://www.pinterest.com/login/", loginPageOf("https://pin.it/abc"))
     }
 

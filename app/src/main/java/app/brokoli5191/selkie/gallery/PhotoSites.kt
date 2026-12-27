@@ -1,5 +1,6 @@
 package app.brokoli5191.selkie.gallery
 
+import app.brokoli5191.selkie.links.X_MIRRORS
 import app.brokoli5191.selkie.links.forDisplay
 import app.brokoli5191.selkie.links.host
 
@@ -68,11 +69,10 @@ object PhotoSites {
         return hosts.any { host == it || host.endsWith(".$it") }
     }
 
-    private val TWITTER =
-        setOf("x.com", "twitter.com", "fxtwitter.com", "vxtwitter.com", "fixupx.com", "fixvx.com")
+    private val X_HOSTS = setOf("x.com", "twitter.com") + X_MIRRORS
 
     private val MIXED_HOSTS =
-        TWITTER +
+        X_HOSTS +
             setOf("instagram.com", "facebook.com", "bsky.app", "tumblr.com") +
             setOf("vk.com", "vk.ru", "weibo.com", "weibo.cn")
 
@@ -81,7 +81,7 @@ object PhotoSites {
      * a link in the text or by a player from another website.
      */
     private val EXTRACTORS =
-        TWITTER.associateWith { "twitter" } +
+        X_HOSTS.associateWith { "twitter" } +
             mapOf("bsky.app" to "bluesky", "tumblr.com" to "tumblr") +
             mapOf("vk.com" to "vk", "vk.ru" to "vk")
 

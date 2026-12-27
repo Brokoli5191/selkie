@@ -64,17 +64,14 @@ object UrlNormalizer {
      */
     private val PAGE_IN_FRAGMENT = Regex("""^(?:[/!]|(?!t=)\w+=)""")
 
-    /** Other names of the same website, and some that show the posts of X in a nicer way. */
+    /** Other names of the same website. */
     private val SAME_HOSTS =
-        mapOf(
-            "twitter.com" to "x.com",
-            "fxtwitter.com" to "x.com",
-            "vxtwitter.com" to "x.com",
-            "fixupx.com" to "x.com",
-            "fixvx.com" to "x.com",
-            "threads.net" to "threads.com",
-            "instagr.am" to "instagram.com",
-        )
+        X_MIRRORS.associateWith { "x.com" } +
+            mapOf(
+                "twitter.com" to "x.com",
+                "threads.net" to "threads.com",
+                "instagr.am" to "instagram.com",
+            )
 
     /** They only tell the website who has shared a link and where somebody has found it. */
     private val TRACKING =
