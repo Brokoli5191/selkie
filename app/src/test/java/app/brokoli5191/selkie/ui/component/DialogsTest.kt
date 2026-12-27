@@ -12,6 +12,7 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.shadows.ShadowDialog
 
 @RunWith(RobolectricTestRunner::class)
 class DialogsTest {
@@ -49,6 +50,18 @@ class DialogsTest {
         val saved = choiceAfterRotation(SponsorCategory.entries, setOf(first, third))
 
         assertEquals(setOf(second, third), saved)
+    }
+
+    @Test
+    fun `a screen reader says the title of a dialog before anything else`() {
+        compose.setContent {
+            SelkieTheme(fakeSettings()) {
+                TextDialog(title = "Proxy", value = "", onConfirm = {}, onDismiss = {})
+            }
+        }
+        compose.waitForIdle()
+
+        assertEquals("Proxy", ShadowDialog.getLatestDialog().window!!.attributes.title)
     }
 
     @Test

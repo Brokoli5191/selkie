@@ -47,7 +47,6 @@ import androidx.compose.ui.window.DialogProperties
 import app.brokoli5191.selkie.R
 import app.brokoli5191.selkie.ui.theme.SelkieShapes
 import app.brokoli5191.selkie.ui.theme.card
-import app.brokoli5191.selkie.ui.theme.dividingLongWords
 
 /**
  * Asks before something happens.
@@ -222,11 +221,16 @@ fun CardDialog(
         modifier = Modifier.padding(24.dp),
         confirmButton = confirm ?: leaveButton,
         dismissButton = if (confirm == null) null else leaveButton,
-        title = { Text(title, style = LocalTextStyle.current.dividingLongWords(title)) },
+        title = { Text(title, autoSize = LocalTextStyle.current.wholeWords) },
         text = content,
         containerColor = MaterialTheme.colorScheme.card,
-        // Otherwise it depends on the phone how close it comes to the edges.
-        properties = DialogProperties(usePlatformDefaultWidth = false),
+        properties =
+            DialogProperties(
+                // Otherwise it depends on the phone how close it comes to the edges.
+                usePlatformDefaultWidth = false,
+                // A screen reader says it before it reads what is in there.
+                windowTitle = title,
+            ),
     )
 }
 

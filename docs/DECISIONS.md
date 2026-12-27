@@ -81,7 +81,7 @@ General
 - The sheet has its main action always at the same place: Paste, then Continue, then Download. The clipboard is only read after a tap on "Paste".
 - Changing the type or the format in the sheet does not ask the website again.
 - Format selection, clips and several audio tracks have no switch in the settings any more, because they are always there.
-- Titles of pages are divided between syllables if a long word does not fit in large letters. Other text is not, because Android would then divide words only to fill the lines.
+- Titles of pages and rows are divided between syllables if a long word does not fit in large letters. In titles of dialogs and on the main button the letters shrink until every word is whole. Other text stays as it is, because Android would then divide words only to fill the lines.
 - A number and its unit never stand on two lines.
 - A screen reader says what a link leads to, what went wrong and that the same is already there, because the sheet changes by itself and nobody would notice otherwise.
 
