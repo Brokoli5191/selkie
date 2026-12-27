@@ -19,8 +19,8 @@
     <string name="speed_kilobytes">KB/s</string>
     <string name="speed_megabytes">MB/s</string>
     <string name="speed_not_a_number">Write a number such as 5 or 2.5</string>
-    <string name="speed_too_low">At least 1 KB/s</string>
-    <string name="speed_too_high">At most 1000 MB/s</string>
+    <string name="speed_too_low">At least 1\u00A0KB/s</string>
+    <string name="speed_too_high">At most 1000\u00A0MB/s</string>
 
     <string name="network_connection">Connection</string>
     <string name="proxy_explained">Downloads go through another server. Pictures in Selkie, sign-ins and updates do not use it.</string>

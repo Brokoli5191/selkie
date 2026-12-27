@@ -51,7 +51,7 @@
 
     <!-- gallery-dl -->
     <string name="gallery_dl_missing">gallery-dl is not installed</string>
-    <string name="gallery_dl_missing_desc">It gets images out of posts. A free program from pypi.org, about 2 MB to download.</string>
+    <string name="gallery_dl_missing_desc">It gets images out of posts. A free program from pypi.org, about 2\u00A0MB to download.</string>
     <string name="gallery_dl_remove">Remove gallery-dl</string>
     <string name="gallery_dl_remove_desc">Without it, Selkie gets no images out of posts</string>
 

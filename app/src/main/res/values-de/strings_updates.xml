@@ -40,7 +40,7 @@
     <string name="yt_dlp_stable_desc">Alle paar Wochen eine neue. Für alle, bei denen möglichst alles bleiben soll, wie es ist.</string>
 
     <string name="gallery_dl_missing">gallery-dl ist nicht installiert</string>
-    <string name="gallery_dl_missing_desc">Es holt Bilder aus Beiträgen. Ein freies Programm von pypi.org mit rund 2 MB.</string>
+    <string name="gallery_dl_missing_desc">Es holt Bilder aus Beiträgen. Ein freies Programm von pypi.org mit rund 2\u00A0MB.</string>
     <string name="gallery_dl_remove">gallery-dl entfernen</string>
     <string name="gallery_dl_remove_desc">Ohne gallery-dl holt Selkie keine Bilder aus Beiträgen</string>
 
