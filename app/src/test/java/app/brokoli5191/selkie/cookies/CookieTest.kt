@@ -75,4 +75,34 @@ class CookieTest {
 
         assertFalse("secret" in "$cookie ${listOf(cookie)} ${runCatching { error("$cookie") }}")
     }
+
+    // Chromium only replaces a cookie if the host, the name and the path are the same.
+    @Test
+    fun `a cookie is deleted where it was set`() {
+        val everywhere = Cookie(".example.com", "id", "secret", path = "/login").deletions()
+        val onOneHost = Cookie("www.example.com", "id", "secret").deletions()
+
+        assertEquals(setOf("https://example.com"), everywhere.map { it.first }.toSet())
+        assertTrue(everywhere.all { "id=removed; Path=/login; Domain=example.com;" in it.second })
+        assertEquals(setOf("https://www.example.com"), onOneHost.map { it.first }.toSet())
+        assertTrue(onOneHost.none { "Domain" in it.second })
+    }
+
+    @Test
+    fun `a cookie without encryption is deleted at both addresses`() =
+        assertEquals(
+            listOf("https://example.com", "http://example.com"),
+            Cookie("example.com", "id", "abc", isSecure = false).deletions().map { it.first },
+        )
+
+    @Test
+    fun `what deletes a cookie has expired and does not contain it`() {
+        for (isSecure in listOf(true, false)) {
+            val deletions = Cookie("example.com", "id", "secret", isSecure = isSecure).deletions()
+
+            assertTrue(deletions.all { "Expires=Thu, 01 Jan 1970 00:00:00 GMT" in it.second })
+            assertTrue(deletions.none { "secret" in it.second })
+            assertTrue(deletions.all { ("Secure" in it.second) == isSecure })
+        }
+    }
 }

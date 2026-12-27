@@ -1,18 +1,23 @@
 package app.brokoli5191.selkie.cookies
 
 import android.app.Application
-import android.content.ContentValues
-import android.database.sqlite.SQLiteDatabase
+import android.net.Uri
 import androidx.test.core.app.ApplicationProvider
+import java.io.ByteArrayOutputStream
 import java.io.File
 import java.io.IOException
 import java.io.RandomAccessFile
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.async
 import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.test.setMain
+import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotEquals
@@ -20,66 +25,32 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.Shadows.shadowOf
+import org.robolectric.annotation.Config
 import org.robolectric.shadows.ShadowLog
 
+@OptIn(ExperimentalCoroutinesApi::class)
 @RunWith(RobolectricTestRunner::class)
 class CookieStoreTest {
     private val context = ApplicationProvider.getApplicationContext<Application>()
-    private val database = File(context.dataDir, "app_webview/Default/Cookies")
+    private val browser = FakeBrowser(context)
+    private val database = browser.database
     private val store = CookieStore(context)
+    private val document = Uri.parse("content://documents/cookies.txt")
 
-    /** The table of Chromium 140. */
-    private fun createDatabase(fill: SQLiteDatabase.() -> Unit = {}) {
-        database.parentFile!!.mkdirs()
-        SQLiteDatabase.openOrCreateDatabase(database, null).use {
-            it.execSQL(
-                "CREATE TABLE cookies(creation_utc INTEGER NOT NULL,host_key TEXT NOT NULL," +
-                    "top_frame_site_key TEXT NOT NULL,name TEXT NOT NULL,value TEXT NOT NULL," +
-                    "encrypted_value BLOB NOT NULL,path TEXT NOT NULL,expires_utc INTEGER NOT NULL," +
-                    "is_secure INTEGER NOT NULL,is_httponly INTEGER NOT NULL," +
-                    "last_access_utc INTEGER NOT NULL,has_expires INTEGER NOT NULL," +
-                    "is_persistent INTEGER NOT NULL,priority INTEGER NOT NULL," +
-                    "samesite INTEGER NOT NULL,source_scheme INTEGER NOT NULL," +
-                    "source_port INTEGER NOT NULL,last_update_utc INTEGER NOT NULL," +
-                    "source_type INTEGER NOT NULL,has_cross_site_ancestor INTEGER NOT NULL)",
-            )
-            it.fill()
-        }
-    }
-
-    private fun SQLiteDatabase.add(
-        host: String,
-        name: String,
-        value: String,
-        path: String = "/",
-        expires: Long = 0,
-        isSecure: Boolean = true,
-        topFrameSite: String = "",
-    ) {
-        val row = ContentValues()
-        row.put("host_key", host)
-        row.put("name", name)
-        row.put("value", value)
-        row.put("path", path)
-        row.put("expires_utc", expires)
-        row.put("is_secure", if (isSecure) 1 else 0)
-        row.put("is_httponly", 1)
-        row.put("encrypted_value", ByteArray(0))
-        row.put("top_frame_site_key", topFrameSite)
-        for (column in
-            listOf("creation_utc", "last_access_utc", "has_expires", "is_persistent", "priority") +
-                listOf("samesite", "source_scheme", "source_port", "last_update_utc") +
-                listOf("source_type", "has_cross_site_ancestor")) {
-            row.put(column, 1)
-        }
-        insertOrThrow("cookies", null, row)
-    }
+    @After fun tearDown() = Dispatchers.resetMain()
 
     @Test
     fun `reads what WebView knows about a cookie`() = runTest {
-        createDatabase {
-            // 2100-01-01 in microseconds since 1601
-            add(".example.com", "id", "abc", expires = 15_746_918_400_000_000)
+        browser.createDatabase {
+            add(
+                ".example.com",
+                "id",
+                "abc",
+                // 2100-01-01 and 2026-01-01 in microseconds since 1601
+                expires = 15_746_918_400_000_000,
+                used = 13_411_699_200_000_000,
+            )
             add("www.example.com", "theme", "", path = "/a", isSecure = false)
         }
 
@@ -87,7 +58,13 @@ class CookieStoreTest {
 
         assertEquals(
             setOf(
-                Cookie(".example.com", "id", "abc", expiresAt = 4_102_444_800),
+                Cookie(
+                    ".example.com",
+                    "id",
+                    "abc",
+                    expiresAt = 4_102_444_800,
+                    usedAt = 1_767_225_600,
+                ),
                 Cookie("www.example.com", "theme", "", path = "/a", isSecure = false),
             ),
             cookies.toSet(),
@@ -102,7 +79,7 @@ class CookieStoreTest {
 
     @Test
     fun `a program finds the exported cookies`() = runTest {
-        createDatabase { add(".example.com", "id", "abc") }
+        browser.createDatabase { add(".example.com", "id", "abc") }
         val cookies = store.export()
 
         val content = store.lend { it.readText() }
@@ -112,14 +89,14 @@ class CookieStoreTest {
 
     @Test
     fun `lends cookies although nobody has exported them yet`() = runTest {
-        createDatabase { add(".example.com", "id", "abc") }
+        browser.createDatabase { add(".example.com", "id", "abc") }
 
         assertTrue("\tid\tabc\n" in store.lend { it.readText() })
     }
 
     @Test
     fun `what one program writes is not seen by the next`() = runTest {
-        createDatabase { add(".example.com", "id", "abc") }
+        browser.createDatabase { add(".example.com", "id", "abc") }
         val first = CompletableDeferred<File>()
         val done = CompletableDeferred<Unit>()
         launch {
@@ -185,7 +162,7 @@ class CookieStoreTest {
     // The cookies are exported again whenever the user leaves the browser, also during downloads.
     @Test
     fun `an export never leaves a program with half of the cookies`() = runTest {
-        createDatabase {
+        browser.createDatabase {
             beginTransaction()
             repeat(2000) { add(".example.com", "cookie$it", "x".repeat(500)) }
             setTransactionSuccessful()
@@ -204,7 +181,7 @@ class CookieStoreTest {
 
     @Test
     fun `an unreadable database neither stops anything nor reveals a value`() = runTest {
-        createDatabase {
+        browser.createDatabase {
             add(".example.com", "id", "secret")
             execSQL("ALTER TABLE cookies RENAME COLUMN is_secure TO secure")
         }
@@ -219,7 +196,7 @@ class CookieStoreTest {
     // WebView, which may even be writing to it at this moment.
     @Test
     fun `a damaged database is left alone`() = runTest {
-        createDatabase { repeat(100) { add(".example.com", "cookie$it", "x".repeat(500)) } }
+        browser.createDatabase { repeat(100) { add(".example.com", "cookie$it", "x".repeat(500)) } }
         RandomAccessFile(database, "rw").use {
             it.seek(8 * 1024)
             it.write(ByteArray(8 * 1024) { 0x55 })
@@ -232,11 +209,9 @@ class CookieStoreTest {
 
     @Test
     fun `the login stays if the database cannot be read any more`() = runTest {
-        createDatabase { add(".example.com", "id", "abc") }
+        browser.createDatabase { add(".example.com", "id", "abc") }
         store.export()
-        SQLiteDatabase.openDatabase(database.path, null, SQLiteDatabase.OPEN_READWRITE).use {
-            it.execSQL("ALTER TABLE cookies RENAME COLUMN is_secure TO secure")
-        }
+        browser.change { execSQL("ALTER TABLE cookies RENAME COLUMN is_secure TO secure") }
 
         store.export()
 
@@ -246,7 +221,7 @@ class CookieStoreTest {
     // A video that is embedded in a blog has cookies that are valid in this blog only.
     @Test
     fun `cookies for a website inside of another one are left out`() = runTest {
-        createDatabase {
+        browser.createDatabase {
             add(".video.com", "id", "own")
             add(".video.com", "id", "embedded", topFrameSite = "https://blog.com")
             add("www.video.com", "theme", "dark", topFrameSite = "https://video.com")
@@ -257,11 +232,95 @@ class CookieStoreTest {
 
     @Test
     fun `an old database without partitions can be read`() = runTest {
-        createDatabase {
+        browser.createDatabase {
             add(".example.com", "id", "abc")
             execSQL("ALTER TABLE cookies RENAME COLUMN top_frame_site_key TO something_else")
         }
 
         assertEquals(listOf("abc"), store.export().map { it.value })
+    }
+
+    @Test
+    fun `removing a website deletes its cookies and no others`() = runTest {
+        browser.createDatabase {
+            add(".example.com", "id", "abc")
+            add("www.example.com", "theme", "dark", path = "/a", isSecure = false)
+            add(".example.org", "id", "def")
+        }
+
+        assertEquals(0, store.remove("example.com"))
+
+        assertEquals(listOf("def"), store.export().map { it.value })
+        assertFalse("abc" in store.lend { it.readText() })
+    }
+
+    @Test
+    fun `says how many cookies could not be deleted`() = runTest {
+        browser.createDatabase {
+            add(".example.com", "id", "abc")
+            add(".example.com", "fixed", "def")
+        }
+        browser.stubborn = setOf("fixed")
+
+        assertEquals(1, store.remove("example.com"))
+    }
+
+    @Test
+    fun `nothing is left after clearing`() = runTest {
+        Dispatchers.setMain(StandardTestDispatcher(testScheduler))
+        browser.createDatabase { add(".example.com", "id", "abc") }
+        browser.stubborn = setOf("id")
+        store.export()
+
+        store.clear()
+
+        assertEquals(emptyList<Cookie>(), store.export())
+        assertFalse("abc" in store.lend { it.readText() })
+    }
+
+    @Test
+    @Config(shadows = [NoBrowser::class])
+    fun `everything can be deleted without a WebView, but not a single website`() = runTest {
+        browser.createDatabase { add(".example.com", "id", "abc") }
+        assertFalse(store.hasBrowser())
+
+        assertEquals(1, store.remove("example.com"))
+
+        store.clear()
+
+        assertFalse(database.exists())
+        assertFalse("abc" in store.lend { it.readText() })
+    }
+
+    @Test
+    fun `saves the cookies for other programs`() = runTest {
+        browser.createDatabase { add(".example.com", "id", "abc") }
+        val saved = ByteArrayOutputStream()
+        shadowOf(context.contentResolver).registerOutputStream(document, saved)
+
+        assertTrue(store.saveTo(document))
+
+        assertEquals(store.export().toNetscapeFile(), saved.toString("UTF-8"))
+    }
+
+    // It would look like a login to whoever gets it.
+    @Test
+    fun `an empty file is never saved`() = runTest {
+        val saved = ByteArrayOutputStream()
+        shadowOf(context.contentResolver).registerOutputStream(document, saved)
+
+        assertFalse(store.saveTo(document))
+
+        assertEquals(0, saved.size())
+    }
+
+    @Test
+    fun `says so if the cookies could not be saved`() = runTest {
+        browser.createDatabase { add(".example.com", "id", "abc") }
+        shadowOf(context.contentResolver).registerOutputStreamSupplier(document) {
+            throw SecurityException("no access")
+        }
+
+        assertFalse(store.saveTo(document))
     }
 }
