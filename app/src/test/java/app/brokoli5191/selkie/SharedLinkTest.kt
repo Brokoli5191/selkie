@@ -63,6 +63,8 @@ class SharedLinkTest {
 
     @Before
     fun setUp() {
+        // It turns its indicator until there is an answer, and Robolectric waits for the end.
+        settings[Behavior.Preview] = false
         startKoin {
             modules(
                 module {
@@ -119,7 +121,10 @@ class SharedLinkTest {
 
     /** The links on the sheet, or null if there is no sheet for them. */
     private val offered: List<String>?
-        get() = viewModel?.state?.value?.takeIf { it.step == SheetState.Step.Options }?.links
+        get() {
+            val state = viewModel?.state?.value ?: return null
+            return state.links.takeIf { state.step == SheetState.Step.Options && !state.isDone }
+        }
 
     private val queued: List<String>
         get() = queue.downloader.tasks.value.map { it.url }
@@ -162,6 +167,18 @@ class SharedLinkTest {
         controller.newIntent(share("https://example.com/b"))
 
         assertEquals(listOf("https://example.com/b"), offered)
+    }
+
+    @Test
+    fun `is gone after a rotation if the sheet was sliding out`() {
+        val controller = open(share("https://example.com/a"))
+        viewModel!!.download()
+
+        controller.recreate()
+
+        assertEquals(null, offered)
+        assertTrue(controller.get().isFinishing)
+        assertEquals(1, queued.size)
     }
 
     @Test

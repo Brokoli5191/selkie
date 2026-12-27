@@ -26,9 +26,11 @@ class QuickDownloadActivity : AppCompatActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        sheet.forgetIfDone()
-        // After a rotation the sheet is there already.
-        if (sheet.state.value.step == SheetState.Step.Closed) take(intent)
+        val state = sheet.state.value
+        // Somebody has turned the phone while the sheet was sliding out.
+        if (state.isDone) return finish()
+        // After any other rotation the sheet is there already.
+        if (state.step == SheetState.Step.Closed) take(intent)
         setSelkieContent(settings) { DownloadFlow(sheet, settings, onClosed = ::finish) }
     }
 
