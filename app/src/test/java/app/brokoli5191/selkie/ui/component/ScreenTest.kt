@@ -11,6 +11,8 @@ import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performScrollToNode
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.swipeUp
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import app.brokoli5191.selkie.ui.theme.SelkieTheme
@@ -49,7 +51,11 @@ class ScreenTest {
     }
 
     private fun scrollToTheEnd() {
-        compose.onNode(hasScrollToIndexAction()).performScrollToNode(hasText("Row 30"))
+        val list = compose.onNode(hasScrollToIndexAction())
+        list.performScrollToNode(hasText("Row 30"))
+        // Until now it may only show the edge of the row.
+        list.performTouchInput { repeat(3) { swipeUp() } }
+        compose.waitForIdle()
     }
 
     @Test
@@ -83,7 +89,6 @@ class ScreenTest {
         assertEquals(1, compose.onAllNodesWithTitle())
 
         scrollToTheEnd()
-        compose.waitForIdle()
 
         assertTrue(compose.onNodeWithText("Lighthouses").isDisplayed())
         assertFalse(compose.onNodeWithText("Row 1").isDisplayed())

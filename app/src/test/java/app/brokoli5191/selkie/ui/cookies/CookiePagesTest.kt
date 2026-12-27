@@ -4,6 +4,7 @@ import android.app.Activity
 import android.app.Application
 import android.content.ClipData
 import android.content.ClipboardManager
+import android.content.ComponentName
 import android.content.Intent
 import android.graphics.Insets
 import android.net.Uri
@@ -52,6 +53,8 @@ import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.rememberNavController
 import androidx.test.core.app.ApplicationProvider
+import app.brokoli5191.selkie.MainActivity
+import app.brokoli5191.selkie.QuickDownloadActivity
 import app.brokoli5191.selkie.appModule
 import app.brokoli5191.selkie.cookies.FakeBrowser
 import app.brokoli5191.selkie.cookies.NoBrowser
@@ -428,16 +431,13 @@ class CookiePagesTest {
 
     @Test
     @Suppress("DEPRECATION") // Older versions of Android have nothing else.
-    fun `Android does not move the window for the keyboard`() {
-        var isOpen by mutableStateOf(true)
-        show { if (isOpen) SignInPage(instagram, onDone = {}, onBack = {}) }
-        val window = compose.activity.window
-        assertEquals(LayoutParams.SOFT_INPUT_ADJUST_RESIZE, window.keyboardMode)
+    fun `Android does not move the windows for the keyboard`() {
+        for (activity in listOf(MainActivity::class, QuickDownloadActivity::class)) {
+            val name = ComponentName(compose.activity, activity.java)
+            val info = compose.activity.packageManager.getActivityInfo(name, 0)
 
-        isOpen = false
-        compose.waitForIdle()
-
-        assertEquals(LayoutParams.SOFT_INPUT_ADJUST_UNSPECIFIED, window.keyboardMode)
+            assertEquals("$activity", LayoutParams.SOFT_INPUT_ADJUST_RESIZE, info.softInputMode)
+        }
     }
 
     // The sheet with the options of a download has no pages, so a login has to open above it.
