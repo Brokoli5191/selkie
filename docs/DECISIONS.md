@@ -11,7 +11,6 @@ One line per decision that the task left open. Newest milestone last.
 - The updater reads the version from the release's tag and takes only a file whose name ends in the exact ABI, otherwise the universal one. Unknown version suffixes are ignored instead of guessed.
 - The updater compares the APK with the SHA-256 that GitHub reports for it and deletes it when they differ. The file lies in the cache of the app, because up to Android 10 other apps can write to the storage that all of them share.
 - Whoever runs a release candidate gets the pre-release channel by default, otherwise a tester would never hear about the next candidate.
-- In languages that wrote "Seal" in their own script (Bengali, Hindi, Malayalam, Punjabi) the name is now "Selkie" in Latin letters, like the app name on the home screen.
 - The link to help translate is gone together with Weblate. Selkie has no translation platform yet.
 
 ## Milestone 2: toolchain, yt-dlp library, one download engine
@@ -22,7 +21,7 @@ One line per decision that the task left open. Newest milestone last.
 - Selkie starts yt-dlp itself instead of through `YoutubeDL.execute()`. The library reads the output character by character without telling the two streams apart, and it kills only its own child, so ffmpeg and aria2c would go on after a cancel. The command line and the environment are the same as in the library.
 - A yt-dlp release is bundled at build time with a fixed version and SHA-256 and replaces the one inside the library. The version from the library is from November 2025, and it cannot solve YouTube's current JavaScript challenges.
 - `--ignore-config` is always passed, because yt-dlp also looks for a configuration in the download folder, where other apps can write.
-- Every task has a folder of its own for unfinished files. Files move to the folders of the user when all of them are complete, so a gallery never shows half a video, and a stopped download finds its parts again.
+- Every task has a folder of its own for unfinished files. Files move to the folders of the user when all of them are complete, so a gallery never shows half a video, and a stopped download finds its parts again. Commands write straight into their folder, because only yt-dlp knows what one of them does.
 - Finished files that would overwrite others get a number, together with their subtitles.
 - yt-dlp gets a private copy of `cookies.txt` for each process, because it writes to that file when it ends. The original lies in `noBackupFilesDir`.
 - A playlist entry is downloaded through its own link if it has one, otherwise through the playlist and its position.
@@ -51,11 +50,13 @@ One line per decision that the task left open. Newest milestone last.
 ## Milestone 4: CI and releases
 
 - The workflows use the `basic` cache of `gradle/actions`. The default one is closed source and has its own terms of use.
-- CI keeps one debug APK for `arm64-v8a`. All five together would have more than 600 MB for every push.
+- CI runs for pushes to `main` and for pull requests. A branch with a pull request would otherwise be checked twice.
+- CI keeps one debug APK for `arm64-v8a`. All five together would have more than 500 MB for every push.
 - The release job that builds may only read the repository. A second job that runs no project code gets the write permission and publishes the files.
 - The signing key reaches Gradle through environment variables, never through a file in the workspace or an argument that shows up in the log.
 - A release that already has a tag is refused before anything is built.
-- `scripts/check-release.sh` checks package, version code, signature and ABI of every APK before anything is published.
+- `scripts/check-release.sh` checks package, version, processor and signature of every APK before anything is published. It does not know the right key, but it refuses the one for debug builds.
+- Zeros in front of a number, `1.08.0` for example, are no version. Two names would have the same version code.
 
 ## Milestone 5: Design system
 
@@ -63,9 +64,9 @@ One line per decision that the task left open. Newest milestone last.
 - All corners are tokens in `SelkieShapes`. The shapes are a class of our own, because the ones in Compose cannot change from a round corner into a cut one.
 - Screens have a title of their own that scrolls with the list. The large app bars of Material 3 have a fixed height and cut the title off at 200 % font size.
 - Text has no extra space between the letters. Material Design adds some, One UI does not.
-- Without dynamic color the app is water blue, the color of the water in the app icon. Seven other colors can be chosen.
+- Without dynamic color the app is water blue. Seven other colors can be chosen, among them the amber of the app icon.
 - Contrast "Same as Android" reads Android's own setting on Android 14 and later. The colors of the wallpaper contain it already, so nothing is added to them.
-- Animations "Fewer" fades things instead of moving them. "Off" also stops animations inside of components that know nothing of the setting.
+- Animations "Fewer" fades things instead of moving them, and a sheet is there or gone at once. "Off" also stops animations inside of components that know nothing of the setting.
 - Icons are single Material Symbols (Rounded, weight 500, Apache 2.0) instead of `material-icons-extended`, which is not maintained any more.
 - `LoadingIndicator`, bottom sheets and tooltips are still experimental in Material 3 1.5.0. Each has one wrapper in `ui/component/experimental`. `MaterialShapes` is not used.
 - New strings go into one file for each area, such as `strings_appearance.xml`.
@@ -78,12 +79,16 @@ General
 - There is no navigation bar at the bottom. Home is the list, history and settings are two buttons at its top, and the one floating button adds a link.
 - A picture, a title and one line of facts make up every download, on Home, in the history and in playlists. What can be done with it stands behind the button at the end of the row.
 - Two entry points are enough: the icon opens Home, and everything that is shared or opened as a link goes to a transparent page of its own, so the app that shared it stays in view.
-- The sheet has its main action always at the same place: Paste, then Continue, then Download. The clipboard is only read after a tap on "Paste".
+- The sheet has its main action always at the same place: Paste, then Continue, then Download. The clipboard is only read after a tap on "Paste", on an import or on the tile.
 - Changing the type or the format in the sheet does not ask the website again.
 - Format selection, clips and several audio tracks have no switch in the settings any more, because they are always there.
-- Titles of pages and rows are divided between syllables if a long word does not fit in large letters. In titles of dialogs and on the main button the letters shrink until every word is whole. Other text stays as it is, because Android would then divide words only to fill the lines.
+- Titles of rows, headings and buttons are divided between syllables if a word does not fit in large letters, and only then. In titles of pages and dialogs and on the main button the letters shrink until every word is whole. Other text stays as it is, because Android would then divide words only to fill the lines.
 - A number and its unit never stand on two lines.
 - A screen reader says what a link leads to, what went wrong, what else is in a post and that the same is already there, because the sheet changes by itself and nobody would notice otherwise. It says each of these once, when everything has arrived, and stays silent about what goes away.
+- Each page has a navigator of its own, which does nothing any more once the page has led somewhere else. A double tap leads only one page on that way, and all other taps count at once, even while a page is still moving.
+- The animation of a page ends when there is nothing left to see. The page that leaves lies on top, and until it is gone it takes the taps that are meant for the one below.
+- What somebody chooses in a sheet happens when the sheet is gone, a quarter of a second later. Another app would open above the sheet otherwise, and it would still be there on the way back.
+- The percentage of a single download is the largest number on the screen. If several run at the same time, none of them is more important, and all have a quiet style.
 
 Home and history
 
@@ -118,7 +123,7 @@ Folders
 
 Formats and subtitles
 
-- An own order of formats has to be one that yt-dlp can read. The page starts it with the formats that the settings choose now.
+- An own order of formats has to be one that yt-dlp can read. The page starts it with one that chooses the same as the settings do now. `lang` comes after the resolution there, because it would take a small file with picture and sound together otherwise. Without an own order, a second argument prevents that.
 - Translated subtitles need automatic ones and come with a warning, because YouTube may block somebody who asks for too many.
 - An own template for file names needs a limit of at most 160 bytes for the title. Android allows only 255 bytes for a name, and yt-dlp needs some of them.
 
@@ -158,7 +163,7 @@ Technology
 
 - An error offers one button, the one that helps. Everything else, also trying again, is a row below it. Without anything that helps there is no button.
 - The patterns that recognize an error come from the sources of yt-dlp. If it reports several errors with different causes, the result is "unknown". Only a full storage or an unusable folder counts for the whole download.
-- Three categories are not in the list of the task: "No video in this post", "This is a playlist" and "Downloaded before" (the download archive). Each of them would otherwise be unknown although Selkie knows better.
+- Six categories are not in the list of the task: no access to the own network, a post without a video, a playlist, a program that does not start, and things that are on the phone or in the download archive already. Each of them would otherwise be unknown although Selkie knows better.
 - "Not available" does not say whether a video is private or deleted, because websites answer both with the same words.
 - Self-healing also works for looking up a link, not only for downloads. Otherwise somebody would see an error in the sheet that the download would have repaired by itself.
 - Whether an update was tried is remembered for the whole app and not for each task, so ten failed downloads cause one update. All of them wait for it and then try once more.
@@ -172,7 +177,12 @@ Technology
 ## Milestone 8: images with gallery-dl
 
 - gallery-dl is asked without yt-dlp only for links that are certainly posts with pictures, such as `tiktok.com/@user/photo/…`. Everywhere else yt-dlp comes first.
-- If both programs fail, the more telling error is shown. A login that one of them asks for says more than "not supported" from the other.
+- If both programs fail, the more telling error is shown. A login that one of them asks for says more than "not supported" from the other. "Details" has what both of them said, at most the last 20,000 characters.
+- A link that nobody has looked at, one of several for example, goes to gallery-dl first if that is installed and the posts of the website can have pictures next to a video. yt-dlp would take the video and not mention the pictures.
+- Sound without a picture means only on TikTok that yt-dlp has missed the pictures. Elsewhere it is simply sound.
+- The reason for an error of gallery-dl comes from its log. Its exit code adds up everything that went wrong, and one number stands for many reasons, so it only counts if the log says nothing.
+- Cloudflare's bot check stays "unknown", because signing in may not help against it. The same goes for a post with a password of its own.
+- While a link is looked up, an error about formats or folders is "unknown", because nobody has chosen any yet.
 - What is in a post comes from `--resolve-json` instead of `--dump-json`. For a short link, the latter only returns the address of the next page.
 - Nobody is asked to install gallery-dl because of an unclear error, only if a post certainly or very likely has pictures.
 - Installing starts from the text that says what is downloaded and how large it is, never by itself. Updates of what is installed follow the same settings as those of yt-dlp.
@@ -205,7 +215,8 @@ Technology
 - Android does not let Selkie open files that an earlier installation has saved. A tap on one of them says so and offers to allow access to all files.
 - Android's own backup gets a list of what it may take: history, commands, download archive and settings. Cookies and the data of the web view are not on it. A proxy can have a password, and there can be others in the commands. So Android 9 to 11 take along only the archive unless the backup is encrypted, and older versions never take anything else.
 - After Android has restored its own backup, Selkie forgets what was only true for the old phone, such as the last search for updates and the permissions that it has asked for.
-- What Seal has exported can be restored on the same page as Selkie's own backups.
+- A history that Seal has saved to a file can be restored on the same page as Selkie's own backups. Commands and shortcuts come in on the page for commands, because Seal only copies them to the clipboard.
+- The download archive takes entries from the clipboard as well. In Seal it was a text that people could copy and edit. Lines that yt-dlp would never write are left out.
 
 ## Milestone 10: tile, several links, what is there already
 
@@ -216,7 +227,7 @@ Technology
 - Several links without a space between them are separated at commas, emoji, arrows and invisible signs. A `+` does not separate, because it can be part of an address.
 - Links are normalized only when they are compared and never saved that way, so the rules can change at any time. Links with parameters that Selkie does not know stay different: a missing hint does no harm, a wrong one does.
 - An ID counts together with its website. IDs from "Generic" and from embedded players do not count, because they are only the names of files.
-- A post is there only if all its files of the chosen types are. Live streams and cut parts never count, because the next one has something else in it.
+- A post is there only if all its files of the chosen types are. Live streams and cut parts never count, because the next one has something else in it. The history remembers for that what was live (database version 7).
 - The main action itself becomes "Download again", because a second button would push everything else around.
 - "Download again" skips yt-dlp's download archive, also for the other type. The archive cannot tell a video from its music.
 - In lists and playlists everything stays chosen, and a second line marks what is there already. Nobody has asked Selkie to leave it out.
@@ -224,7 +235,7 @@ Technology
 
 ## Milestone 11: final pass
 
-- Pictures have round corners. The plan had crisp ones, but between everything else that is round they looked like a mistake. The cut corner of the main action is the only sharp edge that is left.
+- Pictures have round corners. The plan had crisp ones, but between everything else that is round they looked like a mistake. The cut corner is the only sharp edge that is left, on the main action or on the chosen one of a group.
 - What fills a card follows its corners: the inner radius is the outer one less the space between the two (`SelkieShape.within`). Otherwise the space gets wider in the bend. This is why a large picture and the buttons in a card lie 8 dp from its edges and not 20 dp like the text.
 - Buttons and chips that do not fill a card stay pills and line up with the text.
 - A direct link to a picture has the name of its file, and the name of the website is its address. "Directlink", as gallery-dl calls it, says nothing to anybody.
@@ -238,3 +249,5 @@ Technology
 - An update that somebody has asked for is remembered while the task waits for a network. One that Selkie began by itself is not, because it may not be allowed any more later on.
 - On an SD card or another volume, a file has a hidden name until all of it is there. If the app behind the folder cannot rename files, it gets its own name at once.
 - An entry stays in the lists if Android does not let Selkie delete its file. Nothing else leads there, and somebody could believe that the file is gone.
+- Seal's translations stay where a text says the same as before. The redesign has written about nine of ten texts anew, so the other languages are mostly in English until somebody translates them. A few old translations were left out because they say something else, such as "download the archive" instead of "download archive".
+- The credits for Read You, dvd, unDraw and material-motion-compose went together with Seal's screens. Nothing of them is left in the app.
