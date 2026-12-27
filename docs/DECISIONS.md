@@ -165,7 +165,7 @@ Technology
 - Permission to use mobile data for a single download does not count for updates. They follow the setting.
 - An update waits until the running downloads are done, and the failed one says so. It would otherwise replace yt-dlp under a running process.
 - If the newest yt-dlp has failed as well, the text says so and does not promise that an update helps.
-- Buttons in notifications are only there for what works without opening the app: trying again, updating and allowing mobile data. A tap on the notification opens Home.
+- Buttons in notifications are only there for what works without opening the app: canceling, trying again and updating. A tap on the notification of an error opens Home.
 - After signing in because of an error, the download that needed the login starts again by itself.
 - On an SD card all types share the one folder that was chosen there, because Android gives access folder by folder.
 
@@ -173,6 +173,7 @@ Technology
 
 - gallery-dl is asked without yt-dlp only for links that are certainly posts with pictures, such as `tiktok.com/@user/photo/…`. Everywhere else yt-dlp comes first.
 - If both programs fail, the more telling error is shown. A login that one of them asks for says more than "not supported" from the other.
+- What is in a post comes from `--resolve-json` instead of `--dump-json`. For a short link, the latter only returns the address of the next page.
 - Nobody is asked to install gallery-dl because of an unclear error, only if a post certainly or very likely has pictures.
 - Installing starts from the text that says what is downloaded and how large it is, never by itself. Updates of what is installed follow the same settings as those of yt-dlp.
 - An update of gallery-dl waits for nobody, because every version has a folder of its own. A running download keeps the old one until it ends.

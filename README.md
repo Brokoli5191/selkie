@@ -51,7 +51,8 @@ which means a download of about 2 MB.
   know what to do with them.
 
 Selkie has no ads and collects no data. It connects to the websites of your links, to GitHub for
-updates, to pypi.org for gallery-dl and, only if you turn on SponsorBlock, to sponsor.ajay.app.
+updates, to pypi.org and files.pythonhosted.org for gallery-dl and, only if you turn on SponsorBlock,
+to sponsor.ajay.app.
 
 Copy protection (DRM) stays what it is: Selkie cannot save anything from Netflix or Spotify. What else
 you may download depends on the law in your country and on what the author allows.
@@ -62,8 +63,8 @@ Selkie began with Seal's `main` branch of December 2026 and keeps its complete h
 are different now:
 
 - Every page is new.
-- Pictures from posts, backups with everything in them, errors in plain words, the tile and the hint
-  for files that you already have were not in Seal.
+- Pictures from posts, backups that also hold settings and logins, errors in plain words, the tile and
+  the hint for files that you already have were not in Seal.
 - yt-dlp is newer, and the app contains the JavaScript engine that yt-dlp needs for YouTube by now.
 - New texts are only translated into German. The other languages of Seal are still there, but you will
   see some English in between.

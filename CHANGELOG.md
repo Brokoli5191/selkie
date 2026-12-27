@@ -12,8 +12,8 @@ All notable changes to Selkie are documented here. The format is based on
   the images, videos and music that you choose. This needs gallery-dl, which Selkie installs when you
   want it. It is not part of the app.
 - QuickJS, which yt-dlp needs for YouTube's JavaScript challenges, and yt-dlp 2026.12.12.
-- Errors in plain language, each with the one button that helps: sign in, update, choose another
-  format or folder, make room. What yt-dlp has written stays behind "Details".
+- Errors in plain language, most of them with the one button that helps: sign in, update, choose
+  another format or folder, make room. What yt-dlp has written stays behind "Details".
 - If a website has changed, Selkie updates yt-dlp by itself and tries the download once more.
 - Several links at once: paste or share any text, and Selkie finds the links in it.
 - Selkie says if you already have something, and opens it or downloads it again.
@@ -26,6 +26,7 @@ All notable changes to Selkie are documented here. The format is based on
 - A page for all downloads with search, filters and a selection, which can be shared, downloaded
   again or removed. Removed entries can be brought back.
 - Downloads wait when the connection is lost and go on by themselves when it is back.
+- On Android 17, Selkie asks for access to your own network if a link or your proxy leads there.
 - Setting "Prefer original audio", on by default. Dubbed versions no longer win because of their
   codec or resolution.
 - A folder for images, and a check whether Selkie can save in a chosen folder.

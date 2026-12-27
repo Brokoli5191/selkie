@@ -31,7 +31,7 @@ body:
     id: log
     attributes:
       label: Error log
-      description: Open "Details" on the failed download and copy the text. Check it for private links first.
+      description: Tap the failed download, then "Copy report", and paste it here. If the link fails before a download starts, tap "Details" there and copy the text. Check it for private links first.
       render: text
   - type: input
     id: version
