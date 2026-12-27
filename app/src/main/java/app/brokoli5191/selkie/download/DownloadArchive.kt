@@ -115,8 +115,9 @@ private fun entryIn(line: String): ArchiveEntry? {
     val mediaId = line.substringAfter(' ', missingDelimiterValue = "").trim()
     val isWebsite = website.all { it in 'a'..'z' || it in '0'..'9' || it == '_' }
     // There can be spaces in an ID that is the name of a file. In all others there are none, but in
-    // sentences there are.
-    val mayHaveSpaces = !hasIds(website) || website == "archiveorg"
+    // sentences there are. Seal wrote "unknown" where yt-dlp did not say the name of a website, and
+    // yt-dlp has none that is called like this.
+    val mayHaveSpaces = !hasIds(website) && website != "unknown" || website == "archiveorg"
     val isId = mediaId.isNotEmpty() && (mayHaveSpaces || ' ' !in mediaId)
     return if (isWebsite && isId) ArchiveEntry("$website $mediaId") else null
 }

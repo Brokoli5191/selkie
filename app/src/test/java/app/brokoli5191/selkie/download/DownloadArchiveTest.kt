@@ -158,6 +158,7 @@ class DownloadArchiveTest {
                 "https://www.youtube.com/watch?v=dQw4w9WgXcQ",
                 "https://youtu.be/dQw4w9WgXcQ nice",
                 "Have a look at this",
+                "Unknown error while reading",
                 "# my archive",
             )
 
