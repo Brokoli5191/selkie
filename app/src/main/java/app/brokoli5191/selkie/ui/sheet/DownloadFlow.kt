@@ -85,6 +85,7 @@ fun DownloadFlow(viewModel: SheetViewModel, settings: Settings, onClosed: () -> 
                         settings = settings,
                         onDownload = { choice -> storage.use { viewModel.download(choice) } },
                         onBack = viewModel::back,
+                        willFit = viewModel.willTakeSuggestion(page),
                     )
                 }
             }

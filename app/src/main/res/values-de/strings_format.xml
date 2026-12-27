@@ -1,0 +1,60 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Formats -->
+    <string name="format_open_picture">Bild öffnen</string>
+    <string name="format_picked_later">Das genaue Format wird beim Start des Downloads ausgewählt.</string>
+    <!-- %1$s is a format with its size, %2$s another format, for example "MP3" -->
+    <string name="format_converted">%1$s, wird in %2$s umgewandelt</string>
+    <!-- Where a sound is taken from. %s is a resolution, for example "720p" -->
+    <string name="format_from_video">aus einem Video in %s</string>
+    <string name="format_video_with_sound">Video mit Ton</string>
+    <string name="format_video_without_sound">Video ohne Ton</string>
+    <string name="format_no_video">Kein Video</string>
+    <string name="format_no_video_desc">Nur der Ton wird gespeichert</string>
+    <string name="format_sound">Nur Ton</string>
+    <string name="format_sound_is_added">Der Ton, den du weiter unten auswählst, kommt dazu.</string>
+    <string name="format_silent">Es ist kein Ton ausgewählt, das Video bleibt also stumm.</string>
+    <string name="format_several_sounds">Alle davon kommen ins Video. In den meisten Playern kannst du umschalten.</string>
+    <string name="format_only_sound_is_saved">Von diesen Videos wird nur der Ton gespeichert.</string>
+    <!-- %d is the number of formats -->
+    <string name="format_show_all">Alle %d anzeigen</string>
+    <!-- Pictures per second -->
+    <string name="format_frames">%d fps</string>
+    <!-- %s is a size, for example "84 MB" -->
+    <string name="format_download_size">%s herunterladen</string>
+
+    <!-- Subtitles and languages. %s is a language, for example "German" -->
+    <string name="format_subtitles">Untertitel</string>
+    <string name="format_more_languages">Weitere Sprachen</string>
+    <string name="format_language_automatic">%s, automatisch</string>
+    <string name="format_language_original">%s, Original</string>
+    <string name="format_language_described">%s, Audiodeskription</string>
+    <string name="format_live_chat">Live-Chat</string>
+    <string name="format_search_language">Sprache suchen</string>
+    <string name="format_no_language_found">Es gibt keine Sprache mit diesem Namen.</string>
+    <string name="format_remember_languages">Diese Sprachen merken</string>
+    <string name="format_remember_languages_desc">Auch andere Videos bekommen dann diese Untertitel</string>
+
+    <!-- Only a part of it -->
+    <string name="format_only_part">Nur einen Ausschnitt herunterladen</string>
+    <!-- Two times, for example "1:40 of 12:34" -->
+    <string name="format_part_length">%1$s von %2$s</string>
+    <string name="format_start_and_end">Anfang und Ende</string>
+    <string name="format_cut_is_rough">Der Schnitt kann um ein paar Sekunden abweichen.</string>
+    <string name="format_end_before_start">Das Ende muss nach dem Anfang kommen.</string>
+    <!-- %s is a time, for example "12:34" -->
+    <string name="format_video_ends_at">Das Video endet bei %s.</string>
+    <plurals name="format_split">
+        <item quantity="one">In %d Kapitel aufteilen</item>
+        <item quantity="other">In %d Kapitel aufteilen</item>
+    </plurals>
+    <string name="format_split_desc">Du bekommst auch die ganze Datei</string>
+    <string name="format_not_with_chapters">Geht nicht zusammen mit den Kapiteln</string>
+    <string name="format_not_with_part">Geht nicht zusammen mit einem Ausschnitt</string>
+
+    <plurals name="format_share_address">
+        <item quantity="one">Direkte Adresse teilen</item>
+        <item quantity="other">Direkte Adressen teilen</item>
+    </plurals>
+    <string name="format_share_address_desc">Direkt zur Datei, für ein paar Stunden</string>
+</resources>

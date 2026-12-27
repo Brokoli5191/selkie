@@ -89,6 +89,13 @@ data class Format(
     val tbr: Double? = null,
     @SerialName("filesize") val fileSize: Double? = null,
     @SerialName("filesize_approx") val fileSizeApprox: Double? = null,
+    val fps: Double? = null,
+    /** What else is worth knowing, for example `Premium` or `English original (default), low`. */
+    @SerialName("format_note") val note: String? = null,
+    /** The language of the sound. */
+    val language: String? = null,
+    /** 10 for the original language on YouTube, -10 for a description of what can be seen. */
+    @SerialName("language_preference") val languagePreference: Double? = null,
 ) {
     fun isAudioOnly(): Boolean = vcodec == null || vcodec == "none"
 
