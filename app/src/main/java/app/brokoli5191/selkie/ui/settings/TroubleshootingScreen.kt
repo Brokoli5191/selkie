@@ -47,7 +47,7 @@ fun TroubleshootingScreen(
     snackbars: SnackbarHostState,
 ) {
     Screen(
-        title = stringResource(R.string.troubleshooting_title),
+        title = stringResource(R.string.trouble_shooting),
         subtitle = stringResource(R.string.troubleshooting_order),
         onBack = actions::back,
         snackbars = snackbars,

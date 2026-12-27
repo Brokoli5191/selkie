@@ -95,7 +95,7 @@ fun SettingsScreen(settings: Settings, place: String, version: String, navigator
             page(Route.Backup, R.string.backup_title, R.drawable.ic_archive) {
                 stringResource(R.string.settings_backup)
             }
-            page(Route.Troubleshooting, R.string.troubleshooting_title, R.drawable.ic_build) {
+            page(Route.Troubleshooting, R.string.trouble_shooting, R.drawable.ic_build) {
                 stringResource(R.string.settings_troubleshooting)
             }
             page(Route.About, R.string.about, R.drawable.ic_info) {

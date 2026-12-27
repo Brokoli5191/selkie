@@ -17,7 +17,6 @@
     <!-- What a long press on a template does -->
     <string name="command_select">Select</string>
 
-    <string name="command_shortcuts">Shortcuts</string>
     <string name="command_add_shortcut">Add shortcut</string>
     <string name="command_add_shortcut_desc">An option that you can put into a template with a tap</string>
     <string name="command_shortcut_exists">You have this shortcut already</string>

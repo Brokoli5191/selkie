@@ -1,6 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="troubleshooting_title">Probleme lösen</string>
     <string name="troubleshooting_order">Probier das der Reihe nach aus, von oben nach unten.</string>
     <string name="troubleshooting_first">Wenn ein Download nicht klappt</string>
     <string name="troubleshooting_update_desc">Websites ändern sich ständig. Eine neuere Version kommt oft damit zurecht.</string>

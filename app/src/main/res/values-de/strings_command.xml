@@ -14,7 +14,6 @@
     <string name="command_use_example">Vorlage übernehmen</string>
     <string name="command_select">Auswählen</string>
 
-    <string name="command_shortcuts">Bausteine</string>
     <string name="command_add_shortcut">Baustein hinzufügen</string>
     <string name="command_add_shortcut_desc">Eine Option, die du mit einem Tippen in eine Vorlage einfügst</string>
     <string name="command_shortcut_exists">Diesen Baustein hast du schon</string>

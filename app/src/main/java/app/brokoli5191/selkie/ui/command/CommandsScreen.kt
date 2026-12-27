@@ -98,7 +98,7 @@ fun CommandsScreen(
     var isAddingShortcut by rememberSaveable { mutableStateOf(false) }
     val isSelecting = selected.isNotEmpty()
     val templatesTitle = stringResource(R.string.command_templates)
-    val shortcutsTitle = stringResource(R.string.command_shortcuts)
+    val shortcutsTitle = stringResource(R.string.shortcuts)
     Screen(
         title =
             if (isSelecting) stringResource(R.string.selected_item_count, selected.size)
