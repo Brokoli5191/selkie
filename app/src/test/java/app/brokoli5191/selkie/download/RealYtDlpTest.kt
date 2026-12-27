@@ -530,13 +530,15 @@ class RealYtDlpTest {
                 "https://bsky.app/profile/bsky.app/post/3kh5rarr3gn2n" to "[Bluesky] 3kh5rarr",
             )
         for ((post, name) in posts) {
-            val extractors = PhotoSites.extractorsOfPost(post)
-            val inPost = download(post, connection = offline, extractors = extractors).output
+            val extractor = PhotoSites.extractorOfPost(post)
+            val inPost = download(post, connection = offline, extractor = extractor).output
             assertTrue(inPost.stderr, inPost.errorMessage().startsWith(name))
 
-            val linked = download(url("two.html"), extractors = extractors).output
-            val category = YtDlpErrors.categoryOf(linked.stderr)
-            assertEquals(linked.stderr, ErrorCategory.UnsupportedSite, category)
+            for (link in listOf(url("two.html"), "https://x.com/i/spaces/1eaKbrQbjoRKX")) {
+                val linked = download(link, connection = offline, extractor = extractor).output
+                val category = YtDlpErrors.categoryOf(linked.stderr)
+                assertEquals(linked.stderr, ErrorCategory.UnsupportedSite, category)
+            }
         }
         assertTrue("Nobody has looked there", server.requests.isEmpty())
     }
@@ -667,8 +669,8 @@ class RealYtDlpTest {
         item: PlaylistItem? = null,
         connection: ConnectionSettings = ConnectionSettings(),
         known: File? = null,
-        extractors: String? = null,
-    ) = arguments.download(url, item, preferences, connection, staging, known, extractors)
+        extractor: String? = null,
+    ) = arguments.download(url, item, preferences, connection, staging, known, extractor)
 
     private fun download(
         url: String = url("page"),
@@ -676,11 +678,11 @@ class RealYtDlpTest {
         item: PlaylistItem? = null,
         connection: ConnectionSettings = ConnectionSettings(),
         known: File? = null,
-        extractors: String? = null,
+        extractor: String? = null,
         environment: Map<String, String> = emptyMap(),
     ): Result {
         val lines = mutableListOf<String>()
-        val command = command(url, preferences, item, connection, known, extractors)
+        val command = command(url, preferences, item, connection, known, extractor)
         val output = execute(command, environment) { lines += it }
         val announced =
             if (staging.info.exists()) staging.info.readLines().map(MediaInfoReader::parse)

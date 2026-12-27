@@ -135,12 +135,12 @@ class MediaRunner(
         private suspend fun download(asks: Boolean): ProcessOutput = connections.use { connection ->
             // It is only known that there are pictures. If somebody has seen a video as well, that
             // one is wanted, wherever it is.
-            val extractors =
+            val extractor =
                 if (task.info != MediaInfo() || task.media.images.isNullOrEmpty()) null
-                else PhotoSites.extractorsOfPost(task.url)
+                else PhotoSites.extractorOfPost(task.url)
             // The answer can be about a page that the post links to.
             known =
-                if (asks || extractors != null) null
+                if (asks || extractor != null) null
                 else knownInfo(task.url, connection.cookies != null)
             val command =
                 arguments.download(
@@ -150,7 +150,7 @@ class MediaRunner(
                     connection = connection,
                     staging = staging,
                     known = known,
-                    extractors = extractors,
+                    extractor = extractor,
                     allowsGaps = allowsGaps,
                 )
             try {

@@ -220,7 +220,8 @@ class LinkLookupTest {
         assertEquals("There are no pictures next to a video", 1, galleryDl.calls.size)
     }
 
-    // Real answers for posts that announce a song, an article and a blocked video.
+    // Real answers for posts that announce a song, an article, a blocked video, a talk that has not
+    // begun, a broadcast that is over, and for one that quotes a post that is gone.
     private val behindLinks =
         listOf(
             "[DRM] The requested site is known to use DRM protection. It will NOT be supported.",
@@ -230,6 +231,9 @@ class LinkLookupTest {
             "[youtube] dQw4w9WgXcQ: Video unavailable. The uploader has not made this video " +
                 "available in your country",
             "[youtube] dQw4w9WgXcQ: Sign in to confirm your age.",
+            "[twitter:spaces] 1eaKbrQbjoRKX: Twitter Space not started yet",
+            "[twitter:broadcast] 1ypJdZLbqQkKW: This broadcast is no longer available",
+            "[twitter] 19: Requested tweet is unavailable",
         )
 
     @Test
@@ -251,6 +255,9 @@ class LinkLookupTest {
                 ErrorCategory.ExtractorBroken,
                 ErrorCategory.GeoBlocked,
                 ErrorCategory.LoginRequired,
+                ErrorCategory.Unavailable,
+                ErrorCategory.Unavailable,
+                ErrorCategory.Unavailable,
             )
 
         val categories = behindLinks.map { message ->
@@ -270,9 +277,16 @@ class LinkLookupTest {
 
     @Test
     fun `an error that has nothing to do with pictures stays`() {
-        ytDlpFails("[twitter] 20: Unable to download JSON metadata: HTTP Error 503: X (caused by)")
-
-        assertEquals(ErrorCategory.Network, lookUp(tweet).error().category)
+        val messages =
+            mapOf(
+                "Unable to download JSON metadata: HTTP Error 503: X (caused by)" to
+                    ErrorCategory.Network,
+                "Requested tweet is unavailable" to ErrorCategory.Unavailable,
+            )
+        for ((message, category) in messages) {
+            ytDlpFails("[twitter] 20: $message")
+            assertEquals(category, lookUp(tweet).error().category)
+        }
         assertTrue(galleryDl.calls.isEmpty())
     }
 

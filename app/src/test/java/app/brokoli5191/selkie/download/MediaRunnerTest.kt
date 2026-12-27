@@ -249,7 +249,7 @@ class MediaRunnerTest {
     fun `does not download what a post with pictures only links to`() = runTest {
         val arguments = argumentsFor(MediaInfo(), images)
 
-        assertEquals("twitter.*,end", arguments[arguments.indexOf("--use-extractors") + 1])
+        assertEquals("twitter,end", arguments[arguments.indexOf("--use-extractors") + 1])
         // It can be the answer about the page behind that link.
         assertFalse("--load-info-json" in arguments)
     }

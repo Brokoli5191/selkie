@@ -352,6 +352,33 @@ class JobRunnerTest {
         assertEquals(ErrorCategory.AlreadySaved, run(task(tweet)).error().category)
     }
 
+    // gallery-dl would throw away what there is of the video. The first message begins as if it
+    // came
+    // from an extractor, and the second one is everything that yt-dlp has said about a mirror.
+    @Test
+    fun `gallery-dl does not take over once yt-dlp has found the video`() {
+        val errors =
+            listOf(
+                TaskError(
+                    ErrorCategory.Network,
+                    "[download] Got error: The read operation timed out. Giving up after 10 retries",
+                    TaskError.Step.Download,
+                ),
+                TaskError(
+                    ErrorCategory.AlreadyInArchive,
+                    "[generic] Extracting URL: http://fxtwitter.com/mira/status/20",
+                    TaskError.Step.LookUp,
+                ),
+            )
+        galleryDlHas("mp4")
+
+        for (error in errors) {
+            media = { TaskRunner.Result.Failed(error) }
+            assertEquals(error, run(task(tweet)).error())
+        }
+        assertTrue(galleryDl.calls.all { "--resolve-json" in it })
+    }
+
     @Test
     fun `an error that says nothing about the post stays`() {
         galleryDlHas("jpg", "jpg")

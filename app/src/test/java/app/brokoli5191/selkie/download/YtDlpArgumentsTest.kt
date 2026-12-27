@@ -19,7 +19,7 @@ class YtDlpArgumentsTest {
         item: PlaylistItem? = null,
         connection: ConnectionSettings = ConnectionSettings(),
         known: File? = null,
-        extractors: String? = null,
+        extractor: String? = null,
         allowsGaps: Boolean = false,
         url: String = this.url,
     ) =
@@ -30,7 +30,7 @@ class YtDlpArgumentsTest {
             connection,
             staging,
             known,
-            extractors,
+            extractor,
             allowsGaps,
         )
 
@@ -310,8 +310,8 @@ class YtDlpArgumentsTest {
     // Extras
 
     @Test
-    fun `only the wanted extractors work on a link`() {
-        assertEquals("odd.*,end", download(extractors = "odd.*").valueOf("--use-extractors"))
+    fun `only the wanted extractor works on a link`() {
+        assertEquals("odd,end", download(extractor = "odd").valueOf("--use-extractors"))
         assertFalse("--use-extractors" in download())
     }
 

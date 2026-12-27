@@ -146,37 +146,42 @@ class PhotoSitesTest {
     @Test
     fun `yt-dlp stays in the post where its text can link to anything`() {
         val tweet = "https://mobile.twitter.com/i/web/status/1155074198240292865"
-        assertEquals("twitter.*", PhotoSites.extractorsOfPost(tweet))
-        assertEquals("twitter.*", PhotoSites.extractorsOfPost("https://x.com/mira/status/20"))
+        assertEquals("twitter", PhotoSites.extractorOfPost(tweet))
+        assertEquals("twitter", PhotoSites.extractorOfPost("https://x.com/mira/status/20"))
+        assertEquals("twitter", PhotoSites.extractorOfPost("https://fxtwitter.com/mira/status/20"))
         assertEquals(
-            "bluesky.*",
-            PhotoSites.extractorsOfPost("https://bsky.app/profile/bsky.app/post/3kh5rarr3gn2n"),
+            "bluesky",
+            PhotoSites.extractorOfPost("https://bsky.app/profile/bsky.app/post/3kh5rarr3gn2n"),
         )
         listOf(
-                // yt-dlp has to follow this one to X first.
-                "https://fxtwitter.com/mira/status/20",
                 // A player from another website is a part of these.
                 "https://demo.tumblr.com/post/459265350",
                 "https://pin.it/Hvt8hgT",
                 "https://www.instagram.com/p/BoHk1haB5tM/",
             )
-            .forEach { assertNull(it, PhotoSites.extractorsOfPost(it)) }
+            .forEach { assertNull(it, PhotoSites.extractorOfPost(it)) }
     }
 
     @Test
     fun `the name of an extractor says whether yt-dlp is still in the post`() {
-        fun hasLeft(url: String, extractor: String) = PhotoSites.hasLeftPost(url, extractor)
+        fun hasLeft(url: String, extractor: String, id: String = "") =
+            PhotoSites.hasLeftPost(url, extractor, id)
 
         val tweet = "https://x.com/mira/status/20"
         assertFalse(hasLeft(tweet, "twitter"))
-        assertFalse(hasLeft(tweet, "twitter:broadcast"))
+        assertFalse(hasLeft(tweet, "twitter", "20"))
+        assertFalse(hasLeft("https://twitter.com/statuses/20/photo/1", "twitter", "20"))
+        assertTrue("another post", hasLeft(tweet, "twitter", "19"))
+        assertTrue(hasLeft(tweet, "twitter:broadcast"))
         assertTrue(hasLeft(tweet, "generic"))
         assertTrue(hasLeft(tweet, "DRM"))
         assertTrue(hasLeft("https://fixupx.com/mira/status/20", "youtube"))
+        assertFalse(hasLeft("https://fixupx.com/mira/status/20", "twitter", "20"))
         assertFalse(hasLeft("https://bsky.app/profile/bsky.app/post/3kh5rarr3gn2n", "Bluesky"))
         assertFalse(hasLeft("https://demo.tumblr.com/post/459265350", "Tumblr"))
         assertTrue(hasLeft("https://demo.tumblr.com/post/459265350", "youtube"))
         assertFalse(hasLeft("https://vk.com/wall-165740836_281", "vk:wallpost"))
+        assertFalse(hasLeft("https://vk.com/wall-165740836_281", "vk", "456239281"))
         // Nothing is known about these.
         assertFalse(hasLeft("https://www.youtube.com/watch?v=dQw4w9WgXcQ", "generic"))
         assertFalse(hasLeft("https://www.instagram.com/p/BoHk1haB5tM/", "generic"))

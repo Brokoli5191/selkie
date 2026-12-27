@@ -31,18 +31,27 @@ object PhotoSites {
         url.isOn(setOf("instagram.com", "weibo.com", "weibo.cn"))
 
     /**
-     * The extractors of yt-dlp for the posts on this website, as a pattern for their names. If a
-     * post has no video, yt-dlp goes on to the page that its text links to, and that can be
-     * anything from a song to a live stream without an end.
+     * The extractor of yt-dlp for the posts on this website. If a post has no video, yt-dlp goes on
+     * to the page that its text links to, and that can be anything from a song to a live stream
+     * without an end.
      *
      * Null if it does not do that, or if a video from elsewhere is a part of the post.
      */
-    fun extractorsOfPost(url: String): String? =
-        if (url.isOn(setOf("x.com", "twitter.com", "bsky.app"))) "${extractorOf(url)}.*" else null
+    fun extractorOfPost(url: String): String? =
+        if (url.isOn(X_HOSTS + "bsky.app")) extractorOf(url) else null
 
-    /** Whether this [extractor] works on another page that the post behind [url] has led it to. */
-    fun hasLeftPost(url: String, extractor: String): Boolean {
+    /**
+     * Whether the post behind [url] has led yt-dlp to another page.
+     *
+     * @param extractor what works there
+     * @param id the number that it works on, or an empty text if it has not said that
+     */
+    fun hasLeftPost(url: String, extractor: String, id: String): Boolean {
         val own = extractorOf(url) ?: return false
+        // A post can link to another one, and to the Spaces and broadcasts of X, which have
+        // extractors of their own.
+        if (url.isOn(X_HOSTS)) return extractor != own || "/$id" !in url
+        // VK has one for posts and another one for the videos in them.
         return !extractor.startsWith(own, ignoreCase = true)
     }
 

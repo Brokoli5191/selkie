@@ -151,6 +151,9 @@ internal fun PostLookup.mayKnowMore(url: String, error: TaskError): Boolean =
             mayFindPicturesBeside(url) &&
                 ("No video found" in error.message || error.isAboutAnotherPage(url))
 
+        // The message is all that yt-dlp has said, and it has found the video.
+        ErrorCategory.AlreadyInArchive -> false
+
         else -> mayFindPicturesBeside(url) && error.isAboutAnotherPage(url)
     }
 
@@ -159,12 +162,14 @@ internal fun PostLookup.mayKnowMore(url: String, error: TaskError): Boolean =
  * goes wrong there says nothing about the pictures of the post.
  */
 private fun TaskError.isAboutAnotherPage(url: String): Boolean {
-    val extractor = EXTRACTOR.find(message)?.groupValues?.get(1) ?: return false
-    return PhotoSites.hasLeftPost(url, extractor)
+    // There is a video, only the download of it has failed.
+    if (step != TaskError.Step.LookUp) return false
+    val (extractor, id) = EXTRACTOR.find(message)?.destructured ?: return false
+    return PhotoSites.hasLeftPost(url, extractor, id)
 }
 
-/** What stands in front of almost every message of yt-dlp. */
-private val EXTRACTOR = Regex("""^\[([^]]+)]""")
+/** What stands in front of almost every message of yt-dlp, such as `[twitter] 20: `. */
+private val EXTRACTOR = Regex("""^\[([^]]+)](?: (\d+):)?""")
 
 /**
  * Whether gallery-dl could tell of pictures that yt-dlp does not mention, and is there to do so.
