@@ -29,6 +29,8 @@ import app.brokoli5191.selkie.net.networkStates
 import app.brokoli5191.selkie.service.DownloadNotifications
 import app.brokoli5191.selkie.service.QueueObserver
 import app.brokoli5191.selkie.settings.DownloadSettings
+import app.brokoli5191.selkie.settings.MmkvSettingStore
+import app.brokoli5191.selkie.settings.Settings
 import app.brokoli5191.selkie.settings.YtDlpUpdates
 import app.brokoli5191.selkie.storage.DeviceMediaLibrary
 import app.brokoli5191.selkie.storage.MediaLibrary
@@ -41,6 +43,7 @@ import app.brokoli5191.selkie.util.NOTIFICATION
 import app.brokoli5191.selkie.util.PreferenceUtil.booleanFlow
 import app.brokoli5191.selkie.util.PreferenceUtil.getBoolean
 import app.brokoli5191.selkie.util.RESTRICT_FILENAMES
+import com.tencent.mmkv.MMKV
 import java.io.File
 import kotlinx.coroutines.CoroutineScope
 import okhttp3.OkHttpClient
@@ -52,6 +55,7 @@ import org.koin.dsl.module
 fun appModule(context: Context, scope: CoroutineScope): Module = module {
     single { OkHttpClient() }
     single { CookieStore(context) }
+    single { Settings(MmkvSettingStore(MMKV.defaultMMKV())) }
     single { DownloadSettings(context, cookies = get()) }
     single<Connections> { get<DownloadSettings>() }
 
