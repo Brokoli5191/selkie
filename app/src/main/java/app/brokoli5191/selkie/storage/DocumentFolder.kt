@@ -35,25 +35,56 @@ class DocumentFolder(context: Context, private val tree: Uri) {
     /** Copies [file] to [path] and creates the folders on the way. */
     fun add(path: String, file: File): Uri {
         val folder = folderFor(path.substringBeforeLast('/', ""))
+        val name = path.substringAfterLast('/')
         val type =
             MimeTypeMap.getSingleton().getMimeTypeFromExtension(file.extension.lowercase())
                 ?: "application/octet-stream"
-        val document = create(folder, type, path.substringAfterLast('/'))
+        deleteLeftovers(folder)
+        val copy = create(folder, type, "$UNFINISHED_COPY.${file.extension}")
+        val canBeRenamed = canBeRenamed(copy)
+        if (!canBeRenamed) delete(copy)
+        val document = if (canBeRenamed) copy else create(folder, type, name)
         try {
             val output =
                 resolver.openOutputStream(document)
                     ?: throw IOException("$document: Permission denied")
             output.use { file.inputStream().use { input -> input.copyTo(it) } }
+            return if (canBeRenamed) rename(document, name) else document
         } catch (e: Exception) {
             delete(document)
             throw e
         }
-        return document
     }
 
     fun delete(document: Uri) {
         runCatching { DocumentsContract.deleteDocument(resolver, document) }
     }
+
+    /** What is there of a copy if the app has ended in the middle of it. */
+    private fun deleteLeftovers(folder: String) {
+        val contents = contentsOf(folder)
+        val leftovers = contents.filterKeys { it.startsWith(UNFINISHED_COPY) }
+        leftovers.values.forEach {
+            delete(DocumentsContract.buildDocumentUriUsingTree(tree, it.id))
+        }
+        contents -= leftovers.keys
+    }
+
+    private fun canBeRenamed(document: Uri): Boolean {
+        val columns = arrayOf(Document.COLUMN_FLAGS)
+        val flags =
+            resolver.query(document, columns, null, null, null)?.use { row ->
+                if (row.moveToFirst()) row.getInt(0) else 0
+            } ?: 0
+        return flags and Document.FLAG_SUPPORTS_RENAME != 0
+    }
+
+    private fun rename(document: Uri, name: String): Uri =
+        try {
+            DocumentsContract.renameDocument(resolver, document, name)
+        } catch (e: IllegalStateException) {
+            throw IOException("$tree: Permission denied", e)
+        } ?: throw IOException("$tree: Permission denied")
 
     private fun folderFor(path: String): String =
         path.split('/').filter(String::isNotEmpty).fold(root) { parent, name ->

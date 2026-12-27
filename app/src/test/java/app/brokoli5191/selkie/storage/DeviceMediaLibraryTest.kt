@@ -174,23 +174,40 @@ class DeviceMediaLibraryTest {
         assertEquals(2, savedFiles().size)
     }
 
-    @Test
-    fun `a file can move to another volume`() = runTest {
+    /** Uses a folder for videos to which a file cannot simply be renamed. */
+    private fun withOtherVolume(test: suspend (target: File) -> Unit) = runTest {
         val other = File("/dev/shm")
         assumeTrue(other.canWrite() && Files.getFileStore(other.toPath()) != phone.store())
         val target = Files.createTempDirectory(other.toPath(), "selkie").toFile()
         try {
             folders = folders.copy(video = target)
-            val staging = staging("Clip.mp4")
-
-            library.publish(staging, audioOnly = false, hidden = false)
-
-            assertEquals("Clip.mp4", File(target, "Clip.mp4").readText())
-            assertFalse(File(staging.media, "Clip.mp4").exists())
+            test(target)
         } finally {
             target.deleteRecursively()
         }
     }
+
+    @Test
+    fun `a file can move to another volume`() = withOtherVolume { target ->
+        val staging = staging("Clip.mp4")
+
+        library.publish(staging, audioOnly = false, hidden = false)
+
+        assertEquals(listOf("Clip.mp4"), target.list()?.asList())
+        assertEquals("Clip.mp4", File(target, "Clip.mp4").readText())
+        assertFalse(File(staging.media, "Clip.mp4").exists())
+    }
+
+    @Test
+    fun `half a file from the last time does not stay on another volume`() =
+        withOtherVolume { target ->
+            File(target, ".selkie-copy.webm").writeText("half")
+            File(target, ".mine.mp4").writeText("mine")
+
+            library.publish(staging("Clip.mp4"), audioOnly = false, hidden = false)
+
+            assertEquals(setOf("Clip.mp4", ".mine.mp4"), target.list()?.toSet())
+        }
 
     private fun TemporaryFolder.store() = Files.getFileStore(root.toPath())
 

@@ -82,7 +82,13 @@ class DeviceMediaLibrary(private val context: Context, private val folders: () -
                 if (hidden) {
                     saving.withLock { staged.moveTo { folders.hidden } }.map { it.path }
                 } else if (folders.sdCard != null) {
-                    saving.withLock { staged.copyTo(DocumentFolder(context, folders.sdCard)) }
+                    val copies = saving.withLock {
+                        staged.copyTo(DocumentFolder(context, folders.sdCard))
+                    }
+                    // Up to Android 8, nobody tells the gallery about the new name of a file.
+                    val volumes = DeviceFolderAccess(context).volumes()
+                    announce(copies.mapNotNull { fileOf(it, volumes) })
+                    copies.map(Uri::toString)
                 } else {
                     val files = saving.withLock { staged.moveTo { folders.of(it.type) } }
                     announce(files)
@@ -139,20 +145,24 @@ class DeviceMediaLibrary(private val context: Context, private val folders: () -
     private fun File.moveTo(target: File) {
         // Renaming fails between two volumes, for example if the folder is on an SD card.
         if (renameTo(target)) return
-        if (!target.createNewFile()) throw FileAlreadyExistsException(target)
+        val folder = target.absoluteFile.parentFile
+        folder?.listFiles { file -> file.name.startsWith(UNFINISHED_COPY) }?.forEach(File::delete)
+        val copy = File(folder, "$UNFINISHED_COPY.$extension")
         try {
-            FileOutputStream(target).use { output ->
+            FileOutputStream(copy).use { output ->
                 inputStream().use { it.copyTo(output) }
                 output.sync()
             }
+            if (target.exists()) throw FileAlreadyExistsException(target)
+            if (!copy.renameTo(target)) throw IOException("$target: Permission denied")
         } catch (e: IOException) {
-            target.delete()
+            copy.delete()
             throw e
         }
         delete()
     }
 
-    private fun List<StagedFile>.copyTo(card: DocumentFolder): List<String> {
+    private fun List<StagedFile>.copyTo(card: DocumentFolder): List<Uri> {
         val names = freeNames(map { it.path }, card::contains)
         val copied = mutableListOf<Uri>()
         try {
@@ -161,10 +171,16 @@ class DeviceMediaLibrary(private val context: Context, private val folders: () -
             copied.forEach(card::delete)
             throw e
         }
-        return copied.map(Uri::toString)
+        return copied
     }
 
     private companion object {
         val SCAN_TIMEOUT = 10.seconds
     }
 }
+
+/**
+ * The name of a file in the folder of the user until all of it is there. No gallery shows one that
+ * begins with a dot. The extension has to follow, because Android goes by it.
+ */
+internal const val UNFINISHED_COPY = ".selkie-copy"

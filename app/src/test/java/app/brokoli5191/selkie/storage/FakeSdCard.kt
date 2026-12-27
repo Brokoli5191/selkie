@@ -45,6 +45,12 @@ class FakeSdCard : DocumentsProvider() {
     /** Where the content of a file goes, if not into the file itself. */
     var redirect: (File) -> File = { it }
 
+    /** Some apps that offer folders cannot do that. */
+    var canRename = true
+
+    /** Runs before a file gets the given name, and may throw. */
+    var beforeRename: (name: String) -> Unit = {}
+
     val tree: Uri = DocumentsContract.buildTreeDocumentUri(AUTHORITY, ROOT)
 
     /** What the file picker gives back for a file. */
@@ -85,25 +91,39 @@ class FakeSdCard : DocumentsProvider() {
             val type = if (file.isDirectory) Document.MIME_TYPE_DIR else "video/mp4"
             row.add(Document.COLUMN_MIME_TYPE, type)
             row.add(Document.COLUMN_SIZE, file.length())
+            row.add(
+                Document.COLUMN_FLAGS,
+                if (canRename) Document.FLAG_SUPPORTS_RENAME else Document.FLAG_SUPPORTS_WRITE,
+            )
         }
         return cursor
     }
 
-    /** Android adds a number too if the name is taken. */
     override fun createDocument(parentId: String, mimeType: String, name: String): String {
         beforeCreate(name)
-        val parent = fileOf(parentId)
-        val wanted = File(name)
-        val file =
-            generateSequence(0) { it + 1 }
-                .map {
-                    if (it == 0) name
-                    else "${wanted.nameWithoutExtension} ($it).${wanted.extension}"
-                }
-                .map { File(parent, it.removeSuffix(".")) }
-                .first { !it.exists() }
+        val file = freeFile(fileOf(parentId), name)
         if (mimeType == Document.MIME_TYPE_DIR) file.mkdir() else file.createNewFile()
         return idOf(file)
+    }
+
+    override fun renameDocument(id: String, name: String): String {
+        check(canRename) { "Renaming is not supported" }
+        beforeRename(name)
+        val file = fileOf(id)
+        val target = freeFile(file.parentFile!!, name)
+        check(file.renameTo(target)) { "Failed to rename to $target" }
+        return idOf(target)
+    }
+
+    /** Android adds a number too if the name is taken. */
+    private fun freeFile(parent: File, name: String): File {
+        val wanted = File(name)
+        return generateSequence(0) { it + 1 }
+            .map {
+                if (it == 0) name else "${wanted.nameWithoutExtension} ($it).${wanted.extension}"
+            }
+            .map { File(parent, it.removeSuffix(".")) }
+            .first { !it.exists() }
     }
 
     override fun deleteDocument(id: String) {
@@ -128,6 +148,7 @@ class FakeSdCard : DocumentsProvider() {
                 Document.COLUMN_DISPLAY_NAME,
                 Document.COLUMN_MIME_TYPE,
                 Document.COLUMN_SIZE,
+                Document.COLUMN_FLAGS,
             )
 
         fun insert(folder: File): FakeSdCard {

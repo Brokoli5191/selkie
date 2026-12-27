@@ -24,6 +24,13 @@ fun folderOf(tree: Uri, volumes: List<Volume>): File? = runCatching {
     .getOrNull()
     ?.let { pathOf(tree.authority, it, volumes) }
 
+/** The file behind a link to it, or null if it has no path. */
+fun fileOf(document: Uri, volumes: List<Volume>): File? = runCatching {
+    DocumentsContract.getDocumentId(document)
+}
+    .getOrNull()
+    ?.let { pathOf(document.authority, it, volumes) }
+
 /**
  * @param id what the provider [authority] calls the folder, for example `primary:Download/Songs`
  */

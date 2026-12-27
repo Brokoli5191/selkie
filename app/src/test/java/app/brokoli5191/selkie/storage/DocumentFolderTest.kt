@@ -1,6 +1,7 @@
 package app.brokoli5191.selkie.storage
 
 import android.app.Application
+import android.net.Uri
 import androidx.test.core.app.ApplicationProvider
 import app.brokoli5191.selkie.errors.ErrorCategory
 import app.brokoli5191.selkie.errors.FileErrors
@@ -111,7 +112,10 @@ class DocumentFolderTest {
     fun `after a failure in the middle nothing is on the card and everything still here`() =
         runTest {
             stage("1.mp4", "2.mp4", "3.mp4", "4.mp4")
-            card.beforeCreate = { if (it == "3.mp4") throw IllegalArgumentException("no card") }
+            var created = 0
+            card.beforeCreate = {
+                if (++created == 3) throw IllegalArgumentException("no card")
+            }
 
             val failure = failure()
 
@@ -123,13 +127,78 @@ class DocumentFolderTest {
 
     @Test
     fun `half a file does not stay on a full card`() = runTest {
+        for (canRename in listOf(true, false)) {
+            card.canRename = canRename
+            stage("1.mp4", "2.mp4")
+            var written = 0
+            card.redirect = { if (++written == 2) File("/dev/full") else it }
+
+            val failure = failure()
+
+            assertEquals(ErrorCategory.StorageFull, failure?.let(FileErrors::categoryOf))
+            assertEquals(emptySet<String>(), card.paths())
+        }
+    }
+
+    /** What the card holds while something is copied to it. */
+    private fun watchCopies(): List<Set<String>> {
+        val seen = mutableListOf<Set<String>>()
+        card.redirect = { file -> file.also { seen += card.paths() } }
+        return seen
+    }
+
+    @Test
+    fun `a file has its name only when all of it is there`() = runTest {
+        stage("Youtube/1.mp4", "Youtube/2.mp4")
+        val seen = watchCopies()
+
+        val files = publish()
+
+        assertEquals(2, seen.size)
+        assertEquals(setOf("Youtube/.selkie-copy.mp4"), seen[0])
+        assertEquals(2, seen[1].size)
+        assertTrue("$seen", "Youtube/.selkie-copy.mp4" in seen[1])
+        assertEquals(setOf("Youtube/1.mp4", "Youtube/2.mp4"), card.paths())
+        val names = files.map { Uri.decode(it).substringAfterLast('/') }.toSet()
+        assertEquals("The links lead to the files with their names", setOf("1.mp4", "2.mp4"), names)
+    }
+
+    @Test
+    fun `what is left of a copy is deleted with the next one`() = runTest {
+        File(card.folder, ".selkie-copy.mp4").writeText("half")
+        File(card.folder, ".selkie-copy (1).webm").writeText("half")
+        File(card.folder, ".hidden.mp4").writeText("mine")
+        stage("Clip.mp4")
+
+        publish()
+
+        assertEquals(setOf("Clip.mp4", ".hidden.mp4"), card.paths())
+        assertEquals("Clip.mp4", File(card.folder, "Clip.mp4").readText())
+    }
+
+    @Test
+    fun `a folder whose files cannot be renamed works as well`() = runTest {
+        card.canRename = false
+        stage("Clip.mp4")
+        val seen = watchCopies()
+
+        publish()
+
+        assertEquals(listOf(setOf("Clip.mp4")), seen)
+        assertEquals(setOf("Clip.mp4"), card.paths())
+        assertEquals("Clip.mp4", File(card.folder, "Clip.mp4").readText())
+    }
+
+    @Test
+    fun `a name that the card refuses is a problem of the folder`() = runTest {
         stage("1.mp4", "2.mp4")
-        card.redirect = { if (it.name == "2.mp4") File("/dev/full") else it }
+        card.beforeRename = { check(it != "2.mp4") { "Failed to rename" } }
 
         val failure = failure()
 
-        assertEquals(ErrorCategory.StorageFull, failure?.let(FileErrors::categoryOf))
+        assertEquals(ErrorCategory.FolderProblem, failure?.let(FileErrors::categoryOf))
         assertEquals(emptySet<String>(), card.paths())
+        assertEquals(2, staging.media.list()!!.size)
     }
 
     @Test
