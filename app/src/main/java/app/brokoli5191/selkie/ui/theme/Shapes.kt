@@ -53,6 +53,9 @@ object SelkieShapes {
     private val Inner = CornerSize(4.dp)
     private val Pressed = CornerSize(16.dp)
 
+    /** Where two buttons meet that do different things. */
+    private val Seam = CornerSize(8.dp)
+
     /** Thumbnails, covers and pictures that do not lie in a card. */
     val Media: CornerBasedShape = RoundedCornerShape(MediaCorner)
 
@@ -68,6 +71,18 @@ object SelkieShapes {
     /** A button that fills a card. */
     val ButtonInCard =
         ButtonShapes(shape = InCard, pressedShape = SelkieShape(all = CornerSize(12.dp)))
+
+    /** Two buttons that fill a card from side to side and are hardly round where they meet. */
+    val PairStart = pairShapes(SelkieShape(start = InCard.topStart, end = Seam))
+    val PairEnd = pairShapes(SelkieShape(start = Seam, end = InCard.topStart))
+
+    /** The same if they lie on top of each other. */
+    val PairTop = pairShapes(SelkieShape(InCard.topStart, InCard.topStart, Seam, Seam))
+    val PairBottom = pairShapes(SelkieShape(Seam, Seam, InCard.topStart, InCard.topStart))
+
+    /** The more important one of the two on a page that has no [MainAction]. */
+    val PairEndMain = withDogEar(PairEnd)
+    val PairTopMain = withDogEar(PairTop)
 
     val Sheet: Shape = RoundedCornerShape(topStart = 32.dp, topEnd = 32.dp)
 
@@ -142,6 +157,15 @@ object SelkieShapes {
 
     /** The same for something that is not one of Material's list items. */
     fun restingRow(index: Int, count: Int): SelkieShape = restingRows[groupIndex(index, count)]
+
+    private fun pairShapes(shape: SelkieShape) =
+        ButtonShapes(shape, pressedShape = SelkieShape(all = CornerSize(12.dp)))
+
+    private fun withDogEar(shapes: ButtonShapes) =
+        ButtonShapes(
+            shape = (shapes.shape as SelkieShape).withDogEar(CornerSize(16.dp)),
+            pressedShape = (shapes.pressedShape as SelkieShape).withDogEar(CornerSize(12.dp)),
+        )
 }
 
 /**
@@ -253,6 +277,10 @@ private constructor(
             bottomEnd = Within(bottomEnd, gap),
             bottomStart = Within(bottomStart, gap),
         )
+
+    /** The same shape, but the upper corner at the end is cut off. */
+    fun withDogEar(size: CornerSize): SelkieShape =
+        SelkieShape(topStart, size, bottomEnd, bottomStart, cut = 1f)
 
     override fun createOutline(
         size: Size,
