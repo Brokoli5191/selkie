@@ -5,6 +5,7 @@ import androidx.compose.ui.test.hasScrollToNodeAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performScrollToNode
+import app.brokoli5191.selkie.settings.Updates
 import app.brokoli5191.selkie.ui.Look
 import app.brokoli5191.selkie.ui.ScreenshotTest
 import app.brokoli5191.selkie.ui.fakeSettings
@@ -21,7 +22,8 @@ import app.brokoli5191.selkie.update.UpdateProblem
 import org.junit.Test
 
 class UpdatesScreenshots(look: Look) : ScreenshotTest(look) {
-    private val settings = fakeSettings()
+    // The default depends on the version that is being built.
+    private val settings = fakeSettings().apply { this[Updates.AppPreReleases] = false }
 
     /** The noon of 12 December 2026. */
     private val lastCheck = 1_797_076_800_000
