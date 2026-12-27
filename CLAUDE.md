@@ -87,6 +87,8 @@ library, ffmpeg and aria2c are unpacked to `noBackupFilesDir/youtubedl-android/p
   are the rounder the larger they are (`SelkieShapes.Media`).
 - At most one cut corner in view. `MainButton` and `MainSplitButton` have it.
 - Text can be twice as large: no fixed heights around text, no `fontSize`, dialogs scroll.
+- The pictures in the READMEs come from `ReadmeScreenshots` and are recorded and compared like all
+  the others.
 - Icons are Material Symbols (Rounded, weight 500) as `ic_<name>.xml`.
 - Strings: English in `values`, German in `values-de` with Austrian wording and "du", one file for
   each area (`strings_home.xml`). Other languages fall back to English. Say what something does for
