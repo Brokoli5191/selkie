@@ -24,4 +24,6 @@ val TaskError.Step.message: Int
             TaskError.Step.Download -> R.string.download_error_msg
         }
 
-fun Long.toSizeText(context: Context): String = Formatter.formatShortFileSize(context, this)
+/** For example "12 MB". No line ends between the number and its unit. */
+fun Long.toSizeText(context: Context): String =
+    Formatter.formatShortFileSize(context, this).replace(' ', '\u00A0')

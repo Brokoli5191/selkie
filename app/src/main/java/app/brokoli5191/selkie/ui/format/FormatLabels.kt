@@ -96,12 +96,9 @@ class FormatLabels(private val context: Context, private val locale: Locale) {
     private fun qualityOf(option: FormatOption): String =
         option.resolution ?: option.bitrate?.let(::bitrateText) ?: option.name
 
-    private fun bitrateText(bitrate: Int) = context.getString(R.string.kbps, bitrate).inOneLine()
+    private fun bitrateText(bitrate: Int) = context.getString(R.string.kbps, bitrate)
 
-    private fun sizeText(size: Long) = size.toSizeText(context).inOneLine()
-
-    /** A number and its unit stay together. */
-    private fun String.inOneLine() = replace(' ', '\u00A0')
+    private fun sizeText(size: Long) = size.toSizeText(context)
 
     /** Leaves out what is empty and what has been said, such as the codec of an MP3 file. */
     private fun detailsOf(quality: String, facts: List<String?>): String =

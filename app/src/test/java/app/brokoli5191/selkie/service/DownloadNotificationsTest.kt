@@ -69,7 +69,7 @@ class DownloadNotificationsTest {
         val notification = ongoing(downloading, progress = mapOf(downloading.id to progress))
 
         assertEquals("Otters", notification.title)
-        assertEquals("42% · 1.5 MB/s", notification.text)
+        assertEquals("42% · 1.5\u00A0MB/s", notification.text)
         assertEquals(42, notification.percent)
     }
 
@@ -104,7 +104,7 @@ class DownloadNotificationsTest {
     fun `falls back to the link until the name is known`() {
         val task = downloading.copy(job = video().job)
 
-        assertEquals(task.url, ongoing(task).title)
+        assertEquals(task.url.removePrefix("https://"), ongoing(task).title)
         assertEquals("Found", ongoing(task.copy(info = MediaInfo(title = "Found"))).title)
     }
 

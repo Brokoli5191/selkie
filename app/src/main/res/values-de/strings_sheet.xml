@@ -52,5 +52,5 @@
     <string name="as_on_website_desc">Der beste Ton, den es gibt, ohne ihn umzuwandeln</string>
     <string name="only_if_available">Falls die Website es hat</string>
     <string name="converted">Dauert etwas länger und klingt eine Spur schlechter</string>
-    <string name="kbps">%d kbit/s</string>
+    <string name="kbps">%d\u00A0kbit/s</string>
 </resources>

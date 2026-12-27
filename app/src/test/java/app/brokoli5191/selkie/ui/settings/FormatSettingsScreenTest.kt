@@ -102,7 +102,7 @@ class FormatSettingsScreenTest {
         choose("As on the website", "Convert to MP3")
         assertEquals(AudioChoice.ToMp3, settings[Formats.Audio])
 
-        choose("Audio quality", "128 kbps")
+        choose("Audio quality", "128\u00A0kbps")
         assertEquals(AudioQuality.Kbps128, settings[Formats.Quality])
     }
 
