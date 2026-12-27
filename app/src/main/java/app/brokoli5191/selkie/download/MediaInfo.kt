@@ -43,11 +43,19 @@ data class MediaInfo(
     val isSound: Boolean
         get() = streams.isNotEmpty() && streams.none { it.hasVideo }
 
-    /** @param images what there is next to the videos that yt-dlp has found */
+    /**
+     * The same as a post with pictures. yt-dlp may give the address of a video that the post only
+     * shows, but all of it is on the page with the pictures.
+     *
+     * @param images what there is next to the videos that yt-dlp has found
+     */
     fun withImages(images: List<PostPart>): MediaInfo {
         if (images.isEmpty()) return this
         val type = if (isSound) MediaType.Audio else MediaType.Video
-        return copy(parts = List(count) { type } + images.map(PostPart::type))
+        return copy(
+            webpageUrl = images.map(PostPart::page).distinct().singleOrNull() ?: webpageUrl,
+            parts = List(count) { type } + images.map(PostPart::type),
+        )
     }
 }
 

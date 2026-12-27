@@ -336,6 +336,23 @@ class JobRunnerTest {
     }
 
     @Test
+    fun `another post with the same video has pictures of its own`() {
+        galleryDlHas("jpg", "jpg")
+        media = {
+            it.found(video, listOf(PostPart(MediaType.Image, tweet, 1, position = 1, siblings = 1)))
+            DONE
+        }
+        // Another post has shown the video. Nobody has shared this one before.
+        saved = { _, info, _ -> info.id == video.id }
+
+        assertEquals(DONE, run(task(tweet)))
+        assertEquals("The list has the video", video.id, updates.found.last().id)
+
+        saved = { link, _, _ -> link == tweet }
+        assertEquals(ErrorCategory.AlreadySaved, run(task(tweet)).error().category)
+    }
+
+    @Test
     fun `an error that says nothing about the post stays`() {
         galleryDlHas("jpg", "jpg")
 

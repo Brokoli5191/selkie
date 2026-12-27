@@ -253,6 +253,21 @@ class NewTasksTest {
     }
 
     @Test
+    fun `a video with pictures is on the page that has the pictures`() {
+        val quoted = MediaInfo(id = "v1", webpageUrl = "https://odd.test/quoted")
+        val pictures = parts(MediaType.Image, 2)
+
+        val post = quoted.withImages(pictures)
+
+        assertEquals("https://odd.test/7", post.webpageUrl)
+        assertEquals("The video is still the same", "v1", post.id)
+        assertEquals(quoted, quoted.withImages(emptyList()))
+        // The pictures of an album can have a page each.
+        val elsewhere = pictures.mapIndexed { i, part -> part.copy(page = "https://odd.test/$i") }
+        assertEquals("https://odd.test/quoted", quoted.withImages(elsewhere).webpageUrl)
+    }
+
+    @Test
     fun `the link of a post leads to more than what somebody has chosen from it`() {
         val images = parts(MediaType.Image, 3)
         val sounds = parts(MediaType.Audio, 1)

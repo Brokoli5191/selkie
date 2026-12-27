@@ -184,6 +184,7 @@ Technology
 - On X and Bluesky, yt-dlp may not leave a post that has pictures and that nobody has looked at. If such a post has no video, yt-dlp goes on to whatever the text links to, for example a song on Spotify, a whole channel or a live stream without an end. Whoever has seen the linked video in the sheet gets it.
 - An error about a page that a post links to says nothing about the post, so gallery-dl is still asked for its pictures. The name of the extractor at the beginning of the message tells the two apart.
 - yt-dlp did not find a video in any of 48 posts on VK in December 2026, although three of them had one. Selkie takes the pictures alone there, as after any other error, and has no special case that would need care later.
+- A video with pictures next to it is only "already there" if it comes from the same page. Many posts can show the same video, and each has pictures of its own. The entry in the history leads to the post for the same reason, and not to the video that it shows.
 - The video comes before the pictures next to it, because "Open" takes the first file. Posts that gallery-dl downloads alone stay in their own order.
 - The only picture of a pin is left out if there is a video as well, because it is the still of it.
 - A video is saved even if the pictures next to it cannot be downloaded. The list and the history say how many are missing.

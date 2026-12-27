@@ -208,7 +208,10 @@ class JobRunner(
             // The list shall show what it is in any case.
             updates.found(info, images)
             val type = task.preferences?.type ?: MediaType.Video
-            if (saved.has(task.url, info, type)) throw IsSaved()
+            // Many posts can show the same video, and each has pictures of its own. Its ID says
+            // nothing about them.
+            val post = if (images.isNullOrEmpty()) info else info.copy(id = "")
+            if (saved.has(task.url, post, type)) throw IsSaved()
         }
     }
 
