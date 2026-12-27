@@ -274,7 +274,7 @@ class SheetScreenshots(look: Look) : ScreenshotTest(look) {
     @Test
     fun videoAndImages() {
         val answer = Answer.Media(video, DownloadPreferences())
-        sheet("videoAndImages", options(Answer.Images.of(images(4), answer, chosen = null)))
+        sheet("videoAndImages", options(Answer.Images.of(images(4), answer)))
     }
 
     private val withoutComponent =

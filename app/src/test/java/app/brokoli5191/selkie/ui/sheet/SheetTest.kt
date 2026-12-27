@@ -167,7 +167,7 @@ class SheetTest {
         val image = PostPart(MediaType.Image, link, number = 1, position = 1, siblings = 1)
         val post = Post("Example", "1", "Otters", "Zoo", link, listOf(image))
         val video = Answer.Media(VideoInfo(webpageUrl = link), DownloadPreferences())
-        show(SheetState(Step.Options, listOf(link), answer = Answer.Images.of(post, video, null)))
+        show(SheetState(Step.Options, listOf(link), answer = Answer.Images.of(post, video)))
 
         compose.onNodeWithContentDescription("Video 1 of 1").assertIsDisplayed()
         compose.onNodeWithContentDescription("Image 1 of 1").assertIsDisplayed()

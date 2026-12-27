@@ -32,6 +32,7 @@ import app.brokoli5191.selkie.database.objects.CommandTemplate
 import app.brokoli5191.selkie.errors.Remedy
 import app.brokoli5191.selkie.gallery.PostPart
 import app.brokoli5191.selkie.links.linksInClipboard
+import app.brokoli5191.selkie.media.MediaType
 import app.brokoli5191.selkie.settings.DownloadKind
 import app.brokoli5191.selkie.settings.Memory
 import app.brokoli5191.selkie.settings.Settings
@@ -149,6 +150,11 @@ fun DownloadFlow(viewModel: SheetViewModel, settings: Settings, onClosed: () -> 
                             },
                             onBack = viewModel::back,
                             saved = saved,
+                            images =
+                                page.withImages
+                                    ?.takeIf { page.isAboutPlaylist }
+                                    ?.count(MediaType.Image) ?: 0,
+                            onAddImages = viewModel::showImages,
                         )
                     }
                 }

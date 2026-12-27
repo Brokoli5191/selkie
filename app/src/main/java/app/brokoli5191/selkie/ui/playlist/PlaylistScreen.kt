@@ -29,6 +29,7 @@ import app.brokoli5191.selkie.R
 import app.brokoli5191.selkie.download.PlaylistResult
 import app.brokoli5191.selkie.ui.component.ActionRow
 import app.brokoli5191.selkie.ui.component.AllRow
+import app.brokoli5191.selkie.ui.component.Arrival
 import app.brokoli5191.selkie.ui.component.EmptyState
 import app.brokoli5191.selkie.ui.component.IconAction
 import app.brokoli5191.selkie.ui.component.MainButton
@@ -36,6 +37,7 @@ import app.brokoli5191.selkie.ui.component.Screen
 import app.brokoli5191.selkie.ui.component.TextInput
 import app.brokoli5191.selkie.ui.component.animatedItem
 import app.brokoli5191.selkie.ui.component.group
+import app.brokoli5191.selkie.ui.text.addImagesText
 import app.brokoli5191.selkie.ui.text.joined
 import app.brokoli5191.selkie.ui.theme.card
 
@@ -45,6 +47,7 @@ import app.brokoli5191.selkie.ui.theme.card
  * @param chosen the positions of those that shall be downloaded, or null if nobody has chosen yet
  * @param onChoose gets what to make of [chosen], because two taps can come faster than the new ones
  * @param saved the positions of those that are on the phone already
+ * @param images how many there are in the same post, besides these videos
  */
 @Composable
 fun PlaylistScreen(
@@ -54,6 +57,8 @@ fun PlaylistScreen(
     onDownload: (positions: List<Int>) -> Unit,
     onBack: () -> Unit,
     saved: Set<Int> = emptySet(),
+    images: Int = 0,
+    onAddImages: () -> Unit = {},
 ) {
     val pictureWidth = with(LocalDensity.current) { PictureWidth.roundToPx() }
     val videos = remember(playlist, pictureWidth) { PlaylistVideos(playlist, pictureWidth) }
@@ -133,6 +138,23 @@ fun PlaylistScreen(
                     isSaved = video.position in saved,
                     onToggle = { change { it.toggle(video.position) } },
                 )
+            }
+        }
+        // They can be found while somebody is choosing, and above the videos they would move them
+        // away from the finger.
+        group {
+            row(key = "images") {
+                Arrival(images.takeIf { it > 0 }) { count ->
+                    ActionRow(
+                        title = addImagesText(count),
+                        onClick = {
+                            // What is chosen on this page stays chosen next to them.
+                            change { it }
+                            onAddImages()
+                        },
+                        icon = R.drawable.ic_image,
+                    )
+                }
             }
         }
     }

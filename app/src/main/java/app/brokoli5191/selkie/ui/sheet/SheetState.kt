@@ -12,6 +12,7 @@ import app.brokoli5191.selkie.history.SavedCopy
 import app.brokoli5191.selkie.history.Wanted
 import app.brokoli5191.selkie.media.MediaType
 import app.brokoli5191.selkie.settings.DownloadKind
+import app.brokoli5191.selkie.ui.playlist.PlaylistVideos.Companion.LARGEST_FIRST_CHOICE
 
 /** Where somebody is on the way from links to downloads. */
 @Immutable
@@ -58,13 +59,13 @@ data class SheetState(
         get() = if (isAboutPlaylist) answer else wholePlaylist
 
     /**
-     * What somebody wants of a post with several videos, counted from 1. Null for all of them, and
-     * then they are one download.
+     * What somebody wants of the videos behind the link, counted from 1. Null for all of them, and
+     * then those of a post are one download.
      */
     val chosenVideos: List<Int>?
         get() {
-            val post = (answer as? Answer.Playlist)?.takeIf { it.playlist.isPost } ?: return null
-            return post.chosen?.takeIf { it.size in 1 until post.playlist.count }?.sorted()
+            val videos = answer as? Answer.Playlist ?: return null
+            return videos.chosen?.takeIf { it.size in 1 until videos.playlist.count }?.sorted()
         }
 
     /** Nobody has asked for the playlist around a video. */
@@ -98,7 +99,14 @@ sealed interface Answer {
     ) : Answer
 
     /** @param chosen the videos that somebody wants, counted from 1. Null if nobody has said so. */
-    data class Playlist(val playlist: PlaylistResult, val chosen: Set<Int>? = null) : Answer
+    data class Playlist(val playlist: PlaylistResult, val chosen: Set<Int>? = null) : Answer {
+        /**
+         * What to begin with next to the images of a post, null for everything. Its text may only
+         * link to a channel, and nobody should get hundreds of videos because of one tap.
+         */
+        val firstChoice: Set<Int>?
+            get() = chosen ?: emptySet<Int>().takeIf { playlist.count > LARGEST_FIRST_CHOICE }
+    }
 
     /**
      * Images, and maybe videos and music next to them.
@@ -130,13 +138,13 @@ sealed interface Answer {
             }
 
             /**
-             * Adds the images of a post to its videos, which somebody has already seen.
+             * Adds the images of a post to its videos, which somebody has already seen and maybe
+             * chosen from.
              *
              * @param post everything that gallery-dl knows, and that can be nothing but the images
              * @param videos what yt-dlp has found in the same post
-             * @param chosen those that somebody wants, counted from 1. Null for all of them.
              */
-            fun of(post: Post, videos: Answer, chosen: List<Int>?): Images {
+            fun of(post: Post, videos: Answer): Images {
                 val known =
                     when (videos) {
                         is Media -> videos.info.toParts()
@@ -145,14 +153,24 @@ sealed interface Answer {
                     }
                 val (images, others) = post.parts.partition { it.type == MediaType.Image }
                 val hasAll = others.size >= known.size
-                val whole = if (hasAll) post else post.copy(parts = known + images)
-                val unwanted = known.filter { chosen != null && it.number !in chosen }
-                val wanted =
-                    whole.parts.filter { part ->
-                        part.type == MediaType.Image ||
-                            unwanted.none { it.position == part.position }
+                val list = videos as? Playlist
+                val parts =
+                    when {
+                        hasAll -> post.parts
+                        // What the post only links to comes after what is in it.
+                        list != null && !list.playlist.isPost -> images + known
+                        else -> known + images
                     }
-                return Images(whole, wanted.toSet(), fromYtDlp = videos.takeUnless { hasAll })
+                val chosen = list?.firstChoice
+                val unwanted = known.filter { chosen != null && it.number !in chosen }
+                val wanted = parts.filter { part ->
+                    part.type == MediaType.Image || unwanted.none { it.position == part.position }
+                }
+                return Images(
+                    post = post.copy(parts = parts),
+                    chosen = wanted.toSet(),
+                    fromYtDlp = videos.takeUnless { hasAll },
+                )
             }
         }
     }

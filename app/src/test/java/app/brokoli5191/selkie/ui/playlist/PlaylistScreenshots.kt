@@ -25,6 +25,7 @@ class PlaylistScreenshots(look: Look) : ScreenshotTest(look) {
         name: String,
         playlist: PlaylistResult,
         saved: Set<Int> = emptySet(),
+        images: Int = 0,
         act: () -> Unit = {},
     ) {
         show {
@@ -37,6 +38,7 @@ class PlaylistScreenshots(look: Look) : ScreenshotTest(look) {
                     onDownload = {},
                     onBack = {},
                     saved = saved,
+                    images = images,
                 )
             }
         }
@@ -77,6 +79,8 @@ class PlaylistScreenshots(look: Look) : ScreenshotTest(look) {
 
     @Test
     fun saved() = page("saved", PlaylistSamples.withLosses, saved = setOf(1, 3)) { scrollTo(1) }
+
+    @Test fun images() = page("images", PlaylistSamples.post, images = 2) { scrollTo("images") }
 
     @Test fun nothingChosen() = page("nothingChosen", PlaylistSamples.playlist(248))
 

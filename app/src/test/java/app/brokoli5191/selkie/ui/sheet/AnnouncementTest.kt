@@ -21,6 +21,8 @@ import app.brokoli5191.selkie.ui.Samples
 import app.brokoli5191.selkie.ui.ScreenReader
 import app.brokoli5191.selkie.ui.fakeSettings
 import app.brokoli5191.selkie.ui.nobody
+import app.brokoli5191.selkie.ui.playlist.PlaylistSamples
+import app.brokoli5191.selkie.ui.playlist.PlaylistScreen
 import app.brokoli5191.selkie.ui.sheet.SheetState.Step
 import app.brokoli5191.selkie.ui.theme.MotionSpeed
 import app.brokoli5191.selkie.ui.theme.SelkieTheme
@@ -32,7 +34,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.ParameterizedRobolectricTestRunner
 
-/** What somebody hears who does not see the sheet. */
+/** What somebody hears who does not see the sheet or the page with the videos. */
 @RunWith(ParameterizedRobolectricTestRunner::class)
 class AnnouncementTest(animations: AnimationLevel) {
     private val settings = fakeSettings().apply { this[Appearance.Animations] = animations }
@@ -44,6 +46,8 @@ class AnnouncementTest(animations: AnimationLevel) {
     private var state by
         mutableStateOf(SheetState(Step.Options, listOf(link), answer = Answer.Loading))
     private var isStorageClosed by mutableStateOf(false)
+    /** On the page with the videos, or null as long as that is closed. */
+    private var imagesBelow by mutableStateOf<Int?>(null)
     private lateinit var reader: ScreenReader
 
     @Before
@@ -51,14 +55,26 @@ class AnnouncementTest(animations: AnimationLevel) {
         reader = ScreenReader(compose, compose.activity)
         compose.setContent {
             SelkieTheme(settings) {
-                SheetSteps(
-                    state = state,
-                    settings = settings,
-                    templates = emptyList(),
-                    willFit = false,
-                    isStorageClosed = isStorageClosed,
-                    actions = nobody(),
-                )
+                val images = imagesBelow
+                if (images != null) {
+                    PlaylistScreen(
+                        playlist = PlaylistSamples.playlist(2),
+                        chosen = null,
+                        onChoose = {},
+                        onDownload = {},
+                        onBack = {},
+                        images = images,
+                    )
+                } else {
+                    SheetSteps(
+                        state = state,
+                        settings = settings,
+                        templates = emptyList(),
+                        willFit = false,
+                        isStorageClosed = isStorageClosed,
+                        actions = nobody(),
+                    )
+                }
             }
         }
         reader.listen()
@@ -96,6 +112,16 @@ class AnnouncementTest(animations: AnimationLevel) {
         val images = Answer.Images.of(post, DownloadKind.Video)
 
         assertEquals(listOf("Three otters"), heardAfter { copy(answer = images) })
+    }
+
+    @Test
+    fun `that there are images besides the videos on the page`() {
+        imagesBelow = 0
+        reader.listen()
+
+        imagesBelow = 2
+
+        assertEquals(listOf("Add the 2 images from this post"), reader.listen())
     }
 
     @Test

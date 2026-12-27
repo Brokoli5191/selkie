@@ -43,6 +43,8 @@ class PlaylistScreenTest {
     @get:Rule val compose = createComposeRule()
 
     private var chosen by mutableStateOf<Set<Int>?>(null)
+    private var images by mutableStateOf(0)
+    private var isAdding = false
     private val downloads = mutableListOf<List<Int>>()
     private val restoration by lazy { StateRestorationTester(compose) }
 
@@ -54,6 +56,8 @@ class PlaylistScreenTest {
                 onChoose = { change -> chosen = change(chosen) },
                 onDownload = { downloads += it },
                 onBack = {},
+                images = images,
+                onAddImages = { isAdding = true },
             )
         }
     }
@@ -78,6 +82,18 @@ class PlaylistScreenTest {
     private fun enter(label: String, text: String) {
         compose.onNode(hasSetTextAction() and hasText(label)).performTextReplacement(text)
         compose.waitForIdle()
+    }
+
+    @Test
+    fun `the images of the post can be added to the chosen videos`() {
+        show(playlist(3))
+        compose.onNodeWithText("Add the image from this post").assertDoesNotExist()
+
+        images = 1
+        pressRow("images", "Add the image from this post")
+
+        assertTrue(isAdding)
+        assertEquals("What the page shows is chosen now", setOf(1, 2, 3), chosen)
     }
 
     @Test

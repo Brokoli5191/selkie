@@ -225,15 +225,20 @@ class SheetViewModel(
     }
 
     /** Shows everything that is in the post, and not only its videos. */
-    fun showImages() = mutableState.update {
-        val post = it.withImages ?: return@update it
-        val hasNoPicture = (it.answer as? Answer.Media)?.info?.isSoundOnly == true
-        it.copy(
-            answer = Answer.Images.of(post, it.answer, it.chosenVideos),
-            withImages = null,
-            // The video stands next to them, also for those who wanted only its sound before.
-            kind = if (hasNoPicture) DownloadKind.Audio else DownloadKind.Video,
-        )
+    fun showImages() {
+        if (isOver) return
+        mutableState.update {
+            val post = it.withImages ?: return@update it
+            val hasNoPicture = (it.answer as? Answer.Media)?.info?.isSoundOnly == true
+            it.copy(
+                // Whoever comes from the page with the videos finds them here as well.
+                step = Step.Options,
+                answer = Answer.Images.of(post, it.answer),
+                withImages = null,
+                // The video stands next to them, also for those who wanted only its sound before.
+                kind = if (hasNoPicture) DownloadKind.Audio else DownloadKind.Video,
+            )
+        }
     }
 
     /** @param change from the videos that somebody wanted so far to the new ones, see [Answer] */
@@ -500,7 +505,11 @@ class SheetViewModel(
     /** @param positions the chosen videos of a playlist, counted from 1 */
     fun download(positions: List<Int>) {
         val answer = state.value.playlist as? Answer.Playlist ?: return
-        finish(answer.playlist.toTasks(positions, preferences(state.value.kind)))
+        if (state.value.isAboutPlaylist && answer.playlist.isPost) {
+            // All of its videos are one download, no matter where somebody has started it.
+            choose { positions.toSet() }
+            download()
+        } else finish(answer.playlist.toTasks(positions, preferences(state.value.kind)))
     }
 
     /**

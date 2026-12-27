@@ -190,7 +190,9 @@ Technology
 - The only picture of a pin is left out if there is a video as well, because it is the still of it.
 - A video is saved even if the pictures next to it cannot be downloaded. The list and the history say how many are missing.
 - The archive is only about videos. If nobody has seen that a post has one, its pictures are downloaded although the video is in there, because many posts can show the same video.
-- Whoever taps "Download" while Selkie is still looking for pictures next to the video gets them too, the task goes on looking. A format chosen by hand is only about the video.
+- Whoever taps "Download" while Selkie is still looking for pictures next to the video gets them too, the task goes on looking. A format chosen by hand is only about the video, and a choice of some videos only about those.
+- The page with the videos of a post offers its images as well, and below the videos. They can be found while somebody is choosing, and above the videos they would move the rows away from the finger.
+- If there are more than 50 videos next to the images of a post, none of them is chosen at first. The text of a post can link to a whole channel, and nobody should get that by asking for the images.
 - Sound without a picture means only on TikTok that yt-dlp has missed the pictures. Elsewhere it is simply sound.
 - The reason for an error of gallery-dl comes from its log. Its exit code adds up everything that went wrong, and one number stands for many reasons, so it only counts if the log says nothing.
 - Cloudflare's bot check stays "unknown", because signing in may not help against it. The same goes for a post with a password of its own.

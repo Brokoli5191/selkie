@@ -46,6 +46,9 @@ internal object PlaylistSamples {
 
     fun playlist(count: Int) = playlist(*Array(count) { video(it) })
 
+    /** Its videos are complete and have no page of their own. */
+    val post = PlaylistResult(title = "Low tide", entries = List(2) { video(it).copy(type = null) })
+
     /** Three of them are gone, and some were made by others. */
     val withLosses =
         playlist(

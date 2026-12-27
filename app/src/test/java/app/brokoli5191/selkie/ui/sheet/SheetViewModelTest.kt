@@ -179,13 +179,18 @@ class SheetViewModelTest {
                 "requested_formats": [$formats], "formats": [$formats]}""",
         )
 
-    private fun foundPlaylist() =
-        ProcessOutput(
+    private fun foundPlaylist(vararg names: String = arrayOf("a", "b")): ProcessOutput {
+        val entries =
+            names.withIndex().joinToString { (index, name) ->
+                """{"_type": "url", "id": "${index + 1}", "title": "${name.uppercase()}",
+                    "url": "https://example.com/$name"}"""
+            }
+        return ProcessOutput(
             0,
-            """{"_type": "playlist", "title": "Mix", "original_url": "$link", "entries": [
-                {"_type": "url", "id": "1", "title": "A", "url": "https://example.com/a"},
-                {"_type": "url", "id": "2", "title": "B", "url": "https://example.com/b"}]}""",
+            """{"_type": "playlist", "title": "Mix", "original_url": "$link",
+                "entries": [$entries]}""",
         )
+    }
 
     /**
      * The entries are complete, they do not lead to pages of their own.
@@ -704,6 +709,20 @@ class SheetViewModelTest {
         assertEquals(2, (tasks.single().job as Task.Job.Media).item?.index)
     }
 
+    @Test
+    fun `all videos of a post are one download from their own page too`() = runSheetTest {
+        openPost("jpg", url = tweet)
+        isSearchSlow = true
+        answer(foundPost(), tweet)
+        viewModel.showPlaylist()
+
+        viewModel.download(positions = listOf(1, 2))
+
+        assertEquals(tweet, tasks.single().ownUrl)
+        assertEquals(2, tasks.single().info.count)
+        assertNull("It goes on looking for images", imagesOfTask)
+    }
+
     // yt-dlp has nothing to say about them, but they have their place among the videos.
     @Test
     fun `the images of a post are no videos to choose from`() = runSheetTest {
@@ -1100,6 +1119,52 @@ class SheetViewModelTest {
         val (video, post) = tasks
         assertEquals(2, (video.job as Task.Job.Media).item?.index)
         assertEquals(1, (post.job as Task.Job.Post).parts.size)
+    }
+
+    // A post on X links to a playlist, for example.
+    @Test
+    fun `the same goes for videos that a post only links to`() = runSheetTest {
+        openPost("jpg", url = tweet)
+        answer(foundPlaylist(), tweet)
+        viewModel.showPlaylist()
+        viewModel.choose { setOf(2) }
+
+        viewModel.showImages()
+
+        assertEquals("Everything is on the sheet now", Step.Options, state.step)
+        assertEquals("What is in the post comes first", listOf("Image 1", "Video 2"), chosenParts)
+        viewModel.download()
+        assertEquals(listOf("https://example.com/b", tweet), tasks.map { it.ownUrl })
+    }
+
+    @Test
+    fun `nobody gets a whole channel by asking for the images`() = runSheetTest {
+        openPost("jpg", url = tweet)
+        answer(foundPlaylist(*Array(51) { "$it" }), tweet)
+
+        viewModel.showImages()
+
+        assertEquals(listOf("Image 1"), chosenParts)
+        assertEquals("All videos are there to choose from", 52, images.post.parts.size)
+    }
+
+    @Test
+    fun `whoever chooses again after an error hears of the images as well`() = runSheetTest {
+        val failed = Task(tweet, Task.Job.Media(DownloadPreferences()), id = "1")
+        queue.downloader.enqueue(failed)
+        runCurrent()
+        queue.finish(1, failure(ErrorCategory.Playlist))
+        postFiles = listOf("jpg")
+
+        viewModel.chooseAgain(queue.taskOf(1)!!)
+        answer(foundPlaylist(), tweet)
+        assertEquals(Step.Playlist, state.step)
+        assertEquals(1, state.withImages?.count(MediaType.Image))
+        viewModel.showImages()
+        viewModel.download()
+
+        assertEquals("The failed one is gone", 3, tasks.size)
+        assertFalse(failed.id in tasks.map { it.id })
     }
 
     @Test
