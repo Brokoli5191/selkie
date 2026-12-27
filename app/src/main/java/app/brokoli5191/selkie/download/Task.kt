@@ -40,9 +40,17 @@ data class Task(
                 is Job.Command -> null
             }
 
-    /** Empty if [url] leads to a playlist and not to this one part of it. */
+    /** Empty if [url] leads to more than this, to a playlist or to a post with other files. */
     val ownUrl: String
-        get() = if ((job as? Job.Media)?.item?.isPicked == true) "" else url
+        get() {
+            val isAll =
+                when (job) {
+                    is Job.Media -> job.item?.isPicked != true
+                    is Job.Post -> job.isComplete
+                    is Job.Command -> true
+                }
+            return if (isAll) url else ""
+        }
 
     /** The page that shows this in a browser, as far as anybody knows. */
     val pageUrl: String
@@ -92,7 +100,11 @@ data class Task(
          * @param parts those that the user has chosen
          */
         @Serializable
-        data class Post(val preferences: DownloadPreferences, val parts: List<PostPart>) : Job
+        data class Post(val preferences: DownloadPreferences, val parts: List<PostPart>) : Job {
+            /** Whether nothing is left in the post of any type that is in here. */
+            val isComplete: Boolean
+                get() = parts.groupBy(PostPart::type).values.all { it.size >= it.first().siblings }
+        }
 
         /** @param incognito whether it shall leave no trace, as of when it was queued */
         @Serializable

@@ -1,5 +1,7 @@
 package app.brokoli5191.selkie.download
 
+import app.brokoli5191.selkie.gallery.Post
+import app.brokoli5191.selkie.gallery.PostPart
 import app.brokoli5191.selkie.media.MediaType
 import app.brokoli5191.selkie.service.title
 import app.brokoli5191.selkie.storage.Staging
@@ -218,6 +220,22 @@ class NewTasksTest {
         assertFalse(playlist(page, page).isPost)
         assertFalse(playlist(page.copy(type = "url_transparent")).isPost)
         assertTrue(playlist(part, part).isPost)
+    }
+
+    @Test
+    fun `the link of a post leads to more than what somebody has chosen from it`() {
+        fun parts(type: MediaType, count: Int) =
+            (1..count).map { PostPart(type, page = "https://odd.test/7", it, it, siblings = count) }
+        val images = parts(MediaType.Image, 3)
+        val sounds = parts(MediaType.Audio, 1)
+        val post = Post("Odd", "7", "T", "", "https://odd.test/7", images + sounds)
+        fun linkOf(chosen: List<PostPart>) =
+            post.toTask("https://odd.test/short", DownloadPreferences(), chosen).ownUrl
+
+        assertEquals("https://odd.test/short", linkOf(post.parts))
+        // Whoever wants the images does not miss the music.
+        assertEquals("https://odd.test/short", linkOf(images))
+        assertEquals("", linkOf(images.take(2) + sounds))
     }
 
     @Test
