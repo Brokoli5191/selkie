@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="add_link">Link</string>
+    <string name="home_empty">Teile in einer anderen App einen Link mit Selkie oder füge hier einen ein.</string>
+    <string name="nothing_matches">Zu diesem Filter passt hier nichts.</string>
+    <string name="all_downloads">Alle Downloads</string>
+    <string name="filter_active">Aktiv</string>
+    <string name="filter_stopped">Gestoppt</string>
+    <string name="filter_done">Fertig</string>
+    <string name="images">Bilder</string>
+    <string name="today">Heute</string>
+    <string name="yesterday">Gestern</string>
+    <string name="earlier">Früher</string>
+    <plurals name="show_waiting">
+        <item quantity="one">%d weiterer wartet</item>
+        <item quantity="other">%d weitere warten</item>
+    </plurals>
+    <string name="app_update_available">Selkie %s ist da.</string>
+
+    <string name="state_waiting">Wartet</string>
+    <string name="state_canceled_at">Abgebrochen bei %s</string>
+    <string name="state_interrupted_at">Unterbrochen bei %s</string>
+    <string name="time_left">noch %s</string>
+    <string name="file_deleted">Datei wurde gelöscht</string>
+
+    <string name="more_about">Mehr zu %s</string>
+    <string name="open">Öffnen</string>
+    <string name="open_page">Website öffnen</string>
+    <string name="cancel_download">Download abbrechen</string>
+    <string name="download_again">Nochmal herunterladen</string>
+    <string name="no_app_for_this">Auf diesem Handy gibt es keine App, die das öffnen kann.</string>
+    <string name="details">Details</string>
+    <string name="saved_as">Gespeichert als</string>
+    <string name="date">Datum</string>
+    <string name="duration">Länge</string>
+    <string name="size">Größe</string>
+    <string name="remove_download">Aus der Liste entfernen?</string>
+    <string name="remove_download_msg">Selkie vergisst diesen Download.</string>
+    <string name="remove_unfinished_msg">Was schon da ist, wird gelöscht.</string>
+    <plurals name="delete_files_too">
+        <item quantity="one">Datei auch löschen</item>
+        <item quantity="other">Die %d Dateien auch löschen</item>
+    </plurals>
+</resources>

@@ -1,0 +1,160 @@
+package app.brokoli5191.selkie.ui.home
+
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.lifecycle.compose.LifecycleStartEffect
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import app.brokoli5191.selkie.R
+import app.brokoli5191.selkie.download.Task
+import app.brokoli5191.selkie.download.TaskState
+import app.brokoli5191.selkie.history.HistoryEntry
+import app.brokoli5191.selkie.media.MediaType
+import app.brokoli5191.selkie.ui.component.OtherApps
+import app.brokoli5191.selkie.ui.component.experimental.Sheet
+import app.brokoli5191.selkie.ui.component.rememberOtherApps
+import app.brokoli5191.selkie.ui.details.DetailsActions
+import app.brokoli5191.selkie.ui.details.EntryDetails
+import app.brokoli5191.selkie.ui.details.RemoveDialog
+import app.brokoli5191.selkie.ui.details.TaskDetails
+import app.brokoli5191.selkie.ui.navigation.Navigator
+import app.brokoli5191.selkie.ui.navigation.Route
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.launch
+import org.koin.androidx.compose.koinViewModel
+
+@Composable
+fun HomePage(navigator: Navigator, viewModel: HomeViewModel = koinViewModel()) {
+    val state by viewModel.state.collectAsStateWithLifecycle()
+    // Not read here, otherwise everything would be drawn again several times a second.
+    val progress = viewModel.progress.collectAsStateWithLifecycle()
+    val update by viewModel.appUpdate.collectAsStateWithLifecycle()
+    LifecycleStartEffect(viewModel) {
+        viewModel.onVisible()
+        onStopOrDispose {}
+    }
+
+    var openKey by rememberSaveable { mutableStateOf<String?>(null) }
+    var keyToRemove by rememberSaveable { mutableStateOf<String?>(null) }
+    val snackbars = remember { SnackbarHostState() }
+    val apps = rememberOtherApps(snackbars)
+    val scope = rememberCoroutineScope()
+    val actions =
+        remember(viewModel, navigator, apps, scope) {
+            Actions(
+                viewModel = viewModel,
+                navigator = navigator,
+                apps = apps,
+                scope = scope,
+                onDetails = { openKey = it.key },
+                onRemove = { keyToRemove = it },
+            )
+        }
+
+    HomeScreen(
+        state = state,
+        progressOf = { progress.value[it] },
+        newVersion = update?.version?.toString(),
+        actions = actions,
+        snackbars = snackbars,
+    )
+    state?.items?.get(openKey)?.let { item ->
+        Sheet(onClosed = { openKey = null }) { sheet ->
+            when (item) {
+                is HomeItem.InQueue -> TaskDetails(item.task, actions, sheet)
+                is HomeItem.InHistory ->
+                    EntryDetails(
+                        entry = item.entry,
+                        isFileGone = item.key in state?.withoutFiles.orEmpty(),
+                        actions = actions,
+                        sheet = sheet,
+                    )
+            }
+        }
+    }
+    state?.items?.get(keyToRemove)?.let { item ->
+        RemoveDialog(
+            fileCount = item.files.size,
+            size = item.size,
+            onConfirm = { withFiles -> viewModel.remove(item, withFiles) },
+            onDismiss = { keyToRemove = null },
+        )
+    }
+}
+
+private val HomeItem.files: List<String>
+    get() =
+        when (this) {
+            is HomeItem.InQueue -> (task.state as? TaskState.Completed)?.files.orEmpty()
+            is HomeItem.InHistory -> entry.files.map { it.path }
+        }
+
+private val HomeItem.size: Long?
+    get() =
+        when (this) {
+            is HomeItem.InQueue -> task.info.size
+            is HomeItem.InHistory -> entry.size
+        }
+
+private class Actions(
+    private val viewModel: HomeViewModel,
+    private val navigator: Navigator,
+    private val apps: OtherApps,
+    private val scope: CoroutineScope,
+    private val onDetails: (HomeItem) -> Unit,
+    private val onRemove: (key: String) -> Unit,
+) : HomeActions, DetailsActions {
+    override fun addLink() = navigator.download()
+
+    override fun toggle(state: HomeFilter.StateFilter) = viewModel.toggle(state)
+
+    override fun toggle(type: MediaType) = viewModel.toggle(type)
+
+    override fun openHistory() = navigator.open(Route.History)
+
+    override fun openSettings() = navigator.open(Route.Settings)
+
+    override fun openUpdate() = navigator.open(Route.Updates)
+
+    override fun open(item: HomeItem) {
+        val file = item.files.firstOrNull()
+        if (file == null || item.key in viewModel.state.value?.withoutFiles.orEmpty()) {
+            onDetails(item)
+        } else {
+            apps.open(file)
+        }
+    }
+
+    override fun showDetails(item: HomeItem) = onDetails(item)
+
+    override fun open(file: String) = apps.open(file)
+
+    override fun share(files: List<String>) = apps.share(files)
+
+    override fun openPage(url: String) = apps.openPage(url)
+
+    override fun copyLink(url: String) = apps.copy(url, R.string.link_copied)
+
+    override fun download(url: String) = navigator.download(listOf(url))
+
+    override fun cancel(task: Task) = viewModel.cancel(task)
+
+    override fun restart(task: Task) = viewModel.restart(task)
+
+    override fun allowMobileData(task: Task) = viewModel.allowMobileData(task)
+
+    override fun showLog(task: Task) = navigator.open(Route.Log(task.id))
+
+    override fun copyReport(task: Task) {
+        scope.launch { apps.copy(viewModel.reportAbout(task), R.string.info_copied) }
+    }
+
+    override fun remove(task: Task) = onRemove(task.id)
+
+    override fun remove(entry: HistoryEntry) = onRemove(HomeItem.InHistory(entry).key)
+}

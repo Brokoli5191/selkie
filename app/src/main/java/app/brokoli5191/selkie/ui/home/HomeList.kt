@@ -1,0 +1,133 @@
+package app.brokoli5191.selkie.ui.home
+
+import app.brokoli5191.selkie.download.Task
+import app.brokoli5191.selkie.download.TaskState
+import app.brokoli5191.selkie.history.HistoryEntry
+import app.brokoli5191.selkie.media.MediaType
+import java.util.TimeZone
+import kotlin.time.Duration.Companion.days
+
+/** One download on Home. */
+sealed interface HomeItem {
+    /** Stays the same when a download goes from the queue into the history. */
+    val key: String
+    /** Empty if nobody can tell yet. */
+    val types: Set<MediaType>
+
+    /** Something in the queue, or something that is done and shall not be in the history. */
+    data class InQueue(val task: Task) : HomeItem {
+        override val key: String
+            get() = task.id
+
+        override val types: Set<MediaType>
+            get() = task.types
+    }
+
+    data class InHistory(val entry: HistoryEntry) : HomeItem {
+        override val key: String
+            get() = entry.taskId ?: "entry ${entry.id}"
+
+        override val types: Set<MediaType>
+            get() = entry.types
+    }
+}
+
+/** Downloads that are in the same situation, and what stands above them. */
+data class HomeSection(val kind: Kind, val items: List<HomeItem>) {
+    sealed interface Kind {
+        data object Running : Kind
+
+        data object Waiting : Kind
+
+        /** Failed or canceled. It goes on when somebody wants it to. */
+        data object Stopped : Kind
+
+        /** @param day counts from the first of January 1970, null if nobody knows */
+        data class Done(val day: Long?) : Kind
+    }
+}
+
+/** What the user wants to see. Null stands for everything. */
+data class HomeFilter(val state: StateFilter? = null, val type: MediaType? = null) {
+    enum class StateFilter {
+        Active,
+        Stopped,
+        Done,
+    }
+
+    fun toggled(state: StateFilter) = copy(state = state.takeIf { it != this.state })
+
+    fun toggled(type: MediaType) = copy(type = type.takeIf { it != this.type })
+}
+
+/**
+ * Puts the queue and the latest downloads into one list. What is running comes first, then what
+ * waits in the order of its turn, then what has stopped and at last what is done.
+ */
+fun homeSections(
+    tasks: List<Task>,
+    history: List<HistoryEntry>,
+    filter: HomeFilter = HomeFilter(),
+    timeZone: TimeZone = TimeZone.getDefault(),
+): List<HomeSection> {
+    val remembered = history.mapNotNullTo(mutableSetOf(), HistoryEntry::taskId)
+    val unfinished = tasks.filterNot { it.state is TaskState.Completed }
+    val unfinishedIds = unfinished.mapTo(mutableSetOf(), Task::id)
+    val done = buildList {
+        // The entry is written a moment before the task is done.
+        history
+            .filter { it.taskId !in unfinishedIds }
+            .mapTo(this) {
+                it.finishedAt to HomeItem.InHistory(it)
+            }
+        // Nobody has noted when these were done, but it was not long after their start.
+        tasks
+            .filter { it.state is TaskState.Completed && it.id !in remembered }
+            .mapTo(this) {
+                it.queuedAt to HomeItem.InQueue(it)
+            }
+    }
+    val sections = buildList {
+        add(HomeSection.Kind.Running to unfinished.filter { it.state.isRunning }.toItems())
+        add(
+            HomeSection.Kind.Waiting to
+                unfinished
+                    .filter { it.state.isActive && !it.state.isRunning }
+                    .sortedBy(Task::queuedAt)
+                    .toItems(),
+        )
+        add(
+            HomeSection.Kind.Stopped to
+                unfinished
+                    .filter { it.state.isStopped }
+                    .sortedByDescending(Task::queuedAt)
+                    .toItems(),
+        )
+        done
+            .sortedByDescending { (time, _) -> time ?: 0 }
+            .groupBy({ (time, _) -> time?.toDay(timeZone) }, { (_, item) -> item })
+            .forEach { (day, items) -> add(HomeSection.Kind.Done(day) to items) }
+    }
+    return sections
+        .filter { (kind, _) -> filter.state == null || filter.state == kind.filter }
+        .map { (kind, items) ->
+            HomeSection(kind, items.filter { filter.type == null || filter.type in it.types })
+        }
+        .filter { it.items.isNotEmpty() }
+}
+
+private fun List<Task>.toItems() = map(HomeItem::InQueue)
+
+private val HomeSection.Kind.filter: HomeFilter.StateFilter
+    get() =
+        when (this) {
+            HomeSection.Kind.Running,
+            HomeSection.Kind.Waiting -> HomeFilter.StateFilter.Active
+
+            HomeSection.Kind.Stopped -> HomeFilter.StateFilter.Stopped
+            is HomeSection.Kind.Done -> HomeFilter.StateFilter.Done
+        }
+
+/** Counts the days since the first of January 1970, each of them from midnight to midnight. */
+fun Long.toDay(timeZone: TimeZone = TimeZone.getDefault()): Long =
+    Math.floorDiv(this + timeZone.getOffset(this), 1.days.inWholeMilliseconds)

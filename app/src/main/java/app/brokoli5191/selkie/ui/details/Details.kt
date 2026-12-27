@@ -1,0 +1,351 @@
+package app.brokoli5191.selkie.ui.details
+
+import android.text.format.DateUtils
+import androidx.annotation.DrawableRes
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.FlowRowScope
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.text.selection.SelectionContainer
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.ReadOnlyComposable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.dp
+import app.brokoli5191.selkie.R
+import app.brokoli5191.selkie.download.MediaStream
+import app.brokoli5191.selkie.download.Task
+import app.brokoli5191.selkie.download.TaskState
+import app.brokoli5191.selkie.history.HistoryEntry
+import app.brokoli5191.selkie.media.MediaType
+import app.brokoli5191.selkie.service.message
+import app.brokoli5191.selkie.service.title
+import app.brokoli5191.selkie.ui.component.ActionRow
+import app.brokoli5191.selkie.ui.component.CardDialog
+import app.brokoli5191.selkie.ui.component.DialogButton
+import app.brokoli5191.selkie.ui.component.DialogCheck
+import app.brokoli5191.selkie.ui.component.MediaPreview
+import app.brokoli5191.selkie.ui.component.Notice
+import app.brokoli5191.selkie.ui.component.NoticeKind
+import app.brokoli5191.selkie.ui.component.QuietButton
+import app.brokoli5191.selkie.ui.component.RowGroup
+import app.brokoli5191.selkie.ui.component.RowGroupScope
+import app.brokoli5191.selkie.ui.component.StrongButton
+import app.brokoli5191.selkie.ui.component.TextRow
+import app.brokoli5191.selkie.ui.component.experimental.SheetScope
+import app.brokoli5191.selkie.ui.text.lengthText
+import app.brokoli5191.selkie.ui.text.sizeText
+
+/** What can be done with a download, wherever it is shown. */
+interface DetailsActions {
+    fun open(file: String)
+
+    fun share(files: List<String>)
+
+    fun openPage(url: String)
+
+    fun copyLink(url: String)
+
+    fun download(url: String)
+
+    fun cancel(task: Task)
+
+    fun restart(task: Task)
+
+    fun showLog(task: Task)
+
+    fun copyReport(task: Task)
+
+    /** Asks before it does something. */
+    fun remove(task: Task)
+
+    /** Asks before it does something. */
+    fun remove(entry: HistoryEntry)
+}
+
+/** Everything about something in the history, for a sheet. */
+@Composable
+fun EntryDetails(
+    entry: HistoryEntry,
+    isFileGone: Boolean,
+    actions: DetailsActions,
+    sheet: SheetScope,
+) {
+    val files = entry.files.map { it.path }
+    val hasFile = files.isNotEmpty() && !isFileGone
+    val url = entry.url.ifEmpty { entry.sharedUrl }
+    DetailsPage(
+        picture = entry.thumbnailUrl,
+        type = entry.types.firstOrNull(),
+        title = entry.title,
+        uploader = entry.uploader,
+        facts =
+            factsOf(
+                R.string.date to entry.finishedAt?.let { timestampText(it) },
+                R.string.website to entry.website,
+                R.string.duration to entry.duration?.let(::lengthText),
+                R.string.size to entry.size?.let { sizeText(it) },
+                R.string.saved_as to files.joinToString("\n"),
+            ),
+        mainActions = {
+            if (hasFile) {
+                FileButtons(sheet, files, actions)
+            } else if (url.isNotEmpty()) {
+                StrongButton(
+                    text = stringResource(R.string.download_again),
+                    onClick = { sheet.close { actions.download(url) } },
+                    modifier = Modifier.weight(1f),
+                    icon = R.drawable.ic_download,
+                )
+            }
+        },
+    ) {
+        if (url.isNotEmpty()) {
+            if (hasFile) {
+                action(sheet, R.string.download_again, R.drawable.ic_download) {
+                    actions.download(url)
+                }
+            }
+            linkActions(sheet, url, actions)
+        }
+        action(sheet, R.string.remove, R.drawable.ic_delete) { actions.remove(entry) }
+    }
+}
+
+/** Everything about something in the queue, for a sheet. */
+@Composable
+fun TaskDetails(task: Task, actions: DetailsActions, sheet: SheetScope) {
+    val state = task.state
+    val info = task.info
+    DetailsPage(
+        picture = info.thumbnailUrl,
+        type = task.types.firstOrNull(),
+        title = task.title,
+        uploader = info.uploader,
+        problem = (state as? TaskState.Failed)?.error?.let { stringResource(it.step.message) },
+        facts =
+            factsOf(
+                R.string.website to info.extractor,
+                R.string.duration to info.duration?.let(::lengthText),
+                R.string.format to info.streams.joinToString("\n") { it.describe() },
+                R.string.size to info.size?.let { sizeText(it) },
+            ),
+        mainActions = {
+            val wide = Modifier.weight(1f)
+            when {
+                state is TaskState.Completed ->
+                    if (state.files.isNotEmpty()) FileButtons(sheet, state.files, actions)
+
+                state.isStopped ->
+                    StrongButton(
+                        text =
+                            stringResource(
+                                if (state is TaskState.Failed) R.string.retry else R.string.resume,
+                            ),
+                        onClick = { sheet.close { actions.restart(task) } },
+                        modifier = wide,
+                        icon =
+                            if (state is TaskState.Failed) R.drawable.ic_refresh
+                            else R.drawable.ic_download,
+                    )
+
+                else ->
+                    QuietButton(
+                        text = stringResource(R.string.cancel_download),
+                        onClick = { sheet.close { actions.cancel(task) } },
+                        modifier = wide,
+                        icon = R.drawable.ic_close,
+                    )
+            }
+        },
+    ) {
+        action(sheet, R.string.show_logs, R.drawable.ic_article) { actions.showLog(task) }
+        if (state is TaskState.Failed) {
+            action(sheet, R.string.copy_error_report, R.drawable.ic_content_copy) {
+                actions.copyReport(task)
+            }
+        }
+        linkActions(sheet, info.webpageUrl.ifEmpty { task.url }, actions)
+        action(sheet, R.string.remove, R.drawable.ic_delete) { actions.remove(task) }
+    }
+}
+
+/** Leaves out what nobody knows. */
+private fun factsOf(vararg facts: Pair<Int, String?>): List<Pair<Int, String>> =
+    facts.mapNotNull { (name, value) ->
+        value?.ifEmpty { null }?.let { name to it }
+    }
+
+@Composable
+@ReadOnlyComposable
+private fun timestampText(time: Long): String =
+    DateUtils.formatDateTime(
+        LocalContext.current,
+        time,
+        DateUtils.FORMAT_SHOW_DATE or DateUtils.FORMAT_SHOW_YEAR or DateUtils.FORMAT_SHOW_TIME,
+    )
+
+@Composable
+private fun DetailsPage(
+    picture: String,
+    type: MediaType?,
+    title: String,
+    uploader: String,
+    facts: List<Pair<Int, String>>,
+    mainActions: @Composable FlowRowScope.() -> Unit,
+    problem: String? = null,
+    actions: RowGroupScope.() -> Unit,
+) {
+    Column(
+        Modifier.verticalScroll(rememberScrollState())
+            .padding(start = 16.dp, end = 16.dp, bottom = 16.dp),
+    ) {
+        if (picture.isNotEmpty()) {
+            MediaPreview(picture, type, Modifier.fillMaxWidth().aspectRatio(16f / 9))
+        }
+        SelectionContainer(Modifier.padding(horizontal = 4.dp, vertical = 16.dp)) {
+            Column {
+                Text(
+                    text = title,
+                    modifier = Modifier.semantics { heading() },
+                    style = MaterialTheme.typography.titleLarge,
+                )
+                if (uploader.isNotEmpty()) {
+                    Text(
+                        text = uploader,
+                        modifier = Modifier.padding(top = 2.dp),
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        style = MaterialTheme.typography.bodyMedium,
+                    )
+                }
+            }
+        }
+        if (problem != null) {
+            Notice(
+                text = problem,
+                icon = R.drawable.ic_error,
+                modifier = Modifier.padding(bottom = 16.dp),
+                kind = NoticeKind.Problem,
+            )
+        }
+        FlowRow(
+            modifier = Modifier.fillMaxWidth().padding(bottom = 12.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+            content = mainActions,
+        )
+        RowGroup(rows = actions)
+        RowGroup(Modifier.padding(top = 16.dp)) {
+            rows(facts, key = null) { (name, value) -> TextRow(stringResource(name), value) }
+        }
+    }
+}
+
+@Composable
+private fun FlowRowScope.FileButtons(
+    sheet: SheetScope,
+    files: List<String>,
+    actions: DetailsActions,
+) {
+    StrongButton(
+        text = stringResource(R.string.open),
+        onClick = { sheet.close { actions.open(files.first()) } },
+        modifier = Modifier.weight(1f),
+        icon = R.drawable.ic_open_in_new,
+    )
+    QuietButton(
+        text = stringResource(R.string.share),
+        onClick = { sheet.close { actions.share(files) } },
+        modifier = Modifier.weight(1f),
+        icon = R.drawable.ic_share,
+    )
+}
+
+private fun RowGroupScope.linkActions(sheet: SheetScope, url: String, actions: DetailsActions) {
+    action(sheet, R.string.open_page, R.drawable.ic_public) { actions.openPage(url) }
+    action(sheet, R.string.copy_link, R.drawable.ic_link) { actions.copyLink(url) }
+}
+
+private fun RowGroupScope.action(
+    sheet: SheetScope,
+    title: Int,
+    @DrawableRes icon: Int,
+    onClick: () -> Unit,
+) {
+    row { ActionRow(stringResource(title), { sheet.close(onClick) }, icon = icon) }
+}
+
+/** For example "1080p, vp09, webm". */
+private fun MediaStream.describe(): String =
+    listOfNotNull(
+            resolution?.let { "${it}p" },
+            videoCodec?.shortCodec(),
+            audioCodec?.shortCodec(),
+            extension.ifEmpty { null },
+        )
+        .joinToString()
+
+/** The part behind the dot describes the profile, for example in `avc1.640028`. */
+private fun String.shortCodec(): String? = substringBefore('.').ifEmpty { null }
+
+/**
+ * Asks before something leaves the list.
+ *
+ * @param fileCount how many finished files belong to it
+ */
+@Composable
+fun RemoveDialog(
+    fileCount: Int,
+    size: Long?,
+    onConfirm: (withFiles: Boolean) -> Unit,
+    onDismiss: () -> Unit,
+) {
+    var withFiles by rememberSaveable { mutableStateOf(false) }
+    CardDialog(
+        title = stringResource(R.string.remove_download),
+        onDismiss = onDismiss,
+        confirm = {
+            DialogButton(
+                text = stringResource(if (withFiles) R.string.delete else R.string.remove),
+                onClick = {
+                    onDismiss()
+                    onConfirm(withFiles)
+                },
+                color = MaterialTheme.colorScheme.error,
+            )
+        },
+    ) {
+        Column(Modifier.verticalScroll(rememberScrollState())) {
+            Text(
+                stringResource(
+                    if (fileCount == 0) R.string.remove_unfinished_msg
+                    else R.string.remove_download_msg,
+                ),
+            )
+            if (fileCount > 0) {
+                DialogCheck(
+                    text = pluralStringResource(R.plurals.delete_files_too, fileCount, fileCount),
+                    checked = withFiles,
+                    onCheckedChange = { withFiles = it },
+                    modifier = Modifier.padding(top = 8.dp),
+                    explanation = size?.let { sizeText(it) },
+                )
+            }
+        }
+    }
+}

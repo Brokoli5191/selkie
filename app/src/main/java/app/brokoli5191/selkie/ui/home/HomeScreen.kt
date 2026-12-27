@@ -1,0 +1,279 @@
+package app.brokoli5191.selkie.ui.home
+
+import android.text.format.DateUtils
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.LazyItemScope
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalWindowInfo
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
+import app.brokoli5191.selkie.R
+import app.brokoli5191.selkie.download.Progress
+import app.brokoli5191.selkie.media.MediaType
+import app.brokoli5191.selkie.ui.component.ActionRow
+import app.brokoli5191.selkie.ui.component.EmptyState
+import app.brokoli5191.selkie.ui.component.FilterChips
+import app.brokoli5191.selkie.ui.component.FilterToggle
+import app.brokoli5191.selkie.ui.component.Heading
+import app.brokoli5191.selkie.ui.component.IconAction
+import app.brokoli5191.selkie.ui.component.MainButton
+import app.brokoli5191.selkie.ui.component.Notice
+import app.brokoli5191.selkie.ui.component.RowPlace
+import app.brokoli5191.selkie.ui.component.Screen
+import app.brokoli5191.selkie.ui.component.animatedItem
+import app.brokoli5191.selkie.ui.component.group
+import app.brokoli5191.selkie.ui.home.HomeSection.Kind
+import app.brokoli5191.selkie.ui.text.label
+import app.brokoli5191.selkie.ui.theme.SelkieShapes
+import app.brokoli5191.selkie.ui.theme.card
+import java.util.TimeZone
+import kotlin.time.Duration.Companion.days
+import kotlin.time.Duration.Companion.hours
+
+interface HomeActions : DownloadActions {
+    fun addLink()
+
+    fun toggle(state: HomeFilter.StateFilter)
+
+    fun toggle(type: MediaType)
+
+    fun openHistory()
+
+    fun openSettings()
+
+    fun openUpdate()
+}
+
+/**
+ * The queue and what was downloaded lately.
+ *
+ * @param state null as long as nobody knows what there is
+ * @param progressOf is asked again and again, but only for what is running
+ * @param newVersion a version of Selkie that can be installed
+ */
+@Composable
+fun HomeScreen(
+    state: HomeState?,
+    progressOf: (taskId: String) -> Progress?,
+    newVersion: String?,
+    actions: HomeActions,
+    snackbars: SnackbarHostState,
+    modifier: Modifier = Modifier,
+) {
+    var showsAllWaiting by rememberSaveable { mutableStateOf(false) }
+    Screen(
+        title = stringResource(R.string.selkie),
+        modifier = modifier,
+        actions = {
+            IconAction(
+                R.drawable.ic_history,
+                stringResource(R.string.all_downloads),
+                actions::openHistory,
+            )
+            IconAction(
+                R.drawable.ic_settings,
+                stringResource(R.string.settings),
+                actions::openSettings,
+            )
+        },
+        mainAction = {
+            MainButton(
+                text = stringResource(R.string.add_link),
+                onClick = actions::addLink,
+                icon = R.drawable.ic_add,
+            )
+        },
+        snackbars = snackbars,
+    ) {
+        if (state == null) return@Screen
+        if (newVersion != null) {
+            item(key = "update") {
+                Notice(
+                    text = stringResource(R.string.app_update_available, newVersion),
+                    icon = R.drawable.ic_download,
+                    modifier = animatedItem().padding(bottom = 20.dp),
+                    action = stringResource(R.string.update),
+                    onAction = actions::openUpdate,
+                )
+            }
+        }
+        if (state.isEmpty) {
+            item(key = "empty") { EmptyState(stringResource(R.string.home_empty), animatedItem()) }
+            return@Screen
+        }
+        item(key = "filters") {
+            Filters(state.filter, actions, Modifier.padding(bottom = 20.dp))
+        }
+        if (state.sections.isEmpty()) {
+            item(key = "nothing") {
+                EmptyState(stringResource(R.string.nothing_matches), animatedItem())
+            }
+        }
+        val rows =
+            state.sections.toRows(
+                maxWaiting =
+                    if (showsAllWaiting || state.filter.state != null) Int.MAX_VALUE
+                    else WAITING_IN_VIEW,
+            )
+        items(count = rows.size, key = { rows[it].key }) { index ->
+            when (val row = rows[index]) {
+                is HomeRow.Head -> Heading(row.kind.title, animatedItem())
+                is HomeRow.MoreWaiting -> MoreWaiting(row) { showsAllWaiting = true }
+                is HomeRow.Item ->
+                    Download(
+                        row = row,
+                        isFileGone = row.key in state.withoutFiles,
+                        progress = { progressOf(row.key) },
+                        actions = actions,
+                    )
+            }
+        }
+        if (state.filter.state != HomeFilter.StateFilter.Active) {
+            group {
+                row(key = "all downloads") {
+                    ActionRow(
+                        title = stringResource(R.string.all_downloads),
+                        onClick = actions::openHistory,
+                        icon = R.drawable.ic_history,
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun Filters(filter: HomeFilter, actions: HomeActions, modifier: Modifier) {
+    FilterChips(modifier) {
+        HomeFilter.StateFilter.entries.forEach {
+            val text =
+                when (it) {
+                    HomeFilter.StateFilter.Active -> R.string.filter_active
+                    HomeFilter.StateFilter.Stopped -> R.string.filter_stopped
+                    HomeFilter.StateFilter.Done -> R.string.filter_done
+                }
+            FilterToggle(stringResource(text), it == filter.state, { actions.toggle(it) })
+        }
+        MediaType.entries.forEach {
+            FilterToggle(stringResource(it.label), it == filter.type, { actions.toggle(it) })
+        }
+    }
+}
+
+/**
+ * Something in the list. All sections are one list, because a download can only move from one to
+ * the next if it stays the same item.
+ */
+private sealed interface HomeRow {
+    val key: String
+
+    data class Head(val kind: Kind) : HomeRow {
+        override val key = "head $kind"
+    }
+
+    data class Item(val item: HomeItem, val kind: Kind, val index: Int, val count: Int) : HomeRow {
+        override val key = item.key
+    }
+
+    /** Stands for those at the end of a long queue. */
+    data class MoreWaiting(val hidden: Int, val index: Int) : HomeRow {
+        override val key = "more waiting"
+    }
+}
+
+private fun List<HomeSection>.toRows(maxWaiting: Int): List<HomeRow> = flatMap { (kind, items) ->
+    val shown = if (kind == Kind.Waiting) items.take(maxWaiting) else items
+    val hidden = items.size - shown.size
+    val count = shown.size + if (hidden > 0) 1 else 0
+    buildList {
+        if (kind != Kind.Running) add(HomeRow.Head(kind))
+        shown.forEachIndexed { index, item -> add(HomeRow.Item(item, kind, index, count)) }
+        if (hidden > 0) add(HomeRow.MoreWaiting(hidden, index = shown.size))
+    }
+}
+
+@Composable
+private fun LazyItemScope.Download(
+    row: HomeRow.Item,
+    isFileGone: Boolean,
+    progress: () -> Progress?,
+    actions: DownloadActions,
+) {
+    val isRunning = row.kind == Kind.Running
+    val hasRoom = LocalWindowInfo.current.containerDpSize.height >= 600.dp
+    val gap =
+        when {
+            row.index == row.count - 1 -> 20.dp
+            isRunning -> 10.dp
+            else -> 2.dp
+        }
+    DownloadItem(
+        item = row.item,
+        form =
+            when {
+                !isRunning -> ItemForm.Row
+                row.count == 1 && hasRoom -> ItemForm.LargeCard
+                else -> ItemForm.Card
+            },
+        corners =
+            if (isRunning) SelkieShapes.Card else SelkieShapes.restingRow(row.index, row.count),
+        isFileGone = isFileGone,
+        progress = progress,
+        actions = actions,
+        modifier = animatedItem().padding(bottom = gap),
+    )
+}
+
+@Composable
+private fun LazyItemScope.MoreWaiting(row: HomeRow.MoreWaiting, onClick: () -> Unit) {
+    val place =
+        RowPlace(
+            shapes = SelkieShapes.row(row.index, count = row.index + 1),
+            color = MaterialTheme.colorScheme.card,
+        )
+    place.ActionRow(
+        title = pluralStringResource(R.plurals.show_waiting, row.hidden, row.hidden),
+        onClick = onClick,
+        modifier = animatedItem().padding(bottom = 20.dp),
+    )
+}
+
+private val Kind.title: String
+    @Composable
+    get() =
+        when (this) {
+            Kind.Running -> stringResource(R.string.filter_active)
+            Kind.Waiting -> stringResource(R.string.state_waiting)
+            Kind.Stopped -> stringResource(R.string.filter_stopped)
+            is Kind.Done -> dayText(day)
+        }
+
+/** @param day see [toDay] */
+@Composable
+fun dayText(day: Long?): String {
+    val today = System.currentTimeMillis().toDay()
+    return when (day) {
+        null -> stringResource(R.string.earlier)
+        today -> stringResource(R.string.today)
+        today - 1 -> stringResource(R.string.yesterday)
+        else -> {
+            val noon = (day.days + 12.hours).inWholeMilliseconds
+            DateUtils.formatDateTime(
+                LocalContext.current,
+                noon - TimeZone.getDefault().getOffset(noon),
+                DateUtils.FORMAT_SHOW_DATE or DateUtils.FORMAT_SHOW_WEEKDAY,
+            )
+        }
+    }
+}
+
+private const val WAITING_IN_VIEW = 4

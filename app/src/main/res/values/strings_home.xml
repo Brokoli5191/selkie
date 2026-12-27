@@ -1,0 +1,50 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Home -->
+    <string name="add_link">Link</string>
+    <string name="home_empty">Share a link with Selkie from any other app, or add one here.</string>
+    <string name="nothing_matches">Nothing here fits this filter.</string>
+    <string name="all_downloads">All downloads</string>
+    <string name="filter_active">Active</string>
+    <string name="filter_stopped">Stopped</string>
+    <string name="filter_done">Done</string>
+    <string name="images">Images</string>
+    <string name="today">Today</string>
+    <string name="yesterday">Yesterday</string>
+    <string name="earlier">Earlier</string>
+    <plurals name="show_waiting">
+        <item quantity="one">%d more is waiting</item>
+        <item quantity="other">%d more are waiting</item>
+    </plurals>
+    <!-- %s is a version, for example "1.2.0" -->
+    <string name="app_update_available">Selkie %s is out.</string>
+
+    <!-- States of a download -->
+    <string name="state_waiting">Waiting</string>
+    <!-- %s is a percentage, for example "40 %" -->
+    <string name="state_canceled_at">Canceled at %s</string>
+    <string name="state_interrupted_at">Interrupted at %s</string>
+    <!-- %s is a duration, for example "2 min" -->
+    <string name="time_left">%s left</string>
+    <string name="file_deleted">File was deleted</string>
+
+    <!-- Everything about one download -->
+    <string name="more_about">More about %s</string>
+    <string name="open">Open</string>
+    <string name="open_page">Open website</string>
+    <string name="cancel_download">Cancel download</string>
+    <string name="download_again">Download again</string>
+    <string name="no_app_for_this">There is no app on this phone that can open this.</string>
+    <string name="details">Details</string>
+    <string name="saved_as">Saved as</string>
+    <string name="date">Date</string>
+    <string name="duration">Length</string>
+    <string name="size">Size</string>
+    <string name="remove_download">Remove from the list?</string>
+    <string name="remove_download_msg">Selkie forgets this download.</string>
+    <string name="remove_unfinished_msg">What is there so far will be deleted.</string>
+    <plurals name="delete_files_too">
+        <item quantity="one">Delete the file as well</item>
+        <item quantity="other">Delete the %d files as well</item>
+    </plurals>
+</resources>

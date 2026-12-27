@@ -1,0 +1,185 @@
+package app.brokoli5191.selkie.ui.home
+
+import app.brokoli5191.selkie.download.DownloadPreferences
+import app.brokoli5191.selkie.download.MediaInfo
+import app.brokoli5191.selkie.download.Task
+import app.brokoli5191.selkie.download.TaskState
+import app.brokoli5191.selkie.history.HistoryEntry
+import app.brokoli5191.selkie.history.HistoryFile
+import app.brokoli5191.selkie.media.MediaType
+import app.brokoli5191.selkie.service.TestQueue
+import app.brokoli5191.selkie.ui.home.HomeFilter.StateFilter
+import app.brokoli5191.selkie.ui.home.HomeSection.Kind
+import java.util.TimeZone
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+class HomeListTest {
+    private val vienna = TimeZone.getTimeZone("Europe/Vienna")
+
+    // The night of 27 December 2026 in Vienna: a quarter to midnight and a quarter past.
+    private val lateEvening = 1_798_411_500_000
+    private val afterMidnight = lateEvening + 30 * 60_000
+
+    private fun task(
+        id: String,
+        state: TaskState,
+        queuedAt: Long = 0,
+        type: MediaType = MediaType.Video,
+    ) =
+        Task(
+            url = "https://example.com/$id",
+            job = Task.Job.Media(DownloadPreferences(type = type)),
+            state = state,
+            info = MediaInfo(title = id),
+            id = id,
+            createdAt = queuedAt,
+            queuedAt = queuedAt,
+        )
+
+    private fun entry(
+        id: Int,
+        finishedAt: Long? = lateEvening,
+        taskId: String? = null,
+        type: MediaType = MediaType.Video,
+    ) =
+        HistoryEntry(
+            id = id,
+            title = "$id",
+            finishedAt = finishedAt,
+            taskId = taskId,
+            files = listOf(HistoryFile("/$id", type)),
+        )
+
+    private fun sections(
+        tasks: List<Task> = emptyList(),
+        history: List<HistoryEntry> = emptyList(),
+        filter: HomeFilter = HomeFilter(),
+    ): List<Pair<Kind, List<String>>> =
+        homeSections(tasks, history, filter, vienna).map { section ->
+            section.kind to section.items.map { it.key }
+        }
+
+    @Test
+    fun `there is nothing without downloads`() {
+        assertTrue(sections().isEmpty())
+    }
+
+    @Test
+    fun `what is running comes first and what is done comes last`() {
+        val tasks =
+            listOf(
+                task("failed", TaskState.Failed(TestQueue.ERROR)),
+                task("later", TaskState.Queued, queuedAt = 2),
+                task("next", TaskState.Queued, queuedAt = 1),
+                task("running", TaskState.Downloading),
+            )
+
+        assertEquals(
+            listOf(
+                Kind.Running to listOf("running"),
+                Kind.Waiting to listOf("next", "later"),
+                Kind.Stopped to listOf("failed"),
+                Kind.Done(20814) to listOf("entry 1"),
+            ),
+            sections(tasks, listOf(entry(1))),
+        )
+    }
+
+    @Test
+    fun `a new day begins at midnight where the user is`() {
+        val entries = listOf(entry(2, afterMidnight), entry(1, lateEvening), entry(0, null))
+
+        assertEquals(
+            listOf(
+                Kind.Done(20815) to listOf("entry 2"),
+                Kind.Done(20814) to listOf("entry 1"),
+                Kind.Done(null) to listOf("entry 0"),
+            ),
+            sections(history = entries),
+        )
+    }
+
+    @Test
+    fun `a download keeps its key on the way into the history`() {
+        val running = task("a", TaskState.Downloading)
+        val done = task("a", TaskState.Completed(listOf("/a")))
+        val entry = entry(7, taskId = "a")
+
+        assertEquals(listOf(Kind.Running to listOf("a")), sections(listOf(running)))
+        // For a moment it is in both.
+        assertEquals(listOf(Kind.Running to listOf("a")), sections(listOf(running), listOf(entry)))
+        assertEquals(
+            listOf(Kind.Done(20814) to listOf("a")),
+            sections(listOf(done), listOf(entry)),
+        )
+        assertEquals(listOf(Kind.Done(20814) to listOf("a")), sections(history = listOf(entry)))
+    }
+
+    @Test
+    fun `what must not be in the history is there until the app is closed`() {
+        val secret = task("secret", TaskState.Completed(listOf("/a")), queuedAt = afterMidnight)
+
+        assertEquals(
+            listOf(
+                Kind.Done(20815) to listOf("secret"),
+                Kind.Done(20814) to listOf("entry 1"),
+            ),
+            sections(listOf(secret), listOf(entry(1))),
+        )
+    }
+
+    @Test
+    fun `a download that starts again leaves the others that are done`() {
+        val again = task("a", TaskState.Queued)
+
+        assertEquals(
+            listOf(Kind.Waiting to listOf("a")),
+            sections(listOf(again), listOf(entry(1, taskId = "a"))),
+        )
+    }
+
+    @Test
+    fun `shows only one state`() {
+        val tasks =
+            listOf(
+                task("running", TaskState.Downloading),
+                task("waiting", TaskState.Queued),
+                task("failed", TaskState.Failed(TestQueue.ERROR)),
+            )
+        fun keys(state: StateFilter) =
+            sections(tasks, listOf(entry(1)), HomeFilter(state)).flatMap { it.second }
+
+        assertEquals(listOf("running", "waiting"), keys(StateFilter.Active))
+        assertEquals(listOf("failed"), keys(StateFilter.Stopped))
+        assertEquals(listOf("entry 1"), keys(StateFilter.Done))
+    }
+
+    @Test
+    fun `shows only one type`() {
+        val tasks =
+            listOf(
+                task("song", TaskState.Queued, type = MediaType.Audio),
+                task("video", TaskState.Queued),
+            )
+        val history = listOf(entry(1, type = MediaType.Image), entry(2, type = MediaType.Audio))
+
+        assertEquals(
+            listOf(
+                Kind.Waiting to listOf("song"),
+                Kind.Done(20814) to listOf("entry 2"),
+            ),
+            sections(tasks, history, HomeFilter(type = MediaType.Audio)),
+        )
+    }
+
+    @Test
+    fun `a second tap on a filter takes it away`() {
+        val once = HomeFilter().toggled(StateFilter.Active).toggled(MediaType.Audio)
+        assertEquals(HomeFilter(StateFilter.Active, MediaType.Audio), once)
+
+        assertEquals(HomeFilter(StateFilter.Done, MediaType.Audio), once.toggled(StateFilter.Done))
+        assertEquals(HomeFilter(), once.toggled(StateFilter.Active).toggled(MediaType.Audio))
+    }
+}
