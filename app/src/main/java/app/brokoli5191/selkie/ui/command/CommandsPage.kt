@@ -139,11 +139,13 @@ private class PageActions(
     override fun delete(ids: Set<Int>) = onDelete()
 
     override fun export(ids: Set<Int>) {
-        apps.copy(viewModel.export(ids), R.string.command_exported)
+        // There can be a password in a command.
+        apps.copy(viewModel.export(ids), R.string.command_exported, isSecret = true)
         onSelect(emptySet())
     }
 
-    override fun exportAll() = apps.copy(viewModel.export(), R.string.command_exported)
+    override fun exportAll() =
+        apps.copy(viewModel.export(), R.string.command_exported, isSecret = true)
 
     override fun import() {
         scope.launch {

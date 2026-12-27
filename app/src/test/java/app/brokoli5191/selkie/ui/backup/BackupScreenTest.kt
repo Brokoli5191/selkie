@@ -61,7 +61,9 @@ class BackupScreenTest {
     fun `everything but the logins is saved without any effort`() {
         show()
         row("Settings and folders").assertIsOn()
-        row("Commands").assertIsOn().assertTextContains("2 templates and 1 shortcut")
+        row("Commands")
+            .assertIsOn()
+            .assertTextContains("2 templates and 1 shortcut. If there is", substring = true)
         row("Saved links").assertIsOn().assertTextContains("3 links")
         row("Download history")
             .assertIsOn()
@@ -126,6 +128,8 @@ class BackupScreenTest {
         show()
 
         row("Protect with a password").assertIsEnabled().assertIsOff().performClick()
+        // Nobody else can read them now.
+        row("Commands").assertTextContains("2 templates and 1 shortcut")
         field("Password").performTextInput("correct horse")
         field("Repeat the password").performTextInput("correct horse")
         save.performClick()

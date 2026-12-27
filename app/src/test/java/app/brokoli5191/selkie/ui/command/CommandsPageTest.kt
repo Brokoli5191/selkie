@@ -1,6 +1,7 @@
 package app.brokoli5191.selkie.ui.command
 
 import android.content.ClipData
+import android.content.ClipDescription
 import android.content.ClipboardManager
 import android.content.Intent
 import androidx.activity.ComponentActivity
@@ -140,8 +141,11 @@ class CommandsPageTest {
         compose.onNodeWithContentDescription("Select all").performClick()
         compose.onNodeWithContentDescription("Export to clipboard").performClick()
 
-        val text = clipboard.primaryClip!!.getItemAt(0).text.toString()
+        val clip = clipboard.primaryClip!!
+        val text = clip.getItemAt(0).text.toString()
         assertEquals(listOf(songs, covers), SealBackup.read(text)?.templates)
+        // There can be a password in it, and Android shows a preview of what was copied.
+        assertTrue(clip.description.extras.getBoolean(ClipDescription.EXTRA_IS_SENSITIVE))
         compose.onNodeWithContentDescription("Export to clipboard").assertDoesNotExist()
     }
 

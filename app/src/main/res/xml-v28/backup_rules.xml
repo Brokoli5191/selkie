@@ -1,15 +1,20 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
   The same as in data_extraction_rules.xml, but for Android 9 to 11. There one entry can have only
-  conditions that must be met together, so the settings need two.
+  conditions that must be met together, so most things need two.
 -->
 <full-backup-content>
     <include
-        domain="database"
-        path="app_database" />
-    <include
         domain="file"
         path="archive.txt" />
+    <include
+        domain="database"
+        path="app_database"
+        requireFlags="clientSideEncryption" />
+    <include
+        domain="database"
+        path="app_database"
+        requireFlags="deviceToDeviceTransfer" />
     <include
         domain="file"
         path="mmkv"

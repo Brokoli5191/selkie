@@ -54,9 +54,12 @@ class OtherApps(
 
     fun openAppSettings() = start(context.appSettings)
 
-    /** @param done what to say if Android does not say anything itself */
-    fun copy(text: String, @StringRes done: Int) {
-        if (!context.copyToClipboard(text)) say(done)
+    /**
+     * @param done what to say if Android does not say anything itself
+     * @param isSecret whether somebody who looks at the screen should not see it
+     */
+    fun copy(text: String, @StringRes done: Int, isSecret: Boolean = false) {
+        if (!context.copyToClipboard(text, isSecret)) say(done)
     }
 
     /** @param intentOf returns null if the [files] are gone */
@@ -133,7 +136,7 @@ fun Context.openAppSettings() = startOrSaySo(appSettings)
 
 private fun Context.startOrSaySo(intent: Intent) {
     try {
-        startActivity(StorageSettings)
+        startActivity(intent)
     } catch (_: ActivityNotFoundException) {
         Toast.makeText(this, R.string.no_app_for_this, Toast.LENGTH_SHORT).show()
     }

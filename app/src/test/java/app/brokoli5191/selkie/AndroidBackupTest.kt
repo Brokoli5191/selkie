@@ -88,15 +88,16 @@ class AndroidBackupTest {
         }
     }
 
-    // The settings can hold the password of a proxy.
+    // The settings can hold the password of a proxy, and there can be others in the commands.
     @Test
-    fun `older versions take the settings along only if nobody else can read them`() {
-        val always =
-            listOf(Triple("database", "app_database", ""), Triple("file", "archive.txt", ""))
+    fun `older versions take most things along only if nobody else can read them`() {
+        val always = listOf(Triple("file", "archive.txt", ""))
 
         assertEquals(always, entries("xml/backup_rules.xml"))
         assertEquals(
             always +
+                Triple("database", "app_database", "clientSideEncryption") +
+                Triple("database", "app_database", "deviceToDeviceTransfer") +
                 Triple("file", "mmkv", "clientSideEncryption") +
                 Triple("file", "mmkv", "deviceToDeviceTransfer"),
             entries("xml-v28/backup_rules.xml"),

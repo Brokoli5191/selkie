@@ -36,7 +36,7 @@ internal fun BackupSummary.text(part: BackupPart): String? =
 
 @Composable
 @ReadOnlyComposable
-private fun BackupSummary.commandsText(): String {
+internal fun BackupSummary.commandsText(): String {
     val counts =
         listOfNotNull(
             pluralStringResource(R.plurals.command_template_count, templates, templates).takeIf {

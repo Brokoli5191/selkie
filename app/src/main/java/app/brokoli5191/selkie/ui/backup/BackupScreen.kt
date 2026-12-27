@@ -196,6 +196,8 @@ private fun partText(
         summary.lacks(part) -> stringResource(R.string.backup_nothing)
         part == BackupPart.Settings && hasProxyLogin && !isLocked ->
             stringResource(R.string.backup_without_proxy_login)
+        part == BackupPart.Commands && !isLocked ->
+            stringResource(R.string.backup_open_commands, summary.commandsText())
         part == BackupPart.Logins ->
             pluralStringResource(R.plurals.backup_open_logins, summary.websites, summary.websites)
         else -> summary.text(part)

@@ -4,10 +4,19 @@ import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
 import android.os.Build
+import android.os.PersistableBundle
 import androidx.core.content.getSystemService
 
-/** @return whether Android itself tells the user about it, which it does since version 13 */
-fun Context.copyToClipboard(text: String): Boolean {
-    getSystemService<ClipboardManager>()?.setPrimaryClip(ClipData.newPlainText(null, text))
+/**
+ * @param isSecret keeps it out of the preview that Android shows
+ * @return whether Android itself tells the user about it, which it does since version 13
+ */
+fun Context.copyToClipboard(text: String, isSecret: Boolean = false): Boolean {
+    val clip = ClipData.newPlainText(null, text)
+    if (isSecret) clip.description.extras = PersistableBundle().apply { putBoolean(SECRET, true) }
+    getSystemService<ClipboardManager>()?.setPrimaryClip(clip)
     return Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU
 }
+
+/** The same as ClipDescription.EXTRA_IS_SENSITIVE, which older versions do not know. */
+private const val SECRET = "android.content.extra.IS_SENSITIVE"

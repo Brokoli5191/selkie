@@ -5,7 +5,8 @@
   the copy for the programs (no_backup/cookies.txt) and those that a program is using (cache).
   Selkie's own backup can take them along, but only with a password.
 
-  The settings can hold the password of a proxy, so nothing goes anywhere without encryption.
+  The settings can hold the password of a proxy, and there can be others in the commands, so nothing
+  goes anywhere without encryption.
 -->
 <data-extraction-rules>
     <cloud-backup disableIfNoEncryptionCapabilities="true">

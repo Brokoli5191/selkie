@@ -104,7 +104,7 @@ Format and playlist selection
 Commands and logs
 
 - Commands are only offered in the sheet if there is a template. While they are switched off, templates are hidden but not deleted.
-- An export contains templates word for word and goes through the clipboard as in Seal. A password that somebody wrote into a template is in it too.
+- An export contains templates word for word and goes through the clipboard as in Seal. A password that somebody wrote into a template is in it too, so Android is told not to show a preview.
 - There is one example template, "Sound as WAV", because the app cannot do that by itself. It is offered and not created without asking.
 - Copying a log takes at most 200,000 characters and sharing 100,000, because Android does not deliver more. The middle is left out.
 
@@ -200,7 +200,7 @@ Technology
 - Logins that are restored without the settings turn on the use of cookies, because otherwise nobody would notice that they are there.
 - A login counts as expired only if no valid cookie of the website is left. Selkie then names the website and leads to its login page.
 - Android does not let Selkie open files that an earlier installation has saved. A tap on one of them says so and offers to allow access to all files.
-- Android's own backup gets a list of what it may take: history, commands, download archive and settings. Cookies and the data of the web view are not on it. Android 9 to 11 take the settings along only if the backup is encrypted, and older versions never do, because a proxy can have a password.
+- Android's own backup gets a list of what it may take: history, commands, download archive and settings. Cookies and the data of the web view are not on it. A proxy can have a password, and there can be others in the commands. So Android 9 to 11 take along only the archive unless the backup is encrypted, and older versions never take anything else.
 - After Android has restored its own backup, Selkie forgets what was only true for the old phone, such as the last search for updates and the permissions that it has asked for.
 - What Seal has exported can be restored on the same page as Selkie's own backups.
 
