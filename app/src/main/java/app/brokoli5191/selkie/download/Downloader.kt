@@ -2,7 +2,6 @@ package app.brokoli5191.selkie.download
 
 import app.brokoli5191.selkie.errors.ErrorCategory
 import app.brokoli5191.selkie.net.NetworkState
-import kotlin.coroutines.cancellation.CancellationException
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.CoroutineDispatcher
@@ -11,7 +10,9 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.cancelAndJoin
+import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -22,9 +23,11 @@ import kotlinx.coroutines.flow.conflate
 import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.filterNotNull
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeoutOrNull
 
 /**
  * The queue, and the only place that starts and stops downloads.
@@ -52,7 +55,7 @@ class Downloader(
     private val endedJobs = MutableStateFlow(0)
 
     private var latestNetwork = NetworkState.Offline
-    private var networkChanges = 0
+    private val networkChanges = MutableStateFlow(0)
     private val network = MutableStateFlow<NetworkState?>(null)
 
     private val storedTasks = store.load()
@@ -68,7 +71,8 @@ class Downloader(
     init {
         scope.launch(queue) { watchNetworks() }
         scope.launch(queue) { schedule() }
-        scope.launch(queue) { save() }
+        // Not in the queue, which shall not wait until a file is written.
+        scope.launch(dispatcher) { save() }
     }
 
     fun enqueue(vararg tasks: Task) = enqueue(tasks.asList())
@@ -76,11 +80,12 @@ class Downloader(
     fun enqueue(tasks: List<Task>) = mutableTasks.update { it + tasks }
 
     /** Stops a task and keeps what it has downloaded so far. */
-    fun cancel(id: String) =
-        change(id) {
-            if (it.state.isActive) it.copy(state = TaskState.Canceled(progress.value[id]?.fraction))
-            else it
-        }
+    fun cancel(id: String) = change(id) { it.canceled() }
+
+    fun cancelAll() = mutableTasks.update { tasks -> tasks.map { it.canceled() } }
+
+    private fun Task.canceled(): Task =
+        if (state.isActive) copy(state = TaskState.Canceled(progress.value[id]?.fraction)) else this
 
     /** Starts a stopped task again. It continues where it was. */
     fun restart(id: String) =
@@ -107,7 +112,7 @@ class Downloader(
 
     private suspend fun watchNetworks() = networks.collectLatest {
         latestNetwork = it
-        networkChanges++
+        networkChanges.value++
         // Changing from Wi-Fi to mobile data can take a moment, and yt-dlp gets over that.
         if (!it.isConnected && network.value != null) delay(INTERRUPTION)
         network.value = it
@@ -184,16 +189,17 @@ class Downloader(
         }
         val job =
             scope.launch(queue) {
-                val networkChangesAtStart = networkChanges
+                val networkAtStart = networkChanges.value
                 val result = run(task)
-                val isInterrupted =
-                    result is TaskRunner.Result.Failed &&
-                        result.error.category == ErrorCategory.Network &&
-                        networkChanges != networkChangesAtStart
+                val isInterrupted = result.isNetworkProblem && hasLostNetwork(networkAtStart)
                 // If the connection is gone, the task has to wait for it from now on.
                 if (isInterrupted) network.value = latestNetwork
                 change(task.id) {
                     when {
+                        // The files are in their place, even if somebody pressed "Cancel" just now.
+                        result is TaskRunner.Result.Completed ->
+                            it.copy(state = TaskState.Completed(result.files))
+
                         !it.state.isRunning -> it
                         isInterrupted -> it.copy(state = TaskState.Queued)
                         else -> it.copy(state = result.toState())
@@ -211,12 +217,27 @@ class Downloader(
         }
     }
 
+    private val TaskRunner.Result.isNetworkProblem: Boolean
+        get() = this is TaskRunner.Result.Failed && error.category == ErrorCategory.Network
+
+    /**
+     * Whether the phone itself is the reason for a problem with the network. If not, it is the
+     * website, and trying again does not help.
+     *
+     * @param before [networkChanges] when the task began
+     */
+    private suspend fun hasLostNetwork(before: Int): Boolean {
+        if (!latestNetwork.isConnected) return true
+        // The program can notice it a little earlier than Android.
+        return withTimeoutOrNull(NOTICE) { networkChanges.first { it != before } } != null
+    }
+
     private suspend fun run(task: Task): TaskRunner.Result =
         try {
             runner.run(task, Updates(task.id))
-        } catch (e: CancellationException) {
-            throw e
         } catch (e: Exception) {
+            // Asking the job, because a timeout looks the same as being canceled.
+            currentCoroutineContext().ensureActive()
             val state = tasks.value.firstOrNull { it.id == task.id }?.state
             val step =
                 if (state == TaskState.LookingUp) TaskError.Step.LookUp else TaskError.Step.Download
@@ -241,15 +262,28 @@ class Downloader(
     @OptIn(FlowPreview::class)
     private suspend fun save() {
         var saved = storedTasks
-        tasks.debounce(SAVE_DELAY).collect { tasks ->
-            // Finished downloads are in the history.
-            val unfinished = tasks.filterNot { it.state is TaskState.Completed }
-            if (unfinished != saved && runCatching { store.save(unfinished) }.isSuccess) {
-                saved = unfinished
+        while (true) {
+            tasks.first { it.unfinished() != saved }
+            // Changes often come together. But if there is no end to them, it does not wait for it.
+            withTimeoutOrNull(MAX_SAVE_DELAY) { tasks.debounce(SAVE_DELAY).first() }
+            val latest = tasks.value.unfinished()
+            if (runCatching { store.save(latest) }.isSuccess) {
+                saved = latest
+            } else {
+                // The phone may be full, and that can end without any change in the queue.
+                withTimeoutOrNull(SAVE_RETRY) { tasks.first { it.unfinished() != latest } }
             }
         }
     }
 
+    /** Those that are done are in the history. */
+    private fun List<Task>.unfinished() = filterNot { it.state is TaskState.Completed }
+
+    /**
+     * What was running or about to run does not start by itself: it may be the reason why the app
+     * is not there any more, or the user has closed it on purpose. A task that waits for a network
+     * is different, it was told to wait.
+     */
     private fun Task.afterRestart(): Task =
         if (state.isRunning || state == TaskState.Queued) {
             copy(state = TaskState.Canceled(isInterrupted = true))
@@ -260,6 +294,9 @@ class Downloader(
     companion object {
         const val MAX_RUNNING = 3
         private val SAVE_DELAY = 500.milliseconds
+        private val MAX_SAVE_DELAY = 5.seconds
+        private val SAVE_RETRY = 30.seconds
         private val INTERRUPTION = 3.seconds
+        private val NOTICE = 1.seconds
     }
 }

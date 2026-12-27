@@ -1,0 +1,167 @@
+package app.brokoli5191.selkie.download
+
+import app.brokoli5191.selkie.database.objects.CommandTemplate
+import app.brokoli5191.selkie.engine.ProcessOutput
+import app.brokoli5191.selkie.errors.ErrorCategory
+import java.io.File
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.awaitCancellation
+import kotlinx.coroutines.cancelAndJoin
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.runCurrent
+import kotlinx.coroutines.test.runTest
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Rule
+import org.junit.Test
+import org.junit.rules.TemporaryFolder
+
+@OptIn(ExperimentalCoroutinesApi::class)
+class CommandRunnerTest {
+    @get:Rule val temporary = TemporaryFolder()
+
+    private val library by lazy { FakeMediaLibrary(temporary.root, temporary.root) }
+    private val logs by lazy { TaskLogs(File(temporary.root, "logs")) }
+    private val commands by lazy { File(temporary.root, "commands") }
+    private val connections = FakeConnections(ConnectionSettings(proxy = "http://u:secret@a.b:1"))
+    private val progress = mutableListOf<Progress>()
+
+    private val updates =
+        object : TaskRunner.Updates {
+            override fun found(info: MediaInfo) = error("Nobody looks anything up")
+
+            override fun progress(progress: Progress) {
+                this@CommandRunnerTest.progress += progress
+            }
+        }
+
+    private fun runner(
+        answer: suspend (arguments: List<String>, onLine: (String) -> Boolean) -> ProcessOutput,
+    ) = runner(FakeYtDlp(answer))
+
+    private fun runner(ytDlp: FakeYtDlp) =
+        CommandRunner(
+            ytDlp,
+            YtDlpArguments("") { false },
+            connections,
+            folder = { File("/sdcard/Download") },
+            restrictFilenames = { false },
+            library,
+            logs,
+            commands,
+        )
+
+    private fun task(url: String = "https://odd.test/x1") =
+        Task(url, Task.Job.Command(CommandTemplate(1, "Song", "-x --audio-format mp3")), id = "1")
+
+    private fun List<String>.after(option: String) = get(indexOf(option) + 1)
+
+    private fun results(arguments: List<String>) =
+        File(arguments.after("after_move:%(filepath)s").replace("%%", "%"))
+
+    @Test
+    fun `reports the finished files and tells the gallery`() = runTest {
+        val runner = runner { arguments, _ ->
+            results(arguments).writeText("/sdcard/a.mp3\n/sdcard/b.mp3\n/sdcard/b.mp3\n")
+            ProcessOutput(0)
+        }
+
+        val result = runner.run(task(), updates)
+
+        assertEquals(TaskRunner.Result.Completed(listOf("/sdcard/a.mp3", "/sdcard/b.mp3")), result)
+        assertEquals(listOf(File("/sdcard/a.mp3"), File("/sdcard/b.mp3")), library.announced)
+    }
+
+    @Test
+    fun `a command that downloads nothing can succeed`() = runTest {
+        val result = runner { _, _ -> ProcessOutput(0, "137 mp4 1080p") }.run(task(), updates)
+
+        assertEquals(TaskRunner.Result.Completed(emptyList()), result)
+    }
+
+    @Test
+    fun `the gallery also gets the files from before an error`() = runTest {
+        val runner = runner { arguments, _ ->
+            results(arguments).writeText("/sdcard/a.mp3\n")
+            ProcessOutput(1, stderr = "WARNING: old\nERROR: [odd] x2: Video unavailable")
+        }
+
+        val error = (runner.run(task(), updates) as TaskRunner.Result.Failed).error
+
+        assertEquals(ErrorCategory.Unavailable, error.category)
+        assertEquals("[odd] x2: Video unavailable", error.message)
+        assertEquals(TaskError.Step.Download, error.step)
+        assertEquals(listOf(File("/sdcard/a.mp3")), library.announced)
+    }
+
+    @Test
+    fun `takes several links and the template`() = runTest {
+        var config = ""
+        val ytDlp = FakeYtDlp { arguments, _ ->
+            config = File(arguments.after("--config-locations")).readText()
+            ProcessOutput(0)
+        }
+
+        runner(ytDlp).run(task("https://odd.test/1\nhttps://odd.test/2 \n"), updates)
+
+        assertEquals(
+            listOf("--", "https://odd.test/1", "https://odd.test/2"),
+            ytDlp.calls.single().takeLast(3),
+        )
+        assertTrue(config, config.trim().endsWith("-x --audio-format mp3"))
+        assertTrue(config, "/sdcard/Download" in config)
+    }
+
+    @Test
+    fun `the log has the result of a download but not every step`() = runTest {
+        val runner = runner { _, onLine ->
+            onLine("[download] Destination: a.mp3")
+            onLine("[download]  13.6% of  110.20KiB at   12.83MiB/s ETA 00:00")
+            onLine("[download] 100% of  110.20KiB in 00:00:00 at 8.58MiB/s")
+            ProcessOutput(0)
+        }
+
+        runner.run(task(), updates)
+
+        assertEquals(
+            listOf(
+                "[download] Destination: a.mp3",
+                "[download] 100% of  110.20KiB in 00:00:00 at 8.58MiB/s",
+            ),
+            logs.read("1"),
+        )
+        assertEquals(listOf(0.136f, 1f), progress.map { it.fraction })
+    }
+
+    @Test
+    fun `a live stream does not push everything else out of the log`() = runTest {
+        // The size is not known, and there are several lines like this every second for hours.
+        val runner = runner { _, onLine ->
+            onLine("[download] Destination: a.mp4")
+            repeat(5000) { onLine("[download]  ${it}.00KiB at  509.24KiB/s (00:00:00)") }
+            ProcessOutput(0)
+        }
+
+        runner.run(task(), updates)
+
+        assertEquals("[download] Destination: a.mp4", logs.read("1").first())
+    }
+
+    @Test
+    fun `nothing is left of a canceled command except its log`() = runTest {
+        val runner = runner { _, onLine ->
+            onLine("[download] Destination: a.mp3")
+            awaitCancellation()
+        }
+        val job = launch { runner.run(task(), updates) }
+        runCurrent()
+        assertTrue(File(commands, "1").exists())
+
+        job.cancelAndJoin()
+
+        // The settings for yt-dlp in there contain the password of the proxy.
+        assertTrue(commands.walk().none(File::isFile))
+        assertEquals(listOf("[download] Destination: a.mp3"), logs.read("1"))
+        assertEquals(0, connections.borrowed)
+    }
+}

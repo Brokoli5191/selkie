@@ -71,6 +71,10 @@ sealed interface TaskState {
     val isActive: Boolean
         get() = isRunning || this == Queued || this is WaitingForNetwork
 
+    /** It cannot go on while the phone sleeps. Waiting for a network can take days. */
+    val keepsAwake: Boolean
+        get() = isActive && this !is WaitingForNetwork
+
     /** It can be started again. */
     val isStopped: Boolean
         get() = this is Canceled || this is Failed
@@ -78,7 +82,7 @@ sealed interface TaskState {
 
 @Serializable
 data class TaskError(
-    val category: ErrorCategory,
+    val category: ErrorCategory = ErrorCategory.Unknown,
     /** The original message, shortened. The complete output is in [TaskLogs]. */
     val message: String,
     val step: Step,
@@ -92,7 +96,7 @@ data class TaskError(
         private const val MAX_LENGTH = 1000
 
         fun of(category: ErrorCategory, message: String, step: Step) =
-            TaskError(category, message.trim().shorten(), step)
+            TaskError(category, message.withoutSecrets().trim().shorten(), step)
 
         // The end tells more than the beginning, there may be many warnings before the error.
         private fun String.shorten() =

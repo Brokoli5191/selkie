@@ -5,6 +5,8 @@ import app.brokoli5191.selkie.engine.YtDlp
 import app.brokoli5191.selkie.errors.YtDlpErrors
 import app.brokoli5191.selkie.storage.MediaLibrary
 import java.io.File
+import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.withContext
 
 /** Runs yt-dlp with a command that the user wrote. */
 class CommandRunner(
@@ -22,27 +24,31 @@ class CommandRunner(
         // One folder per task, so that commands which run at the same time do not get mixed up.
         val own = File(temporary, task.id)
         val results = File(own, "results.txt")
-        try {
-            own.mkdirs()
-            val output = connections.use { connection ->
-                val config = File(own, "config.txt")
-                config.writeText(configFor(task, connection))
-                val urls = task.url.split(Regex("\\s+")).filter(String::isNotEmpty)
-                run(arguments.command(urls, config, results), task, updates)
+        var files = emptyList<String>()
+        val output =
+            try {
+                own.mkdirs()
+                connections.use { connection ->
+                    val config = File(own, "config.txt")
+                    config.writeText(configFor(task, connection))
+                    val urls = task.url.split(Regex("\\s+")).filter(String::isNotEmpty)
+                    run(arguments.command(urls, config, results), task, updates)
+                }
+            } finally {
+                if (results.exists()) files = results.readLines().distinct()
+                // The configuration contains the login of the proxy.
+                own.deleteRecursively()
+                // Whatever was finished before the command was canceled is there as well.
+                withContext(NonCancellable) { library.announce(files.map(::File)) }
             }
-            val files = if (results.exists()) results.readLines().distinct() else emptyList()
-            library.announce(files.map(::File))
-            if (output.succeeded) return TaskRunner.Result.Completed(files)
-            return TaskRunner.Result.Failed(
-                TaskError.of(
-                    YtDlpErrors.categoryOf(output.stderr),
-                    output.errorMessage(),
-                    TaskError.Step.Download,
-                ),
-            )
-        } finally {
-            own.deleteRecursively()
-        }
+        if (output.succeeded) return TaskRunner.Result.Completed(files)
+        return TaskRunner.Result.Failed(
+            TaskError.of(
+                YtDlpErrors.categoryOf(output.stderr),
+                output.errorMessage(),
+                TaskError.Step.Download,
+            ),
+        )
     }
 
     private fun configFor(task: Task, connection: ConnectionSettings): String =

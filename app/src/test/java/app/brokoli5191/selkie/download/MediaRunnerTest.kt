@@ -1,0 +1,519 @@
+package app.brokoli5191.selkie.download
+
+import app.brokoli5191.selkie.engine.ProcessOutput
+import app.brokoli5191.selkie.errors.ErrorCategory
+import app.brokoli5191.selkie.media.MediaType
+import java.io.File
+import java.io.IOException
+import kotlin.coroutines.cancellation.CancellationException
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.awaitCancellation
+import kotlinx.coroutines.cancelAndJoin
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.runCurrent
+import kotlinx.coroutines.test.runTest
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotEquals
+import org.junit.Assert.assertTrue
+import org.junit.Before
+import org.junit.Rule
+import org.junit.Test
+import org.junit.rules.TemporaryFolder
+
+/** The lines of yt-dlp are from real runs of version 2026.12.12. */
+@OptIn(ExperimentalCoroutinesApi::class)
+class MediaRunnerTest {
+    @get:Rule val temporary = TemporaryFolder()
+
+    private var unfinished = File("")
+    private val library by lazy {
+        FakeMediaLibrary(unfinished, File(temporary.root, "saved"))
+    }
+    private val logs by lazy { TaskLogs(File(temporary.root, "logs")) }
+    private val connections = FakeConnections()
+    private var known: File? = null
+    private val history = mutableListOf<Pair<MediaInfo, List<String>>>()
+    private val updates = RecordedUpdates()
+
+    @Before
+    fun setUp() {
+        unfinished = File(temporary.root, "staging")
+    }
+
+    private class RecordedUpdates : TaskRunner.Updates {
+        val found = mutableListOf<MediaInfo>()
+        val progress = mutableListOf<Progress>()
+
+        override fun found(info: MediaInfo) {
+            found += info
+        }
+
+        override fun progress(progress: Progress) {
+            this.progress += progress
+        }
+    }
+
+    /** One run of yt-dlp, which can do what a real one does. */
+    private inner class Run(val arguments: List<String>, private val onLine: (String) -> Boolean) {
+        private val staging = library.staging("1", hidden = false)
+
+        fun print(vararg lines: String) = lines.forEach { onLine(it) }
+
+        fun announce(json: String) {
+            print("""[info] Writing '{"info":%(.{id,title})j}' to: ${staging.info}""")
+            staging.info.appendText(json + "\n")
+        }
+
+        fun finish(name: String) {
+            print("[download] Destination: ${staging.parts}/$name")
+            print("selkie-transfer|0|finished|1|1|NA|NA|NA|NA|NA", "selkie-processing|MoveFiles")
+            File(staging.media, name).writeText(name)
+        }
+
+        fun fail(vararg errors: String): ProcessOutput {
+            print(*errors)
+            return ProcessOutput(1, stderr = errors.joinToString("\n"))
+        }
+    }
+
+    private fun runner(ytDlp: FakeYtDlp, remember: suspend (MediaInfo, List<String>) -> Unit) =
+        MediaRunner(
+            ytDlp,
+            YtDlpArguments("") { false },
+            connections,
+            library,
+            logs,
+            { known },
+            remember,
+        )
+
+    private fun runner(ytDlp: FakeYtDlp) = runner(ytDlp) { info, files -> history += info to files }
+
+    private fun runner(play: suspend Run.() -> ProcessOutput) =
+        runner(FakeYtDlp { arguments, onLine -> Run(arguments, onLine).play() })
+
+    private fun task(
+        preferences: DownloadPreferences = DownloadPreferences(),
+        item: PlaylistItem? = null,
+        info: MediaInfo = MediaInfo(),
+    ) = Task("https://odd.test/x1", Task.Job.Media(preferences, item), info = info, id = "1")
+
+    private suspend fun MediaRunner.run(task: Task = task()) = run(task, updates)
+
+    private fun TaskRunner.Result.error() = (this as TaskRunner.Result.Failed).error
+
+    private fun TaskRunner.Result.names() =
+        (this as TaskRunner.Result.Completed).files.map { File(it).name }
+
+    private fun video(title: String = "One", post: String = "") =
+        """{"info":{"id": "x1", "title": "$title", "extractor_key": "Odd", "format_id": "0", """ +
+            """"ext": "mp4"},"post":{$post},"formats":[]}"""
+
+    private fun part(number: Int) =
+        video(
+            title = "Post ($number)",
+            post = """"playlist_title": "Post", "playlist_autonumber": $number, "n_entries": 2""",
+        )
+
+    private fun stagingFolder() = library.staging("1", hidden = false).root
+
+    @Test
+    fun `saves a video and puts it into the history`() = runTest {
+        val runner = runner {
+            announce(video())
+            finish("One.mp4")
+            ProcessOutput(0)
+        }
+
+        val result = runner.run()
+
+        assertEquals(listOf("One.mp4"), result.names())
+        assertEquals("One", updates.found.single().title)
+        val (info, files) = history.single()
+        assertEquals("One", info.title)
+        assertEquals((result as TaskRunner.Result.Completed).files, files)
+        assertFalse(stagingFolder().exists())
+        assertEquals(0, connections.borrowed)
+    }
+
+    @Test
+    fun `incognito leaves no trace in the history`() = runTest {
+        val runner = runner {
+            announce(video())
+            finish("One.mp4")
+            ProcessOutput(0)
+        }
+
+        val result = runner.run(task(DownloadPreferences(incognito = true)))
+
+        assertEquals(listOf("One.mp4"), result.names())
+        assertTrue(history.isEmpty())
+    }
+
+    @Test
+    fun `a post with several videos is one task with several files`() = runTest {
+        val runner = runner {
+            announce(part(1))
+            finish("Post (1).mp4")
+            announce(part(2))
+            finish("Post (2).mp4")
+            ProcessOutput(0)
+        }
+
+        val result = runner.run()
+
+        assertEquals(listOf("Post (1).mp4", "Post (2).mp4"), result.names())
+        assertEquals("Post", updates.found.single().title)
+        assertEquals("Post", history.single().first.title)
+        assertEquals(listOf(0.5f, 0.5f, 1f, null), updates.progress.map { it.fraction })
+    }
+
+    @Test
+    fun `says that a song has no picture`() = runTest {
+        val runner = runner {
+            announce(video().replace(""""ext": "mp4"""", """"ext": "webm", "vcodec": "none""""))
+            finish("One.webm")
+            ProcessOutput(0)
+        }
+
+        runner.run()
+
+        assertEquals(true, library.saysAudioOnly)
+    }
+
+    @Test
+    fun `tries again once without SponsorBlock if that is down`() = runTest {
+        val ytDlp = FakeYtDlp { arguments, onLine ->
+            with(Run(arguments, onLine)) {
+                if ("--sponsorblock-remove" in arguments) {
+                    fail(
+                        "ERROR: Preprocessing: Unable to communicate with SponsorBlock API: <urlopen>",
+                    )
+                } else {
+                    announce(video())
+                    finish("One.mp4")
+                    ProcessOutput(0)
+                }
+            }
+        }
+
+        val result = runner(ytDlp).run(task(DownloadPreferences(sponsorBlock = "sponsor")))
+
+        assertEquals(2, ytDlp.calls.size)
+        assertEquals(listOf("One.mp4"), result.names())
+        assertEquals("One", history.single().first.title)
+        assertTrue(logs.read("1").any { "SponsorBlock API" in it })
+    }
+
+    @Test
+    fun `does not try again if something else is wrong`() = runTest {
+        val ytDlp = FakeYtDlp { arguments, onLine ->
+            Run(arguments, onLine).fail("ERROR: [odd] x1: Video unavailable")
+        }
+
+        val result = runner(ytDlp).run(task(DownloadPreferences(sponsorBlock = "sponsor")))
+
+        assertEquals(1, ytDlp.calls.size)
+        assertEquals(ErrorCategory.Unavailable, result.error().category)
+    }
+
+    @Test
+    fun `an error says which step has failed`() = runTest {
+        val lookup = runner { fail("ERROR: [odd] x1: Video unavailable") }.run()
+        val download = runner {
+            announce(video())
+            print("WARNING: something else")
+            fail("ERROR: unable to download video data: HTTP Error 404: Not Found")
+        }
+            .run()
+
+        assertEquals(TaskError.Step.LookUp, lookup.error().step)
+        assertEquals("[odd] x1: Video unavailable", lookup.error().message)
+        assertEquals(TaskError.Step.Download, download.error().step)
+        assertEquals(
+            "unable to download video data: HTTP Error 404: Not Found",
+            download.error().message,
+        )
+        assertTrue(history.isEmpty())
+    }
+
+    @Test
+    fun `an error that overtakes the announcement still belongs to the download`() = runTest {
+        // yt-dlp prints them one after the other, but to two streams with a thread for each.
+        val runner = runner {
+            val output = fail("ERROR: unable to download video data: HTTP Error 404: Not Found")
+            announce(video())
+            output
+        }
+
+        assertEquals(TaskError.Step.Download, runner.run().error().step)
+    }
+
+    @Test
+    fun `the message contains the reason and not only its consequence`() = runTest {
+        // The first error begins with \r, which counts as the end of a line.
+        val runner = runner {
+            announce(video())
+            fail(
+                "ERROR: ",
+                "[download] Got error: 5000 bytes read, 995000 more expected. Giving up",
+                "ERROR: fragment 1 not found, unable to continue",
+            )
+        }
+
+        val message = runner.run().error().message
+
+        assertTrue(message, "Got error: 5000 bytes read" in message)
+    }
+
+    @Test
+    fun `the message does not contain the password of the proxy`() = runTest {
+        val runner = runner {
+            fail("ERROR: Failed to parse: http://user:secret@127.0.0.1:99999")
+        }
+
+        val message = runner.run().error().message
+
+        assertFalse(message, "secret" in message)
+    }
+
+    @Test
+    fun `a full phone is recognized while downloading`() = runTest {
+        val runner = runner {
+            announce(video())
+            fail("ERROR: unable to write data: [Errno 28] No space left on device")
+        }
+
+        val error = runner.run().error()
+
+        assertEquals(ErrorCategory.StorageFull, error.category)
+        assertEquals(TaskError.Step.Download, error.step)
+    }
+
+    @Test
+    fun `a missing folder is not a full one`() = runTest {
+        // An SD card that is taken out has 0 bytes left as well.
+        val runner = runner {
+            announce(video())
+            stagingFolder().deleteRecursively()
+            fail("ERROR: Postprocessing: Conversion failed!")
+        }
+
+        assertNotEquals(ErrorCategory.StorageFull, runner.run().error().category)
+    }
+
+    @Test
+    fun `a folder that cannot be created is a problem of the folder`() = runTest {
+        // The user picked a folder that Selkie may not write to any more.
+        unfinished = File("/proc/selkie")
+
+        val result = runCatching { runner { ProcessOutput(0) }.run() }
+
+        assertEquals(ErrorCategory.FolderProblem, result.getOrNull()?.error()?.category)
+    }
+
+    @Test
+    fun `files that cannot be moved are kept for the next attempt`() = runTest {
+        library.problem = IOException("write failed: ENOSPC (No space left on device)")
+        val first = runner {
+            announce(video())
+            finish("One.mp4")
+            ProcessOutput(0)
+        }
+            .run()
+
+        assertEquals(ErrorCategory.StorageFull, first.error().category)
+        assertEquals(TaskError.Step.Download, first.error().step)
+        assertTrue(history.isEmpty())
+
+        // The archive knows the video already, so yt-dlp has nothing to do.
+        val second = runner {
+            print("[download] x1: One has already been recorded in the archive")
+            ProcessOutput(0)
+        }
+            .run(task(info = updates.found.single()))
+
+        assertEquals(listOf("One.mp4"), second.names())
+        assertEquals("One", history.single().first.title)
+    }
+
+    @Test
+    fun `failing to move the files is never a failed lookup`() = runTest {
+        library.problem = IOException("Permission denied: /storage/1234")
+        val staging = library.staging("1", hidden = false).apply { create() }
+        File(staging.media, "One.mp4").writeText("from the first attempt")
+
+        val result = runner { ProcessOutput(0) }.run()
+
+        assertEquals(TaskError.Step.Download, result.error().step)
+    }
+
+    @Test
+    fun `a lost permission for the SD card is a problem of the folder`() = runTest {
+        library.problem = SecurityException("Permission Denial: writing DocumentProvider")
+        val runner = runner {
+            announce(video())
+            finish("One.mp4")
+            ProcessOutput(0)
+        }
+
+        val result = runCatching { runner.run() }
+
+        assertEquals(ErrorCategory.FolderProblem, result.getOrNull()?.error()?.category)
+    }
+
+    @Test
+    fun `says that a video is in the archive`() = runTest {
+        val stdout = "[download] x1: One has already been recorded in the archive"
+
+        val result = runner { ProcessOutput(0, stdout) }.run()
+
+        assertEquals(ErrorCategory.AlreadyInArchive, result.error().category)
+    }
+
+    @Test
+    fun `does not download a playlist but says that it is one`() = runTest {
+        val stdout =
+            "[download] Downloading playlist: P\n" +
+                "[odd] Playlist P: Downloading 2 items of 2\n" +
+                "[download] Downloading item 1 of 2\n" +
+                "[download] Downloading item 2 of 2\n" +
+                "[download] Finished downloading playlist: P"
+
+        val result = runner { ProcessOutput(0, stdout) }.run()
+
+        assertEquals(ErrorCategory.Playlist, result.error().category)
+        assertTrue(history.isEmpty())
+    }
+
+    @Test
+    fun `a playlist with one known video is still a playlist`() = runTest {
+        val stdout =
+            "[download] Downloading playlist: P\n" +
+                "[odd] Playlist P: Downloading 2 items of 2\n" +
+                "[download] x1: One has already been recorded in the archive\n" +
+                "[download] Downloading item 2 of 2\n" +
+                "[download] Finished downloading playlist: P"
+
+        val result = runner { ProcessOutput(0, stdout) }.run()
+
+        assertEquals(ErrorCategory.Playlist, result.error().category)
+    }
+
+    @Test
+    fun `canceling keeps what is there and gives everything back`() = runTest {
+        val runner = runner {
+            announce(video())
+            print("[download] Destination: One.mp4")
+            File(library.staging("1", false).parts, "One.mp4.part").writeText("half")
+            awaitCancellation()
+        }
+        var problem: Throwable? = null
+        val job = launch { problem = runCatching { runner.run() }.exceptionOrNull() }
+        runCurrent()
+
+        job.cancelAndJoin()
+
+        assertTrue(problem is CancellationException)
+        assertTrue(File(library.staging("1", false).parts, "One.mp4.part").exists())
+        assertEquals(listOf("[download] Destination: One.mp4"), logs.read("1"))
+        assertEquals(0, connections.borrowed)
+    }
+
+    @Test
+    fun `a saved file gets into the history although the task is canceled right then`() = runTest {
+        val isRemembering = CompletableDeferred<Unit>()
+        val database = CompletableDeferred<Unit>()
+        val ytDlp = FakeYtDlp { arguments, onLine ->
+            with(Run(arguments, onLine)) {
+                announce(video())
+                finish("One.mp4")
+                ProcessOutput(0)
+            }
+        }
+        val runner =
+            runner(ytDlp) { info, files ->
+                isRemembering.complete(Unit)
+                database.await()
+                history += info to files
+            }
+        val job = launch { runner.run() }
+        isRemembering.await()
+
+        job.cancel()
+        database.complete(Unit)
+        job.join()
+
+        // The file is in the folder of the user. Without an entry the app does not know it, and a
+        // restart of the task downloads it a second time.
+        assertTrue(File(library.target, "One.mp4").exists())
+        assertEquals(1, history.size)
+    }
+
+    @Test
+    fun `a second attempt does not mix up its media with those of the first`() = runTest {
+        runner {
+            announce(part(1))
+            finish("Post (1).mp4")
+            announce(part(2))
+            fail("ERROR: unable to download video data: HTTP Error 503: Busy")
+        }
+            .run()
+
+        val result = runner {
+            announce(part(1))
+            print("[download] Post (1).mp4 has already been downloaded")
+            announce(part(2))
+            finish("Post (2).mp4")
+            ProcessOutput(0)
+        }
+            .run()
+
+        assertEquals(listOf("Post (1).mp4", "Post (2).mp4"), result.names())
+        assertEquals("Post", history.single().first.title)
+        assertEquals(1f, updates.progress.mapNotNull(Progress::fraction).last())
+    }
+
+    @Test
+    fun `the log has the output without the progress and without secrets`() = runTest {
+        val runner = runner {
+            print("[debug] Proxy map: {'all': 'http://user:secret@127.0.0.1:1'}")
+            announce(video())
+            finish("One.mp4")
+            ProcessOutput(0)
+        }
+
+        runner.run()
+
+        val log = logs.read("1")
+        assertEquals(2, log.size)
+        assertEquals("[debug] Proxy map: {'all': 'http://***@127.0.0.1:1'}", log.first())
+        assertTrue(log.last().startsWith("[download] Destination: "))
+    }
+
+    @Test
+    fun `uses the earlier lookup but not for an entry of a playlist`() = runTest {
+        known = temporary.newFile("known.json")
+        val ytDlp = FakeYtDlp { _, _ -> ProcessOutput(1) }
+
+        runner(ytDlp).run(task())
+        runner(ytDlp).run(task(item = PlaylistItem("P", 2, isPicked = true)))
+
+        assertTrue("--load-info-json" in ytDlp.calls[0])
+        assertFalse("--load-info-json" in ytDlp.calls[1])
+    }
+
+    @Test
+    fun `nothing is left of a task that is taken out of the list`() = runTest {
+        val runner = runner { fail("ERROR: broken") }
+        val task = task(DownloadPreferences(type = MediaType.Audio))
+        runner.run(task)
+
+        runner.cleanUp(task)
+
+        assertFalse(stagingFolder().exists())
+        assertTrue(logs.read("1").isEmpty())
+    }
+}

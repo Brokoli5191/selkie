@@ -87,6 +87,8 @@ import app.brokoli5191.selkie.util.TEMPLATE_ID
 import app.brokoli5191.selkie.util.findURLsFromString
 import app.brokoli5191.selkie.util.getErrorReport
 import app.brokoli5191.selkie.util.makeToast
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.launch
 import org.koin.compose.koinInject
 
@@ -140,7 +142,7 @@ fun TaskListPage(
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             items(commands, key = Task::id) { task ->
-                val log = remember(task.id, task.state) { logs.lines(task.id) }
+                val log = remember(task.id) { logs.lines(task.id).flowOn(Dispatchers.IO) }
                 val lines by log.collectAsStateWithLifecycle(emptyList())
                 val state = task.state
                 CustomCommandTaskItem(

@@ -51,6 +51,8 @@ import app.brokoli5191.selkie.download.Downloader
 import app.brokoli5191.selkie.download.TaskLogs
 import app.brokoli5191.selkie.ui.component.ButtonChip
 import app.brokoli5191.selkie.util.makeToast
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.flowOn
 import org.koin.compose.koinInject
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -64,8 +66,7 @@ fun TaskLogPage(
     val scrollBehavior = TopAppBarDefaults.pinnedScrollBehavior()
     val tasks by downloader.tasks.collectAsStateWithLifecycle()
     val state = tasks.firstOrNull { it.id == taskId }?.state
-    // A new attempt has a new log.
-    val log = remember(taskId, state) { logs.lines(taskId) }
+    val log = remember(taskId) { logs.lines(taskId).flowOn(Dispatchers.IO) }
     val lines by log.collectAsStateWithLifecycle(emptyList())
     val context = LocalContext.current
     val clipboardManager = LocalClipboardManager.current

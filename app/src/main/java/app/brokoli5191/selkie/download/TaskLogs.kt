@@ -1,42 +1,56 @@
 package app.brokoli5191.selkie.download
 
+import app.brokoli5191.selkie.storage.writeAtomically
 import java.io.File
-import java.util.concurrent.ConcurrentHashMap
 import kotlin.time.Duration.Companion.milliseconds
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.update
 
 /**
  * The output of yt-dlp and its helpers for every task, for whoever wants to know more than the
  * short explanation of an error. While a task runs it is in memory, afterwards in a file.
  */
 class TaskLogs(private val folder: File) {
-    private val open = ConcurrentHashMap<String, Log>()
+    private val open = MutableStateFlow(emptyMap<String, Log>())
 
     /** Starts a new log. The one from an earlier attempt is replaced. */
-    fun open(taskId: String): Log = Log(taskId).also { open[taskId] = it }
+    fun open(taskId: String): Log = Log(taskId).also { log -> open.update { it + (taskId to log) } }
 
-    /** All lines of the log, again whenever some are added. */
-    fun lines(taskId: String): Flow<List<String>> = open[taskId]?.updates ?: flowOf(read(taskId))
+    /** All lines of the log, again whenever some are added or a new attempt begins. */
+    @OptIn(ExperimentalCoroutinesApi::class)
+    fun lines(taskId: String): Flow<List<String>> =
+        open
+            .map { it[taskId] }
+            .distinctUntilChanged()
+            .flatMapLatest { it?.updates ?: flowOf(read(taskId)) }
 
     fun read(taskId: String): List<String> =
-        open[taskId]?.lines ?: runCatching { file(taskId).readLines() }.getOrDefault(emptyList())
+        open.value[taskId]?.lines
+            ?: runCatching { file(taskId).readLines() }.getOrDefault(emptyList())
 
     fun delete(taskId: String) {
-        open -= taskId
+        open.update { it - taskId }
         file(taskId).delete()
     }
 
-    /** Deletes the logs of tasks that do not exist any more. */
-    fun deleteAllBut(taskIds: Set<String>) {
-        folder
-            .listFiles()
-            .orEmpty()
-            .filter { it.nameWithoutExtension !in taskIds }
-            .forEach(File::delete)
+    /**
+     * Deletes the logs of tasks that do not exist any more.
+     *
+     * @param taskIds is asked after the files are known, otherwise a task that is added right now
+     *   could lose its log
+     */
+    fun deleteAllBut(taskIds: () -> Set<String>) {
+        val files = folder.listFiles().orEmpty()
+        val existing = taskIds()
+        files.filter { it.nameWithoutExtension !in existing }.forEach(File::delete)
     }
 
     private fun file(taskId: String) = File(folder, "$taskId.log")
@@ -61,14 +75,14 @@ class TaskLogs(private val folder: File) {
                 if (content.size == MAX_LINES) content.removeFirst()
                 content.addLast(line.withoutSecrets())
             }
-            version.value++
+            version.update { it + 1 }
         }
 
         /** Moves the log into its file. */
         override fun close() {
-            folder.mkdirs()
-            runCatching { file(taskId).writeText(lines.joinToString("\n")) }
-            open.remove(taskId, this)
+            // On a full phone it stays in memory, because that is when somebody wants to read it.
+            runCatching { file(taskId).writeAtomically(lines.joinToString("\n")) }
+                .onSuccess { open.update { if (it[taskId] === this) it - taskId else it } }
         }
     }
 
@@ -78,15 +92,24 @@ class TaskLogs(private val folder: File) {
     }
 }
 
-// socks5://user:password@host
-private val URL_LOGIN = Regex("""(\w+://)[^/\s@'"]+@""")
-
-// yt-dlp prints whole requests with --print-traffic, with line breaks as \r\n in the text.
-private val SECRET_HEADER =
-    Regex(
-        """\b((?:set-)?cookie|(?:proxy-)?authorization)(['"]?\s*[:=]\s*)(?:(?!\\r|\\n).)+""",
-        RegexOption.IGNORE_CASE,
+private val SECRETS =
+    listOf(
+        // socks5://user:password@host, where the password can contain an @
+        Regex("""\b(\w+://)[^/\s'"]+@""") to "$1***@",
+        // The same without the beginning, which yt-dlp accepts for a proxy.
+        Regex("""(?<![\w/:.-])[^\s/:@'"]+:[^\s/'"]+@(?=[\w.\[-]+:\d)""") to "***@",
+        // yt-dlp prints whole requests with --print-traffic. The line breaks in there are written
+        // as \r\n, so there is an n right before the name of a header.
+        Regex(
+            """(?:(?<=\\n)|\b)((?:set-)?cookie|(?:proxy-)?authorization)(['"]?\s*[:=]\s*)""" +
+                """(?:(?!(?<!\\)\\[rn]).)+""",
+            RegexOption.IGNORE_CASE,
+        ) to "$1$2***",
+        // The cookies in a command for ffmpeg, one in each line.
+        Regex("""(?<![^\s;'"])[^\s;'"]+?=[^;\n]*+(?=; path=[^;\n]*+; domain=)""") to "***",
+        Regex("""(skipping cookie file entry).*""") to "$1 ***",
     )
 
 /** Takes out what would let somebody else use an account of the user. */
-fun String.withoutSecrets(): String = replace(URL_LOGIN, "$1***@").replace(SECRET_HEADER, "$1$2***")
+fun String.withoutSecrets(): String =
+    SECRETS.fold(this) { text, (secret, replacement) -> text.replace(secret, replacement) }

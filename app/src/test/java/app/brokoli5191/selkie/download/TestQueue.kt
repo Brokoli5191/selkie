@@ -1,0 +1,134 @@
+package app.brokoli5191.selkie.download
+
+import app.brokoli5191.selkie.errors.ErrorCategory
+import app.brokoli5191.selkie.net.NetworkState
+import java.io.IOException
+import kotlin.time.Duration
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.currentTime
+import kotlinx.coroutines.test.runCurrent
+import kotlinx.coroutines.withContext
+
+val WIFI = NetworkState(isConnected = true, isMetered = false, id = 1)
+val MOBILE_DATA = NetworkState(isConnected = true, isMetered = true, id = 2)
+val OFFLINE = NetworkState.Offline
+
+val DONE = TaskRunner.Result.Completed(listOf("/video.mp4"))
+
+fun failure(category: ErrorCategory) =
+    TaskRunner.Result.Failed(TaskError.of(category, "It did not work", TaskError.Step.Download))
+
+/** A higher [number] is a younger task. */
+fun task(number: Int, state: TaskState = TaskState.Queued) =
+    Task(
+        url = "https://example.org/$number",
+        job = Task.Job.Media(DownloadPreferences()),
+        state = state,
+        id = "$number",
+        createdAt = number.toLong(),
+    )
+
+/** Every run goes on until the test completes its [Run.result]. */
+class FakeTaskRunner : TaskRunner {
+    class Run(val task: Task, val updates: TaskRunner.Updates, val timeToStop: Duration) {
+        val result = CompletableDeferred<TaskRunner.Result>()
+    }
+
+    /** All runs that ever began. */
+    val runs = mutableListOf<Run>()
+
+    /** Those that have not ended yet, also if they are canceled. */
+    val active = mutableListOf<Run>()
+
+    /** What happened, for example `run 1`, `stop 1`, `clean up 1`. */
+    val events = mutableListOf<String>()
+
+    /** How long the programs of the next runs take to end. */
+    var timeToStop = Duration.ZERO
+
+    val activeIds: List<String>
+        get() = active.map { it.task.id }
+
+    override suspend fun run(task: Task, updates: TaskRunner.Updates): TaskRunner.Result {
+        val run = Run(task, updates, timeToStop)
+        runs += run
+        active += run
+        events += "run ${task.id}"
+        try {
+            return run.result.await()
+        } finally {
+            withContext(NonCancellable) { delay(run.timeToStop) }
+            active -= run
+            events += "stop ${task.id}"
+        }
+    }
+
+    override suspend fun cleanUp(task: Task) {
+        events += "clean up ${task.id}"
+    }
+
+    fun latest(id: Int) = runs.last { it.task.id == "$id" }
+}
+
+class FakeTaskStore(private val stored: List<Task> = emptyList()) : TaskStore {
+    val writes = mutableListOf<List<Task>>()
+    var isFull = false
+
+    override fun load() = stored
+
+    override fun save(tasks: List<Task>) {
+        if (isFull) throw IOException("No space left on device")
+        writes += tasks
+    }
+}
+
+/** A queue in virtual time together with everything around it. */
+@OptIn(ExperimentalCoroutinesApi::class)
+class TestQueue(
+    private val test: TestScope,
+    store: TaskStore = FakeTaskStore(),
+    network: NetworkState = WIFI,
+) {
+    val runner = FakeTaskRunner()
+    val networks = MutableStateFlow(network)
+    val mobileDataAllowed = MutableStateFlow(false)
+    val isHeld = MutableStateFlow(false)
+    val downloader =
+        Downloader(
+            scope = test.backgroundScope,
+            runner = runner,
+            store = store,
+            networks = networks,
+            mobileDataAllowed = mobileDataAllowed,
+            isHeld = isHeld,
+            dispatcher = StandardTestDispatcher(test.testScheduler),
+            now = { 1_000_000 + test.currentTime },
+        )
+
+    init {
+        test.runCurrent()
+    }
+
+    fun enqueue(vararg numbers: Int) {
+        downloader.enqueue(numbers.map { task(it) })
+        test.runCurrent()
+    }
+
+    fun change(network: NetworkState) {
+        networks.value = network
+        test.runCurrent()
+    }
+
+    fun finish(id: Int, result: TaskRunner.Result = DONE) {
+        runner.latest(id).result.complete(result)
+        test.runCurrent()
+    }
+
+    fun stateOf(id: Int): TaskState? = downloader.tasks.value.find { it.id == "$id" }?.state
+}

@@ -1,0 +1,92 @@
+package app.brokoli5191.selkie.download
+
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+/** The lines are from real runs of yt-dlp with --verbose and --print-traffic. */
+class WithoutSecretsTest {
+    private fun assertHidden(line: String) {
+        val log = line.withoutSecrets()
+        assertFalse(log, "secret" in log || "dXNlcjpz" in log)
+    }
+
+    @Test
+    fun `hides the cookies of a request but not the rest of it`() {
+        val line =
+            """send: b'GET /clip.mp4 HTTP/1.1\r\nHost: 127.0.0.1:8797\r\n""" +
+                """Cookie: SID=secret; HSID=secret\r\nConnection: keep-alive\r\n\r\n'"""
+
+        assertHidden(line)
+        assertTrue("Host: 127.0.0.1:8797" in line.withoutSecrets())
+        assertTrue("Connection: keep-alive" in line.withoutSecrets())
+    }
+
+    @Test
+    fun `hides a cookie that contains a backslash`() {
+        assertHidden("""send: b'GET / HTTP/1.1\r\nCookie: J={"a":"x\\nsecret"}\r\n\r\n'""")
+    }
+
+    @Test
+    fun `hides new cookies`() {
+        assertHidden("header: Set-Cookie: SID=secret; Path=/; HttpOnly")
+        assertHidden("header: set-cookie: SID=secret")
+    }
+
+    @Test
+    fun `hides authorization headers`() {
+        assertHidden("""send: b'GET / HTTP/1.1\r\nAuthorization: Bearer secret\r\n\r\n'""")
+        assertHidden(
+            """send: b'CONNECT a.b:443 HTTP/1.1\r\nProxy-Authorization: Basic dXNlcjpz\r\n'""",
+        )
+        assertHidden(
+            "[debug] Command-line config: ['--add-headers', 'Authorization:Bearer secret']",
+        )
+        assertHidden("Authorization: Bearer secret")
+        assertHidden("{'Cookie': 'SID=secret', 'Authorization': 'Bearer secret'}")
+    }
+
+    @Test
+    fun `hides the cookies that ffmpeg gets`() {
+        // Clips and live streams. The argument has line breaks, so there is a line per cookie.
+        assertHidden(
+            "[debug] ffmpeg command line: ffmpeg -y -loglevel verbose " +
+                "-cookies 'SID=secret; path=/; domain=.youtube.com;",
+        )
+        assertHidden("HSID=secret; path=/; domain=.youtube.com;")
+    }
+
+    @Test
+    fun `hides the login of a proxy`() {
+        assertHidden("[debug] Proxy map: {'all': 'http://user:secret@127.0.0.1:1'}")
+        assertHidden("['--proxy', 'socks5h://user:secret@host.test:1080', '--retries', '3']")
+        assertHidden("ERROR: Failed to parse: http://user:secret@127.0.0.1:99999")
+    }
+
+    @Test
+    fun `hides a proxy password with an at sign`() {
+        // yt-dlp takes everything up to the last one for the login.
+        assertHidden("[debug] Proxy map: {'all': 'http://user:pass@secret@127.0.0.1:1'}")
+    }
+
+    @Test
+    fun `hides the login of a proxy without a scheme`() {
+        // yt-dlp accepts that and puts http:// in front of it.
+        assertHidden("[debug] Proxy map: {'all': 'user:secret@127.0.0.1:1'}")
+        assertHidden("['--proxy', 'user:secret@127.0.0.1:1', '--retries', '3']")
+    }
+
+    @Test
+    fun `leaves everything else as it is`() {
+        val lines =
+            listOf(
+                "[youtube] Extracting URL: https://www.youtube.com/@handle/videos",
+                "[download] Destination: mail@example.com likes cookies [abc].mp4",
+                "ERROR: Use --cookies-from-browser or --cookies for the authentication.",
+                "[debug] Command-line config: ['--cookies', '/data/user/0/cookies.txt', '-v']",
+            )
+
+        assertEquals(lines, lines.map(String::withoutSecrets))
+    }
+}

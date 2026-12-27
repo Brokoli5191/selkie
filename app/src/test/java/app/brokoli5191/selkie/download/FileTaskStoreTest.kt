@@ -1,0 +1,125 @@
+package app.brokoli5191.selkie.download
+
+import app.brokoli5191.selkie.database.objects.CommandTemplate
+import app.brokoli5191.selkie.errors.ErrorCategory
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Before
+import org.junit.Rule
+import org.junit.Test
+import org.junit.rules.TemporaryFolder
+
+class FileTaskStoreTest {
+    @get:Rule val folder = TemporaryFolder()
+
+    private val file by lazy { folder.root.resolve("tasks.json") }
+    private lateinit var store: FileTaskStore
+
+    @Before
+    fun setUp() {
+        store = FileTaskStore(file)
+    }
+
+    private fun failed(number: Int, category: ErrorCategory) =
+        task(number, TaskState.Failed(TaskError(category, "No", TaskError.Step.Download)))
+
+    private fun edit(old: String, new: String) {
+        val text = file.readText()
+        assertTrue("$old is not in $text", old in text)
+        file.writeText(text.replace(old, new))
+    }
+
+    @Test
+    fun `brings back every kind of task`() {
+        val command = Task.Job.Command(CommandTemplate(1, "Audio", "-x"))
+        val picked = PlaylistItem("Süße Lieder 🎵", index = 3, isPicked = true)
+        val tasks =
+            listOf(
+                task(1, TaskState.Canceled(0.4f)).copy(allowMobileData = true, queuedAt = 99),
+                task(2, TaskState.WaitingForNetwork(TaskState.Reason.MobileData)),
+                task(3, TaskState.LookingUp).copy(job = command, url = "https://a.b\nhttps://c.d"),
+                task(4)
+                    .copy(
+                        job =
+                            Task.Job.Media(
+                                DownloadPreferences(resolution = Resolution.P720),
+                                picked,
+                            ),
+                        info =
+                            MediaInfo(title = "\"Lied\"\u0000", streams = listOf(MediaStream("1"))),
+                    ),
+                failed(5, ErrorCategory.Drm),
+            )
+
+        store.save(tasks)
+
+        assertEquals(tasks, FileTaskStore(file).load())
+    }
+
+    @Test
+    fun `starts empty if there is no file and no folder`() {
+        assertEquals(emptyList<Task>(), store.load())
+        assertEquals(emptyList<Task>(), FileTaskStore(file.resolve("not/there.json")).load())
+    }
+
+    @Test
+    fun `starts empty if the file is damaged`() {
+        store.save(listOf(task(1), task(2)))
+        val text = file.readText()
+
+        for (damaged in listOf("", "\u0000\u0000\u0000", "{}", "null", text.dropLast(20))) {
+            file.writeText(damaged)
+            assertEquals(emptyList<Task>(), store.load())
+        }
+    }
+
+    @Test
+    fun `can write again after the file was damaged`() {
+        file.writeText("[{")
+        file.resolveSibling("tasks.json.new").writeText("rubbish from a crash")
+
+        store.save(listOf(task(1)))
+
+        assertEquals(listOf(task(1)), store.load())
+    }
+
+    @Test
+    fun `ignores fields that it does not know`() {
+        store.save(listOf(task(1)))
+        edit("\"url\":", "\"priority\":{\"level\":3},\"url\":")
+
+        assertEquals(listOf(task(1)), store.load())
+    }
+
+    // The value may come from a newer version, or a later one may have renamed it.
+    @Test
+    fun `an unknown category of an error does not take the other tasks with it`() {
+        store.save(listOf(task(1), failed(2, ErrorCategory.Drm), task(3)))
+        edit("\"Drm\"", "\"RateLimited\"")
+
+        val others = store.load().filter { it.id != "2" }
+
+        assertEquals(listOf(task(1), task(3)), others)
+    }
+
+    @Test
+    fun `an unknown preference does not take the other tasks with it`() {
+        val job = Task.Job.Media(DownloadPreferences(resolution = Resolution.P720))
+        store.save(listOf(task(1), task(2).copy(job = job), task(3)))
+        edit("\"P720\"", "\"P4320\"")
+
+        val others = store.load().filter { it.id != "2" }
+
+        assertEquals(listOf(task(1), task(3)), others)
+    }
+
+    @Test
+    fun `an unknown state does not take the other tasks with it`() {
+        store.save(listOf(task(1), task(2, TaskState.LookingUp), task(3)))
+        edit("TaskState.LookingUp", "TaskState.Scheduled")
+
+        val others = store.load().filter { it.id != "2" }
+
+        assertEquals(listOf(task(1), task(3)), others)
+    }
+}
