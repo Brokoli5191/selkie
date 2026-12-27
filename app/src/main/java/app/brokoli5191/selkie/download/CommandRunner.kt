@@ -84,4 +84,16 @@ class CommandRunner(
     }
 
     override suspend fun cleanUp(task: Task) = logs.delete(task.id)
+
+    /**
+     * Deletes what is left of commands that Android has ended together with the app.
+     *
+     * @param activeIds is asked after the folders are known, otherwise a command that begins right
+     *   now could lose its own
+     */
+    fun deleteLeftovers(activeIds: () -> Set<String>) {
+        val folders = temporary.listFiles().orEmpty()
+        val active = activeIds()
+        folders.filter { it.name !in active }.forEach(File::deleteRecursively)
+    }
 }

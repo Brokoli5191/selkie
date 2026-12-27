@@ -73,6 +73,24 @@ class CommandRunnerTest {
         assertEquals(listOf(File("/sdcard/a.mp3"), File("/sdcard/b.mp3")), library.announced)
     }
 
+    // The configuration contains the login of the proxy.
+    @Test
+    fun `what is left of a killed command can be deleted`() {
+        for (id in listOf("killed", "waiting")) {
+            File(commands, id).mkdirs()
+            File(commands, "$id/config.txt").writeText("secret")
+        }
+        val runner = runner { _, _ -> error("Nobody runs it") }
+
+        runner.deleteLeftovers {
+            // It begins while the others are being looked for.
+            File(commands, "new").mkdirs()
+            setOf("waiting")
+        }
+
+        assertEquals(setOf("waiting", "new"), commands.list()!!.toSet())
+    }
+
     @Test
     fun `a command that downloads nothing can succeed`() = runTest {
         val result = runner { _, _ -> ProcessOutput(0, "137 mp4 1080p") }.run(task(), updates)

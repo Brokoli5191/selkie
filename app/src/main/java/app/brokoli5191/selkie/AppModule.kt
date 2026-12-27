@@ -193,7 +193,6 @@ fun appModule(context: Context, scope: CoroutineScope): Module = module {
         LinkLookup(media = get(), posts = get(), isBlocked = get<LocalNetwork>()::blocks)
     }
     single<TaskRunner> {
-        val settings = get<Settings>()
         val history = get<History>()
         val remember: Remember = { task, info, files, missing ->
             history.add(info, files, sharedUrl = task.ownUrl, taskId = task.id, missing)
@@ -224,17 +223,20 @@ fun appModule(context: Context, scope: CoroutineScope): Module = module {
                     isOnline = { context.networkStates().first().isConnected },
                     remember = remember,
                 ),
-            commands =
-                CommandRunner(
-                    ytDlp = get(),
-                    arguments = get(),
-                    connections = get(),
-                    folder = get<DownloadSettings>()::commandFolder,
-                    restrictFilenames = { settings[Storage.PlainNames] },
-                    library = get(),
-                    logs = get(),
-                    temporary = File(context.cacheDir, "commands"),
-                ),
+            commands = get<CommandRunner>(),
+        )
+    }
+    single {
+        val settings = get<Settings>()
+        CommandRunner(
+            ytDlp = get(),
+            arguments = get(),
+            connections = get(),
+            folder = get<DownloadSettings>()::commandFolder,
+            restrictFilenames = { settings[Storage.PlainNames] },
+            library = get(),
+            logs = get(),
+            temporary = File(context.cacheDir, "commands"),
         )
     }
     single<TaskStore> { FileTaskStore(File(context.filesDir, "tasks.json")) }
