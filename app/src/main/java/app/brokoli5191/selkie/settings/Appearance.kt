@@ -20,7 +20,7 @@ enum class ThemeMode {
     Dark,
 }
 
-/** The first two are from the app icon. */
+/** Amber is from the app icon. */
 enum class SeedColor(val argb: Int) {
     Water(0xFF1B6A86.toInt()),
     Amber(0xFFF0AE3A.toInt()),
