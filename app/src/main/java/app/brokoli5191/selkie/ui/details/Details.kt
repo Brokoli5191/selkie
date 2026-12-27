@@ -399,7 +399,9 @@ fun RemoveDialog(
         Column(Modifier.verticalScroll(rememberScrollState())) {
             if (fileCount > 0) {
                 DialogCheck(
-                    text = pluralStringResource(R.plurals.delete_files_too, fileCount, fileCount),
+                    text =
+                        if (fileCount == 1) stringResource(R.string.delete_file_too)
+                        else pluralStringResource(R.plurals.delete_files_too, fileCount, fileCount),
                     checked = withFiles,
                     onCheckedChange = { withFiles = it },
                     explanation = size?.let { sizeText(it) },

@@ -99,6 +99,19 @@ class TranslationsTest {
         }
     }
 
+    // They stand in for every language that is not finished. In some of those, 21 has the form of
+    // 1.
+    @Test
+    fun `all forms of an English plural have the number`() {
+        fun hasNumber(form: String) = PLACEHOLDER.findAll(form).any { it.groupValues[2] == "d" }
+
+        val incomplete =
+            english.values.filter { text ->
+                text.isPlural && text.forms.values.map(::hasNumber).distinct().size > 1
+            }
+        assertEquals(emptyList<String>(), incomplete.map(Text::name))
+    }
+
     @Test
     fun `plurals have all forms of the language`() = assertNone { locale, text, _ ->
         val missing = if (text.isPlural) locale.neededForms - text.forms.keys else emptySet()

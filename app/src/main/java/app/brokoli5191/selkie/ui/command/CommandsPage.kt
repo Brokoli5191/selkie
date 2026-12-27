@@ -97,7 +97,9 @@ fun CommandsPage(
 @Composable
 internal fun DeleteTemplatesDialog(count: Int, onConfirm: () -> Unit, onDismiss: () -> Unit) {
     ConfirmDialog(
-        title = pluralStringResource(R.plurals.command_delete, count, count),
+        title =
+            if (count == 1) stringResource(R.string.command_delete)
+            else pluralStringResource(R.plurals.commands_delete, count, count),
         text = stringResource(R.string.command_delete_desc),
         action = stringResource(R.string.delete),
         onConfirm = onConfirm,

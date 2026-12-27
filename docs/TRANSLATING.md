@@ -48,6 +48,9 @@ You can also do all of this on GitHub. The check runs for every pull request.
   saying what it meant before.
 - Sentences are never put together in the code, because the order of the words is not the same
   everywhere. Use one text with placeholders.
+- In English, every form of a plural has the number in it, also the one for 1. English stands in for
+  the languages that are not finished, and in some of them 21 takes the form of 1. If a single thing
+  needs a sentence without a number, that is a text of its own (`add_image` and `add_images`).
 - `joined()` makes a line out of a list. Numbers, sizes and times come from `ui/text/Texts.kt`, which
   asks Android how the language writes them.
 - Layouts know a start and an end, not left and right. Logs and commands always begin at the left

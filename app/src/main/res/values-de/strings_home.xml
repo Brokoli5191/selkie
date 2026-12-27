@@ -40,8 +40,9 @@
         <item quantity="one">%d Download aus der Liste entfernen?</item>
         <item quantity="other">%d Downloads aus der Liste entfernen?</item>
     </plurals>
+    <string name="delete_file_too">Auch die Datei löschen</string>
     <plurals name="delete_files_too">
-        <item quantity="one">Auch die Datei löschen</item>
+        <item quantity="one">Auch %d Datei löschen</item>
         <item quantity="other">Auch die %d Dateien löschen</item>
     </plurals>
 </resources>

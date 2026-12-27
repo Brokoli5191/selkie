@@ -48,8 +48,10 @@
         <item quantity="other">Download %d files</item>
     </plurals>
     <!-- Stands below a video. What is in the same post then stands next to it. -->
+    <string name="add_image">Add the image from this post</string>
+    <!-- For more than one. "one" is only for languages in which 21 needs it. -->
     <plurals name="add_images">
-        <item quantity="one">Add the image from this post</item>
+        <item quantity="one">Add %d image from this post</item>
         <item quantity="other">Add the %d images from this post</item>
     </plurals>
     <string name="post_is_cut">Selkie only shows the first %d files of this post.</string>

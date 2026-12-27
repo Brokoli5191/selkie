@@ -45,8 +45,10 @@
     <string name="command_open_quote">The closing quotation mark is missing: %s</string>
     <string name="command_nothing_to_paste">There is no text in the clipboard</string>
     <string name="command_hint">Selkie adds the link, your folder, cookies and network settings</string>
-    <plurals name="command_delete">
-        <item quantity="one">Delete template?</item>
+    <string name="command_delete">Delete template?</string>
+    <!-- For more than one. "one" is only for languages in which 21 needs it. -->
+    <plurals name="commands_delete">
+        <item quantity="one">Delete %d template?</item>
         <item quantity="other">Delete %d templates?</item>
     </plurals>
     <string name="command_delete_desc">You cannot undo this.</string>

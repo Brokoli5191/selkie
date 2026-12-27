@@ -46,8 +46,10 @@
         <item quantity="one">Remove %d download from the list?</item>
         <item quantity="other">Remove %d downloads from the list?</item>
     </plurals>
+    <string name="delete_file_too">Delete the file as well</string>
+    <!-- For more than one. "one" is only for languages in which 21 needs it. -->
     <plurals name="delete_files_too">
-        <item quantity="one">Delete the file as well</item>
+        <item quantity="one">Delete %d file as well</item>
         <item quantity="other">Delete the %d files as well</item>
     </plurals>
 </resources>

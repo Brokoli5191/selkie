@@ -44,6 +44,7 @@ import app.brokoli5191.selkie.ui.component.SwitchRow
 import app.brokoli5191.selkie.ui.component.icon
 import app.brokoli5191.selkie.ui.component.isLow
 import app.brokoli5191.selkie.ui.details.ErrorNotice
+import app.brokoli5191.selkie.ui.text.addImagesText
 import app.brokoli5191.selkie.ui.text.audioFormatText
 import app.brokoli5191.selkie.ui.text.videoFormatText
 import kotlin.time.Duration.Companion.seconds
@@ -167,11 +168,10 @@ private fun AboutImages(state: SheetState, actions: SheetActions) {
         )
     }
     Arrival(state.withImages) { post ->
-        val count = post.count(MediaType.Image)
         RowGroup(Modifier.padding(top = 16.dp)) {
             row {
                 ActionRow(
-                    title = pluralStringResource(R.plurals.add_images, count, count),
+                    title = addImagesText(post.count(MediaType.Image)),
                     onClick = actions::showImages,
                     icon = R.drawable.ic_image,
                 )

@@ -92,6 +92,12 @@ fun timeText(seconds: Int): String {
 /** A line must not end between a number and its unit. */
 private val BEFORE_UNIT = Regex("(?<=\\p{Nd}) (?=\\p{L})")
 
+@Composable
+@ReadOnlyComposable
+fun addImagesText(count: Int): String =
+    if (count == 1) stringResource(R.string.add_image)
+    else pluralStringResource(R.plurals.add_images, count, count)
+
 /** What a download is and how large, for example "Video, 84 MB". */
 @Composable @ReadOnlyComposable fun HistoryEntry.summary(): String = summary(types, size, missing)
 
