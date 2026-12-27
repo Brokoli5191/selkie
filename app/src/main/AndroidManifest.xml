@@ -39,16 +39,24 @@
         android:supportsRtl="true"
         tools:targetApi="tiramisu">
         <activity
-            android:name=".CrashReportActivity"
-            android:exported="false"
-            android:label="CrashReportActivity"
-            android:theme="@style/Theme.Selkie" />
+            android:name=".MainActivity"
+            android:exported="true"
+            android:launchMode="singleTask"
+            android:theme="@style/Theme.Selkie">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
+
+        <!-- Lies on top of the app that shares a link, so it has a task of its own. -->
         <activity
             android:name=".QuickDownloadActivity"
             android:excludeFromRecents="true"
             android:exported="true"
-            android:label="@string/title_activity_share"
-            android:launchMode="singleInstance"
+            android:launchMode="singleTask"
+            android:taskAffinity=":share"
             android:theme="@style/Theme.Selkie.Dialog">
             <intent-filter>
                 <action android:name="android.intent.action.SEND" />
@@ -70,6 +78,12 @@
             </intent-filter>
         </activity>
 
+        <activity
+            android:name=".crash.CrashReportActivity"
+            android:exported="false"
+            android:process=":crash"
+            android:theme="@style/Theme.Selkie" />
+
         <service
             android:name=".service.DownloadService"
             android:exported="false"
@@ -78,36 +92,6 @@
                 android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
                 android:value="Downloads videos, music and images that the user asked for. They can take longer than the time limit for data sync, for example live streams and conversions with ffmpeg." />
         </service>
-
-        <activity
-            android:name=".MainActivity"
-            android:exported="true"
-            android:launchMode="singleTask"
-            android:theme="@style/Theme.Selkie">
-            <intent-filter>
-                <action android:name="android.intent.action.MAIN" />
-
-                <category android:name="android.intent.category.LAUNCHER" />
-            </intent-filter>
-            <intent-filter>
-                <action android:name="android.intent.action.SEND" />
-
-                <category android:name="android.intent.category.DEFAULT" />
-
-                <data android:mimeType="text/plain" />
-            </intent-filter>
-            <intent-filter>
-                <action android:name="android.intent.action.VIEW" />
-
-                <category android:name="android.intent.category.DEFAULT" />
-                <category android:name="android.intent.category.BROWSABLE" />
-
-                <data android:scheme="http" />
-                <data android:scheme="https" />
-                <data android:mimeType="video/*" />
-                <data android:mimeType="audio/*" />
-            </intent-filter>
-        </activity>
 
         <service
             android:name="androidx.appcompat.app.AppLocalesMetadataHolderService"

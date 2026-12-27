@@ -7,6 +7,7 @@ import android.content.pm.PackageManager
 import android.content.pm.ServiceInfo
 import androidx.test.core.app.ApplicationProvider
 import app.brokoli5191.selkie.cookies.CookieStore
+import app.brokoli5191.selkie.crash.Reports
 import app.brokoli5191.selkie.download.Downloader
 import app.brokoli5191.selkie.download.MediaLookup
 import app.brokoli5191.selkie.download.TaskLogs
@@ -15,16 +16,19 @@ import app.brokoli5191.selkie.download.TaskStore
 import app.brokoli5191.selkie.engine.EngineSetup
 import app.brokoli5191.selkie.engine.YtDlp
 import app.brokoli5191.selkie.engine.YtDlpUpdater
+import app.brokoli5191.selkie.history.History
 import app.brokoli5191.selkie.service.DownloadNotifications
 import app.brokoli5191.selkie.service.DownloadService
 import app.brokoli5191.selkie.service.QueueObserver
 import app.brokoli5191.selkie.service.TestQueue
 import app.brokoli5191.selkie.settings.DownloadSettings
+import app.brokoli5191.selkie.settings.Settings
 import app.brokoli5191.selkie.settings.YtDlpUpdates
 import app.brokoli5191.selkie.storage.MediaLibrary
-import app.brokoli5191.selkie.ui.page.download.configure.DownloadDialogViewModel
-import app.brokoli5191.selkie.ui.page.settings.network.CookiesViewModel
-import app.brokoli5191.selkie.ui.page.videolist.VideoListViewModel
+import app.brokoli5191.selkie.ui.fakeSettings
+import app.brokoli5191.selkie.ui.home.HomeViewModel
+import app.brokoli5191.selkie.ui.sheet.SheetViewModel
+import app.brokoli5191.selkie.update.AppUpdates
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertSame
@@ -42,22 +46,21 @@ import org.robolectric.util.ReflectionHelpers.ClassParameter
 class AppStartTest {
     private val application: Application = ApplicationProvider.getApplicationContext()
 
-    // The real queue cannot be created here, because it asks for a setting right away.
     @Test
     fun `everything in the module can be created`() {
-        App.context = application
         application.applicationInfo.nativeLibraryDir = "/data/app/selkie/lib"
         val queue = TestQueue()
-        App.applicationScope = queue.scope
         val koin = koinApplication {
             allowOverride(true)
             modules(
                 appModule(application, queue.scope),
-                module { single<Downloader> { queue.downloader } },
+                // MMKV has no library for the JVM.
+                module { single<Settings> { fakeSettings() } },
             )
         }
             .koin
 
+        koin.get<Downloader>()
         koin.get<TaskRunner>()
         koin.get<TaskStore>()
         koin.get<YtDlp>()
@@ -71,9 +74,11 @@ class AppStartTest {
         koin.get<DownloadSettings>()
         koin.get<DownloadNotifications>()
         koin.get<QueueObserver>()
-        koin.get<DownloadDialogViewModel>()
-        koin.get<CookiesViewModel>()
-        koin.get<VideoListViewModel>()
+        koin.get<History>()
+        koin.get<AppUpdates>()
+        koin.get<Reports>()
+        koin.get<HomeViewModel>()
+        koin.get<SheetViewModel>()
         koin.close()
         queue.close()
     }

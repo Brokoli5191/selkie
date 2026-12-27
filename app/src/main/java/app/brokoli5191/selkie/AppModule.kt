@@ -2,12 +2,13 @@ package app.brokoli5191.selkie
 
 import android.content.Context
 import app.brokoli5191.selkie.cookies.CookieStore
+import app.brokoli5191.selkie.crash.Reports
+import app.brokoli5191.selkie.database.AppDatabase
 import app.brokoli5191.selkie.download.CommandRunner
 import app.brokoli5191.selkie.download.Connections
 import app.brokoli5191.selkie.download.Downloader
 import app.brokoli5191.selkie.download.FileTaskStore
 import app.brokoli5191.selkie.download.JobRunner
-import app.brokoli5191.selkie.download.MediaInfo
 import app.brokoli5191.selkie.download.MediaLookup
 import app.brokoli5191.selkie.download.MediaRunner
 import app.brokoli5191.selkie.download.TaskLogs
@@ -24,25 +25,24 @@ import app.brokoli5191.selkie.engine.YtDlp
 import app.brokoli5191.selkie.engine.YtDlpGate
 import app.brokoli5191.selkie.engine.YtDlpReleases
 import app.brokoli5191.selkie.engine.YtDlpUpdater
+import app.brokoli5191.selkie.history.History
 import app.brokoli5191.selkie.media.decodesAv1
 import app.brokoli5191.selkie.net.networkStates
 import app.brokoli5191.selkie.service.DownloadNotifications
 import app.brokoli5191.selkie.service.QueueObserver
+import app.brokoli5191.selkie.settings.Behavior
+import app.brokoli5191.selkie.settings.Connection
 import app.brokoli5191.selkie.settings.DownloadSettings
 import app.brokoli5191.selkie.settings.MmkvSettingStore
 import app.brokoli5191.selkie.settings.Settings
+import app.brokoli5191.selkie.settings.Storage
 import app.brokoli5191.selkie.settings.YtDlpUpdates
 import app.brokoli5191.selkie.storage.DeviceMediaLibrary
 import app.brokoli5191.selkie.storage.MediaLibrary
-import app.brokoli5191.selkie.ui.page.download.configure.DownloadDialogViewModel
-import app.brokoli5191.selkie.ui.page.settings.network.CookiesViewModel
-import app.brokoli5191.selkie.ui.page.videolist.VideoListViewModel
-import app.brokoli5191.selkie.util.CELLULAR_DOWNLOAD
-import app.brokoli5191.selkie.util.DatabaseUtil
-import app.brokoli5191.selkie.util.NOTIFICATION
-import app.brokoli5191.selkie.util.PreferenceUtil.booleanFlow
-import app.brokoli5191.selkie.util.PreferenceUtil.getBoolean
-import app.brokoli5191.selkie.util.RESTRICT_FILENAMES
+import app.brokoli5191.selkie.storage.SavedFiles
+import app.brokoli5191.selkie.ui.home.HomeViewModel
+import app.brokoli5191.selkie.ui.sheet.SheetViewModel
+import app.brokoli5191.selkie.update.AppUpdates
 import com.tencent.mmkv.MMKV
 import java.io.File
 import kotlinx.coroutines.CoroutineScope
@@ -53,11 +53,27 @@ import org.koin.dsl.module
 
 /** Everything that exists once in the app and how it fits together. */
 fun appModule(context: Context, scope: CoroutineScope): Module = module {
+    /** For work that goes on whatever is on the screen. */
+    single { scope }
     single { OkHttpClient() }
     single { CookieStore(context) }
     single { Settings(MmkvSettingStore(MMKV.defaultMMKV())) }
-    single { DownloadSettings(context, cookies = get()) }
+    single {
+        DownloadSettings(
+            settings = get(),
+            cookies = get(),
+            archive = File(context.filesDir, "archive.txt"),
+        )
+    }
     single<Connections> { get<DownloadSettings>() }
+
+    // What was downloaded
+    single { AppDatabase.open(context) }
+    single { get<AppDatabase>().history() }
+    single { get<AppDatabase>().commands() }
+    single { get<AppDatabase>().cookieProfiles() }
+    single { SavedFiles(context) }
+    single { History(dao = get(), savedFiles = get()) }
 
     // The programs that do the work
     single { PythonRuntime(context) }
@@ -85,7 +101,6 @@ fun appModule(context: Context, scope: CoroutineScope): Module = module {
             starts = { get<PythonYtDlp>().starts(it) },
         )
     }
-    single { YtDlpUpdates(updater = get(), setup = get(), downloader = get()) }
 
     // The queue
     single { YtDlpArguments(get<PythonRuntime>().certificates) { decodesAv1 } }
@@ -100,6 +115,8 @@ fun appModule(context: Context, scope: CoroutineScope): Module = module {
         )
     }
     single<TaskRunner> {
+        val settings = get<Settings>()
+        val history = get<History>()
         JobRunner(
             media =
                 MediaRunner(
@@ -109,7 +126,9 @@ fun appModule(context: Context, scope: CoroutineScope): Module = module {
                     library = get(),
                     logs = get(),
                     knownInfo = get<MediaLookup>()::find,
-                    remember = ::addToHistory,
+                    remember = { task, info, files ->
+                        history.add(info, files, sharedUrl = task.ownUrl, taskId = task.id)
+                    },
                 ),
             commands =
                 CommandRunner(
@@ -117,7 +136,7 @@ fun appModule(context: Context, scope: CoroutineScope): Module = module {
                     arguments = get(),
                     connections = get(),
                     folder = get<DownloadSettings>()::commandFolder,
-                    restrictFilenames = { RESTRICT_FILENAMES.getBoolean() },
+                    restrictFilenames = { settings[Storage.PlainNames] },
                     library = get(),
                     logs = get(),
                     temporary = File(context.cacheDir, "commands"),
@@ -131,17 +150,30 @@ fun appModule(context: Context, scope: CoroutineScope): Module = module {
             runner = get(),
             store = get(),
             networks = context.networkStates(),
-            mobileDataAllowed = CELLULAR_DOWNLOAD.booleanFlow(),
+            mobileDataAllowed = get<Settings>().flow(Connection.MobileData),
             isHeld = get<YtDlpUpdater>().holdsTasks,
         )
     }
-    single { DownloadNotifications(context) { NOTIFICATION.getBoolean() } }
+    single {
+        val settings = get<Settings>()
+        DownloadNotifications(context) { settings[Behavior.Notifications] }
+    }
     single { QueueObserver(context, downloader = get(), notifications = get()) }
 
-    viewModel { DownloadDialogViewModel(downloader = get(), lookup = get()) }
-    viewModel { CookiesViewModel() }
-    viewModel { VideoListViewModel() }
-}
+    // Updates and problems
+    single {
+        YtDlpUpdates(
+            scope = scope,
+            settings = get(),
+            updater = get(),
+            setup = get(),
+            downloader = get(),
+            networks = context.networkStates(),
+        )
+    }
+    single { AppUpdates(context, settings = get()) }
+    single { Reports(ytDlp = get()) }
 
-private suspend fun addToHistory(info: MediaInfo, files: List<String>) =
-    DatabaseUtil.insertFiles(info, files)
+    viewModel { HomeViewModel(get(), get(), get(), get(), get(), get(), get()) }
+    viewModel { SheetViewModel(get(), get(), get(), get(), get()) }
+}

@@ -1,59 +1,35 @@
 package app.brokoli5191.selkie
 
 import android.content.Intent
-import android.graphics.drawable.ColorDrawable
-import android.os.Build
 import android.os.Bundle
-import android.view.WindowManager
-import androidx.activity.ComponentActivity
-import androidx.compose.material3.windowsizeclass.ExperimentalMaterial3WindowSizeClassApi
-import androidx.compose.material3.windowsizeclass.calculateWindowSizeClass
-import androidx.compose.runtime.CompositionLocalProvider
+import android.widget.Toast
+import androidx.appcompat.app.AppCompatActivity
+import androidx.lifecycle.lifecycleScope
+import app.brokoli5191.selkie.links.sharedLinks
 import app.brokoli5191.selkie.service.QueueObserver
+import app.brokoli5191.selkie.settings.Behavior
 import app.brokoli5191.selkie.settings.Settings
-import app.brokoli5191.selkie.ui.common.LocalWindowWidthState
-import app.brokoli5191.selkie.ui.page.download.DownloadSheets
-import app.brokoli5191.selkie.ui.page.download.configure.DownloadDialogViewModel
-import app.brokoli5191.selkie.ui.page.download.configure.DownloadDialogViewModel.Action
+import app.brokoli5191.selkie.ui.sheet.DownloadFlow
+import app.brokoli5191.selkie.ui.sheet.SheetState
+import app.brokoli5191.selkie.ui.sheet.SheetViewModel
+import app.brokoli5191.selkie.ui.sheet.canSaveFiles
 import app.brokoli5191.selkie.ui.theme.setSelkieContent
-import app.brokoli5191.selkie.util.PreferenceUtil
-import app.brokoli5191.selkie.util.setLanguage
-import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.launch
 import org.koin.android.ext.android.inject
 import org.koin.androidx.viewmodel.ext.android.viewModel
 
-/** Takes a link that was shared from another app and shows only the sheet on top of that app. */
-class QuickDownloadActivity : ComponentActivity() {
-    private val viewModel: DownloadDialogViewModel by viewModel()
+/** Takes what was shared from another app and shows only the sheet on top of that app. */
+class QuickDownloadActivity : AppCompatActivity() {
+    private val sheet: SheetViewModel by viewModel()
     private val settings: Settings by inject()
     private val queueObserver: QueueObserver by inject()
 
-    @OptIn(ExperimentalMaterial3WindowSizeClassApi::class)
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        val link = intent.sharedLink()
-        if (link == null) {
-            finish()
-            return
-        }
-
-        window.setBackgroundDrawable(ColorDrawable(0))
-        window.setLayout(
-            WindowManager.LayoutParams.MATCH_PARENT,
-            WindowManager.LayoutParams.MATCH_PARENT,
-        )
-        if (Build.VERSION.SDK_INT < 33) {
-            runBlocking { setLanguage(PreferenceUtil.getLocaleFromPreference()) }
-        }
-
+        sheet.forgetIfDone()
         // After a rotation the sheet is there already.
-        if (viewModel.isIdle) viewModel.postAction(Action.ShowSheet(listOf(link)))
-        setSelkieContent(settings) {
-            val width = calculateWindowSizeClass(this).widthSizeClass
-            CompositionLocalProvider(LocalWindowWidthState provides width) {
-                DownloadSheets(viewModel, onClosed = ::finish)
-            }
-        }
+        if (sheet.state.value.step == SheetState.Step.Closed) take(intent)
+        setSelkieContent(settings) { DownloadFlow(sheet, settings, onClosed = ::finish) }
     }
 
     override fun onStart() {
@@ -61,10 +37,29 @@ class QuickDownloadActivity : ComponentActivity() {
         queueObserver.onAppVisible()
     }
 
-    /** The sheet for another link is still open behind the app that sends this one. */
+    /** The sheet for other links is still open behind the app that sends these. */
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         setIntent(intent)
-        intent.sharedLink()?.let { viewModel.postAction(Action.ShowSheet(listOf(it))) }
+        take(intent)
+    }
+
+    private fun take(intent: Intent) {
+        val links = intent.sharedLinks()
+        when {
+            links.isEmpty() -> say(R.string.no_link_in_text)
+            settings[Behavior.AskFirst] || !canSaveFiles() -> sheet.open(links)
+            else ->
+                lifecycleScope.launch {
+                    sheet.downloadAtOnce(links)
+                    say(R.string.download_started)
+                }
+        }
+    }
+
+    /** Says something and disappears. */
+    private fun say(text: Int) {
+        Toast.makeText(this, text, Toast.LENGTH_SHORT).show()
+        finish()
     }
 }

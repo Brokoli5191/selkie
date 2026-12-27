@@ -35,6 +35,7 @@ import app.brokoli5191.selkie.settings.ContrastLevel
 import app.brokoli5191.selkie.settings.SeedColor
 import app.brokoli5191.selkie.settings.Settings
 import app.brokoli5191.selkie.settings.ThemeMode
+import app.brokoli5191.selkie.settings.ownName
 import app.brokoli5191.selkie.ui.component.ActionRow
 import app.brokoli5191.selkie.ui.component.ConnectedChoiceRow
 import app.brokoli5191.selkie.ui.component.PickerRow
@@ -48,7 +49,6 @@ import app.brokoli5191.selkie.ui.theme.SelkieShapes
 import app.brokoli5191.selkie.ui.theme.hasDynamicColor
 import app.brokoli5191.selkie.ui.theme.isDark
 import app.brokoli5191.selkie.ui.theme.selkieColors
-import app.brokoli5191.selkie.util.toDisplayName
 
 @Composable
 fun AppearanceScreen(settings: Settings, onBack: () -> Unit, onLanguage: () -> Unit) {
@@ -142,7 +142,7 @@ fun AppearanceScreen(settings: Settings, onBack: () -> Unit, onLanguage: () -> U
             row {
                 ActionRow(
                     title = stringResource(R.string.language),
-                    text = LocalConfiguration.current.locales[0].toDisplayName(),
+                    text = LocalConfiguration.current.locales[0].ownName,
                     onClick = onLanguage,
                 )
             }

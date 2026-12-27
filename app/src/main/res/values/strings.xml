@@ -1,5 +1,6 @@
 <resources>
     <string name="app_name" translatable="false">Selkie</string>
+    <string name="selkie" translatable="false">Selkie</string>
     <string name="video_directory">Video folder</string>
     <string name="extract_audio">Save as audio</string>
     <string name="create_thumbnail">Save thumbnail</string>
@@ -225,7 +226,7 @@
     <string name="format_selection">Format selection</string>
     <string name="format_selection_desc">Select the format to download before starting the download</string>
     <string name="generate_new_cookies">Generate new cookies</string>
-    <string name="use_cookies">Use Cookies</string>
+    <string name="use_cookies">Use cookies</string>
     <string name="remove_cookie_profile_desc">Remove this entry for \"%1$s\"? Please note that the cookies stored for this site will not be cleared.</string>
     <string name="custom_command_enabled_hint">Some options are unavailable when using custom command</string>
     <string name="how_does_it_work">How does it work?</string>
