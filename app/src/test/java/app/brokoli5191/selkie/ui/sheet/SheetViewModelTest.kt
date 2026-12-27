@@ -637,7 +637,7 @@ class SheetViewModelTest {
         open(link)
         answer(foundPlaylist())
         viewModel.showPlaylist()
-        viewModel.choose(setOf(2))
+        viewModel.choose { setOf(2) }
         viewModel.back()
 
         viewModel.choose(DownloadKind.Audio)
@@ -657,7 +657,7 @@ class SheetViewModelTest {
         viewModel.showPlaylist()
         runCurrent()
 
-        viewModel.choose(setOf(1))
+        viewModel.choose { setOf(1) }
         viewModel.back()
         viewModel.showPlaylist()
 
@@ -683,11 +683,11 @@ class SheetViewModelTest {
         answer(foundPost())
         viewModel.showPlaylist()
 
-        viewModel.choose(setOf(1, 2))
+        viewModel.choose { setOf(1, 2) }
         assertNull("Everything is one download", state.chosenVideos)
-        viewModel.choose(emptySet())
+        viewModel.choose { emptySet() }
         assertNull("Nobody wants nothing", state.chosenVideos)
-        viewModel.choose(setOf(2))
+        viewModel.choose { setOf(2) }
         viewModel.back()
         viewModel.choose(DownloadKind.Audio)
         viewModel.download()
@@ -703,7 +703,7 @@ class SheetViewModelTest {
         val slow = answers.remove(link)!!
         viewModel.showPlaylist()
         answer(foundPlaylist())
-        viewModel.choose(setOf(2))
+        viewModel.choose { setOf(2) }
 
         slow.complete(foundPlaylist())
         runCurrent()

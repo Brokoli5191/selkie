@@ -42,13 +42,14 @@ import app.brokoli5191.selkie.ui.theme.card
  * All videos of a playlist, to choose some of them.
  *
  * @param chosen the positions of those that shall be downloaded, or null if nobody has chosen yet
+ * @param onChoose gets what to make of [chosen], because two taps can come faster than the new ones
  * @param saved the positions of those that are on the phone already
  */
 @Composable
 fun PlaylistScreen(
     playlist: PlaylistResult,
     chosen: Set<Int>?,
-    onChoose: (positions: Set<Int>) -> Unit,
+    onChoose: (change: (chosen: Set<Int>?) -> Set<Int>) -> Unit,
     onDownload: (positions: List<Int>) -> Unit,
     onBack: () -> Unit,
     saved: Set<Int> = emptySet(),
@@ -57,6 +58,7 @@ fun PlaylistScreen(
     val videos = remember(playlist, pictureWidth) { PlaylistVideos(playlist, pictureWidth) }
     // Whoever reads it does so in a row of the list, so a tap does not build the whole list again.
     val current by rememberUpdatedState(chosen ?: videos.firstChoice)
+    fun change(change: (Set<Int>) -> Set<Int>) = onChoose { change(it ?: videos.firstChoice) }
     val query = rememberTextFieldState()
     val found by remember(videos) { derivedStateOf { videos.search(query.text.toString()) } }
     var isRangeOpen by rememberSaveable { mutableStateOf(false) }
@@ -109,7 +111,7 @@ fun PlaylistScreen(
                             ),
                         chosen = positions.count { it in current },
                         count = positions.size,
-                        onToggle = { onChoose(current.toggleAll(positions)) },
+                        onToggle = { change { it.toggleAll(positions) } },
                     )
                 }
                 if (!isSearching && videos.available.size > MOST_WITHOUT_RANGE) {
@@ -129,7 +131,7 @@ fun PlaylistScreen(
                     video = video,
                     isChosen = video.position in current,
                     isSaved = video.position in saved,
-                    onToggle = { onChoose(current.toggle(video.position)) },
+                    onToggle = { change { it.toggle(video.position) } },
                 )
             }
         }
@@ -139,7 +141,7 @@ fun PlaylistScreen(
         RangeDialog(
             videos = videos,
             chosen = current,
-            onConfirm = onChoose,
+            onConfirm = { positions -> change { positions } },
             onDismiss = { isRangeOpen = false },
         )
     }

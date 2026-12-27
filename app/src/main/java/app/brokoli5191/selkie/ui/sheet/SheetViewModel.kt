@@ -230,9 +230,9 @@ class SheetViewModel(
         it.copy(answer = Answer.Images.of(post, DownloadKind.Video), withImages = null)
     }
 
-    /** @param positions the videos of the playlist that somebody wants, counted from 1 */
-    fun choose(positions: Set<Int>) = mutableState.update {
-        val answer = (it.playlist as? Answer.Playlist)?.copy(chosen = positions)
+    /** @param change from the videos that somebody wanted so far to the new ones, see [Answer] */
+    fun choose(change: (Set<Int>?) -> Set<Int>) = mutableState.update {
+        val answer = (it.playlist as? Answer.Playlist)?.run { copy(chosen = change(chosen)) }
         when {
             answer == null -> it
             it.isAboutPlaylist -> it.copy(answer = answer)

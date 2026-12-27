@@ -33,7 +33,7 @@ class PlaylistScreenshots(look: Look) : ScreenshotTest(look) {
                 PlaylistScreen(
                     playlist = playlist,
                     chosen = chosen,
-                    onChoose = { chosen = it },
+                    onChoose = { change -> chosen = change(chosen) },
                     onDownload = {},
                     onBack = {},
                     saved = saved,

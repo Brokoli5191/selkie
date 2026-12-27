@@ -51,7 +51,7 @@ class PlaylistScreenTest {
             PlaylistScreen(
                 playlist = playlist,
                 chosen = chosen,
-                onChoose = { chosen = it },
+                onChoose = { change -> chosen = change(chosen) },
                 onDownload = { downloads += it },
                 onBack = {},
             )
@@ -97,6 +97,21 @@ class PlaylistScreenTest {
         press("Download 7 videos")
 
         assertEquals(listOf(listOf(1, 2, 4, 5, 6, 7, 8)), downloads)
+    }
+
+    @Test
+    fun `two taps count even if the page has not been drawn in between`() {
+        show(playlist(8))
+        compose.onNode(hasScrollToKeyAction()).performScrollToKey(4)
+        val taps =
+            listOf("Otters holding hands", "First snow on the Danube").map {
+                compose.onNode(hasText(it)).fetchSemanticsNode().config[SemanticsActions.OnClick]
+            }
+
+        compose.runOnIdle { taps.forEach { it.action?.invoke() } }
+        press("Download 6 videos")
+
+        assertEquals(listOf(listOf(1, 2, 5, 6, 7, 8)), downloads)
     }
 
     @Test
