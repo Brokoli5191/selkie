@@ -58,7 +58,6 @@ class YtDlpArguments(private val certificates: String, private val decodesAv1: (
         // The entries of a playlist only with their names. Looking up each one could take hours.
         this += "--flat-playlist"
         this += if (wholePlaylist) "--yes-playlist" else "--no-playlist"
-        this += listOf("--retries", "3")
         addConnection(connection)
         if (preferences.type == MediaType.Audio) this += "--extract-audio"
         addSorting(preferences)

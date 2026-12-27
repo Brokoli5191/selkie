@@ -9,6 +9,7 @@ import app.brokoli5191.selkie.database.FakeCommandDao
 import app.brokoli5191.selkie.download.FakeConnections
 import app.brokoli5191.selkie.download.FakeYtDlp
 import app.brokoli5191.selkie.download.LinkLookup
+import app.brokoli5191.selkie.download.LookupRetries
 import app.brokoli5191.selkie.download.MediaLookup
 import app.brokoli5191.selkie.download.YtDlpArguments
 import app.brokoli5191.selkie.gallery.FakeGalleryDl
@@ -96,6 +97,7 @@ abstract class QuickDownloadTest {
                 ytDlp = FakeYtDlp { _, _ -> error("not here") },
                 arguments = YtDlpArguments("") { false },
                 connections = FakeConnections(),
+                retries = LookupRetries({ true }),
                 folder = File(application.cacheDir, "lookups"),
             )
         val posts =

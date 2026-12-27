@@ -32,6 +32,15 @@ object YtDlpErrors {
         return causes.distinct().singleOrNull() ?: ErrorCategory.Unknown
     }
 
+    /**
+     * Whether the connection broke or an answer did not come in time, which can be over in a
+     * moment. A website that has too much to do is another matter.
+     */
+    fun isBrokenConnection(stderr: String): Boolean =
+        categoryOf(stderr) == ErrorCategory.Network &&
+            !HTTP_ANY.containsMatchIn(stderr) &&
+            !RATE_LIMIT.containsMatchIn(stderr)
+
     private class Log(val errors: List<String>, val warnings: List<String>, val text: String)
 
     private val ANSI = Regex("\u001B\\[[0-9;]*[A-Za-z]")

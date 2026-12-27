@@ -15,6 +15,7 @@ class MediaRunner(
     private val ytDlp: YtDlp,
     private val arguments: YtDlpArguments,
     private val connections: Connections,
+    private val retries: LookupRetries,
     private val library: MediaLibrary,
     private val logs: TaskLogs,
     private val knownInfo: (url: String) -> File?,
@@ -33,14 +34,17 @@ class MediaRunner(
             return cannotSave(e)
         }
         return logs.open(task.id).use { log ->
-            var attempt = Attempt(task, preferences, staging, updates, log)
-            attempt.run()
+            suspend fun attempt(preferences: DownloadPreferences) =
+                retries.askUntilAnswered(
+                    outputOf = { it.output.takeIf { _ -> it.media == null } },
+                ) {
+                    Attempt(task, preferences, staging, updates, log).also { it.run() }
+                }
+            var attempt = attempt(preferences)
             if (!attempt.output.succeeded && SPONSORBLOCK_IS_DOWN in attempt.output.stderr) {
                 // Better a video with its advertising than none at all.
                 log.add("[selkie] SponsorBlock does not answer, trying again without it")
-                val withoutIt = preferences.copy(sponsorBlock = "")
-                attempt = Attempt(task, withoutIt, staging, updates, log)
-                attempt.run()
+                attempt = attempt(preferences.copy(sponsorBlock = ""))
             }
             val output = attempt.output
             if (output.succeeded) save(attempt)

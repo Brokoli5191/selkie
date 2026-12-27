@@ -6,6 +6,7 @@ import app.brokoli5191.selkie.download.ConnectionSettings
 import app.brokoli5191.selkie.download.Connections
 import app.brokoli5191.selkie.download.DownloadPreferences
 import app.brokoli5191.selkie.download.FakeYtDlp
+import app.brokoli5191.selkie.download.LookupRetries
 import app.brokoli5191.selkie.download.MediaInfo
 import app.brokoli5191.selkie.download.MediaRunner
 import app.brokoli5191.selkie.download.Progress
@@ -63,6 +64,7 @@ class SavingDownloadsTest {
             ytDlp = ytDlp,
             arguments = YtDlpArguments("certificates") { false },
             connections = NoConnections,
+            retries = LookupRetries({ true }),
             library = library,
             logs = TaskLogs(File(phone.root, "logs")),
             knownInfo = { null },

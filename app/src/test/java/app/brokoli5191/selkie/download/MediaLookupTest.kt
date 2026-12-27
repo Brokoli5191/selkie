@@ -29,12 +29,14 @@ class MediaLookupTest {
     private val preferences = DownloadPreferences()
     private val connections = FakeConnections()
     private var now = System.currentTimeMillis()
+    private var attempts = 0
 
     private fun lookup(folder: File = File(temporary.root, "lookups"), ytDlp: FakeYtDlp) =
         MediaLookup(
             ytDlp,
             YtDlpArguments("") { false },
             connections,
+            LookupRetries({ true }),
             folder,
             Dispatchers.Unconfined,
         ) {
@@ -178,6 +180,43 @@ class MediaLookupTest {
         assertEquals(ErrorCategory.UnsupportedSite, error.category)
         assertEquals(TaskError.Step.LookUp, error.step)
         assertEquals("Unsupported URL: https://odd.test/x1", error.message)
+    }
+
+    @Test
+    fun `asks again if the connection breaks`() = runTest {
+        val broken =
+            "ERROR: [generic] hang: Unable to download webpage: timed out " +
+                "(caused by TransportError('timed out'))"
+        val ytDlp = FakeYtDlp { _, _ ->
+            if (attempts++ < 3) ProcessOutput(1, "null", broken)
+            else ProcessOutput(0, """{"id": "x1", "title": "T"}""")
+        }
+
+        val result = lookup(ytDlp = ytDlp).lookUp(url, preferences)
+
+        assertTrue("$result", result is MediaLookup.Result.Media)
+        assertEquals(4, ytDlp.calls.size)
+        assertEquals(0, connections.borrowed)
+    }
+
+    @Test
+    fun `a phone that is too full for yt-dlp is recognized`() = runTest {
+        val full = IOException("write failed: ENOSPC (No space left on device)")
+        val lookup = lookup(ytDlp = FakeYtDlp { _, _ -> throw IOException("Not unpacked", full) })
+
+        val error = lookup.lookUp(url, preferences).error()
+
+        assertEquals(ErrorCategory.StorageFull, error.category)
+        assertTrue(error.message, "No space left on device" in error.message)
+    }
+
+    @Test
+    fun `a missing program is no problem of the folder`() = runTest {
+        val message = "Cannot run program \"/data/app/lib/libpython.so\": error=2, No such file"
+        val lookup =
+            lookup(ytDlp = FakeYtDlp { _, _ -> throw IOException("$message or directory") })
+
+        assertEquals(ErrorCategory.Unknown, lookup.lookUp(url, preferences).error().category)
     }
 
     @Test

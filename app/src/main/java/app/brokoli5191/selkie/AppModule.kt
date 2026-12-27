@@ -15,6 +15,7 @@ import app.brokoli5191.selkie.download.Downloader
 import app.brokoli5191.selkie.download.FileTaskStore
 import app.brokoli5191.selkie.download.JobRunner
 import app.brokoli5191.selkie.download.LinkLookup
+import app.brokoli5191.selkie.download.LookupRetries
 import app.brokoli5191.selkie.download.MediaLookup
 import app.brokoli5191.selkie.download.MediaRunner
 import app.brokoli5191.selkie.download.PostRunner
@@ -176,11 +177,13 @@ fun appModule(context: Context, scope: CoroutineScope): Module = module {
     single { YtDlpArguments(get<PythonRuntime>().certificates) { decodesAv1 } }
     single<MediaLibrary> { DeviceMediaLibrary(context) { get<DownloadSettings>().folders() } }
     single { TaskLogs(File(context.filesDir, "task-logs")) }
+    single { LookupRetries(isOnline = { context.networkStates().first().isConnected }) }
     single {
         MediaLookup(
             ytDlp = get(),
             arguments = get(),
             connections = get(),
+            retries = get(),
             folder = File(context.cacheDir, "lookups"),
         )
     }
@@ -198,6 +201,7 @@ fun appModule(context: Context, scope: CoroutineScope): Module = module {
                     ytDlp = get(),
                     arguments = get(),
                     connections = get(),
+                    retries = get(),
                     library = get(),
                     logs = get(),
                     knownInfo = get<MediaLookup>()::find,

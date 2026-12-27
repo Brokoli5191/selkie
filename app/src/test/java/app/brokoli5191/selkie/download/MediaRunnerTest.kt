@@ -36,6 +36,7 @@ class MediaRunnerTest {
     private var known: File? = null
     private val history = mutableListOf<Pair<MediaInfo, List<String>>>()
     private val updates = RecordedUpdates()
+    private var attempts = 0
 
     @Before
     fun setUp() {
@@ -73,6 +74,7 @@ class MediaRunnerTest {
             ytDlp,
             YtDlpArguments("") { false },
             connections,
+            LookupRetries({ true }),
             library,
             logs,
             { known },
@@ -208,6 +210,41 @@ class MediaRunnerTest {
 
         assertEquals(1, ytDlp.calls.size)
         assertEquals(ErrorCategory.Unavailable, result.error().category)
+    }
+
+    @Test
+    fun `asks again if the connection breaks before the download has begun`() = runTest {
+        val broken =
+            "ERROR: [odd] x1: Unable to download webpage: [Errno 104] Connection reset by peer " +
+                "(caused by TransportError('[Errno 104] Connection reset by peer'))"
+        val ytDlp = FakeYtDlp { arguments, onLine ->
+            with(Run(arguments, onLine)) {
+                if (attempts++ < 2) return@with fail(broken)
+                announce(video())
+                finish("One.mp4")
+                ProcessOutput(0)
+            }
+        }
+
+        val result = runner(ytDlp).run()
+
+        assertEquals(listOf("One.mp4"), result.names())
+        assertEquals(3, ytDlp.calls.size)
+    }
+
+    @Test
+    fun `yt-dlp itself goes on if the connection breaks during the download`() = runTest {
+        val ytDlp = FakeYtDlp { arguments, onLine ->
+            with(Run(arguments, onLine)) {
+                announce(video())
+                fail("ERROR: unable to download video data: The read operation timed out")
+            }
+        }
+
+        val error = runner(ytDlp).run().error()
+
+        assertEquals(ErrorCategory.Network, error.category)
+        assertEquals(1, ytDlp.calls.size)
     }
 
     @Test

@@ -10,6 +10,7 @@ import app.brokoli5191.selkie.download.FakeConnections
 import app.brokoli5191.selkie.download.FakeYtDlp
 import app.brokoli5191.selkie.download.FormatChoice
 import app.brokoli5191.selkie.download.LinkLookup
+import app.brokoli5191.selkie.download.LookupRetries
 import app.brokoli5191.selkie.download.MediaInfo
 import app.brokoli5191.selkie.download.MediaLookup
 import app.brokoli5191.selkie.download.Resolution
@@ -129,6 +130,7 @@ class SheetViewModelTest {
                             ytDlp = ytDlp,
                             arguments = YtDlpArguments("certificates") { false },
                             connections = FakeConnections(),
+                            retries = LookupRetries({ true }),
                             folder = folder.root,
                             dispatcher = dispatcher,
                         ),

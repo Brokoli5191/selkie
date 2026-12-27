@@ -26,7 +26,13 @@ class LinkLookupTest {
     private val lookup by lazy {
         val connections = FakeConnections()
         LinkLookup(
-            MediaLookup(ytDlp, YtDlpArguments("") { false }, connections, temporary.root),
+            MediaLookup(
+                ytDlp,
+                YtDlpArguments("") { false },
+                connections,
+                LookupRetries({ true }),
+                temporary.root,
+            ),
             PostLookup(galleryDl, GalleryDlArguments("ffmpeg", File("/cache")), connections),
         )
     }

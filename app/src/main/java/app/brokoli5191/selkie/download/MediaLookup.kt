@@ -20,6 +20,7 @@ class MediaLookup(
     private val ytDlp: YtDlp,
     private val arguments: YtDlpArguments,
     private val connections: Connections,
+    private val retries: LookupRetries,
     private val folder: File,
     private val dispatcher: CoroutineDispatcher = Dispatchers.IO,
     private val now: () -> Long = System::currentTimeMillis,
@@ -36,9 +37,12 @@ class MediaLookup(
         // The answer can have several megabytes, too much for the thread that draws the screen.
         withContext(dispatcher) {
             try {
-                val output = connections.use { connection ->
-                    ytDlp.run(arguments.lookUp(url, preferences, connection, wholePlaylist))
-                }
+                val output =
+                    retries.askUntilAnswered(outputOf = { it }) {
+                        connections.use { connection ->
+                            ytDlp.run(arguments.lookUp(url, preferences, connection, wholePlaylist))
+                        }
+                    }
                 if (output.succeeded) read(url, output.stdout)
                 else failed(YtDlpErrors.categoryOf(output.stderr), output.errorMessage())
             } catch (e: Exception) {

@@ -36,12 +36,9 @@ class YtDlpArgumentsTest {
     // Looking up
 
     @Test
-    fun `a lookup gives up after 15 seconds of silence and three more attempts`() {
-        val command = lookUp()
-
-        assertEquals("15", command.valueOf("--socket-timeout"))
-        assertEquals("3", command.valueOf("--retries"))
-    }
+    fun `a lookup gives up after 15 seconds of silence`() =
+        // LookupRetries tries it again. "--retries" would only count for the files themselves.
+        assertEquals("15", lookUp().valueOf("--socket-timeout"))
 
     @Test
     fun `a lookup asks for the playlist only if that is wanted`() {

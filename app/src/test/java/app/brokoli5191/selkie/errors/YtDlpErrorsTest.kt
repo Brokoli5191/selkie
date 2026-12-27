@@ -77,6 +77,30 @@ class YtDlpErrorsTest {
     }
 
     @Test
+    fun `only a connection that breaks is worth another attempt`() {
+        val broken =
+            listOf(
+                "ERROR: [generic] hang: Unable to download webpage: timed out " +
+                    "(caused by TransportError('timed out'))",
+                "ERROR: [youtube] abc: Unable to download API page: [Errno 7] No address " +
+                    "associated with hostname (caused by TransportError('[Errno 7] No address " +
+                    "associated with hostname'))",
+            )
+        val answers =
+            listOf(
+                "",
+                "ERROR: Unsupported URL: https://example.com",
+                "ERROR: [odd] a: Unable to download webpage: HTTP Error 429: Too Many Requests",
+                "ERROR: [odd] a: Unable to download webpage: HTTP Error 502: Bad Gateway",
+                "ERROR: [youtube] abc: Video unavailable. This content isn't available, try again " +
+                    "later. The current session has been rate-limited by YouTube for up to an hour.",
+            )
+
+        assertEquals(emptyList<String>(), broken.filterNot(YtDlpErrors::isBrokenConnection))
+        assertEquals(emptyList<String>(), answers.filter(YtDlpErrors::isBrokenConnection))
+    }
+
+    @Test
     fun `no output has no explanation`() {
         assertCategory(Unknown, "")
         assertCategory(Unknown, " \r\n \n")
