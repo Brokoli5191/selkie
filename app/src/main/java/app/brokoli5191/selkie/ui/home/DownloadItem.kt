@@ -335,14 +335,14 @@ private fun RunningDownload(
                     modifier = Modifier.offset(x = 12.dp, y = (-12).dp),
                 )
             }
-            RunningStatus(task.state, progress)
+            RunningStatus(task.state, isLarge, progress)
         }
     }
 }
 
-/** The percentage is the most important number on the whole screen. */
+/** The percentage of a single download is the most important number on the whole screen. */
 @Composable
-private fun RunningStatus(state: TaskState, progress: () -> Progress?) {
+private fun RunningStatus(state: TaskState, isLarge: Boolean, progress: () -> Progress?) {
     val current = remember(state) { LastProgress() }.update(progress())
     val fraction = current?.fraction
     val isProcessing = current?.stage == Progress.Stage.Processing
@@ -352,9 +352,13 @@ private fun RunningStatus(state: TaskState, progress: () -> Progress?) {
         itemVerticalAlignment = Alignment.Bottom,
     ) {
         if (fraction != null && !isProcessing) {
+            val typography = MaterialTheme.typography
             Text(
                 text = percentText(fraction),
-                style = MaterialTheme.typography.displaySmallEmphasized.counting(),
+                // Of several numbers, none is more important than the others.
+                style =
+                    if (isLarge) typography.displaySmallEmphasized.counting()
+                    else typography.headlineSmall.counting(),
             )
         } else {
             Text(
