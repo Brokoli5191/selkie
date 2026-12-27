@@ -41,6 +41,24 @@ class PostRunner(
         task: Task,
         updates: TaskRunner.Updates,
         takesOver: Boolean = false,
+    ): TaskRunner.Result = work(task, updates, takesOver) { find(task, it) }
+
+    /**
+     * Does the same, but only for a post that has pictures.
+     *
+     * @return null if it has none or if nobody can tell, and then nothing has happened
+     */
+    suspend fun runIfPictures(task: Task, updates: TaskRunner.Updates): TaskRunner.Result? {
+        val answer = logs.open(task.id).use { find(task, it) } as? Answer.Found ?: return null
+        if (answer.parts.none { it.type == MediaType.Image }) return null
+        return work(task, updates, takesOver = false) { answer }
+    }
+
+    private suspend fun work(
+        task: Task,
+        updates: TaskRunner.Updates,
+        takesOver: Boolean,
+        find: suspend (TaskLogs.Log) -> Answer,
     ): TaskRunner.Result {
         val preferences = task.preferences ?: DownloadPreferences()
         val staging = library.staging(task.id, preferences.hiddenFolder)
@@ -52,7 +70,7 @@ class PostRunner(
         }
         return logs.open(task.id).use { log ->
             val (found, parts) =
-                when (val answer = find(task, log)) {
+                when (val answer = find(log)) {
                     is Answer.Found -> answer
                     is Answer.Failed -> return TaskRunner.Result.Failed(answer.error)
                 }
@@ -81,6 +99,8 @@ class PostRunner(
         )
 
     fun mayKnowMore(url: String, error: TaskError): Boolean = lookup.mayKnowMore(url, error)
+
+    fun mayFindPicturesBeside(url: String): Boolean = lookup.mayFindPicturesBeside(url)
 
     private sealed interface Answer {
         data class Found(val info: MediaInfo, val parts: List<PostPart>) : Answer

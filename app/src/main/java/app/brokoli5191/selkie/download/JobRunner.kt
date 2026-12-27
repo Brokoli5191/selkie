@@ -61,6 +61,13 @@ class JobRunner(
                 // If there are no pictures after all, yt-dlp may know what it is.
                 posts.run(task, updates).orElse { media.run(task, updates) }
 
+            // yt-dlp would take the videos and not say a word about the pictures next to them.
+            // Whoever has looked at the post knows about those and did not want them.
+            task.info == MediaInfo() &&
+                task.wantsPictures &&
+                posts.mayFindPicturesBeside(task.ownUrl) ->
+                posts.runIfPictures(task, updates) ?: runMediaOrPost(task, updates)
+
             else -> runMediaOrPost(task, updates)
         }
 
@@ -119,10 +126,8 @@ class JobRunner(
     private class MusicWatcher(private val task: Task, private val updates: TaskRunner.Updates) :
         TaskRunner.Updates by updates {
         override fun found(info: MediaInfo) {
-            val wantsMore = task.preferences?.type != MediaType.Audio
-            if (wantsMore && info.isAudioOnly && PhotoSites.hasPicturesWithMusic(task.ownUrl)) {
-                throw PicturesAreMissing()
-            }
+            val isPost = info.isAudioOnly && PhotoSites.hasPicturesWithMusic(task.ownUrl)
+            if (isPost && task.wantsPictures) throw PicturesAreMissing()
             updates.found(info)
         }
     }
@@ -145,3 +150,7 @@ class JobRunner(
 
     private class IsSaved : Exception()
 }
+
+/** Whoever wants only the sound does not miss them. */
+private val Task.wantsPictures: Boolean
+    get() = preferences?.type != MediaType.Audio

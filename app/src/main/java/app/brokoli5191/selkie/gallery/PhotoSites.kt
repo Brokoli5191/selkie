@@ -17,11 +17,15 @@ object PhotoSites {
     /** Posts on this website can consist of pictures. */
     fun hasPhotoPosts(url: String): Boolean = url.isOn(PHOTO_HOSTS) || PINTEREST.matches(url.host)
 
-    /** Posts on this website can have videos and pictures at the same time. */
+    /** What is behind this link can have videos and pictures at the same time. */
     fun mixesPicturesAndVideos(url: String): Boolean =
-        url.isOn(MIXED_HOSTS) || PINTEREST.matches(url.host)
+        (url.isOn(MIXED_HOSTS) || PINTEREST.matches(url.host)) &&
+            VIDEO_LINKS.none { it.matchesAt(url.forDisplay, 0) }
 
-    /** On this website, somebody who sees only the music of a post has missed its pictures. */
+    /**
+     * On this website, somebody who sees only the music of a post has missed its pictures. A song
+     * from elsewhere is just a song.
+     */
     fun hasPicturesWithMusic(url: String): Boolean = url.isOn(setOf("tiktok.com", "tiktokv.com"))
 
     private fun String.isOn(hosts: Set<String>): Boolean {
@@ -33,13 +37,15 @@ object PhotoSites {
         setOf("x.com", "twitter.com", "fxtwitter.com", "vxtwitter.com", "fixupx.com", "fixvx.com")
 
     private val MIXED_HOSTS =
-        TWITTER + setOf("instagram.com", "bsky.app", "tumblr.com", "weibo.com", "weibo.cn")
+        TWITTER +
+            setOf("instagram.com", "facebook.com", "vk.com", "bsky.app", "tumblr.com") +
+            setOf("weibo.com", "weibo.cn")
 
     // gallery-dl has to know each one of these. Otherwise people would install it for nothing.
     private val PHOTO_HOSTS =
         MIXED_HOSTS +
             setOf("tiktok.com", "tiktokv.com", "reddit.com", "redd.it", "pin.it", "imgur.com") +
-            setOf("flickr.com", "flic.kr", "facebook.com", "vk.com", "bilibili.com") +
+            setOf("flickr.com", "flic.kr", "bilibili.com") +
             setOf("newgrounds.com", "vsco.co", "mastodon.social")
 
     // pinterest.at, at.pinterest.com, pinterest.co.uk
@@ -52,7 +58,16 @@ object PhotoSites {
             RegexOption.IGNORE_CASE,
         )
 
-    // These begin after "https://" and "www."
+    // All of these begin after "https://" and "www."
+
+    /** Where these lead, there is one video and nothing next to it. */
+    private val VIDEO_LINKS =
+        listOf(
+            Regex("""instagram\.com/(?:[^/?#]+/)?(?:reels?|tv)/"""),
+            Regex("""(?:\w+\.)?facebook\.com/(?:reel/|watch/?\?|share/[rv]/|[^/?#]+/videos/)"""),
+            Regex("""(?:\w+\.)?vk\.com/(?:video|clip)"""),
+        )
+
     private val PHOTO_LINKS =
         listOf(
             Regex("""tiktok\.com/@[^/?#]*/photo/\d"""),

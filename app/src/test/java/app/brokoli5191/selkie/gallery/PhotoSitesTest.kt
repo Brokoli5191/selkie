@@ -100,12 +100,32 @@ class PhotoSitesTest {
 
     @Test
     fun `only some of them mix pictures with something else`() {
-        assertTrue(PhotoSites.mixesPicturesAndVideos("https://www.instagram.com/p/BoHk1haB5tM/"))
-        assertTrue(
-            PhotoSites.mixesPicturesAndVideos("https://www.pinterest.at/pin/85814690396614/"),
-        )
-        assertFalse(PhotoSites.mixesPicturesAndVideos("https://vm.tiktok.com/ZGdhVtER2/"))
+        listOf(
+                "https://www.instagram.com/p/BoHk1haB5tM/",
+                "https://www.instagram.com/stories/somebody/3570766765028588805/",
+                "https://www.pinterest.at/pin/85814690396614/",
+                "https://www.facebook.com/somebody/posts/pfbid02mfFRpVkErLQxQ8cpD2f1h",
+                "https://www.facebook.com/share/p/1abcDEF/",
+                "https://vk.com/wall-165740836_281",
+            )
+            .forEach { assertTrue(it, PhotoSites.mixesPicturesAndVideos(it)) }
+        listOf(
+                "https://vm.tiktok.com/ZGdhVtER2/",
+                // The link says already that it is a video.
+                "https://www.instagram.com/reel/CDg_6Y1pxWu/",
+                "https://www.instagram.com/somebody/reel/CDg_6Y1pxWu/?igsh=1",
+                "https://www.facebook.com/reel/1195289147628387",
+                "https://m.facebook.com/watch/?v=1165557851291824",
+                "https://www.facebook.com/share/v/1abcDEF/",
+                "https://www.facebook.com/somebody/videos/1165557851291824/",
+                "https://vk.com/video-165740836_456239017",
+                "https://m.vk.com/clip-165740836_456239017",
+            )
+            .forEach { assertFalse(it, PhotoSites.mixesPicturesAndVideos(it)) }
+    }
 
+    @Test
+    fun `only on TikTok, music alone means that something is missing`() {
         assertTrue(PhotoSites.hasPicturesWithMusic("https://vm.tiktok.com/ZGdhVtER2/"))
         assertTrue(PhotoSites.hasPicturesWithMusic("https://www.tiktokv.com/share/video/72405/"))
         assertFalse(PhotoSites.hasPicturesWithMusic("https://soundcloud.com/somebody/a-song"))

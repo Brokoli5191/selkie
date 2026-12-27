@@ -78,6 +78,7 @@ class JobRunnerTest {
     private val tikTok = "https://vm.tiktok.com/ZGdhVtER2/"
     private val photo = "https://www.tiktok.com/@mira.garten/photo/7240000000000000630"
     private val tweet = "https://x.com/mira/status/20"
+    private val thread = "https://www.reddit.com/r/garden/comments/2a00np/"
 
     private fun task(
         url: String = "https://odd.test/x1",
@@ -242,8 +243,58 @@ class JobRunnerTest {
         media = { fails(ErrorCategory.NoVideoInPost) }
         galleryDlHas("jpg")
 
-        assertEquals(listOf("Garden [7].jpg"), run(task(tweet)).names())
+        assertEquals(listOf("Garden [7].jpg"), run(task(thread)).names())
         assertEquals(listOf("from media"), logs.read("1"))
+    }
+
+    @Test
+    fun `a link that nobody has looked at brings the pictures next to its video`() {
+        mediaHasVideo()
+        galleryDlHas("mp4", "jpg", "jpg")
+
+        assertEquals(3, run(task(tweet)).names().size)
+        assertTrue("yt-dlp would not mention them", calls.isEmpty())
+    }
+
+    @Test
+    fun `yt-dlp gets every video without pictures`() {
+        mediaHasVideo()
+        galleryDlHas("mp4")
+
+        assertEquals(DONE, run(task(tweet)))
+        assertEquals("Only the question what is there", 1, galleryDl.calls.size)
+    }
+
+    @Test
+    fun `yt-dlp gets the video as well if nobody can tell about pictures`() {
+        mediaHasVideo()
+        galleryDl = FakeGalleryDl {
+            print("[twitter][error] AuthRequired: 'authenticated cookies' required")
+            end(16)
+        }
+
+        assertEquals(DONE, run(task(tweet)))
+
+        galleryDl.version.value = null
+        assertEquals(DONE, run(task(tweet)))
+        assertEquals(1, galleryDl.calls.size)
+    }
+
+    @Test
+    fun `nobody asks for pictures that nobody misses`() {
+        mediaHasVideo()
+        galleryDlHas("mp4", "jpg")
+
+        val tasks =
+            listOf(
+                task("https://www.instagram.com/reel/CDg_6Y1pxWu/"),
+                task(tweet, DownloadPreferences(type = MediaType.Audio)),
+                // The sheet has shown that there are pictures, and nobody has asked for them.
+                task(tweet, info = MediaInfo(title = "Two videos")),
+            )
+
+        for (task in tasks) assertEquals(DONE, run(task))
+        assertTrue(galleryDl.calls.isEmpty())
     }
 
     @Test

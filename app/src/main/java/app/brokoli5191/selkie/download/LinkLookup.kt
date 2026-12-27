@@ -114,7 +114,7 @@ class LinkLookup(
      * those. Null if there are none, if nobody can tell, or if that would need gallery-dl first.
      */
     suspend fun lookUpPicturesBeside(url: String): Post? {
-        if (!posts.isPossible || !PhotoSites.mixesPicturesAndVideos(url)) return null
+        if (!posts.mayFindPicturesBeside(url)) return null
         val answer = posts.lookUp(url) as? PostLookup.Result.Found ?: return null
         return answer.post.takeIf { it.count(MediaType.Image) > 0 }
     }
@@ -137,6 +137,12 @@ internal fun PostLookup.mayKnowMore(url: String, error: TaskError): Boolean =
 
         else -> false
     }
+
+/**
+ * Whether gallery-dl could tell of pictures that yt-dlp does not mention, and is there to do so.
+ */
+internal fun PostLookup.mayFindPicturesBeside(url: String): Boolean =
+    isPossible && PhotoSites.mixesPicturesAndVideos(url)
 
 /** The other program would not get any further either. */
 internal val TaskError.isCertain: Boolean
