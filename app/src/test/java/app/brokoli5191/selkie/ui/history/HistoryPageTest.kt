@@ -300,7 +300,7 @@ class HistoryPageTest {
     fun `what was only removed from the list can come back`() {
         choose("Rain", "Otters")
         button("Remove").performClick()
-        compose.onNodeWithText("Selkie forgets these 2 downloads.").assertIsDisplayed()
+        compose.onNodeWithText("Selkie takes these 2 downloads off its lists.").assertIsDisplayed()
 
         compose.onNodeWithText("Remove").performClick()
         assertTitle("All downloads")
@@ -334,7 +334,7 @@ class HistoryPageTest {
     fun `one download can be removed from its details`() {
         button("More about Rain").performClick()
         compose.onNodeWithText("Remove").performClick()
-        compose.onNodeWithText("Selkie forgets this download.").assertIsDisplayed()
+        compose.onNodeWithText("Selkie takes this download off its lists.").assertIsDisplayed()
 
         compose.onNodeWithText("Remove").performClick()
 

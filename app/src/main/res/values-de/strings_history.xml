@@ -14,8 +14,8 @@
     <string name="history_too_many_links">Das sind zu viele Links, um sie auf einmal zu kopieren.</string>
 
     <plurals name="history_remove_msg">
-        <item quantity="one">Selkie vergisst diesen Download.</item>
-        <item quantity="other">Selkie vergisst diese %d Downloads.</item>
+        <item quantity="one">Selkie nimmt diesen Download aus seinen Listen.</item>
+        <item quantity="other">Selkie nimmt diese %d Downloads aus seinen Listen.</item>
     </plurals>
     <plurals name="history_removed">
         <item quantity="one">%d Download entfernt</item>

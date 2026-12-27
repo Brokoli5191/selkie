@@ -158,9 +158,27 @@ class HomeViewModelTest {
         assertEquals(emptySet<String>(), awaitState { it.items.size == 2 }.withoutFiles)
 
         file.delete()
-        model.onVisible()
+        model.checkFiles()
 
         assertEquals(setOf("a.mp4"), awaitState { it.withoutFiles.isNotEmpty() }.withoutFiles)
+    }
+
+    /** The file that opens is the first one that is still there. */
+    @Test
+    fun `knows which files of a post are left`() {
+        val files = listOf("1.jpg", "2.jpg").map { folder.newFile(it) }
+        runBlocking {
+            history.add(MediaInfo(title = "a"), files.map { it.path }, "https://a.b", "a")
+        }
+        open()
+        val item = awaitState { it.items.size == 1 }.item("a")
+        assertEquals(files.map { it.path }, runBlocking { model.filesOf(item) })
+
+        files[0].delete()
+        model.checkFiles()
+
+        assertEquals(listOf(files[1].path), runBlocking { model.filesOf(item) })
+        assertEquals(emptySet<String>(), model.state.value?.withoutFiles)
     }
 
     @Test
@@ -181,11 +199,29 @@ class HomeViewModelTest {
         val other = download("b.mp4")
         open()
 
-        model.remove(awaitState { it.items.size == 2 }.item("a.mp4"), withFiles = true)
+        val removal =
+            model.remove(awaitState { it.items.size == 2 }.item("a.mp4"), withFiles = true)
 
         awaitState { it.items.size == 1 }
         assertFalse(file.exists())
         assertTrue(other.exists())
+        assertTrue(runBlocking { removal.await() })
+    }
+
+    @Test
+    fun `says so if a file cannot be deleted`() {
+        // Nobody can delete a folder with something in it as if it were a file.
+        val closed = folder.newFolder("closed").apply { resolve("inside").writeText("x") }
+        startWith(video("b", TaskState.Completed(listOf(closed.path))))
+        runBlocking { history.add(MediaInfo(title = "a"), listOf(closed.path), "https://a.b", "a") }
+        open()
+        val state = awaitState { it.items.size == 2 }
+
+        val removals = state.items.values.map { model.remove(it, withFiles = true) }
+        awaitState { it.items.size == 1 && removals.all { removal -> removal.isCompleted } }
+
+        assertEquals(listOf(false, false), runBlocking { removals.map { it.await() } })
+        assertEquals("The history still leads to it", setOf("a"), model.state.value?.items?.keys)
     }
 
     // The queue remembers what is done until the next start of the app. Without its entry in the

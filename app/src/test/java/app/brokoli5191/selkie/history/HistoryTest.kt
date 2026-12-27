@@ -247,11 +247,26 @@ class HistoryTest {
         val other = file("b.mp4")
         add("b", other)
 
-        history.remove(listOf(entry), withFiles = true)
+        assertTrue(history.remove(listOf(entry), withFiles = true))
 
         assertEquals(listOf("b"), titles())
         assertFalse(files.any { it.exists() })
         assertTrue(other.exists())
+    }
+
+    // Android does not let go of the files of an earlier installation.
+    @Test
+    fun `an entry stays if its file cannot be deleted`() = runTest {
+        // Nobody can delete a folder with something in it as if it were a file.
+        val closed = folder.newFolder("closed").apply { resolve("inside").writeText("x") }
+        val stuck = add("stuck", closed, file("other.jpg"))
+        val entry = add("a", file("a.mp4"))
+
+        assertFalse(history.remove(listOf(stuck, entry), withFiles = true))
+
+        assertEquals(listOf("stuck"), titles())
+        assertTrue("Without the files it can go", history.remove(listOf(stuck), withFiles = false))
+        assertEquals(emptyList<String>(), titles())
     }
 
     @Test

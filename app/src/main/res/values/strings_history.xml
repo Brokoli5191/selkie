@@ -17,8 +17,8 @@
 
     <!-- Removing -->
     <plurals name="history_remove_msg">
-        <item quantity="one">Selkie forgets this download.</item>
-        <item quantity="other">Selkie forgets these %d downloads.</item>
+        <item quantity="one">Selkie takes this download off its lists.</item>
+        <item quantity="other">Selkie takes these %d downloads off its lists.</item>
     </plurals>
     <plurals name="history_removed">
         <item quantity="one">%d download removed</item>

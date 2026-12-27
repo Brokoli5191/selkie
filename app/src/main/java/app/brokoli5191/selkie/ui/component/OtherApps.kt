@@ -33,7 +33,9 @@ class OtherApps(
 ) {
     private val savedFiles = SavedFiles(context)
 
-    fun open(file: String) = startWith(listOf(file)) { savedFiles.viewIntent(file) }
+    /** Opens the first one that is still there. */
+    fun open(files: List<String>) =
+        startWith(files) { files.firstNotNullOfOrNull(savedFiles::viewIntent) }
 
     fun share(files: List<String>) =
         startWith(files) { savedFiles.shareIntent(files)?.let { Intent.createChooser(it, null) } }
@@ -60,16 +62,24 @@ class OtherApps(
         scope.launch {
             // The other app would only say that it cannot open the file.
             val isClosed = withContext(Dispatchers.IO) { files.any(savedFiles::isClosed) }
-            if (isClosed) return@launch explainClosedFiles()
+            if (isClosed) return@launch explain(R.string.file_of_earlier_installation)
             val intent = withContext(Dispatchers.IO) { intentOf() }
             if (intent == null) say(R.string.file_unavailable) else start(intent)
         }
     }
 
-    private suspend fun explainClosedFiles() {
+    /** For somebody who wanted to delete files that are still there. */
+    fun sayNotDeleted() {
+        scope.launch { explain(R.string.files_not_deleted) }
+    }
+
+    /**
+     * Files of an earlier installation belong to nobody, and Selkie needs a permission for them.
+     */
+    private suspend fun explain(@StringRes problem: Int) {
         val answer =
             snackbars.showSnackbar(
-                message = context.getString(R.string.file_of_earlier_installation),
+                message = context.getString(problem),
                 actionLabel = context.getString(R.string.allow_access),
                 duration = SnackbarDuration.Long,
             )

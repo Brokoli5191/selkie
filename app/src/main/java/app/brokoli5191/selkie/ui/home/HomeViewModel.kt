@@ -7,7 +7,6 @@ import app.brokoli5191.selkie.download.Downloader
 import app.brokoli5191.selkie.download.Progress
 import app.brokoli5191.selkie.download.Task
 import app.brokoli5191.selkie.download.TaskLogs
-import app.brokoli5191.selkie.download.TaskState
 import app.brokoli5191.selkie.history.History
 import app.brokoli5191.selkie.history.HistoryEntry
 import app.brokoli5191.selkie.media.MediaType
@@ -15,8 +14,10 @@ import app.brokoli5191.selkie.storage.SavedFiles
 import app.brokoli5191.selkie.update.AppUpdates
 import app.brokoli5191.selkie.update.AvailableUpdate
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -25,7 +26,6 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.mapLatest
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
-import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 data class HomeState(
@@ -49,7 +49,7 @@ class HomeViewModel(
     updates: AppUpdates,
 ) : ViewModel() {
     private val filter = MutableStateFlow(HomeFilter())
-    private val visits = MutableStateFlow(0)
+    private val checks = MutableStateFlow(0)
 
     /** Null until the history has been read. */
     val state: StateFlow<HomeState?> =
@@ -72,7 +72,7 @@ class HomeViewModel(
 
     @OptIn(ExperimentalCoroutinesApi::class)
     private fun latestDownloads(): Flow<Pair<List<HistoryEntry>, Set<String>>> =
-        combine(history.latest(LATEST), visits) { entries, _ -> entries }
+        combine(history.latest(LATEST), checks) { entries, _ -> entries }
             .mapLatest { entries ->
                 val gone = history.withoutFiles(entries)
                 entries to
@@ -82,7 +82,11 @@ class HomeViewModel(
             }
 
     /** Files can be deleted while the user is somewhere else. */
-    fun onVisible() = visits.update { it + 1 }
+    fun checkFiles() = checks.update { it + 1 }
+
+    /** The files of a download, without those that somebody has deleted. */
+    suspend fun filesOf(item: HomeItem): List<String> =
+        withContext(Dispatchers.IO) { item.files.filter(savedFiles::exists) }
 
     fun toggle(state: HomeFilter.StateFilter) = filter.update { it.toggled(state) }
 
@@ -98,21 +102,24 @@ class HomeViewModel(
 
     fun allowMobileData(task: Task) = downloader.allowMobileData(task.id)
 
-    /** Takes a download out of the list. The user can be gone before the files are. */
-    fun remove(item: HomeItem, withFiles: Boolean) {
+    /**
+     * Takes a download out of the list. The user can be gone before the files are.
+     *
+     * @return whether everything is gone in the end
+     */
+    fun remove(item: HomeItem, withFiles: Boolean): Deferred<Boolean> =
         when (item) {
             is HomeItem.InQueue -> {
                 downloader.remove(item.task.id)
-                val files = (item.task.state as? TaskState.Completed)?.files.orEmpty()
-                if (withFiles) appScope.launch(Dispatchers.IO) { savedFiles.delete(files) }
+                val files = if (withFiles) item.files else emptyList()
+                appScope.async(Dispatchers.IO) { savedFiles.delete(files).isEmpty() }
             }
 
             is HomeItem.InHistory -> {
                 item.entry.taskId?.let(downloader::remove)
-                appScope.launch { history.remove(listOf(item.entry), withFiles) }
+                appScope.async { history.remove(listOf(item.entry), withFiles) }
             }
         }
-    }
 
     /** Everything that somebody needs to find out why a download has failed. */
     suspend fun reportAbout(task: Task): String =

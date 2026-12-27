@@ -8,12 +8,12 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.LifecycleStartEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.brokoli5191.selkie.R
 import app.brokoli5191.selkie.cookies.loginPageOf
 import app.brokoli5191.selkie.download.Task
-import app.brokoli5191.selkie.download.TaskState
 import app.brokoli5191.selkie.errors.Remedy
 import app.brokoli5191.selkie.history.HistoryEntry
 import app.brokoli5191.selkie.media.MediaType
@@ -37,7 +37,7 @@ fun HomePage(navigator: Navigator, viewModel: HomeViewModel = koinViewModel()) {
     val progress = viewModel.progress.collectAsStateWithLifecycle()
     val update by viewModel.appUpdate.collectAsStateWithLifecycle()
     LifecycleStartEffect(viewModel) {
-        viewModel.onVisible()
+        viewModel.checkFiles()
         onStopOrDispose {}
     }
 
@@ -80,21 +80,20 @@ fun HomePage(navigator: Navigator, viewModel: HomeViewModel = koinViewModel()) {
         }
     }
     state?.items?.get(keyToRemove)?.let { item ->
+        val isGone = item.key in state?.withoutFiles.orEmpty()
+        val isDone = item.files.isNotEmpty()
         RemoveDialog(
-            fileCount = item.files.size,
+            fileCount = if (isGone) 0 else item.files.size,
             size = item.size,
-            onConfirm = { withFiles -> viewModel.remove(item, withFiles) },
+            onConfirm = { withFiles -> actions.remove(item, withFiles) },
             onDismiss = { keyToRemove = null },
+            text =
+                stringResource(
+                    if (isDone) R.string.remove_download_msg else R.string.remove_unfinished_msg,
+                ),
         )
     }
 }
-
-private val HomeItem.files: List<String>
-    get() =
-        when (this) {
-            is HomeItem.InQueue -> (task.state as? TaskState.Completed)?.files.orEmpty()
-            is HomeItem.InHistory -> entry.files.map { it.path }
-        }
 
 private val HomeItem.size: Long?
     get() =
@@ -124,17 +123,21 @@ private class Actions(
     override fun openUpdate() = navigator.open(Route.Updates)
 
     override fun open(item: HomeItem) {
-        val file = item.files.firstOrNull()
-        if (file == null || item.key in viewModel.state.value?.withoutFiles.orEmpty()) {
-            onDetails(item)
-        } else {
-            apps.open(file)
+        if (item.files.isEmpty()) return onDetails(item)
+        scope.launch {
+            val files = viewModel.filesOf(item)
+            if (files.isNotEmpty()) {
+                apps.open(files)
+            } else {
+                viewModel.checkFiles()
+                onDetails(item)
+            }
         }
     }
 
     override fun showDetails(item: HomeItem) = onDetails(item)
 
-    override fun open(file: String) = apps.open(file)
+    override fun open(files: List<String>) = apps.open(files)
 
     override fun share(files: List<String>) = apps.share(files)
 
@@ -170,6 +173,11 @@ private class Actions(
 
     override fun copyReport(task: Task) {
         scope.launch { apps.copy(viewModel.reportAbout(task), R.string.info_copied) }
+    }
+
+    fun remove(item: HomeItem, withFiles: Boolean) {
+        val isDone = viewModel.remove(item, withFiles)
+        scope.launch { if (!isDone.await()) apps.sayNotDeleted() }
     }
 
     override fun remove(task: Task) = onRemove(task.id)

@@ -9,9 +9,11 @@ import app.brokoli5191.selkie.media.MediaType
 import app.brokoli5191.selkie.storage.SavedFiles
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -110,11 +112,15 @@ class HistoryViewModel(
 
     suspend fun filesOf(entries: List<HistoryEntry>): List<String> = history.filesOf(entries)
 
-    /** Takes entries out of the history. The user can be gone before the files are. */
-    fun remove(entries: List<HistoryEntry>, withFiles: Boolean) {
+    /**
+     * Takes entries out of the history. The user can be gone before the files are.
+     *
+     * @return whether all of them are gone in the end
+     */
+    fun remove(entries: List<HistoryEntry>, withFiles: Boolean): Deferred<Boolean> {
         chooseNone()
         entries.mapNotNull { it.taskId }.forEach(downloader::remove)
-        removal = appScope.launch { history.remove(entries, withFiles) }
+        return appScope.async { history.remove(entries, withFiles) }.also { removal = it }
     }
 
     /** Brings back what [remove] has taken away without the files. */

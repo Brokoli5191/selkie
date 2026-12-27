@@ -36,6 +36,7 @@
     <string name="download_again">Download again</string>
     <string name="no_app_for_this">There is no app on this phone that can open this.</string>
     <string name="file_of_earlier_installation">Android only lets Selkie open files that it has saved since it was installed.</string>
+    <string name="files_not_deleted">Android does not let Selkie delete files from an earlier installation.</string>
     <string name="allow_access">Allow</string>
     <string name="details">Details</string>
     <string name="saved_as">Saved as</string>
@@ -43,7 +44,7 @@
     <string name="duration">Length</string>
     <string name="size">Size</string>
     <string name="remove_download">Remove from the list?</string>
-    <string name="remove_download_msg">Selkie forgets this download.</string>
+    <string name="remove_download_msg">Selkie takes this download off its lists.</string>
     <string name="remove_unfinished_msg">What is there so far will be deleted.</string>
     <plurals name="delete_files_too">
         <item quantity="one">Delete the file as well</item>

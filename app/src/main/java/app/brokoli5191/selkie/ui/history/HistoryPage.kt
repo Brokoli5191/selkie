@@ -170,9 +170,9 @@ private class Actions(
 
     override fun open(entry: HistoryEntry) {
         scope.launch {
-            val file = viewModel.filesOf(listOf(entry)).firstOrNull()
-            if (file != null) {
-                apps.open(file)
+            val files = viewModel.filesOf(listOf(entry))
+            if (files.isNotEmpty()) {
+                apps.open(files)
             } else {
                 viewModel.checkFiles()
                 onDetails(entry)
@@ -229,11 +229,12 @@ private class Actions(
 
     /** Can be undone as long as the files are still there. */
     fun remove(entries: List<HistoryEntry>, withFiles: Boolean) {
-        viewModel.remove(entries, withFiles)
-        if (!withFiles) messages.sayRemoved(entries.size) { viewModel.restore(entries) }
+        val isDone = viewModel.remove(entries, withFiles)
+        if (withFiles) scope.launch { if (!isDone.await()) apps.sayNotDeleted() }
+        else messages.sayRemoved(entries.size) { viewModel.restore(entries) }
     }
 
-    override fun open(file: String) = apps.open(file)
+    override fun open(files: List<String>) = apps.open(files)
 
     override fun share(files: List<String>) = apps.share(files)
 

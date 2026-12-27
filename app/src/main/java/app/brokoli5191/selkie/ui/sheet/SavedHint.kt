@@ -84,7 +84,7 @@ internal fun rememberFileOpener(
     return remember(apps) {
         { file ->
             isOpening = true
-            apps.open(file)
+            apps.open(listOf(file))
         }
     }
 }

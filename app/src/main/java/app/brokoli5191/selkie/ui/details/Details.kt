@@ -20,6 +20,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -41,6 +42,7 @@ import app.brokoli5191.selkie.media.MediaType
 import app.brokoli5191.selkie.service.advice
 import app.brokoli5191.selkie.service.label
 import app.brokoli5191.selkie.service.title
+import app.brokoli5191.selkie.storage.SavedFiles
 import app.brokoli5191.selkie.ui.component.ActionRow
 import app.brokoli5191.selkie.ui.component.CardDialog
 import app.brokoli5191.selkie.ui.component.DialogButton
@@ -61,7 +63,8 @@ import app.brokoli5191.selkie.ui.text.sizeText
 
 /** What can be done with something in the history, wherever it is shown. */
 interface EntryActions {
-    fun open(file: String)
+    /** Opens the first one that is still there. */
+    fun open(files: List<String>)
 
     fun share(files: List<String>)
 
@@ -101,6 +104,8 @@ fun EntryDetails(
     sheet: SheetScope,
 ) {
     val files = entry.files.map { it.path }
+    val context = LocalContext.current
+    val places = remember(context, files) { SavedFiles(context).placesOf(files) }
     val hasFile = files.isNotEmpty() && !isFileGone
     val url = entry.link
     DetailsPage(
@@ -115,7 +120,7 @@ fun EntryDetails(
                 R.string.website to entry.websiteName,
                 R.string.duration to entry.duration?.let(::lengthText),
                 R.string.size to entry.size?.let { sizeText(it) },
-                R.string.saved_as to files.joinToString("\n"),
+                R.string.saved_as to places.joinToString("\n"),
             ),
         mainActions = {
             if (hasFile) {
@@ -318,7 +323,7 @@ private fun FlowRowScope.FileButtons(
 ) {
     StrongButton(
         text = stringResource(R.string.open),
-        onClick = { sheet.close { actions.open(files.first()) } },
+        onClick = { sheet.close { actions.open(files) } },
         modifier = Modifier.weight(1f),
         icon = R.drawable.ic_open_in_new,
     )
@@ -360,7 +365,7 @@ private fun String.shortCodec(): String? = substringBefore('.').ifEmpty { null }
 /**
  * Asks before something leaves the list.
  *
- * @param fileCount how many finished files belong to it
+ * @param fileCount how many finished files belong to it and are still there
  * @param text what happens in any case
  */
 @Composable
@@ -369,10 +374,7 @@ fun RemoveDialog(
     size: Long?,
     onConfirm: (withFiles: Boolean) -> Unit,
     onDismiss: () -> Unit,
-    text: String =
-        stringResource(
-            if (fileCount == 0) R.string.remove_unfinished_msg else R.string.remove_download_msg,
-        ),
+    text: String,
 ) {
     var withFiles by rememberSaveable { mutableStateOf(false) }
     CardDialog(

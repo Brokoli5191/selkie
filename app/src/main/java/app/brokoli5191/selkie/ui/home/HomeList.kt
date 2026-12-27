@@ -32,6 +32,14 @@ sealed interface HomeItem {
     }
 }
 
+/** Where they were when the download was done. */
+internal val HomeItem.files: List<String>
+    get() =
+        when (this) {
+            is HomeItem.InQueue -> (task.state as? TaskState.Completed)?.files.orEmpty()
+            is HomeItem.InHistory -> entry.files.map { it.path }
+        }
+
 /** Downloads that are in the same situation, and what stands above them. */
 data class HomeSection(val kind: Kind, val items: List<HomeItem>) {
     sealed interface Kind {

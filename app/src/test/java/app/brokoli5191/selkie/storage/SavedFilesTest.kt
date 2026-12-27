@@ -4,10 +4,13 @@ import android.app.Application
 import android.content.Intent
 import android.net.Uri
 import android.os.Environment
+import android.os.Process
+import android.os.storage.StorageManager
 import android.provider.DocumentsContract
 import android.webkit.MimeTypeMap
 import androidx.core.content.FileProvider
 import androidx.core.content.IntentCompat
+import androidx.core.content.getSystemService
 import androidx.core.net.toUri
 import androidx.test.core.app.ApplicationProvider
 import app.brokoli5191.selkie.media.MediaType
@@ -26,6 +29,7 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
+import org.robolectric.shadows.StorageVolumeBuilder
 import org.robolectric.util.ReflectionHelpers
 
 @RunWith(RobolectricTestRunner::class)
@@ -115,6 +119,57 @@ class SavedFilesTest {
         assertEquals("My song.m4a", files.nameOf(song + "1A2B-3C4D%3AMy%20song.m4a"))
         assertEquals(MediaType.Audio, files.typeOf(song + "1A2B-3C4D%3AMy%20song.m4a"))
         assertEquals("100% me.mp4", files.nameOf("/storage/emulated/0/Movies/100% me.mp4"))
+    }
+
+    @Test
+    fun `says where a file is the way people know it`() {
+        val volume =
+            StorageVolumeBuilder(
+                    "1",
+                    folder.newFolder("1A2B-3C4D"),
+                    "SanDisk card",
+                    Process.myUserHandle(),
+                    Environment.MEDIA_MOUNTED,
+                )
+                .setFsUuid("1A2B-3C4D")
+                .setIsPrimary(false)
+                .build()
+        shadowOf(app.getSystemService<StorageManager>()).addStorageVolume(volume)
+        val provider = "content://com.android.externalstorage.documents/tree/"
+
+        val places =
+            files.placesOf(
+                listOf(
+                    onPhone("clip.mp4"),
+                    provider + "1A2B-3C4D%3AMusic/document/1A2B-3C4D%3AMusic%2FMy%20song.m4a",
+                    // Nobody knows what a card is called that is not in the phone.
+                    provider + "9F9F-9F9F%3AMusic/document/9F9F-9F9F%3AMusic%2FMy%20song.m4a",
+                    onCard("other.mp4"),
+                    "/data/elsewhere.mp4",
+                ),
+            )
+
+        assertEquals(
+            listOf(
+                "Download/Selkie/clip.mp4",
+                "SanDisk card/Music/My song.m4a",
+                "9F9F-9F9F/Music/My song.m4a",
+                "other.mp4",
+                "/data/elsewhere.mp4",
+            ),
+            places,
+        )
+    }
+
+    /** As with files of an earlier installation, which belong to nobody. */
+    @Test
+    fun `says which files are still there after deleting them`() {
+        val gone = onPhone("gone.mp4")
+        // Nobody can delete a folder with something in it that way.
+        val closed = File(onPhone("closed/clip.mp4")).parent!!
+
+        assertEquals(listOf(closed), files.delete(listOf(gone, closed, onCard("other.mp4"))))
+        assertEquals(emptyList<String>(), files.delete(listOf(gone)))
     }
 
     @Test

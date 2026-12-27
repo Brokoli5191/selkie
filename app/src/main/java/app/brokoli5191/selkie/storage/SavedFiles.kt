@@ -35,7 +35,17 @@ class SavedFiles(private val context: Context) {
         if (path.isLink) Uri.decode(path).substringAfterLast('/').substringAfterLast(':')
         else File(path).name
 
-    fun delete(paths: List<String>) {
+    /** Where the files are, as people know it, for example "SD card/Songs/Lanterns.mp3". */
+    fun placesOf(paths: List<String>): List<String> {
+        val volumes = DeviceFolderAccess(context).volumes()
+        return paths.map { path ->
+            val file = if (path.isLink) fileOf(path.toUri(), volumes) else File(path)
+            file?.let { nameOf(it, volumes) } ?: nameOf(path)
+        }
+    }
+
+    /** @return those that are still there, because Android does not let Selkie delete them */
+    fun delete(paths: List<String>): List<String> {
         val (links, files) = paths.partition { it.isLink }
         links.forEach { link -> runCatching { document(link)?.delete() } }
         files.forEach { File(it).delete() }
@@ -43,6 +53,7 @@ class SavedFiles(private val context: Context) {
         if (files.isNotEmpty()) {
             MediaScannerConnection.scanFile(context, files.toTypedArray(), null, null)
         }
+        return paths.filter(::exists)
     }
 
     /** Opens a file in another app. Returns null if it is not there any more. */

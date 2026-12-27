@@ -129,12 +129,20 @@ class History(
     /**
      * Forgets some entries.
      *
-     * @param withFiles deletes what was downloaded as well
+     * @param withFiles deletes what was downloaded as well. If Android does not let go of a file,
+     *   its entry stays, because it is the only thing that leads to it.
+     * @return whether all of them are gone
      */
-    suspend fun remove(entries: Collection<HistoryEntry>, withFiles: Boolean) =
+    suspend fun remove(entries: Collection<HistoryEntry>, withFiles: Boolean): Boolean =
         withContext(dispatcher) {
-            if (withFiles) savedFiles.delete(entries.flatMap { it.files }.map { it.path })
-            dao.deleteAll(entries.map { it.id })
+            val files = if (withFiles) entries.flatMap { it.files }.map { it.path } else emptyList()
+            val left = savedFiles.delete(files).toSet()
+            val (kept, removed) =
+                entries.partition { entry ->
+                    entry.files.any { it.path in left }
+                }
+            dao.deleteAll(removed.map { it.id })
+            kept.isEmpty()
         }
 
     /** Takes back what [remove] did, as long as the files are still there. */

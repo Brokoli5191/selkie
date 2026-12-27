@@ -1,6 +1,8 @@
 package app.brokoli5191.selkie.ui.home
 
 import androidx.compose.material3.SnackbarHostState
+import androidx.compose.ui.res.stringResource
+import app.brokoli5191.selkie.R
 import app.brokoli5191.selkie.download.Progress
 import app.brokoli5191.selkie.download.Task
 import app.brokoli5191.selkie.download.TaskState
@@ -147,6 +149,12 @@ class HomeScreenshots(look: Look) : ScreenshotTest(look) {
     @Test
     fun remove() =
         photograph("home/remove") {
-            RemoveDialog(fileCount = 4, size = 12_400_000, onConfirm = {}, onDismiss = {})
+            RemoveDialog(
+                fileCount = 4,
+                size = 12_400_000,
+                onConfirm = {},
+                onDismiss = {},
+                text = stringResource(R.string.remove_download_msg),
+            )
         }
 }
