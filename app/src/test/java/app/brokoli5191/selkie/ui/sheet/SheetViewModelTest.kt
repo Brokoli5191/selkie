@@ -503,6 +503,19 @@ class SheetViewModelTest {
         }
 
     @Test
+    fun `a command leaves no trace either if somebody wants that`() =
+        runSheetTest(songs) {
+            settings[Behavior.Commands] = true
+            settings[Behavior.Incognito] = true
+            open(link)
+
+            viewModel.choose(DownloadKind.Command)
+            viewModel.download()
+
+            assertEquals(Task.Job.Command(songs, incognito = true), tasks.single().job)
+        }
+
+    @Test
     fun `there is no command without a template`() = runSheetTest {
         settings[Behavior.Commands] = true
         settings[Memory.LastType] = DownloadKind.Command
@@ -1212,6 +1225,19 @@ class SheetViewModelTest {
                 assertTrue("$kind", isDownloadedAgain)
             }
         }
+    }
+
+    @Test
+    fun `only the links that are there already are downloaded again`() = runSheetTest {
+        save("Otters.mp4")
+        open(link, otherLink)
+
+        viewModel.download()
+
+        val again = tasks.associate {
+            it.url to (it.job as Task.Job.Media).preferences.again
+        }
+        assertEquals(mapOf(link to true, otherLink to false), again)
     }
 
     @Test
