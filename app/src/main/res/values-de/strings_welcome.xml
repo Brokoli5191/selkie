@@ -7,7 +7,7 @@
     <string name="welcome_permissions">Jetzt oder später erlauben</string>
     <string name="welcome_notifications">Benachrichtigungen</string>
     <string name="welcome_notifications_desc">Fortschritt und fertige Downloads</string>
-    <string name="welcome_background">Im Hintergrund laufen</string>
+    <string name="welcome_background">Im Hintergrund arbeiten</string>
     <string name="welcome_background_desc">Sonst kann Android lange Downloads anhalten, um Akku zu sparen</string>
     <string name="welcome_storage">Dateien speichern</string>
     <string name="welcome_storage_desc">Ohne das kann Selkie nichts herunterladen</string>

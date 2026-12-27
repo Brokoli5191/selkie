@@ -20,7 +20,6 @@
     <string name="app_update_available">Selkie %s is out.</string>
 
     <!-- States of a download -->
-    <string name="state_waiting">Waiting</string>
     <!-- %s is a percentage, for example "40 %" -->
     <string name="state_canceled_at">Canceled at %s</string>
     <string name="state_interrupted_at">Interrupted at %s</string>

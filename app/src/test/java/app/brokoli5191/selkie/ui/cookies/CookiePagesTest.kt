@@ -357,7 +357,7 @@ class CookiePagesTest {
 
         show { SignInPage(instagram, onDone = {}, onBack = {}) }
         compose.onNodeWithText("Android System WebView", substring = true).assertExists()
-        compose.onNodeWithText("Try again").assertExists()
+        compose.onNodeWithText("Retry").assertExists()
     }
 
     @Test

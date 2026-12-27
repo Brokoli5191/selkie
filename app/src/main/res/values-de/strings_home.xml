@@ -17,7 +17,6 @@
     </plurals>
     <string name="app_update_available">Selkie %s ist da.</string>
 
-    <string name="state_waiting">Wartet</string>
     <string name="state_canceled_at">Abgebrochen bei %s</string>
     <string name="state_interrupted_at">Unterbrochen bei %s</string>
     <string name="time_left">noch %s</string>

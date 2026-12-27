@@ -10,7 +10,7 @@
     <string name="welcome_permissions">Allow now or later</string>
     <string name="welcome_notifications">Notifications</string>
     <string name="welcome_notifications_desc">Progress and finished downloads</string>
-    <string name="welcome_background">Run in the background</string>
+    <string name="welcome_background">Work in the background</string>
     <string name="welcome_background_desc">Otherwise Android can stop long downloads to save battery</string>
     <string name="welcome_storage">Save files</string>
     <string name="welcome_storage_desc">Selkie cannot download anything without this</string>

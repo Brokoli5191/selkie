@@ -29,7 +29,7 @@
     <string name="download_finish_notification">Download finished. Tap to open.</string>
     <string name="new_template">New template</string>
     <string name="info_copied">Info copied to clipboard</string>
-    <string name="status_enqueued">Enqueued</string>
+    <string name="status_enqueued">Waiting</string>
     <string name="status_completed">Finished</string>
     <string name="status_downloading">Downloading</string>
     <string name="status_canceled">Canceled</string>
@@ -53,7 +53,7 @@
     <string name="suggested">Suggested</string>
     <string name="format_selection">Choose a format</string>
     <string name="use_cookies">Use cookies</string>
-    <string name="auto_subtitle">Automatic captions</string>
+    <string name="auto_subtitle">Automatic subtitles</string>
     <string name="download_subtitles">Download subtitles</string>
     <string name="subtitle_language">Subtitle languages</string>
     <string name="clear">Clear</string>

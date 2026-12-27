@@ -170,7 +170,7 @@ class WelcomeScreenTest {
     @Test
     fun `asks to run in the background and sees the answer`() {
         show()
-        tap("Run in the background")
+        tap("Work in the background")
 
         val intent = nextActivity()!!
         assertEquals(Android.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, intent.action)
@@ -180,10 +180,10 @@ class WelcomeScreenTest {
             shadowOf(app.getSystemService<PowerManager>())
                 .setIgnoringBatteryOptimizations(app.packageName, true)
         }
-        assertSays("Run in the background", "Allowed")
+        assertSays("Work in the background", "Allowed")
 
         // Somebody may want to take that back.
-        tap("Run in the background")
+        tap("Work in the background")
         assertEquals(Android.ACTION_APPLICATION_DETAILS_SETTINGS, nextActivity()?.action)
     }
 

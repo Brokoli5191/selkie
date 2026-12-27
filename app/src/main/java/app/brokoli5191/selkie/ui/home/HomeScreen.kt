@@ -251,7 +251,7 @@ private val Kind.title: String
     get() =
         when (this) {
             Kind.Running -> stringResource(R.string.filter_active)
-            Kind.Waiting -> stringResource(R.string.state_waiting)
+            Kind.Waiting -> stringResource(R.string.status_enqueued)
             Kind.Stopped -> stringResource(R.string.filter_stopped)
             is Kind.Done -> dayText(day)
         }

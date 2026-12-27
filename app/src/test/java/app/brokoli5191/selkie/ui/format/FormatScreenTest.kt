@@ -185,7 +185,7 @@ class FormatScreenTest {
     @Test
     fun `automatic subtitles come from the dialog`() {
         show()
-        pressRow("all languages", "Automatic captions")
+        pressRow("all languages", "Automatic subtitles")
         press("English, original, automatic")
         press("Apply")
 

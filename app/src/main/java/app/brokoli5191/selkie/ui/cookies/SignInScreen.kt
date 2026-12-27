@@ -215,7 +215,7 @@ private fun Problem(problem: PageProblem, address: String, onTryAgain: () -> Uni
             icon = problem.icon,
             kind = NoticeKind.Problem,
             // Without an address there is nothing to try.
-            action = stringResource(R.string.try_again).takeIf { address.isNotEmpty() },
+            action = stringResource(R.string.retry).takeIf { address.isNotEmpty() },
             onAction = onTryAgain,
         )
     }

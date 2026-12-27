@@ -98,7 +98,7 @@ class DownloadNotificationsTest {
 
         assertEquals("Waiting for network", ongoing(video(state = offline)).title)
         assertEquals("Waiting for Wi-Fi", ongoing(video(state = mobile)).title)
-        assertEquals("Enqueued", ongoing(video()).title)
+        assertEquals("Waiting", ongoing(video()).title)
     }
 
     @Test

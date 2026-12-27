@@ -28,10 +28,9 @@
     <string name="choose_from_playlist">Choose from the playlist</string>
     <string name="more_options">More options</string>
     <string name="choose_format">Pick the format by hand</string>
-    <string name="save_link">Save link for later</string>
-    <string name="link_saved">Link saved for later</string>
+    <string name="save_link">Save for later</string>
+    <string name="link_saved">Saved for later</string>
     <string name="download_started">Download started</string>
-    <string name="try_again">Try again</string>
     <string name="already_saved">You already have this</string>
     <string name="storage_permission_missing">Selkie is not allowed to save files. You can change that in the settings of Android.</string>
 

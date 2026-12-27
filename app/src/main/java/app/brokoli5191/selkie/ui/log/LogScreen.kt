@@ -193,7 +193,7 @@ private fun TaskCard(
 private fun Task.statusText(): String =
     when (state) {
         // Here is no heading that says it.
-        TaskState.Queued -> stringResource(R.string.state_waiting)
+        TaskState.Queued -> stringResource(R.string.status_enqueued)
         is TaskState.Completed -> stringResource(R.string.status_completed)
         else -> status()
     }

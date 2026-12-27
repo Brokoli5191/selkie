@@ -186,7 +186,7 @@ private class Actions(
     override fun showLog(task: Task) = navigator.open(Route.Log(task.id))
 
     override fun copyReport(task: Task) {
-        scope.launch { apps.copy(viewModel.reportAbout(task), R.string.info_copied) }
+        scope.launch { apps.copy(viewModel.reportAbout(task), R.string.error_copied) }
     }
 
     fun remove(item: HomeItem, withFiles: Boolean) {
