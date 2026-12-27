@@ -9,10 +9,14 @@ import androidx.activity.result.contract.ActivityResultContracts.OpenDocument
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.core.net.toUri
+import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.LifecycleStartEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavGraphBuilder
@@ -63,7 +67,15 @@ internal fun BackupPage(navigator: Navigator, viewModel: BackupViewModel = koinV
     val scope = rememberCoroutineScope()
     val snackbars = remember { SnackbarHostState() }
     val apps = rememberOtherApps(snackbars)
-    val toRestore = rememberBackupPicker(apps) { navigator.open(Route.Restore(it.toString())) }
+    // Android hands over the file before the page is in front again, and until then no other page
+    // opens.
+    var chosen by rememberSaveable { mutableStateOf<String?>(null) }
+    LifecycleResumeEffect(chosen) {
+        chosen?.let { navigator.open(Route.Restore(it)) }
+        chosen = null
+        onPauseOrDispose {}
+    }
+    val toRestore = rememberBackupPicker(apps) { chosen = it.toString() }
     val place =
         rememberLauncherForActivityResult(CreateDocument(BackupDocuments.MIME_TYPE)) { document ->
             if (document != null) {

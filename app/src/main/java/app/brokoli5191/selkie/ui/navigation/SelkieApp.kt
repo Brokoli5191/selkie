@@ -13,7 +13,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.lifecycle.Lifecycle
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.rememberNavController
@@ -60,7 +59,7 @@ fun SelkieApp(settings: Settings, sheet: SheetViewModel) {
 @Composable
 private fun Pages(sheet: SheetViewModel, backup: String?, onBackupOpened: () -> Unit) {
     val controller = rememberNavController()
-    val navigator = remember(controller, sheet) { PageNavigator(controller, sheet) }
+    val navigator = remember(controller, sheet) { AppNavigator(controller, sheet) }
     val motion = MaterialTheme.motionScheme
     NavHost(
         navController = controller,
@@ -90,22 +89,8 @@ private fun Pages(sheet: SheetViewModel, backup: String?, onBackupOpened: () -> 
     }
 }
 
-private class PageNavigator(
-    private val controller: NavHostController,
-    private val sheet: SheetViewModel,
-) : Navigator {
-    override fun open(route: Route) = ifSettled { controller.navigate(route) }
-
-    override fun back() = ifSettled { controller.popBackStack() }
-
-    override fun home() = ifSettled { controller.popBackStack<Route.Home>(inclusive = false) }
-
-    /** A second tap while the page is already leaving would lead two pages on. */
-    private fun ifSettled(action: () -> Unit) {
-        val page = controller.currentBackStackEntry ?: return
-        if (page.lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)) action()
-    }
-
+private class AppNavigator(controller: NavHostController, private val sheet: SheetViewModel) :
+    PageNavigator(controller) {
     override fun download(links: List<String>) = sheet.open(links)
 
     override fun chooseAgain(task: Task) = sheet.chooseAgain(task)

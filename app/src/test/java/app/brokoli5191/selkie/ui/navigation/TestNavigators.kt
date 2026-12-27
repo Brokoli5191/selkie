@@ -32,18 +32,8 @@ internal class RecordingNavigator : Navigator {
     override fun chooseAgain(task: Task) = error("Nobody wants to choose again")
 }
 
-/** Leads through the pages of [controller]. There is no sheet for downloads. */
-internal class PagesOnly(private val controller: NavHostController) : Navigator {
-    override fun open(route: Route) = controller.navigate(route)
-
-    override fun back() {
-        controller.popBackStack()
-    }
-
-    override fun home() {
-        controller.popBackStack<Route.Home>(inclusive = false)
-    }
-
+/** The navigator of the app without the sheet for downloads. */
+internal class PagesOnly(controller: NavHostController) : PageNavigator(controller) {
     override fun download(links: List<String>) = error("Nobody asked for a download")
 
     override fun chooseAgain(task: Task) = error("Nobody wants to choose again")

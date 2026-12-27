@@ -26,6 +26,7 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performTextInput
 import androidx.core.app.ActivityOptionsCompat
+import androidx.lifecycle.Lifecycle
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
@@ -95,6 +96,7 @@ class BackupPagesTest {
 
     /** What somebody chooses in the picker for files. */
     private var document: Uri? = null
+    private val picker = Picker()
     private val suggestedNames = mutableListOf<Any?>()
 
     @After
@@ -108,7 +110,7 @@ class BackupPagesTest {
         compose.activityRule.scenario.onActivity { activity ->
             activity.setContent {
                 KoinIsolatedContext(koin) {
-                    CompositionLocalProvider(LocalActivityResultRegistryOwner provides Picker()) {
+                    CompositionLocalProvider(LocalActivityResultRegistryOwner provides picker) {
                         SelkieTheme {
                             val controller = rememberNavController()
                             NavHost(controller, startDestination = Route.Home) {
@@ -121,6 +123,15 @@ class BackupPagesTest {
                 }
             }
         }
+        compose.waitForIdle()
+    }
+
+    /** Android hands over the answer before the page is in front again. */
+    private fun returnFromPicker() {
+        val scenario = compose.activityRule.scenario
+        scenario.moveToState(Lifecycle.State.STARTED)
+        scenario.onActivity { picker.answer() }
+        scenario.moveToState(Lifecycle.State.RESUMED)
         compose.waitForIdle()
     }
 
@@ -156,6 +167,7 @@ class BackupPagesTest {
         type("Password", "correct horse")
         type("Repeat the password", "correct horse")
         compose.onNodeWithText("Save backup").performClick()
+        returnFromPicker()
         waitForText("Backup saved")
         assertEquals(listOf<Any?>(backupName(Date())), suggestedNames)
 
@@ -166,6 +178,7 @@ class BackupPagesTest {
         browser.removeAllCookies(null)
         folders.problems[clips] = FolderProblem.NotAllowed
         tap("Restore a backup")
+        returnFromPicker()
         waitForText("It is protected with a password")
         type("Password", "correct horse")
         compose.onNodeWithText("Open").performClick()
@@ -201,6 +214,7 @@ class BackupPagesTest {
         waitForText("This is not a backup")
 
         compose.onNodeWithText("Choose another file").performClick()
+        returnFromPicker()
 
         waitForText("What is in the backup")
     }
@@ -211,13 +225,22 @@ class BackupPagesTest {
         waitForText("Saved links")
 
         compose.onNodeWithText("Save backup").performClick()
+        returnFromPicker()
         tap("Restore a backup")
+        returnFromPicker()
 
         compose.onNodeWithText("Save backup").assertExists()
         assertEquals(emptySet<String>(), files.paths())
     }
 
     private inner class Picker : ActivityResultRegistryOwner {
+        private var pending: (() -> Unit)? = null
+
+        fun answer() {
+            pending!!.invoke()
+            pending = null
+        }
+
         override val activityResultRegistry =
             object : ActivityResultRegistry() {
                 override fun <I, O> onLaunch(
@@ -228,7 +251,9 @@ class BackupPagesTest {
                 ) {
                     if (contract is CreateDocument) suggestedNames += input
                     val result = document?.let { Activity.RESULT_OK } ?: Activity.RESULT_CANCELED
-                    dispatchResult(requestCode, result, Intent().setData(document))
+                    pending = {
+                        dispatchResult(requestCode, result, Intent().setData(document))
+                    }
                 }
             }
     }
