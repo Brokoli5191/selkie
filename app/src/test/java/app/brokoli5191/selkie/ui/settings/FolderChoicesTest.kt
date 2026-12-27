@@ -270,11 +270,37 @@ class FolderChoicesTest {
 
             // Commands go to the same folder, but nobody has chosen that for them.
             settings[Behavior.Commands] = true
-            assertEquals(listOf(FolderUse.Videos), choices.brokenOnes())
+            val broken = mapOf(FolderUse.Videos to FolderProblem.NotAllowed)
+            assertEquals(broken, choices.brokenOnes())
+
+            useSdCard(onCard)
+            assertEquals(emptyMap<FolderUse, FolderProblem>(), choices.brokenOnes())
+            // Nobody can do without the card and find out only then that the folder is gone too.
+            access.sdCardProblem = SdCardProblem.Missing
+            check()
+            assertEquals(broken, choices.brokenOnes())
 
             settings[Storage.HiddenFolder] = true
-            assertEquals(emptyList<FolderUse>(), choices.brokenOnes())
+            assertEquals(emptyMap<FolderUse, FolderProblem>(), choices.brokenOnes())
         }
+
+    @Test
+    fun `nothing is given up that nobody has heard of`() = runFolderTest {
+        settings[Storage.VideoFolder] = onPhone("Old").path
+        settings[Storage.SdCardFolder] = onCard.toString()
+        settings[Storage.UseSdCard] = true
+        settings[Storage.HiddenFolder] = true
+        access.problems[onPhone("Old")] = FolderProblem.NotAllowed
+        access.sdCardProblem = SdCardProblem.Missing
+        check()
+
+        choices.giveUpProblems()
+
+        // Files go to the hidden folder, so there was no reason to say anything about the others.
+        assertEquals(onPhone("Old").path, settings[Storage.VideoFolder])
+        assertEquals(onCard.toString(), settings[Storage.SdCardFolder])
+        assertTrue(settings[Storage.UseSdCard])
+    }
 
     @Test
     fun `a card only matters if files go there`() = runFolderTest {

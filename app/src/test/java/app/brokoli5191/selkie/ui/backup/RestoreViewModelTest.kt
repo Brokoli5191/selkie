@@ -147,7 +147,7 @@ class RestoreViewModelTest : BackupTest() {
 
         val folders = viewModel.folders!!
         folders.check().join()
-        assertEquals(listOf(FolderUse.Videos), folders.brokenOnes())
+        assertEquals(setOf(FolderUse.Videos), folders.brokenOnes().keys)
         // Nothing has changed here until somebody says so.
         assertEquals("", settings[Storage.VideoFolder])
 

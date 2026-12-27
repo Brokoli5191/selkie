@@ -102,25 +102,29 @@ class FolderChoices(
 
     fun folder(use: FolderUse): File = downloadSettings.folder(use)
 
-    /** The folders that somebody has chosen and that do not work, as far as files go there. */
-    fun brokenOnes(): List<FolderUse> =
-        usedFolders(settings, downloadSettings.folders()).filter {
-            it in state.value.problems && settings[it.setting].isNotEmpty()
-        }
+    /** What is wrong with the folders that somebody has chosen, as far as files go there. */
+    fun brokenOnes(state: FoldersState = this.state.value): Map<FolderUse, FolderProblem> {
+        val folders = downloadSettings.folders()
+        // Without the card everything goes to the folders for each type, so they have to work too.
+        val withoutCard = sdCardProblem(state) != null
+        val used = usedFolders(settings, if (withoutCard) folders.copy(sdCard = null) else folders)
+        return state.problems.filterKeys { it in used && settings[it.setting].isNotEmpty() }
+    }
 
     /** Null if files go somewhere else anyway. */
-    fun sdCardProblem(): SdCardProblem? =
-        state.value.sdCardProblem.takeIf {
+    fun sdCardProblem(state: FoldersState = this.state.value): SdCardProblem? =
+        state.sdCardProblem.takeIf {
             settings[Storage.UseSdCard] && !settings[Storage.HiddenFolder]
         }
 
-    /** Gives up all folders that did not work when they were tried last. */
+    /** Gives up the folders with these problems. The usual ones take their place. */
     fun giveUpProblems() {
-        state.value.problems.keys.forEach { settings[it.setting] = "" }
-        if (state.value.sdCardProblem != null) {
+        val broken = brokenOnes().keys
+        if (sdCardProblem() != null) {
             settings[Storage.UseSdCard] = false
             settings[Storage.SdCardFolder] = ""
         }
+        broken.forEach { settings[it.setting] = "" }
     }
 
     /** From now on everything goes to this folder on the SD card. */

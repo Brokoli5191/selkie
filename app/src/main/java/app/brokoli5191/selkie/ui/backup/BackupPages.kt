@@ -164,11 +164,10 @@ private fun rememberBrokenFolders(choices: FolderChoices, apps: OtherApps): Brok
         RefusedFolderDialog(refused, name, fixes)
     }
     val folders =
-        choices.brokenOnes().map { use ->
-            val name = nameOf(choices.folder(use), state.volumes)
-            BrokenFolder(use, name, state.problems.getValue(use))
+        choices.brokenOnes(state).map { (use, problem) ->
+            BrokenFolder(use, nameOf(choices.folder(use), state.volumes), problem)
         }
-    return BrokenFolders(folders, choices.sdCardProblem(), fixes)
+    return BrokenFolders(folders, choices.sdCardProblem(state), fixes)
 }
 
 /** Asks for a backup with the file picker of Android. */
