@@ -34,9 +34,11 @@ import app.brokoli5191.selkie.ui.component.RowPlace
 import app.brokoli5191.selkie.ui.component.Screen
 import app.brokoli5191.selkie.ui.component.SwitchRow
 import app.brokoli5191.selkie.ui.component.TextRow
+import app.brokoli5191.selkie.ui.component.goToEnd
 import app.brokoli5191.selkie.ui.component.group
 import app.brokoli5191.selkie.ui.component.heading
 import app.brokoli5191.selkie.ui.theme.CardGap
+import app.brokoli5191.selkie.ui.theme.LocalMotion
 import kotlinx.coroutines.launch
 
 interface BackupActions {
@@ -102,11 +104,12 @@ fun BackupScreen(
     val list = rememberLazyListState()
     val focus = remember { FocusRequester() }
     val scope = rememberCoroutineScope()
+    val motion = LocalMotion.current
     fun save() {
         if (isLocked && password.problem != null) {
             showsProblem = true
             scope.launch {
-                list.animateScrollToItem(list.layoutInfo.totalItemsCount - 1)
+                list.goToEnd(motion)
                 focus.requestFocus()
             }
         } else {

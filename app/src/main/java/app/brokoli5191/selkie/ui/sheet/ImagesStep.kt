@@ -54,9 +54,11 @@ import app.brokoli5191.selkie.ui.component.LengthLabel
 import app.brokoli5191.selkie.ui.component.MainSplitButton
 import app.brokoli5191.selkie.ui.component.MediaPreview
 import app.brokoli5191.selkie.ui.component.RowGroup
+import app.brokoli5191.selkie.ui.component.goToEnd
 import app.brokoli5191.selkie.ui.component.inCornerOf
 import app.brokoli5191.selkie.ui.component.isLow
 import app.brokoli5191.selkie.ui.text.lengthText
+import app.brokoli5191.selkie.ui.theme.LocalMotion
 import app.brokoli5191.selkie.ui.theme.SelkieShapes
 import coil3.network.NetworkHeaders
 import coil3.network.httpHeaders
@@ -78,9 +80,8 @@ internal fun ImagesStep(
 ) {
     var showsMore by rememberSaveable { mutableStateOf(false) }
     val grid = rememberLazyGridState()
-    LaunchedEffect(showsMore) {
-        if (showsMore) grid.animateScrollToItem(grid.layoutInfo.totalItemsCount - 1)
-    }
+    val motion = LocalMotion.current
+    LaunchedEffect(showsMore) { if (showsMore) grid.goToEnd(motion) }
     // Above the images the hint could move them away from the finger that chooses them. But where
     // there is little height, they would have no place at all beside it.
     val isHintAbove = isLow

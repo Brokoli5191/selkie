@@ -1,10 +1,16 @@
 package app.brokoli5191.selkie.ui.component
 
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListState
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.hapticfeedback.HapticFeedback
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
@@ -32,8 +38,13 @@ import androidx.compose.ui.unit.dp
 import app.brokoli5191.selkie.R
 import app.brokoli5191.selkie.ui.component.experimental.Sheet
 import app.brokoli5191.selkie.ui.component.experimental.SheetScope
+import app.brokoli5191.selkie.ui.theme.LocalMotion
+import app.brokoli5191.selkie.ui.theme.Motion
 import app.brokoli5191.selkie.ui.theme.SelkieTheme
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.launch
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -199,6 +210,37 @@ class ComponentTest {
         compose
             .onNodeWithContentDescription("Parts")
             .assert(SemanticsMatcher.expectValue(SemanticsProperties.StateDescription, "12 parts"))
+    }
+
+    private fun framesToEnd(motion: Motion): Int {
+        val list = LazyListState()
+        lateinit var scope: CoroutineScope
+        show {
+            scope = rememberCoroutineScope()
+            LazyColumn(Modifier.height(200.dp), list) {
+                items(50) { Text("$it", Modifier.height(50.dp)) }
+            }
+        }
+        compose.waitForIdle()
+        assertTrue(list.canScrollForward)
+        compose.mainClock.autoAdvance = false
+        scope.launch { list.goToEnd(motion) }
+        var frames = 0
+        while (list.canScrollForward && frames < 1000) {
+            compose.mainClock.advanceTimeByFrame()
+            frames++
+        }
+        return frames
+    }
+
+    @Test
+    fun `whoever wants fewer animations does not see things travel`() {
+        assertEquals(1, framesToEnd(Motion.Reduced))
+    }
+
+    @Test
+    fun `everybody else sees where a list goes`() {
+        assertTrue(framesToEnd(Motion.Full) in 5..100)
     }
 
     @Test
