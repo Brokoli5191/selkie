@@ -141,6 +141,10 @@ data class PlaylistResult(
      */
     val isPost: Boolean
         get() = entries.orEmpty().none { it?.type == "url" || it?.type == "url_transparent" }
+
+    /** How many of them are there. In a post, the others are its pictures. */
+    val count: Int
+        get() = entries.orEmpty().count { it != null }
 }
 
 @Serializable

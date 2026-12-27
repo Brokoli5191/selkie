@@ -29,6 +29,17 @@ class PlaylistVideosTest {
     }
 
     @Test
+    fun `the pictures of a post are no videos that are gone`() {
+        val first = PlaylistEntry(id = "1", title = "A")
+        val second = PlaylistEntry(id = "2", title = "B")
+
+        val videos = videos(PlaylistResult(entries = listOf(first, null, second)))
+
+        assertEquals(listOf(1, 3), videos.all.positions())
+        assertEquals(setOf(1, 3), videos.firstChoice)
+    }
+
+    @Test
     fun `nothing is shown of a video that is gone`() {
         val gone = video("[Private video]", picture = 3)
 

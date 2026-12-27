@@ -57,10 +57,7 @@ fun PlaylistResult.toTask(
     Task(
         url = link,
         job = Task.Job.Media(preferences, images = images?.withoutPreviews()),
-        info =
-            toMediaInfo()
-                .copy(count = entries.orEmpty().filterNotNull().size)
-                .withImages(images.orEmpty()),
+        info = toMediaInfo().copy(count = count).withImages(images.orEmpty()),
     )
 
 /** What yt-dlp has found, to stand next to the pictures that only gallery-dl knows. */

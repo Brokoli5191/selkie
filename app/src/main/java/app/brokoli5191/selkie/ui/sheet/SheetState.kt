@@ -64,8 +64,7 @@ data class SheetState(
     val chosenVideos: List<Int>?
         get() {
             val post = (answer as? Answer.Playlist)?.takeIf { it.playlist.isPost } ?: return null
-            val count = post.playlist.entries.orEmpty().size
-            return post.chosen?.takeIf { it.size in 1 until count }?.sorted()
+            return post.chosen?.takeIf { it.size in 1 until post.playlist.count }?.sorted()
         }
 
     /** Nobody has asked for the playlist around a video. */

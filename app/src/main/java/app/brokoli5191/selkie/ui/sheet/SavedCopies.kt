@@ -62,8 +62,7 @@ private val SheetState.needed: Map<MediaType, Int>?
             }
 
             is Answer.Playlist ->
-                if (answer.playlist.isPost) mapOf(type to answer.playlist.entries.orEmpty().size)
-                else null
+                if (answer.playlist.isPost) mapOf(type to answer.playlist.count) else null
 
             else -> mapOf(type to 1)
         }

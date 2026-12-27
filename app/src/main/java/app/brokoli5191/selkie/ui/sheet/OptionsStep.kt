@@ -111,8 +111,7 @@ internal fun OptionsStep(
                         onClick = actions::showPlaylist,
                         text =
                             state.chosenVideos?.let {
-                                val count = post.entries.orEmpty().size
-                                stringResource(R.string.selected_count, it.size, count)
+                                stringResource(R.string.selected_count, it.size, post.count)
                             },
                         icon = R.drawable.ic_playlist_play,
                     )

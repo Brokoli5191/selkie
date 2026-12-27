@@ -98,9 +98,10 @@ internal fun LinkPreview(
             }
 
             is Answer.Playlist -> {
-                val count = shown.playlist.entries.orEmpty().size
+                val videos = shown.playlist
+                val count = if (videos.isPost) videos.count else videos.entries.orEmpty().size
                 MediaHeader(
-                    info = shown.playlist.toMediaInfo(),
+                    info = videos.toMediaInfo(),
                     type = MediaType.Video,
                     label = pluralStringResource(R.plurals.video_count, count, count),
                 )

@@ -187,12 +187,16 @@ class SheetViewModelTest {
                 {"_type": "url", "id": "2", "title": "B", "url": "https://example.com/b"}]}""",
         )
 
-    /** The entries are complete, they do not lead to pages of their own. */
-    private fun foundPost() =
+    /**
+     * The entries are complete, they do not lead to pages of their own.
+     *
+     * @param between what yt-dlp says about something between the two videos
+     */
+    private fun foundPost(between: String = "") =
         ProcessOutput(
             0,
             """{"_type": "playlist", "title": "Two otters", "original_url": "$link", "entries": [
-                {"id": "1", "title": "A", "url": "https://example.com/a.mp4"},
+                {"id": "1", "title": "A", "url": "https://example.com/a.mp4"}, $between
                 {"id": "2", "title": "B", "url": "https://example.com/b.mp4"}]}""",
         )
 
@@ -698,6 +702,21 @@ class SheetViewModelTest {
 
         assertEquals("B", tasks.single().info.title)
         assertEquals(2, (tasks.single().job as Task.Job.Media).item?.index)
+    }
+
+    // yt-dlp has nothing to say about them, but they have their place among the videos.
+    @Test
+    fun `the images of a post are no videos to choose from`() = runSheetTest {
+        open(link)
+        answer(foundPost(between = "null,"))
+
+        viewModel.choose { setOf(1, 3) }
+        assertNull("These are all videos", state.chosenVideos)
+        viewModel.choose { setOf(3) }
+        assertEquals(listOf(3), state.chosenVideos)
+
+        save("A.mp4", "B.mp4")
+        assertEquals("Both of them are there", "A.mp4", hint)
     }
 
     // The first question had to be repeated, for example.

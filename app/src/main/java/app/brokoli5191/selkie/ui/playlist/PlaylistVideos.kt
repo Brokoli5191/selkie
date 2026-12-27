@@ -42,17 +42,21 @@ class PlaylistVideos(playlist: PlaylistResult, pictureWidth: Int) {
             ?: playlist.entries.orEmpty().mapNotNull { it?.maker }.distinct().singleOrNull()
 
     val all: List<ListedVideo> =
-        playlist.entries.orEmpty().mapIndexed { index, entry ->
+        playlist.entries.orEmpty().mapIndexedNotNull { index, entry ->
             val loss = lossOf(entry)
-            if (entry == null || loss != null) ListedVideo(position = index + 1, loss = loss)
-            else
-                ListedVideo(
-                    position = index + 1,
-                    title = entry.title?.inOneLine(),
-                    uploader = entry.maker?.takeIf { it != uploader && it != playlist.channel },
-                    length = entry.duration?.roundToInt()?.takeIf { it > 0 },
-                    picture = entry.pictureFor(pictureWidth),
-                )
+            when {
+                // Nothing is missing here. These are the pictures of the post.
+                entry == null && playlist.isPost -> null
+                entry == null || loss != null -> ListedVideo(position = index + 1, loss = loss)
+                else ->
+                    ListedVideo(
+                        position = index + 1,
+                        title = entry.title?.inOneLine(),
+                        uploader = entry.maker?.takeIf { it != uploader && it != playlist.channel },
+                        length = entry.duration?.roundToInt()?.takeIf { it > 0 },
+                        picture = entry.pictureFor(pictureWidth),
+                    )
+            }
         }
 
     /** The positions of everything that can be downloaded. */
