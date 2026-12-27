@@ -1,0 +1,113 @@
+package app.brokoli5191.selkie.gallery
+
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+class PhotoSitesTest {
+    /** gallery-dl 1.32.23 has an extractor for each of these, and yt-dlp for hardly any. */
+    @Test
+    fun `some links say that there are pictures behind them`() {
+        listOf(
+                "https://www.tiktok.com/@mira.garten/photo/7240000000000000630",
+                "https://www.tiktok.com/@mira.garten/photo/7240000000000000630?is_from_webapp=1",
+                "https://i.redd.it/upjtjcx2npzz.jpg",
+                "https://preview.redd.it/upjtjcx2npzz.jpg?width=640&auto=webp&s=1",
+                "https://pbs.twimg.com/media/FeXmmu5VUAAyXBv?format=jpg&name=large",
+                "https://pbs.twimg.com/media/FeXmmu5VUAAyXBv.jpg:large",
+                "https://i.imgur.com/21yMxCS.png",
+                "https://i.pinimg.com/originals/d4/f4/7f/d4f47fa2fce4c4c28475af5d94972904.jpg",
+                "http://example.com/pictures/one.JPG?x=1",
+                "https://www.reddit.com/gallery/hrrh23",
+                "https://imgur.com/a/TcBmP",
+                "https://imgur.com/gallery/some-title-eD9CT",
+                "https://www.artstation.com/artwork/LQVJr",
+                "https://somebody.artstation.com/projects/LQVJr",
+                "https://danbooru.donmai.us/posts/294929",
+                "https://www.pinterest.com/somebody/a-board/",
+                "https://at.pinterest.com/somebody/a-board/",
+                "https://www.flickr.com/photos/somebody/albums/72157633471741607",
+                "https://www.deviantart.com/somebody/art/For-the-sake-10073852",
+                "https://www.pixiv.net/en/artworks/966412",
+                "https://www.facebook.com/photo/?fbid=10165113568399554&set=t.100064860875397",
+                "https://m.facebook.com/photo.php?fbid=1221819236621541",
+                "https://www.facebook.com/somebody/photos/p.1221819236621541/1221819236621541",
+                "https://www.behance.net/gallery/17386197/A-Short-Story",
+                "https://vk.com/album-165740836_281339889",
+                "https://vk.com/photo-165740836_456239017",
+                "https://unsplash.com/photos/lsoogGC_5dg",
+                "https://www.pexels.com/photo/food-healthy-vegetables-potatoes-14302/",
+                "https://500px.com/photo/222049255/queen-of-coasts",
+                "https://telegra.ph/Telegraph-Test-03-28",
+                "https://imgchest.com/p/3na7kr3by8d",
+            )
+            .forEach { assertTrue(it, PhotoSites.isPhotoLink(it)) }
+    }
+
+    @Test
+    fun `others say nothing or something else`() {
+        listOf(
+                "https://www.tiktok.com/@mira.garten/video/7588916452304997635",
+                "https://vm.tiktok.com/ZGdhVtER2/",
+                "https://www.instagram.com/p/BoHk1haB5tM/",
+                "https://x.com/somebody/status/894001459754180609",
+                "https://x.com/somebody/status/894001459754180609/photo/1",
+                "https://www.reddit.com/r/lavaporn/comments/8cqhub/a_volcanic_eruption/",
+                "https://www.pinterest.com/pin/858146903966145189/",
+                "https://www.pinterest.com/search/pins/?q=garden",
+                "https://pin.it/Hvt8hgT",
+                "https://imgur.com/21yMxCS",
+                "https://i.imgur.com/21yMxCS.gifv",
+                "https://www.facebook.com/watch/?v=1165557851291824",
+                "https://www.youtube.com/watch?v=dQw4w9WgXcQ",
+                "https://example.com/watch?picture=cover.jpg",
+                "https://example.com/video.mp4#cover.png",
+                "https://png.example.com",
+                "",
+            )
+            .forEach { assertFalse(it, PhotoSites.isPhotoLink(it)) }
+    }
+
+    @Test
+    fun `knows websites whose posts can be pictures`() {
+        listOf(
+                "https://vm.tiktok.com/ZGdhVtER2/",
+                "https://www.instagram.com/p/BoHk1haB5tM/",
+                "https://x.com/somebody/status/894001459754180609",
+                "https://mobile.twitter.com/i/web/status/1155074198240292865",
+                "https://old.reddit.com/r/lavaporn/comments/2a00np/",
+                "https://redd.it/2a00np",
+                "https://www.pinterest.co.uk/pin/858146903966145189/",
+                "https://at.pinterest.com/pin/858146903966145189/",
+                "https://pin.it/Hvt8hgT",
+                "https://bsky.app/profile/bsky.app/post/3kh5rarr3gn2n",
+                "https://demo.tumblr.com/post/459265350",
+                "https://m.weibo.cn/detail/4600272267522211",
+            )
+            .forEach { assertTrue(it, PhotoSites.hasPhotoPosts(it)) }
+        listOf(
+                "https://www.youtube.com/watch?v=dQw4w9WgXcQ",
+                "https://vimeo.com/76979871",
+                // gallery-dl does not support these.
+                "https://www.threads.net/@somebody/post/C-abc",
+                "https://www.xiaohongshu.com/explore/64f2",
+                "https://nottiktok.com/@mira",
+                "https://example.com/?next=https://x.com/a",
+                "https://notpinterest.com/pin/1/",
+            )
+            .forEach { assertFalse(it, PhotoSites.hasPhotoPosts(it)) }
+    }
+
+    @Test
+    fun `only some of them mix pictures with something else`() {
+        assertTrue(PhotoSites.mixesPicturesAndVideos("https://www.instagram.com/p/BoHk1haB5tM/"))
+        assertTrue(
+            PhotoSites.mixesPicturesAndVideos("https://www.pinterest.at/pin/85814690396614/"),
+        )
+        assertFalse(PhotoSites.mixesPicturesAndVideos("https://vm.tiktok.com/ZGdhVtER2/"))
+
+        assertTrue(PhotoSites.hasPicturesWithMusic("https://vm.tiktok.com/ZGdhVtER2/"))
+        assertTrue(PhotoSites.hasPicturesWithMusic("https://www.tiktokv.com/share/video/72405/"))
+        assertFalse(PhotoSites.hasPicturesWithMusic("https://soundcloud.com/somebody/a-song"))
+    }
+}

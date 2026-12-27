@@ -1,0 +1,77 @@
+package app.brokoli5191.selkie.gallery
+
+import app.brokoli5191.selkie.links.forDisplay
+import app.brokoli5191.selkie.links.host
+
+/**
+ * Knows where there are pictures. yt-dlp looks only for videos and music, and of a post with
+ * pictures it returns the music or nothing at all.
+ */
+object PhotoSites {
+    /** The link itself says that it leads to pictures, so nobody has to ask yt-dlp first. */
+    fun isPhotoLink(url: String): Boolean {
+        val address = url.forDisplay
+        return PHOTO_LINKS.any { it.matchesAt(address, 0) } || PICTURE_FILE.containsMatchIn(address)
+    }
+
+    /** Posts on this website can consist of pictures. */
+    fun hasPhotoPosts(url: String): Boolean = url.isOn(PHOTO_HOSTS) || PINTEREST.matches(url.host)
+
+    /** Posts on this website can have videos and pictures at the same time. */
+    fun mixesPicturesAndVideos(url: String): Boolean =
+        url.isOn(MIXED_HOSTS) || PINTEREST.matches(url.host)
+
+    /** On this website, somebody who sees only the music of a post has missed its pictures. */
+    fun hasPicturesWithMusic(url: String): Boolean = url.isOn(setOf("tiktok.com", "tiktokv.com"))
+
+    private fun String.isOn(hosts: Set<String>): Boolean {
+        val host = host.lowercase()
+        return hosts.any { host == it || host.endsWith(".$it") }
+    }
+
+    private val TWITTER =
+        setOf("x.com", "twitter.com", "fxtwitter.com", "vxtwitter.com", "fixupx.com", "fixvx.com")
+
+    private val MIXED_HOSTS =
+        TWITTER + setOf("instagram.com", "bsky.app", "tumblr.com", "weibo.com", "weibo.cn")
+
+    // gallery-dl has to know each one of these. Otherwise people would install it for nothing.
+    private val PHOTO_HOSTS =
+        MIXED_HOSTS +
+            setOf("tiktok.com", "tiktokv.com", "reddit.com", "redd.it", "pin.it", "imgur.com") +
+            setOf("flickr.com", "flic.kr", "facebook.com", "vk.com", "bilibili.com") +
+            setOf("newgrounds.com", "vsco.co", "mastodon.social")
+
+    // pinterest.at, at.pinterest.com, pinterest.co.uk
+    private val PINTEREST = Regex("""(?:\w+\.)?pinterest\.[a-z]{2,3}(?:\.[a-z]{2})?""")
+
+    /** Any website, as long as the address ends with the name of a picture. */
+    private val PICTURE_FILE =
+        Regex(
+            """^[^/?#]+/[^?#]+\.(?:jpe?g|png|webp|gif|avif|heic|bmp)(?:[?#:].*)?$""",
+            RegexOption.IGNORE_CASE,
+        )
+
+    // These begin after "https://" and "www."
+    private val PHOTO_LINKS =
+        listOf(
+            Regex("""tiktok\.com/@[^/?#]*/photo/\d"""),
+            Regex("""pbs\.twimg\.com/media/"""),
+            Regex("""(?:\w+\.)?reddit\.com/gallery/\w"""),
+            Regex("""(?:\w+\.)?imgur\.com/(?:a|gallery|album)/\w"""),
+            Regex("""(?:\w+\.)?pinterest\.[a-z.]+/(?!pin/|search/|ideas/|_)[^/?#]+/[^/?#]+"""),
+            Regex("""flickr\.com/photos/[^/?#]+/(?:sets|albums)/\d"""),
+            Regex("""(?:[\w-]+\.)?artstation\.com/(?:artwork|projects)/\w"""),
+            Regex("""(?:[\w-]+\.)?deviantart\.com/(?:[^/?#]+/)?art/"""),
+            Regex("""pixiv\.net/(?:\w\w/)?artworks/\d"""),
+            Regex("""(?:\w+\.)?facebook\.com/(?:photo/?\?|photo\.php\?|[^/?#]+/photos/)"""),
+            Regex("""behance\.net/gallery/\d"""),
+            Regex("""vk\.com/(?:album|photo)-?\d"""),
+            Regex("""unsplash\.com/photos/."""),
+            Regex("""pexels\.com/(?:\w\w-\w\w/)?photo/."""),
+            Regex("""500px\.com/photo/\d"""),
+            Regex("""telegra\.ph/."""),
+            Regex("""imgchest\.com/p/\w"""),
+            Regex("""(?:danbooru\.donmai\.us|e621\.net)/posts/\d"""),
+        )
+}

@@ -1,5 +1,6 @@
 package app.brokoli5191.selkie.download
 
+import app.brokoli5191.selkie.media.MediaType
 import kotlinx.serialization.Serializable
 
 /**
@@ -20,13 +21,17 @@ data class MediaInfo(
     val duration: Int? = null,
     /** The streams that belong to the download. */
     val streams: List<MediaStream> = emptyList(),
+    /** The files of a post with pictures. They have no streams. */
+    val parts: List<MediaType> = emptyList(),
 ) {
     /** In bytes, or null if the size of a stream is not known. */
     val size: Long?
         get() = streams.map { it.size ?: return null }.sum().takeIf { it > 0 }
 
     val isAudioOnly: Boolean
-        get() = streams.isNotEmpty() && streams.none { it.hasVideo }
+        get() =
+            if (parts.isNotEmpty()) parts.all { it == MediaType.Audio }
+            else streams.isNotEmpty() && streams.none { it.hasVideo }
 }
 
 /** One stream of a download. Video and audio often are separate and get merged afterwards. */
