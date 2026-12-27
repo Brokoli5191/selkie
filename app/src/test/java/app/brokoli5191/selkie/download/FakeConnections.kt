@@ -1,8 +1,7 @@
 package app.brokoli5191.selkie.download
 
 /** Lends always the same settings and knows who has not given them back. */
-class FakeConnections(private val settings: ConnectionSettings = ConnectionSettings()) :
-    Connections {
+class FakeConnections(var settings: ConnectionSettings = ConnectionSettings()) : Connections {
     var borrowed = 0
         private set
 

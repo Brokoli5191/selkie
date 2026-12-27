@@ -176,6 +176,14 @@ class DownloadSettingsTest {
     }
 
     @Test
+    fun `incognito leaves the archive alone, whoever downloads`() {
+        settings[Behavior.Archive] = true
+        settings[Behavior.Incognito] = true
+
+        assertNull(connectionOf(settings).archive)
+    }
+
+    @Test
     fun `a proxy, a limit and another name count only while they are on`() {
         settings[Connection.Proxy] = "http://127.0.0.1:8080"
         settings[Connection.UserAgent] = "Browser"

@@ -2,6 +2,7 @@ package app.brokoli5191.selkie.download
 
 import app.brokoli5191.selkie.engine.ProcessOutput
 import app.brokoli5191.selkie.engine.YtDlp
+import app.brokoli5191.selkie.errors.ErrorCategory
 import app.brokoli5191.selkie.errors.YtDlpErrors
 import app.brokoli5191.selkie.storage.MediaLibrary
 import java.io.File
@@ -41,23 +42,27 @@ class CommandRunner(
                 // Whatever was finished before the command was canceled is there as well.
                 withContext(NonCancellable) { library.announce(files.map(::File)) }
             }
-        if (output.succeeded) return TaskRunner.Result.Completed(files)
+        val category =
+            when {
+                !output.succeeded -> YtDlpErrors.categoryOf(output.stderr)
+                files.isEmpty() && output.saysIsInArchive -> ErrorCategory.AlreadyInArchive
+                else -> return TaskRunner.Result.Completed(files)
+            }
         return TaskRunner.Result.Failed(
-            TaskError.of(
-                YtDlpErrors.categoryOf(output.stderr),
-                output.errorMessage(),
-                TaskError.Step.Download,
-            ),
+            TaskError.of(category, output.errorMessage(), TaskError.Step.Download),
         )
     }
 
-    private fun configFor(task: Task, connection: ConnectionSettings): String =
-        arguments.commandConfig(
-            template = (task.job as Task.Job.Command).template.template,
-            connection = connection,
+    private fun configFor(task: Task, connection: ConnectionSettings): String {
+        val job = task.job as Task.Job.Command
+        return arguments.commandConfig(
+            template = job.template.template,
+            // The setting can have changed since then.
+            connection = if (job.incognito) connection.copy(archive = null) else connection,
             folder = folder(),
             restrictFilenames = restrictFilenames(),
         )
+    }
 
     private suspend fun run(
         command: List<String>,

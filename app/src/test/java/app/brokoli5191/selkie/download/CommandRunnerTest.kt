@@ -11,6 +11,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -77,6 +78,44 @@ class CommandRunnerTest {
         val result = runner { _, _ -> ProcessOutput(0, "137 mp4 1080p") }.run(task(), updates)
 
         assertEquals(TaskRunner.Result.Completed(emptyList()), result)
+    }
+
+    @Test
+    fun `says so if yt-dlp has left everything out`() = runTest {
+        val archived = "[download] x1: One has already been recorded in the archive"
+
+        val left = runner { _, _ -> ProcessOutput(0, archived) }.run(task(), updates)
+        assertEquals(
+            ErrorCategory.AlreadyInArchive,
+            (left as TaskRunner.Result.Failed).error.category,
+        )
+
+        // Two links, and only one of them is new.
+        val runner = runner { arguments, _ ->
+            results(arguments).writeText("/sdcard/b.mp3\n")
+            ProcessOutput(0, archived)
+        }
+        val result = runner.run(task(), updates)
+        assertEquals(TaskRunner.Result.Completed(listOf("/sdcard/b.mp3")), result)
+    }
+
+    @Test
+    fun `incognito leaves no trace in the archive`() = runTest {
+        val usual = ConnectionSettings()
+        connections.settings = usual.copy(archive = File("/archive.txt"))
+        var config = ""
+        val runner = runner { arguments, _ ->
+            config = File(arguments.after("--config-locations")).readText()
+            ProcessOutput(0)
+        }
+
+        runner.run(task(), updates)
+        assertTrue(config, "'--download-archive' '/archive.txt'" in config)
+
+        // Also if it waited for a network and incognito is off again.
+        val command = Task.Job.Command(CommandTemplate(1, "Song", "-x"), incognito = true)
+        runner.run(task().copy(job = command), updates)
+        assertFalse(config, "--download-archive" in config)
     }
 
     @Test

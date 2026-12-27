@@ -97,13 +97,7 @@ class YtDlpArguments(private val certificates: String, private val decodesAv1: (
         this += "--no-write-playlist-metafiles"
 
         addConnection(connection)
-        if (connection.useAria2c) {
-            addAria2c()
-        } else if (connection.concurrentFragments > 1) {
-            this += listOf("--concurrent-fragments", "${connection.concurrentFragments}")
-        }
-        // yt-dlp takes 0 literally and would wait for ever.
-        connection.maxRate?.takeIf { it > 0 }?.let { this += listOf("--limit-rate", "${it}K") }
+        addSpeed(connection)
         connection.archive
             ?.takeUnless { preferences.incognito || preferences.again }
             ?.let { this += listOf("--download-archive", it.path) }
@@ -158,7 +152,7 @@ class YtDlpArguments(private val certificates: String, private val decodesAv1: (
         val defaults = buildList {
             folder?.let { addAll(listOf("--paths", it.path)) }
             addConnection(connection)
-            if (connection.useAria2c) addAria2c()
+            addSpeed(connection)
             connection.archive?.let { addAll(listOf("--download-archive", it.path)) }
             if (restrictFilenames) this += "--restrict-filenames"
         }
@@ -176,10 +170,16 @@ class YtDlpArguments(private val certificates: String, private val decodesAv1: (
         if (connection.verbose) this += "--verbose"
     }
 
-    private fun MutableList<String>.addAria2c() {
-        this += listOf("--downloader", "libaria2c.so")
-        this += "--downloader-args"
-        this += "aria2c:--ca-certificate=$certificates"
+    private fun MutableList<String>.addSpeed(connection: ConnectionSettings) {
+        if (connection.useAria2c) {
+            this += listOf("--downloader", "libaria2c.so")
+            this += "--downloader-args"
+            this += "aria2c:--ca-certificate=$certificates"
+        } else if (connection.concurrentFragments > 1) {
+            this += listOf("--concurrent-fragments", "${connection.concurrentFragments}")
+        }
+        // yt-dlp takes 0 literally and would wait for ever.
+        connection.maxRate?.takeIf { it > 0 }?.let { this += listOf("--limit-rate", "${it}K") }
     }
 
     private fun MutableList<String>.addSorting(preferences: DownloadPreferences) {

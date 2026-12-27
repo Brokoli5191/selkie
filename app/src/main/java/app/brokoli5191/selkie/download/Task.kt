@@ -94,7 +94,9 @@ data class Task(
         @Serializable
         data class Post(val preferences: DownloadPreferences, val parts: List<PostPart>) : Job
 
-        @Serializable data class Command(val template: CommandTemplate) : Job
+        /** @param incognito whether it shall leave no trace, as of when it was queued */
+        @Serializable
+        data class Command(val template: CommandTemplate, val incognito: Boolean = false) : Job
     }
 }
 

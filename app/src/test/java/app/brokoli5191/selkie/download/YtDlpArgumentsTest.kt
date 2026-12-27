@@ -334,5 +334,29 @@ class YtDlpArgumentsTest {
         assertFalse("--paths" in config)
         assertFalse("--restrict-filenames" in config)
         assertFalse("--download-archive" in config)
+        assertFalse("--limit-rate" in config)
+        assertFalse("--concurrent-fragments" in config)
+    }
+
+    @Test
+    fun `a command is as fast as the settings allow unless it says something else`() {
+        val connection = ConnectionSettings(concurrentFragments = 8, maxRate = 500)
+
+        val config = arguments.commandConfig("--limit-rate 1M", connection, null, false)
+
+        val (defaults, template) = config.trim().lines()
+        assertTrue(defaults, "'--concurrent-fragments' '8'" in defaults)
+        assertTrue(defaults, "'--limit-rate' '500K'" in defaults)
+        assertEquals("What comes last counts", "--limit-rate 1M", template)
+    }
+
+    @Test
+    fun `a command uses aria2c in place of several connections`() {
+        val connection = ConnectionSettings(useAria2c = true, concurrentFragments = 8)
+
+        val config = arguments.commandConfig("-x", connection, null, false)
+
+        assertTrue(config, "libaria2c.so" in config)
+        assertFalse(config, "--concurrent-fragments" in config)
     }
 }

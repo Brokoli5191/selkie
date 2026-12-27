@@ -160,13 +160,17 @@ internal fun ProcessOutput.errorMessage(): String =
         .joinToString("\n") { it.removePrefix("ERROR: ") }
         .ifEmpty { stderr.ifBlank { stdout } }
 
+/** Whether yt-dlp has left out something that was downloaded before. */
+internal val ProcessOutput.saysIsInArchive: Boolean
+    get() = "has already been recorded in the archive" in stdout
+
 /** yt-dlp was content, but there is no file. */
 private fun ProcessOutput.whyNothingWasDone(): ErrorCategory {
     val isPlaylist = "[download] Downloading playlist: " in stdout
     return when {
         // Some of its videos may be in the archive, but not all of them.
         isPlaylist && "[download] Downloading item " in stdout -> ErrorCategory.Playlist
-        "has already been recorded in the archive" in stdout -> ErrorCategory.AlreadyInArchive
+        saysIsInArchive -> ErrorCategory.AlreadyInArchive
         isPlaylist -> ErrorCategory.Playlist
         else -> ErrorCategory.Unknown
     }

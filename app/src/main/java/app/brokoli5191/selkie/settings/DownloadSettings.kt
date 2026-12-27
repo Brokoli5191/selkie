@@ -80,7 +80,8 @@ class DownloadSettings(
                 useAria2c = settings.usesAria2c,
                 concurrentFragments = settings.parallelParts,
                 maxRate = settings[Connection.MaxRate].takeIf { settings[Connection.LimitRate] },
-                archive = archive.takeIf { settings[Behavior.Archive] },
+                archive =
+                    archive.takeIf { settings[Behavior.Archive] && !settings[Behavior.Incognito] },
                 verbose = settings[Behavior.Verbose],
             )
         return if (settings[Connection.Cookies])

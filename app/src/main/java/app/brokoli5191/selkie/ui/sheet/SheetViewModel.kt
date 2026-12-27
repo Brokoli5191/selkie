@@ -387,7 +387,8 @@ class SheetViewModel(
         val state = state.value
         if (state.kind == Command) {
             val template = templates.chosen(settings) ?: return emptyList()
-            return listOf(Task(state.links.joinToString("\n"), Task.Job.Command(template)))
+            val job = Task.Job.Command(template, settings[Behavior.Incognito])
+            return listOf(Task(state.links.joinToString("\n"), job))
         }
         val preferences = preferences(state.kind).againIf(state.hasCopy)
         // Only a single link can have an answer.
