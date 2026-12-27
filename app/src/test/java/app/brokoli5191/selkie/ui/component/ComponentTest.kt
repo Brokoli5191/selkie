@@ -273,6 +273,38 @@ class ComponentTest {
         assertTrue(framesToEnd(Motion.Full) in 5..100)
     }
 
+    private fun framesToClose(motion: Motion): Int {
+        var isOpen by mutableStateOf(true)
+        compose.setContent {
+            SelkieTheme(motion = motion) {
+                if (isOpen) {
+                    Sheet(onClosed = { isOpen = false }) { sheet ->
+                        MainButton("Close", { sheet.close() })
+                    }
+                }
+            }
+        }
+        compose.waitForIdle()
+        compose.mainClock.autoAdvance = false
+        compose.onNodeWithText("Close").performClick()
+        var frames = 0
+        while (isOpen && frames < 1000) {
+            compose.mainClock.advanceTimeByFrame()
+            frames++
+        }
+        return frames
+    }
+
+    @Test
+    fun `with fewer animations a sheet is gone at once`() {
+        assertTrue(framesToClose(Motion.Reduced) <= 3)
+    }
+
+    @Test
+    fun `otherwise a sheet slides out`() {
+        assertTrue(framesToClose(Motion.Full) in 10..40)
+    }
+
     @Test
     fun `the main button is big enough and says what it does`() {
         var taps = 0
