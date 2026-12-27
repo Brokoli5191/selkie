@@ -149,7 +149,7 @@ class DownloadSettings(private val context: Context, private val cookies: Cookie
             audio = File(App.audioDownloadDir),
             images = File(publicFolder(Environment.DIRECTORY_PICTURES), "Selkie"),
             hidden = File(downloads, ".Selkie"),
-            temporary = File(downloads, "Selkie/tmp"),
+            temporary = File(downloads, "Selkie/.tmp"),
             sdCard =
                 SDCARD_URI.getString()
                     .takeIf { SDCARD_DOWNLOAD.getBoolean() && it.isNotEmpty() }

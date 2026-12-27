@@ -1,7 +1,7 @@
 package app.brokoli5191.selkie.download
 
 import app.brokoli5191.selkie.media.MediaType
-import app.brokoli5191.selkie.util.VideoClip
+import kotlin.math.roundToInt
 import kotlinx.serialization.Serializable
 
 /**
@@ -50,6 +50,17 @@ data class DownloadPreferences(
     /** Leaves no trace in the history. */
     val incognito: Boolean = false,
 )
+
+/** A part of a video, in seconds from its beginning. */
+@Serializable
+data class VideoClip(val start: Int = 0, val end: Int = 0) {
+    constructor(
+        range: ClosedFloatingPointRange<Float>,
+    ) : this(range.start.roundToInt(), range.endInclusive.roundToInt())
+
+    val seconds: Int
+        get() = (end - start).coerceAtLeast(0)
+}
 
 @Serializable
 data class SubtitlePreferences(

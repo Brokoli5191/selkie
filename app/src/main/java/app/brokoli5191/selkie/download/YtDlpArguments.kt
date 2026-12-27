@@ -62,6 +62,9 @@ class YtDlpArguments(private val certificates: String, private val decodesAv1: (
         addConnection(connection)
         if (preferences.type == MediaType.Audio) this += "--extract-audio"
         addSorting(preferences)
+        // Some websites are asked for subtitles only if somebody wants them. The answer is used
+        // for the download as well, so they have to be in there. This writes no files.
+        this += listOf("--write-subs", "--write-auto-subs")
         if (preferences.subtitles?.translated != true) skipTranslatedSubtitles()
         this += listOf("--", url)
     }
@@ -89,9 +92,10 @@ class YtDlpArguments(private val certificates: String, private val decodesAv1: (
         this += "--no-mtime"
         // A post with several videos is one download. The videos of a real playlist are not: this
         // keeps somebody who only shared a link from downloading a whole channel.
-        this += "--flat-playlist"
         if (item?.isPicked == true) this += listOf("--playlist-items", "${item.index}")
-        else this += "--no-playlist"
+        else this += listOf("--flat-playlist", "--no-playlist")
+        // The picture of a page with several videos is not one of its media.
+        this += "--no-write-playlist-metafiles"
 
         addConnection(connection)
         if (connection.useAria2c) {
@@ -99,8 +103,11 @@ class YtDlpArguments(private val certificates: String, private val decodesAv1: (
         } else if (connection.concurrentFragments > 1) {
             this += listOf("--concurrent-fragments", "${connection.concurrentFragments}")
         }
-        connection.maxRate?.let { this += listOf("--limit-rate", "${it}K") }
-        connection.archive?.let { this += listOf("--download-archive", it.path) }
+        // yt-dlp takes 0 literally and would wait for ever.
+        connection.maxRate?.takeIf { it > 0 }?.let { this += listOf("--limit-rate", "${it}K") }
+        connection.archive
+            ?.takeUnless { preferences.incognito }
+            ?.let { this += listOf("--download-archive", it.path) }
 
         this += listOf("--paths", "home:${staging.media.path}")
         this += listOf("--paths", "temp:${staging.parts.path}")
@@ -122,7 +129,9 @@ class YtDlpArguments(private val certificates: String, private val decodesAv1: (
             this += listOf("--download-sections", "*${it.start}-${it.end}")
         }
 
-        if (known != null) this += listOf("--load-info-json", known.path)
+        // The links in the answer die when they get too old or when the phone changes the network.
+        // yt-dlp then asks the website again, but only if it may stop at the first error.
+        if (known != null) this += listOf("--abort-on-error", "--load-info-json", known.path)
         else this += listOf("--", url)
     }
 
@@ -171,12 +180,14 @@ class YtDlpArguments(private val certificates: String, private val decodesAv1: (
     private fun MutableList<String>.addAria2c() {
         this += listOf("--downloader", "libaria2c.so")
         this += "--downloader-args"
-        this += "aria2c:--summary-interval=1 --ca-certificate=$certificates"
+        this += "aria2c:--ca-certificate=$certificates"
     }
 
     private fun MutableList<String>.addSorting(preferences: DownloadPreferences) {
         val sorter = preferences.formatSorter(decodesAv1())
         if (sorter.isNotEmpty()) this += listOf("--format-sort", sorter)
+        val selector = preferences.formatSelector()
+        if (selector.isNotEmpty()) this += listOf("--format", selector)
     }
 
     private fun MutableList<String>.addFormat(preferences: DownloadPreferences) {
@@ -191,7 +202,7 @@ class YtDlpArguments(private val certificates: String, private val decodesAv1: (
     private fun MutableList<String>.addVideo(preferences: DownloadPreferences) {
         addFormat(preferences)
         if (preferences.mergeToMkv) {
-            this += listOf("--remux-video", "mkv", "--merge-output-format", "mkv")
+            this += listOf("--remux-video", MKV_UNLESS_AUDIO, "--merge-output-format", "mkv")
         }
         this += listOf("--embed-metadata", "--no-embed-info-json")
         // The chapters of the whole video have wrong times in a clip of it.
@@ -205,13 +216,20 @@ class YtDlpArguments(private val certificates: String, private val decodesAv1: (
     ) {
         addFormat(preferences)
         this += "--extract-audio"
-        preferences.audioConversion.format?.let {
-            this += listOf("--audio-format", it)
+        // Whoever picks a format by hand wants that one.
+        val conversion =
+            preferences.audioConversion.format.takeIf { preferences.formatId.isEmpty() }
+        if (conversion != null) {
+            this += listOf("--audio-format", conversion)
             this += listOf("--audio-quality", preferences.audioQuality.conversion)
         }
         if (!preferences.embedsCover) return
 
-        this += listOf("--embed-metadata", "--embed-thumbnail", "--convert-thumbnails", "jpg")
+        this += listOf("--embed-metadata", "--embed-thumbnail")
+        if (preferences.clips.isNotEmpty()) this += "--no-embed-chapters"
+        // Cropping is a part of the conversion, and yt-dlp skips that if there is a JPEG already.
+        this +=
+            listOf("--convert-thumbnails", if (preferences.cropArtwork) "jpg>png/jpg" else "jpg")
         if (preferences.cropArtwork) this += listOf("--postprocessor-args", CROP_TO_SQUARE)
         // With an empty default nothing is written if the date is not known, instead of "NA".
         this += listOf("--parse-metadata", "%(release_year,upload_date|)s:%(meta_date)s")
@@ -225,10 +243,13 @@ class YtDlpArguments(private val certificates: String, private val decodesAv1: (
 
     private fun MutableList<String>.addSubtitles(preferences: DownloadPreferences) {
         val subtitles = preferences.subtitles ?: return
-        val embed = subtitles.embed && preferences.type != MediaType.Audio
-        if (embed) this += "--embed-subs"
-        if (!embed || subtitles.keepFiles) this += "--write-subs"
+        // Without this, yt-dlp would embed the automatic ones only.
+        this += "--write-subs"
         if (subtitles.automatic) this += "--write-auto-subs"
+        if (subtitles.embed && preferences.type != MediaType.Audio) {
+            this += "--embed-subs"
+            if (!subtitles.keepFiles) this += listOf("--compat-options", "no-keep-subs")
+        }
         if (!subtitles.translated) skipTranslatedSubtitles()
         if (subtitles.languages.isNotEmpty()) this += listOf("--sub-langs", subtitles.languages)
         subtitles.conversion.format?.let { this += listOf("--convert-subs", it) }
@@ -248,9 +269,11 @@ class YtDlpArguments(private val certificates: String, private val decodesAv1: (
             this += preferences.title.replace("\\", "\\\\")
         }
         // The item was asked for by itself, so yt-dlp does not know that it is part of a playlist.
-        if (item != null && item.playlistTitle.isNotEmpty()) {
-            this += listOf("--parse-metadata", item.playlistTitle.asField("playlist"))
+        if (item != null) {
             this += listOf("--parse-metadata", "${item.index}".asField("playlist_index"))
+            if (item.playlistTitle.isNotEmpty()) {
+                this += listOf("--parse-metadata", item.playlistTitle.asField("playlist"))
+            }
         }
 
         val folder = buildString {
@@ -301,7 +324,12 @@ class YtDlpArguments(private val certificates: String, private val decodesAv1: (
                 "/%(section_number)d - %(section_title).200B" +
                 OutputTemplate.EXTENSION
         const val CROP_TO_SQUARE =
-            "ThumbnailsConvertor+ffmpeg_o:-c:v mjpeg -vf " +
+            "ThumbnailsConvertor+ffmpeg_o:-vf " +
                 "crop=\"'if(gt(ih,iw),iw,ih)':'if(gt(iw,ih),ih,iw)'\""
+
+        /** A link can lead to music although the user asked for a video. */
+        val MKV_UNLESS_AUDIO =
+            listOf("aac", "aiff", "alac", "flac", "m4a", "mka", "mp3", "ogg", "opus", "wav")
+                .joinToString("") { "$it>$it/" } + "mkv"
     }
 }

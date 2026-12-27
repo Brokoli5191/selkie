@@ -77,6 +77,7 @@ import app.brokoli5191.selkie.R
 import app.brokoli5191.selkie.download.Downloader
 import app.brokoli5191.selkie.download.OutputTemplate
 import app.brokoli5191.selkie.download.Task
+import app.brokoli5191.selkie.service.toSizeText
 import app.brokoli5191.selkie.settings.DownloadSettings
 import app.brokoli5191.selkie.storage.MediaLibrary
 import app.brokoli5191.selkie.ui.common.booleanState
@@ -402,12 +403,13 @@ fun DownloadDirectoryPreferences(
                     showClearTempDialog = false
                     scope.launch(Dispatchers.IO) {
                         // Whatever belongs to a download that can still go on has to stay.
-                        val kept = downloader.tasks.value.mapTo(mutableSetOf(), Task::id)
-                        val count = library.deleteStagingAllBut(kept)
+                        val size = library.deleteStagingAllBut {
+                            downloader.tasks.value.mapTo(mutableSetOf(), Task::id)
+                        }
 
                         withContext(Dispatchers.Main) {
                             snackbarHostState.showSnackbar(
-                                resources.getString(R.string.clear_temp_files_count, count),
+                                resources.getString(R.string.freed_space, size.toSizeText(context)),
                             )
                         }
                     }

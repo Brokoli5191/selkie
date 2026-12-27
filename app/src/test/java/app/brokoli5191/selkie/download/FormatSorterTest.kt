@@ -1,0 +1,91 @@
+package app.brokoli5191.selkie.download
+
+import app.brokoli5191.selkie.media.MediaType
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+class FormatSorterTest {
+    private fun DownloadPreferences.fields(decodesAv1: Boolean = true): List<String> =
+        formatSorter(decodesAv1).split(',')
+
+    private val types = listOf(MediaType.Video, MediaType.Audio)
+
+    /** Every combination of what the settings offer. */
+    private val choices: List<DownloadPreferences> =
+        types
+            .map { DownloadPreferences(type = it) }
+            .flatMap { VideoFormat.entries.map { format -> it.copy(videoFormat = format) } }
+            .flatMap { Resolution.entries.map { resolution -> it.copy(resolution = resolution) } }
+            .flatMap { AudioFormat.entries.map { format -> it.copy(audioFormat = format) } }
+            .flatMap { AudioQuality.entries.map { quality -> it.copy(audioQuality = quality) } }
+
+    @Test
+    fun `the language comes first, whatever else the user prefers`() = choices.forEach {
+        if (it.type == MediaType.Video || it.formatSorter(true).isNotEmpty()) {
+            assertEquals("$it", "lang", it.fields().first())
+        }
+    }
+
+    // YouTube brings an order of its own, in which the language stands almost at the end.
+    @Test
+    fun `the language also counts for audio without any preset`() {
+        assertEquals("lang", DownloadPreferences(type = MediaType.Audio).formatSorter(true))
+    }
+
+    @Test
+    fun `the language is left out if the user does not care about it`() = choices.forEach {
+        assertFalse("$it", "lang" in it.copy(preferOriginalAudio = false).fields())
+    }
+
+    @Test
+    fun `an order that the user typed in stays as it is`() {
+        val typed = "+size, br ,res:720"
+
+        for (choice in choices.map { it.copy(customSorting = typed) }) {
+            assertEquals(typed, choice.formatSorter(true))
+            assertEquals(typed, choice.copy(preferOriginalAudio = false).formatSorter(true))
+        }
+    }
+
+    @Test
+    fun `quality puts the resolution before the codec`() {
+        val fields =
+            DownloadPreferences(videoFormat = VideoFormat.Quality, resolution = Resolution.P1080)
+                .fields()
+
+        assertTrue(fields.indexOf("res:1080") < fields.indexOf("vcodec:av01"))
+    }
+
+    @Test
+    fun `compatibility puts the codec before the resolution`() {
+        val fields =
+            DownloadPreferences(videoFormat = VideoFormat.Compatible, resolution = Resolution.P2160)
+                .fields()
+
+        assertTrue(fields.indexOf("vcodec:h264") in 0 until fields.indexOf("res:2160"))
+    }
+
+    @Test
+    fun `a phone that is slow with AV1 gets VP9`() {
+        val fields = DownloadPreferences().fields(decodesAv1 = false)
+
+        assertTrue("vcodec:vp9.2" in fields)
+        assertFalse("vcodec:av01" in fields)
+    }
+
+    @Test
+    fun `music is not sorted by its picture`() {
+        val fields =
+            DownloadPreferences(
+                    type = MediaType.Audio,
+                    resolution = Resolution.P720,
+                    audioFormat = AudioFormat.M4a,
+                    audioQuality = AudioQuality.Kbps128,
+                )
+                .fields()
+
+        assertEquals(listOf("lang", "acodec:aac", "abr~128"), fields)
+    }
+}

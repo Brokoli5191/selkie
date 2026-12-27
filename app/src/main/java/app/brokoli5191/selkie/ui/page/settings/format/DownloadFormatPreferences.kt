@@ -9,6 +9,7 @@ import androidx.compose.material.icons.outlined.Crop
 import androidx.compose.material.icons.outlined.HighQuality
 import androidx.compose.material.icons.outlined.Movie
 import androidx.compose.material.icons.outlined.MusicNote
+import androidx.compose.material.icons.outlined.RecordVoiceOver
 import androidx.compose.material.icons.outlined.Sort
 import androidx.compose.material.icons.outlined.SpatialAudioOff
 import androidx.compose.material.icons.outlined.Subtitles
@@ -57,6 +58,7 @@ import app.brokoli5191.selkie.util.FORMAT_SELECTION
 import app.brokoli5191.selkie.util.FORMAT_SORTING
 import app.brokoli5191.selkie.util.MERGE_MULTI_AUDIO_STREAM
 import app.brokoli5191.selkie.util.MERGE_OUTPUT_MKV
+import app.brokoli5191.selkie.util.PREFER_ORIGINAL_AUDIO
 import app.brokoli5191.selkie.util.PreferenceStrings
 import app.brokoli5191.selkie.util.PreferenceUtil
 import app.brokoli5191.selkie.util.PreferenceUtil.getBoolean
@@ -87,6 +89,7 @@ fun DownloadFormatPreferences(onNavigateBack: () -> Unit, navigateToSubtitlePage
     val embedSubtitle by EMBED_SUBTITLE.booleanState
     var remuxToMkv by MERGE_OUTPUT_MKV.booleanState
     var embedMetadata by EMBED_METADATA.booleanState
+    var prefersOriginalAudio by PREFER_ORIGINAL_AUDIO.booleanState
 
     var showAudioFormatDialog by remember { mutableStateOf(false) }
     var showAudioQualityDialog by remember { mutableStateOf(false) }
@@ -141,6 +144,20 @@ fun DownloadFormatPreferences(onNavigateBack: () -> Unit, navigateToSubtitlePage
                         onClick = {
                             audioSwitch = !audioSwitch
                             PreferenceUtil.updateValue(EXTRACT_AUDIO, audioSwitch)
+                        },
+                    )
+                }
+                item {
+                    PreferenceSwitch(
+                        title = stringResource(R.string.prefer_original_audio),
+                        description = stringResource(R.string.prefer_original_audio_desc),
+                        icon = Icons.Outlined.RecordVoiceOver,
+                        isChecked = prefersOriginalAudio,
+                        // A sorter that the user typed in is taken as it is.
+                        enabled = !isCustomCommandEnabled && !isFormatSortingEnabled,
+                        onClick = {
+                            prefersOriginalAudio = !prefersOriginalAudio
+                            PREFER_ORIGINAL_AUDIO.updateBoolean(prefersOriginalAudio)
                         },
                     )
                 }

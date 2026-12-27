@@ -1,0 +1,332 @@
+package app.brokoli5191.selkie.download
+
+import app.brokoli5191.selkie.media.MediaType
+import app.brokoli5191.selkie.storage.Staging
+import java.io.File
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+/** What yt-dlp makes of the arguments is checked in [RealYtDlpTest]. */
+class YtDlpArgumentsTest {
+    private val arguments = YtDlpArguments("/etc/cert.pem") { true }
+    private val staging = Staging(File("/tasks/1"))
+    private val url = "https://example.com/watch"
+
+    private fun download(
+        preferences: DownloadPreferences = DownloadPreferences(),
+        item: PlaylistItem? = null,
+        connection: ConnectionSettings = ConnectionSettings(),
+        known: File? = null,
+    ) = arguments.download(url, item, preferences, connection, staging, known)
+
+    private fun lookUp(
+        preferences: DownloadPreferences = DownloadPreferences(),
+        connection: ConnectionSettings = ConnectionSettings(),
+        wholePlaylist: Boolean = false,
+    ) = arguments.lookUp(url, preferences, connection, wholePlaylist)
+
+    /** What stands behind each occurrence of [option]. */
+    private fun List<String>.valuesOf(option: String): List<String> =
+        zipWithNext().filter { it.first == option }.map { it.second }
+
+    private fun List<String>.valueOf(option: String): String? = valuesOf(option).singleOrNull()
+
+    // Looking up
+
+    @Test
+    fun `a lookup gives up after 15 seconds of silence and three more attempts`() {
+        val command = lookUp()
+
+        assertEquals("15", command.valueOf("--socket-timeout"))
+        assertEquals("3", command.valueOf("--retries"))
+    }
+
+    @Test
+    fun `a lookup asks for the playlist only if that is wanted`() {
+        assertTrue("--yes-playlist" in lookUp(wholePlaylist = true))
+        assertTrue("--no-playlist" in lookUp(wholePlaylist = false))
+        assertFalse("--yes-playlist" in lookUp(wholePlaylist = false))
+    }
+
+    @Test
+    fun `a lookup suggests the formats that the download would take`() {
+        val video = DownloadPreferences(resolution = Resolution.P720)
+        val audio = video.copy(type = MediaType.Audio, audioFormat = AudioFormat.Opus)
+
+        for (preferences in listOf(video, audio)) {
+            val lookUp = lookUp(preferences)
+            val download = download(preferences)
+            assertEquals(download.valueOf("--format-sort"), lookUp.valueOf("--format-sort"))
+            assertEquals("--extract-audio" in download, "--extract-audio" in lookUp)
+        }
+    }
+
+    @Test
+    fun `a link is never taken for an option`() {
+        val command =
+            arguments.lookUp("--exec=x", DownloadPreferences(), ConnectionSettings(), false)
+
+        assertEquals(listOf("--", "--exec=x"), command.takeLast(2))
+        assertEquals(listOf("--", url), download().takeLast(2))
+    }
+
+    // The connection
+
+    @Test
+    fun `the connection settings reach lookups and downloads`() {
+        val connection =
+            ConnectionSettings(
+                cookies = File("/private/cookies.txt"),
+                userAgent = "Mozilla/5.0 (X11; rv:1)",
+                proxy = "socks5://127.0.0.1:9050",
+                forceIpv4 = true,
+                verbose = true,
+            )
+
+        for (command in
+            listOf(lookUp(connection = connection), download(connection = connection))) {
+            assertEquals("/private/cookies.txt", command.valueOf("--cookies"))
+            assertEquals("User-Agent:Mozilla/5.0 (X11; rv:1)", command.valueOf("--add-headers"))
+            assertEquals("socks5://127.0.0.1:9050", command.valueOf("--proxy"))
+            assertTrue("--force-ipv4" in command)
+            assertTrue("--verbose" in command)
+        }
+    }
+
+    @Test
+    fun `nothing is said about the connection if nothing is set`() {
+        val options =
+            listOf("--cookies", "--add-headers", "--proxy", "--force-ipv4", "--verbose") +
+                listOf("--downloader", "--limit-rate", "--download-archive") +
+                "--concurrent-fragments"
+
+        assertEquals(emptyList<String>(), download().filter { it in options })
+        assertEquals(emptyList<String>(), lookUp().filter { it in options })
+    }
+
+    @Test
+    fun `speed limit and archive are passed on`() {
+        val command =
+            download(connection = ConnectionSettings(maxRate = 500, archive = File("/a.txt")))
+
+        assertEquals("500K", command.valueOf("--limit-rate"))
+        assertEquals("/a.txt", command.valueOf("--download-archive"))
+    }
+
+    // An archive must not hide a video from somebody who only wants to look at it.
+    @Test
+    fun `a lookup ignores the archive`() {
+        val connection = ConnectionSettings(archive = File("/a.txt"))
+
+        assertFalse("--download-archive" in lookUp(connection = connection))
+    }
+
+    @Test
+    fun `aria2c replaces the parallel fragments and trusts the given authorities`() {
+        val connection = ConnectionSettings(concurrentFragments = 8)
+
+        val without = download(connection = connection)
+        val with = download(connection = connection.copy(useAria2c = true))
+
+        assertEquals("8", without.valueOf("--concurrent-fragments"))
+        assertFalse("--downloader" in without)
+        assertEquals("libaria2c.so", with.valueOf("--downloader"))
+        assertTrue("--ca-certificate=/etc/cert.pem" in with.valueOf("--downloader-args").orEmpty())
+        assertFalse("--concurrent-fragments" in with)
+    }
+
+    // Formats
+
+    @Test
+    fun `a typed order replaces the one that Selkie builds`() {
+        val command = download(DownloadPreferences(customSorting = "+size"))
+
+        assertEquals("+size", command.valueOf("--format-sort"))
+    }
+
+    @Test
+    fun `picked formats are taken without sorting`() {
+        val command = download(DownloadPreferences(formatId = "137+140", customSorting = "+size"))
+
+        assertEquals("137+140", command.valueOf("--format"))
+        assertFalse("--format-sort" in command)
+        assertFalse("--audio-multistreams" in command)
+    }
+
+    // The user looked at the list and chose Opus. In Seal it stayed Opus.
+    @Test
+    fun `a picked format is not converted`() {
+        val command =
+            download(
+                DownloadPreferences(
+                    type = MediaType.Audio,
+                    formatId = "251",
+                    audioConversion = AudioConversion.Mp3,
+                ),
+            )
+
+        assertFalse("--audio-format" in command)
+    }
+
+    @Test
+    fun `music is converted in the wanted quality`() {
+        val command =
+            download(
+                DownloadPreferences(
+                    type = MediaType.Audio,
+                    audioConversion = AudioConversion.Mp3,
+                    audioQuality = AudioQuality.Kbps128,
+                ),
+            )
+
+        assertEquals("mp3", command.valueOf("--audio-format"))
+        assertEquals("128K", command.valueOf("--audio-quality"))
+    }
+
+    // Folders and names
+
+    @Test
+    fun `everything stays in the folders of the task`() {
+        val command = download()
+
+        assertEquals(
+            setOf(
+                "home:${staging.media.path}",
+                "temp:${staging.parts.path}",
+                "thumbnail:${staging.images.path}",
+            ),
+            command.valuesOf("--paths").toSet(),
+        )
+    }
+
+    @Test
+    fun `a playlist without a title gets no folder`() {
+        val preferences = DownloadPreferences(folderPerPlaylist = true)
+
+        assertEquals(
+            OutputTemplate.TITLE_AND_ID,
+            download(preferences, PlaylistItem("", 1, isPicked = false)).valueOf("--output"),
+        )
+        assertEquals(OutputTemplate.TITLE_AND_ID, download(preferences).valueOf("--output"))
+    }
+
+    @Test
+    fun `the folder of the website contains the one of the playlist`() {
+        val preferences = DownloadPreferences(folderPerPlaylist = true, folderPerWebsite = true)
+
+        val command = download(preferences, PlaylistItem("Mix", 1, isPicked = false))
+
+        assertEquals(
+            "%(extractor_key)s/%(playlist)s/${OutputTemplate.TITLE_AND_ID}",
+            command.valueOf("--output"),
+        )
+    }
+
+    @Test
+    fun `restricted names are asked for only if the user wants them`() {
+        assertTrue(
+            "--restrict-filenames" in download(DownloadPreferences(restrictFilenames = true)),
+        )
+        assertFalse("--restrict-filenames" in download())
+    }
+
+    // Parts and playlists
+
+    @Test
+    fun `clips get a range each and no chapters`() {
+        val command =
+            download(DownloadPreferences(clips = listOf(VideoClip(0, 5), VideoClip(60, 90))))
+
+        assertEquals(listOf("*0-5", "*60-90"), command.valuesOf("--download-sections"))
+        assertFalse("--embed-chapters" in command)
+    }
+
+    @Test
+    fun `only the wanted item of a playlist is downloaded`() {
+        val picked = download(item = PlaylistItem("Mix", 7, isPicked = true))
+        val own = download(item = PlaylistItem("Mix", 7, isPicked = false))
+
+        assertEquals("7", picked.valueOf("--playlist-items"))
+        assertFalse("--no-playlist" in picked)
+        assertFalse("--playlist-items" in own)
+        assertTrue("--no-playlist" in own)
+    }
+
+    @Test
+    fun `an earlier answer is used instead of the link`() {
+        val command = download(known = File("/cache/answer.json"))
+
+        assertEquals("/cache/answer.json", command.valueOf("--load-info-json"))
+        assertFalse(url in command)
+    }
+
+    // Extras
+
+    @Test
+    fun `SponsorBlock is only asked if there is something to cut out`() {
+        val command = download(DownloadPreferences(sponsorBlock = "sponsor,intro"))
+
+        assertEquals("sponsor,intro", command.valueOf("--sponsorblock-remove"))
+        assertFalse("--sponsorblock-remove" in download())
+    }
+
+    @Test
+    fun `subtitles are chosen by language and kind`() {
+        val subtitles = SubtitlePreferences(languages = "en.*,de", automatic = true)
+
+        val command = download(DownloadPreferences(subtitles = subtitles))
+
+        assertEquals("en.*,de", command.valueOf("--sub-langs"))
+        assertTrue(command.containsAll(listOf("--write-subs", "--write-auto-subs")))
+        assertEquals("youtube:skip=translated_subs", command.valueOf("--extractor-args"))
+    }
+
+    @Test
+    fun `translated subtitles are not skipped if the user wants them`() {
+        val preferences =
+            DownloadPreferences(
+                subtitles = SubtitlePreferences(automatic = true, translated = true),
+            )
+
+        assertFalse("--extractor-args" in download(preferences))
+        assertFalse("--extractor-args" in lookUp(preferences))
+    }
+
+    @Test
+    fun `music gets its subtitles as files because it cannot hold them`() {
+        val preferences =
+            DownloadPreferences(
+                type = MediaType.Audio,
+                subtitles = SubtitlePreferences(embed = true),
+            )
+
+        val command = download(preferences)
+
+        assertTrue("--write-subs" in command)
+        assertFalse("--embed-subs" in command)
+    }
+
+    // Commands
+
+    @Test
+    fun `a command gets all links, and none is taken for an option`() {
+        val urls = listOf("https://a.example", "--exec=x")
+
+        val command = arguments.command(urls, File("/t/config.txt"), File("/t/results.txt"))
+
+        assertEquals("/t/config.txt", command.valueOf("--config-locations"))
+        assertEquals(listOf("--") + urls, command.takeLast(3))
+    }
+
+    @Test
+    fun `a command without any settings only gets the template`() {
+        val config = arguments.commandConfig("--foo", ConnectionSettings(), null, false)
+
+        assertEquals("--foo", config.trim().lines().last())
+        assertFalse("--paths" in config)
+        assertFalse("--restrict-filenames" in config)
+        assertFalse("--download-archive" in config)
+    }
+}
