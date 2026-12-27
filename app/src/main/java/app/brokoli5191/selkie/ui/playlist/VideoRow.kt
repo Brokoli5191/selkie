@@ -15,9 +15,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
-import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import app.brokoli5191.selkie.R
@@ -25,8 +23,10 @@ import app.brokoli5191.selkie.media.MediaType
 import app.brokoli5191.selkie.ui.component.LengthLabel
 import app.brokoli5191.selkie.ui.component.MediaPreview
 import app.brokoli5191.selkie.ui.component.RowPlace
+import app.brokoli5191.selkie.ui.component.isNarrow
 import app.brokoli5191.selkie.ui.text.lengthText
 import app.brokoli5191.selkie.ui.theme.counting
+import app.brokoli5191.selkie.ui.theme.hasLargeText
 
 internal val PictureWidth = 96.dp
 
@@ -39,9 +39,9 @@ internal val PictureWidth = 96.dp
 @Composable
 internal fun RowPlace.VideoRow(video: ListedVideo, isChosen: Boolean, onToggle: () -> Unit) {
     val haptics = LocalHapticFeedback.current
-    val hasLargeText = LocalDensity.current.fontScale > 1.5f
+    val hasLargeText = hasLargeText
     // Beside a picture there would only be room for one word per line.
-    val isStacked = hasLargeText || LocalWindowInfo.current.containerDpSize.width < 340.dp
+    val isStacked = isNarrow
     val isAvailable = video.loss == null
     val details =
         listOfNotNull(

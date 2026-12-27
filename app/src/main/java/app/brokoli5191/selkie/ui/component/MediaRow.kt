@@ -9,8 +9,10 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -64,5 +66,11 @@ fun MediaTitle(title: String, modifier: Modifier = Modifier) {
     )
 }
 
-/** Of a picture beside a title. Large letters need the space more than the picture does. */
-@Composable fun smallPictureWidth(): Dp = if (hasLargeText) 72.dp else 104.dp
+/** Of a picture beside a title. In a narrow window the title needs the space more. */
+@Composable fun smallPictureWidth(): Dp = if (isNarrow) 72.dp else 104.dp
+
+/** Whether a large picture and a title beside it leave each other too little space. */
+val isNarrow: Boolean
+    @Composable
+    @ReadOnlyComposable
+    get() = hasLargeText || LocalWindowInfo.current.containerDpSize.width < 340.dp

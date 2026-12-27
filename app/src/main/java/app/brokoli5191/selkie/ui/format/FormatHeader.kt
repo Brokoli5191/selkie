@@ -16,8 +16,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
@@ -33,6 +31,7 @@ import app.brokoli5191.selkie.ui.component.IconAction
 import app.brokoli5191.selkie.ui.component.LengthLabel
 import app.brokoli5191.selkie.ui.component.MediaPreview
 import app.brokoli5191.selkie.ui.component.TextDialog
+import app.brokoli5191.selkie.ui.component.isNarrow
 
 /** What the page is about. Large letters and narrow windows get the picture above the title. */
 @Composable
@@ -44,10 +43,7 @@ internal fun FormatHeader(
     modifier: Modifier = Modifier,
 ) {
     val media = remember(info) { info.toMediaInfo() }
-    val isStacked =
-        LocalDensity.current.fontScale > 1.5f ||
-            LocalWindowInfo.current.containerDpSize.width < 340.dp
-    if (isStacked) {
+    if (isNarrow) {
         Column(modifier.padding(start = 8.dp, bottom = 16.dp)) {
             Picture(media, info.isSoundOnly, onOpenPicture)
             Title(title, media.uploader, onRename, Modifier.padding(top = 12.dp))
