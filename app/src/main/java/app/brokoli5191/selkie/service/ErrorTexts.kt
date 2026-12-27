@@ -1,0 +1,74 @@
+package app.brokoli5191.selkie.service
+
+import androidx.annotation.StringRes
+import app.brokoli5191.selkie.R
+import app.brokoli5191.selkie.download.TaskError
+import app.brokoli5191.selkie.errors.ErrorCategory
+import app.brokoli5191.selkie.errors.Remedy
+
+/** What went wrong, in a few words. */
+@get:StringRes
+val TaskError.title: Int
+    get() =
+        when (category) {
+            ErrorCategory.LoginRequired -> R.string.problem_login
+            ErrorCategory.ExtractorBroken -> R.string.problem_broken
+            ErrorCategory.Unavailable -> R.string.problem_unavailable
+            ErrorCategory.GeoBlocked -> R.string.problem_geo
+            ErrorCategory.Drm -> R.string.problem_drm
+            ErrorCategory.FormatUnavailable -> R.string.problem_format
+            ErrorCategory.UnsupportedSite -> R.string.problem_unsupported
+            ErrorCategory.Network -> R.string.problem_network
+            ErrorCategory.StorageFull -> R.string.problem_storage
+            ErrorCategory.FolderProblem -> R.string.problem_folder
+            ErrorCategory.NoVideoInPost -> R.string.problem_no_video
+            ErrorCategory.Playlist -> R.string.problem_playlist
+            ErrorCategory.AlreadyInArchive -> R.string.problem_archive
+            ErrorCategory.Unknown ->
+                when (step) {
+                    TaskError.Step.LookUp -> R.string.fetch_info_error_msg
+                    TaskError.Step.Download -> R.string.download_error_msg
+                }
+        }
+
+/**
+ * What to do about it, or why nobody can do anything.
+ *
+ * @param isNewest whether this has happened with the newest yt-dlp there is
+ */
+@StringRes
+fun TaskError.advice(isNewest: Boolean): Int =
+    when (category) {
+        ErrorCategory.LoginRequired -> R.string.problem_login_msg
+        ErrorCategory.ExtractorBroken ->
+            if (isNewest) R.string.problem_broken_newest_msg else R.string.problem_broken_msg
+
+        ErrorCategory.Unavailable -> R.string.problem_unavailable_msg
+        ErrorCategory.GeoBlocked -> R.string.problem_geo_msg
+        ErrorCategory.Drm -> R.string.problem_drm_msg
+        ErrorCategory.FormatUnavailable -> R.string.problem_format_msg
+        ErrorCategory.UnsupportedSite -> R.string.problem_unsupported_msg
+        ErrorCategory.Network -> R.string.problem_network_msg
+        ErrorCategory.StorageFull -> R.string.problem_storage_msg
+        ErrorCategory.FolderProblem -> R.string.problem_folder_msg
+        ErrorCategory.NoVideoInPost -> R.string.problem_no_video_msg
+        ErrorCategory.Playlist -> R.string.problem_playlist_msg
+        ErrorCategory.AlreadyInArchive -> R.string.problem_archive_msg
+        ErrorCategory.Unknown -> R.string.problem_unknown_msg
+    }
+
+/** What the button says. */
+@get:StringRes
+val Remedy.label: Int
+    get() =
+        when (this) {
+            Remedy.SignIn -> R.string.sign_in
+            Remedy.UpdateAndRetry -> R.string.update_and_retry
+            Remedy.ChooseFormat -> R.string.choose_other_format
+            Remedy.ChooseVideos -> R.string.choose_videos
+            Remedy.Retry -> R.string.retry
+            Remedy.FreeSpace -> R.string.open_storage_settings
+            Remedy.ChooseFolder -> R.string.choose_folder
+            Remedy.DownloadAnyway -> R.string.download_anyway
+            Remedy.ShowDetails -> R.string.show_details
+        }

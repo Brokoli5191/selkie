@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- What went wrong in a few words, and then what to do about it -->
+    <string name="problem_login">Sign in needed</string>
+    <string name="problem_login_msg">Sign in to the website once, and Selkie uses that login from then on.</string>
+    <string name="problem_broken">The website has changed</string>
+    <string name="problem_broken_msg">yt-dlp does not understand it any more, but a newer version usually does.</string>
+    <string name="problem_broken_newest_msg">Even the newest yt-dlp does not understand it yet. Try it again in a few days.</string>
+    <string name="problem_unavailable">Not available</string>
+    <string name="problem_unavailable_msg">It is private, was deleted or is not out yet. The website may say more about it.</string>
+    <string name="problem_geo">Blocked in your country</string>
+    <string name="problem_geo_msg">The website shows it only to people in other countries.</string>
+    <string name="problem_drm">Copy protection</string>
+    <string name="problem_drm_msg">This is protected with DRM. Selkie cannot download it, and no update will change that.</string>
+    <string name="problem_format">Format not available</string>
+    <string name="problem_format_msg">The website has this in other formats only, so pick one of them.</string>
+    <string name="problem_unsupported">Website not supported</string>
+    <string name="problem_unsupported_msg">yt-dlp finds nothing to download behind this link. Check that it leads to the video itself.</string>
+    <string name="problem_network">Connection problem</string>
+    <string name="problem_network_msg">The website cannot be reached or has too much to do. Try it again in a few minutes.</string>
+    <string name="problem_storage">No space left</string>
+    <string name="problem_storage_msg">Make some room on your phone. The download then goes on where it stopped.</string>
+    <string name="problem_folder">Cannot save the file</string>
+    <string name="problem_folder_msg">The folder is gone, or Android does not let Selkie save this there. Choose another one.</string>
+    <string name="problem_no_video">No video in this post</string>
+    <string name="problem_no_video_msg">There are only pictures or text in it.</string>
+    <string name="problem_playlist">This is a playlist</string>
+    <string name="problem_playlist_msg">Choose which of its videos you want.</string>
+    <string name="problem_archive">Downloaded before</string>
+    <string name="problem_archive_msg">It is in the archive, so yt-dlp has left it out.</string>
+    <string name="problem_unknown_msg">The details say what exactly has happened.</string>
+
+    <!-- What helps, as the label of a button -->
+    <string name="sign_in">Sign in</string>
+    <string name="update_and_retry">Update and retry</string>
+    <string name="choose_other_format">Choose another format</string>
+    <string name="open_storage_settings">Open storage settings</string>
+    <string name="choose_folder">Choose folder</string>
+    <string name="download_anyway">Download anyway</string>
+    <string name="show_details">Show details</string>
+    <string name="copy">Copy</string>
+
+    <string name="state_updating_yt_dlp">Updating yt-dlp</string>
+    <string name="state_updating_yt_dlp_later">Updates yt-dlp as soon as the running downloads are done</string>
+</resources>

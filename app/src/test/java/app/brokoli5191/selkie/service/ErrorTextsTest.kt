@@ -1,0 +1,97 @@
+package app.brokoli5191.selkie.service
+
+import android.content.Context
+import android.content.res.Configuration
+import androidx.test.core.app.ApplicationProvider
+import app.brokoli5191.selkie.download.TaskError
+import app.brokoli5191.selkie.errors.ErrorCategory
+import app.brokoli5191.selkie.errors.Remedy
+import app.brokoli5191.selkie.errors.remedy
+import java.util.Locale
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotEquals
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+
+@RunWith(RobolectricTestRunner::class)
+class ErrorTextsTest {
+    private val context: Context = ApplicationProvider.getApplicationContext()
+
+    private fun error(category: ErrorCategory, step: TaskError.Step = TaskError.Step.Download) =
+        TaskError(category, "message", step)
+
+    private fun textsIn(locale: Locale): Context {
+        val configuration = Configuration(context.resources.configuration)
+        configuration.setLocale(locale)
+        return context.createConfigurationContext(configuration)
+    }
+
+    @Test
+    fun `every error has the button that helps against it`() {
+        assertEquals(
+            mapOf(
+                ErrorCategory.LoginRequired to Remedy.SignIn,
+                ErrorCategory.ExtractorBroken to Remedy.UpdateAndRetry,
+                ErrorCategory.Unavailable to null,
+                ErrorCategory.GeoBlocked to null,
+                ErrorCategory.Drm to null,
+                ErrorCategory.FormatUnavailable to Remedy.ChooseFormat,
+                ErrorCategory.UnsupportedSite to null,
+                ErrorCategory.Network to Remedy.Retry,
+                ErrorCategory.StorageFull to Remedy.FreeSpace,
+                ErrorCategory.FolderProblem to Remedy.ChooseFolder,
+                ErrorCategory.NoVideoInPost to null,
+                ErrorCategory.Playlist to Remedy.ChooseVideos,
+                ErrorCategory.AlreadyInArchive to Remedy.DownloadAnyway,
+                ErrorCategory.Unknown to Remedy.ShowDetails,
+            ),
+            ErrorCategory.entries.associateWith { it.remedy },
+        )
+    }
+
+    @Test
+    fun `every error has its own words in both languages`() {
+        for (locale in listOf(Locale.ENGLISH, Locale.GERMAN)) {
+            val texts = textsIn(locale)
+            val titles = ErrorCategory.entries.map { texts.getString(error(it).title) }
+            val advice = ErrorCategory.entries.map { texts.getString(error(it).advice(false)) }
+
+            assertEquals(titles.size, titles.toSet().size)
+            assertEquals(advice.size, advice.toSet().size)
+            advice.forEach { assertTrue(it, it.endsWith(".")) }
+            titles.forEach { assertTrue(it, it.length <= 45 && !it.endsWith(".")) }
+        }
+    }
+
+    @Test
+    fun `the German texts are really in German`() {
+        val (english, german) = listOf(Locale.ENGLISH, Locale.GERMAN).map(::textsIn)
+
+        for (category in ErrorCategory.entries) {
+            val error = error(category)
+            for (text in listOf(error.title, error.advice(false), error.advice(true))) {
+                assertNotEquals(english.getString(text), german.getString(text))
+            }
+        }
+    }
+
+    @Test
+    fun `an unknown error says at least when it happened`() {
+        val texts =
+            TaskError.Step.entries.map {
+                context.getString(error(ErrorCategory.Unknown, it).title)
+            }
+
+        assertEquals(listOf("Could not fetch video info", "Could not download file"), texts)
+    }
+
+    @Test
+    fun `only a newer yt-dlp can make a difference`() {
+        val changed =
+            ErrorCategory.entries.filter { error(it).advice(true) != error(it).advice(false) }
+
+        assertEquals(listOf(ErrorCategory.ExtractorBroken), changed)
+    }
+}

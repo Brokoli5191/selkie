@@ -1,0 +1,38 @@
+package app.brokoli5191.selkie.errors
+
+/** The one thing that most likely helps after something went wrong. */
+enum class Remedy {
+    /** Opens the page of the website where people sign in. */
+    SignIn,
+    /** Gets the newest yt-dlp first. */
+    UpdateAndRetry,
+    ChooseFormat,
+    ChooseVideos,
+    Retry,
+    /** Opens the page of Android that shows what takes up the space. */
+    FreeSpace,
+    ChooseFolder,
+    /** Although it was downloaded before. */
+    DownloadAnyway,
+    ShowDetails,
+}
+
+/** Null if nobody can do anything about it. */
+val ErrorCategory.remedy: Remedy?
+    get() =
+        when (this) {
+            ErrorCategory.LoginRequired -> Remedy.SignIn
+            ErrorCategory.ExtractorBroken -> Remedy.UpdateAndRetry
+            ErrorCategory.FormatUnavailable -> Remedy.ChooseFormat
+            ErrorCategory.Network -> Remedy.Retry
+            ErrorCategory.StorageFull -> Remedy.FreeSpace
+            ErrorCategory.FolderProblem -> Remedy.ChooseFolder
+            ErrorCategory.Playlist -> Remedy.ChooseVideos
+            ErrorCategory.AlreadyInArchive -> Remedy.DownloadAnyway
+            ErrorCategory.Unknown -> Remedy.ShowDetails
+            ErrorCategory.Unavailable,
+            ErrorCategory.GeoBlocked,
+            ErrorCategory.Drm,
+            ErrorCategory.UnsupportedSite,
+            ErrorCategory.NoVideoInPost -> null
+        }
