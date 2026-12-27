@@ -112,13 +112,19 @@ class History(
                             DownloadedFile(
                                 entryId = 0,
                                 path = it,
-                                type = savedFiles.typeOf(it) ?: MediaType.Video,
+                                type = typeOf(it, info),
                                 size = savedFiles.size(it),
                             )
                         },
                 ),
             )
         }
+
+    /** A song can be in a file that has the name of a video, such as "Lanterns.webm". */
+    private fun typeOf(path: String, info: MediaInfo): MediaType {
+        val type = savedFiles.typeOf(path) ?: MediaType.Video
+        return if (type == MediaType.Video && info.isAudioOnly) MediaType.Audio else type
+    }
 
     /**
      * Forgets some entries.

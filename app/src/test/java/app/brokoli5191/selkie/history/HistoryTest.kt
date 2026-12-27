@@ -5,6 +5,7 @@ import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
 import app.brokoli5191.selkie.database.AppDatabase
 import app.brokoli5191.selkie.download.MediaInfo
+import app.brokoli5191.selkie.download.MediaStream
 import app.brokoli5191.selkie.media.MediaType
 import app.brokoli5191.selkie.storage.SavedFiles
 import java.io.File
@@ -151,6 +152,18 @@ class HistoryTest {
         )
         assertEquals(setOf(MediaType.Audio, MediaType.Image), entry.types)
         assertEquals(7L, entry.size)
+    }
+
+    @Test
+    fun `a song stays a song in a file that could be a video`() = runTest {
+        fun info(videoCodec: String?) =
+            MediaInfo(streams = listOf(MediaStream("251", "webm", videoCodec, audioCodec = "opus")))
+
+        val song = add("a", file("a.webm"), file("a.jpg"), info = info(videoCodec = null))
+        val video = add("b", file("b.webm"), info = info(videoCodec = "vp9"))
+
+        assertEquals(setOf(MediaType.Audio, MediaType.Image), song.types)
+        assertEquals(setOf(MediaType.Video), video.types)
     }
 
     @Test
