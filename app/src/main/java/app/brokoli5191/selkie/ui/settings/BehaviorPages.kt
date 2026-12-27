@@ -148,7 +148,7 @@ private fun NetworkPage(
     val scope = rememberCoroutineScope()
     val context = LocalContext.current
     val askForLocalNetwork =
-        rememberLocalNetworkQuestion(openSettings = context::openAppSettings, onAllowed = {})
+        rememberLocalNetworkQuestion(settings, context::openAppSettings, onAllowed = {})
     NetworkSettingsScreen(
         settings = settings,
         onBack = navigator::back,

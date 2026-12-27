@@ -58,8 +58,8 @@ fun DownloadFlow(viewModel: SheetViewModel, settings: Settings, onClosed: () -> 
     val isSettingUp by viewModel.isSettingUp.collectAsStateWithLifecycle(initialValue = false)
     // The sheet has a place for a notice about it, the pages do not.
     var isRefused by rememberSaveable { mutableStateOf(false) }
-    val storage = rememberStorageAccess {
-        isRefused = !viewModel.state.value.step.isOnSheet
+    val storage = rememberStorageAccess { isGranted ->
+        isRefused = !isGranted && !viewModel.state.value.step.isOnSheet
     }
     val context = LocalContext.current
     fun leave() {
@@ -70,6 +70,7 @@ fun DownloadFlow(viewModel: SheetViewModel, settings: Settings, onClosed: () -> 
     val open = rememberFileOpener(messages, ::leave)
     val askForLocalNetwork =
         rememberLocalNetworkQuestion(
+            settings = settings,
             openSettings = context::openAppSettings,
             onAllowed = { viewModel.fix(Remedy.Retry) },
         )

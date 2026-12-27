@@ -66,7 +66,7 @@ class HomePageTest {
             )
         compose.setContent {
             CompositionLocalProvider(LocalActivityResultRegistryOwner provides user) {
-                SelkieTheme { HomePage(RecordingNavigator(), viewModel) }
+                SelkieTheme { HomePage(RecordingNavigator(), viewModel, fakeSettings()) }
             }
         }
     }

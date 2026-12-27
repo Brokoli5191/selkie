@@ -38,41 +38,43 @@ internal fun Context.isGranted(permission: String): Boolean =
 internal class StorageAccess(private val context: Context) {
     lateinit var launcher: ManagedActivityResultLauncher<String, Boolean>
 
-    /** Called each time when the answer is no. */
-    var onDenied: () -> Unit = {}
+    /** Gets each answer, also if somebody has changed it in the settings of Android. */
+    var onChange: (isGranted: Boolean) -> Unit = {}
     private var waiting: (() -> Unit)? = null
 
     var isDenied by mutableStateOf(false)
         private set
 
     fun use(action: () -> Unit) {
-        if (context.canSaveFiles()) {
-            action()
-        } else {
-            waiting = action
-            launcher.launch(Manifest.permission.WRITE_EXTERNAL_STORAGE)
-        }
+        if (context.canSaveFiles()) return action()
+        val isOpen = waiting != null
+        waiting = action
+        // While there is a question already, Android says no to a second one right away.
+        if (!isOpen) launcher.launch(Manifest.permission.WRITE_EXTERNAL_STORAGE)
     }
 
     fun onAnswer(isGranted: Boolean) {
-        isDenied = !isGranted
-        waiting?.takeIf { isGranted }?.invoke()
+        val action = waiting
         waiting = null
-        if (!isGranted) onDenied()
+        isDenied = !isGranted
+        onChange(isGranted)
+        if (isGranted) action?.invoke()
     }
 
     /** The user may have been in the settings of Android in the meantime. */
     fun onResume() {
-        if (context.canSaveFiles()) isDenied = false
+        if (!context.canSaveFiles()) return
+        isDenied = false
+        onChange(true)
     }
 }
 
-/** @param onDenied where [StorageAccess.isDenied] cannot be seen */
+/** @param onChange where [StorageAccess.isDenied] cannot be seen */
 @Composable
-internal fun rememberStorageAccess(onDenied: () -> Unit = {}): StorageAccess {
+internal fun rememberStorageAccess(onChange: (isGranted: Boolean) -> Unit = {}): StorageAccess {
     val context = LocalContext.current
     val access = remember(context) { StorageAccess(context) }
-    access.onDenied = onDenied
+    access.onChange = onChange
     access.launcher = rememberLauncherForActivityResult(RequestPermission(), access::onAnswer)
     LifecycleResumeEffect(access) {
         access.onResume()
@@ -89,6 +91,7 @@ internal fun rememberStorageAccess(onDenied: () -> Unit = {}): StorageAccess {
  */
 @Composable
 internal fun rememberLocalNetworkQuestion(
+    settings: Settings,
     openSettings: () -> Unit,
     onAllowed: () -> Unit,
 ): () -> Unit {
@@ -97,19 +100,25 @@ internal fun rememberLocalNetworkQuestion(
     fun canExplain() =
         activity?.shouldShowRequestPermissionRationale(LocalNetwork.PERMISSION) == true
     var couldExplain by rememberSaveable { mutableStateOf(false) }
+    var isOpen by remember { mutableStateOf(false) }
     val launcher =
         rememberLauncherForActivityResult(RequestPermission()) { isAllowed ->
+            isOpen = false
             when {
                 isAllowed -> onAllowed()
-                // There was no question at all. If somebody has closed the very first one without
-                // an
-                // answer, that looks the same, and the settings are where they can still agree.
-                !couldExplain && !canExplain() -> openSettings()
+                couldExplain || canExplain() -> settings[Memory.RefusedLocalNetwork] = true
+                // There was no question at all. Before the first no, somebody has only closed it.
+                settings[Memory.RefusedLocalNetwork] -> openSettings()
             }
         }
     return {
-        couldExplain = canExplain()
-        launcher.launch(LocalNetwork.PERMISSION)
+        // The window can be gone by the time a sheet has slid out, and then nobody can ask. While
+        // there is a question already, Android says no to a second one right away.
+        if (!isOpen && activity?.isDestroyed != true) {
+            isOpen = true
+            couldExplain = canExplain()
+            launcher.launch(LocalNetwork.PERMISSION)
+        }
     }
 }
 

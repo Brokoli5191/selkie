@@ -20,6 +20,15 @@ class FakeUser : ActivityResultRegistry(), ActivityResultRegistryOwner {
     val questions = mutableListOf<Any?>()
     var saysYes = true
 
+    /** Whether the user takes some time, until [answer]. */
+    var isThinking = false
+    private var answer: (() -> Unit)? = null
+
+    fun answer() {
+        answer?.invoke()
+        answer = null
+    }
+
     override fun <I, O> onLaunch(
         requestCode: Int,
         contract: ActivityResultContract<I, O>,
@@ -31,7 +40,10 @@ class FakeUser : ActivityResultRegistry(), ActivityResultRegistryOwner {
             dispatchResult(requestCode, "content://files/1".toUri())
             return
         }
-        if (saysYes) shadowOf(app).grantPermissions(input as String)
-        dispatchResult(requestCode, saysYes)
+        answer = {
+            if (saysYes) shadowOf(app).grantPermissions(input as String)
+            dispatchResult(requestCode, saysYes)
+        }
+        if (!isThinking) answer()
     }
 }

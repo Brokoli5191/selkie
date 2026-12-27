@@ -17,6 +17,7 @@ import app.brokoli5191.selkie.download.Task
 import app.brokoli5191.selkie.errors.Remedy
 import app.brokoli5191.selkie.history.HistoryEntry
 import app.brokoli5191.selkie.media.MediaType
+import app.brokoli5191.selkie.settings.Settings
 import app.brokoli5191.selkie.ui.component.OtherApps
 import app.brokoli5191.selkie.ui.component.experimental.Sheet
 import app.brokoli5191.selkie.ui.component.rememberOtherApps
@@ -30,9 +31,14 @@ import app.brokoli5191.selkie.ui.sheet.rememberLocalNetworkQuestion
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 import org.koin.androidx.compose.koinViewModel
+import org.koin.compose.koinInject
 
 @Composable
-fun HomePage(navigator: Navigator, viewModel: HomeViewModel = koinViewModel()) {
+fun HomePage(
+    navigator: Navigator,
+    viewModel: HomeViewModel = koinViewModel(),
+    settings: Settings = koinInject(),
+) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     // Not read here, otherwise everything would be drawn again several times a second.
     val progress = viewModel.progress.collectAsStateWithLifecycle()
@@ -51,6 +57,7 @@ fun HomePage(navigator: Navigator, viewModel: HomeViewModel = koinViewModel()) {
     var blockedTask by rememberSaveable { mutableStateOf<String?>(null) }
     val askForLocalNetwork =
         rememberLocalNetworkQuestion(
+            settings = settings,
             openSettings = apps::openAppSettings,
             onAllowed = { blockedTask?.let(viewModel::restart) },
         )

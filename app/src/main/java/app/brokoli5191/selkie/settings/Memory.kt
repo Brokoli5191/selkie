@@ -11,6 +11,10 @@ object Memory : SettingGroup() {
     val LastType = choice("last_type", DownloadKind.Video)
     val WasWelcomed = switch("was_welcomed", false)
     val AskedForNotifications = switch("asked_for_notifications", false)
+
+    /** After the second no, Android neither asks again nor says that there was one. */
+    val RefusedLocalNetwork = switch("refused_local_network", false)
+
     val AppCheck = time("last_app_check")
 
     /** Links for later. */
