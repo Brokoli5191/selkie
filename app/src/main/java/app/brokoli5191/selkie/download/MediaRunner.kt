@@ -18,7 +18,7 @@ class MediaRunner(
     private val retries: LookupRetries,
     private val library: MediaLibrary,
     private val logs: TaskLogs,
-    private val knownInfo: (url: String) -> File?,
+    private val knownInfo: (url: String, isSignedIn: Boolean) -> File?,
     private val remember: Remember,
 ) : TaskRunner {
 
@@ -100,7 +100,9 @@ class MediaRunner(
                         preferences = preferences,
                         connection = connection,
                         staging = staging,
-                        known = if (asksAgain) null else knownInfo(task.url),
+                        known =
+                            if (asksAgain) null
+                            else knownInfo(task.url, connection.cookies != null),
                     )
                 ytDlp.run(command, ::follow)
             }

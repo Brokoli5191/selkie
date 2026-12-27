@@ -9,6 +9,7 @@ import android.webkit.CookieManager
 import android.webkit.WebSettings
 import android.webkit.WebStorage
 import android.webkit.WebView
+import app.brokoli5191.selkie.download.MediaLookup
 import app.brokoli5191.selkie.storage.writeAtomically
 import java.io.File
 import java.util.UUID
@@ -31,6 +32,9 @@ class CookieStore(private val context: Context) {
     private val browserFolder = File(context.dataDir, "app_webview")
 
     private val allCopies = File(context.cacheDir, "cookies")
+
+    /** yt-dlp puts the cookies into what it says about a video, and takes them from there again. */
+    private val answers = MediaLookup.folderIn(context)
 
     /** Every start of the app has its own folder. What is in the others is not used any more. */
     private val copies = File(allCopies, UUID.randomUUID().toString())
@@ -79,7 +83,10 @@ class CookieStore(private val context: Context) {
         } else {
             withContext(Dispatchers.IO) { browserFolder.deleteRecursively() }
         }
-        withContext(Dispatchers.IO) { writing.withLock { write(emptyList()) } }
+        withContext(Dispatchers.IO) {
+            writing.withLock { write(emptyList()) }
+            answers.deleteRecursively()
+        }
     }
 
     /**
@@ -97,6 +104,7 @@ class CookieStore(private val context: Context) {
                     manager.setCookie(address, cookie)
                 }
             }
+            answers.deleteRecursively()
             export().own().size
         }
 

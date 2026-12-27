@@ -1,5 +1,6 @@
 package app.brokoli5191.selkie.download
 
+import android.content.Context
 import app.brokoli5191.selkie.engine.YtDlp
 import app.brokoli5191.selkie.errors.ErrorCategory
 import app.brokoli5191.selkie.errors.YtDlpErrors
@@ -37,13 +38,15 @@ class MediaLookup(
         // The answer can have several megabytes, too much for the thread that draws the screen.
         withContext(dispatcher) {
             try {
+                var isSignedIn = false
                 val output =
                     retries.askUntilAnswered(outputOf = { it }) {
                         connections.use { connection ->
+                            isSignedIn = connection.cookies != null
                             ytDlp.run(arguments.lookUp(url, preferences, connection, wholePlaylist))
                         }
                     }
-                if (output.succeeded) read(url, output.stdout)
+                if (output.succeeded) read(url, isSignedIn, output.stdout)
                 else failed(YtDlpErrors.categoryOf(output.stderr), output.errorMessage())
             } catch (e: Exception) {
                 currentCoroutineContext().ensureActive()
@@ -52,36 +55,42 @@ class MediaLookup(
             }
         }
 
-    private fun read(url: String, answer: String): Result {
+    private fun read(url: String, isSignedIn: Boolean, answer: String): Result {
         if (YtDlpJson.decodeFromString<Kind>(answer).type in PLAYLISTS) {
             return Result.Playlist(YtDlpJson.decodeFromString<PlaylistResult>(answer))
         }
         val info = YtDlpJson.decodeFromString<VideoInfo>(answer)
         // If it cannot be stored, the download asks again. The same link can be looked up twice at
         // a time, from the app and from a sheet above another app.
-        runCatching { synchronized(this) { remember(url, answer) } }
+        runCatching { synchronized(this) { remember(url, isSignedIn, answer) } }
         return Result.Media(info)
     }
 
     /**
      * The complete answer to a recent lookup, for `--load-info-json`. The links in it are valid for
      * a limited time only.
+     *
+     * @param isSignedIn whether cookies are used now. If they were used for the lookup, they are in
+     *   the answer as well, and yt-dlp would send them again.
      */
-    fun find(url: String): File? =
-        fileFor(url).takeIf { now() - it.lastModified() < MAX_AGE.inWholeMilliseconds }
+    fun find(url: String, isSignedIn: Boolean): File? =
+        fileFor(url, isSignedIn).takeIf {
+            now() - it.lastModified() < MAX_AGE.inWholeMilliseconds
+        }
 
-    private fun remember(url: String, answer: String) {
+    private fun remember(url: String, isSignedIn: Boolean, answer: String) {
         folder
             .listFiles()
             .orEmpty()
             .filter { now() - it.lastModified() >= MAX_AGE.inWholeMilliseconds }
             .forEach(File::delete)
-        fileFor(url).writeAtomically(answer)
+        fileFor(url, isSignedIn).writeAtomically(answer)
     }
 
-    private fun fileFor(url: String): File {
+    private fun fileFor(url: String, isSignedIn: Boolean): File {
         val hash = MessageDigest.getInstance("SHA-256").digest(url.encodeToByteArray())
-        return File(folder, hash.joinToString("") { "%02x".format(it) } + ".json")
+        val name = hash.joinToString("") { "%02x".format(it) }
+        return File(folder, if (isSignedIn) "$name-signed-in.json" else "$name.json")
     }
 
     private fun failed(category: ErrorCategory, message: String) =
@@ -97,10 +106,13 @@ class MediaLookup(
         data class Failed(val error: TaskError) : Result
     }
 
-    private companion object {
-        val MAX_AGE = 30.minutes
+    companion object {
+        private val MAX_AGE = 30.minutes
 
         /** The second one is a single video in several files. */
-        val PLAYLISTS = setOf("playlist", "multi_video")
+        private val PLAYLISTS = setOf("playlist", "multi_video")
+
+        /** Where the answers are. Cookies can be in there. */
+        fun folderIn(context: Context) = File(context.cacheDir, "lookups")
     }
 }

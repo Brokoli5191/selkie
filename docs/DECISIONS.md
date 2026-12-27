@@ -134,6 +134,7 @@ Cookies
 
 - The built-in browser only opens encrypted pages with a valid certificate, because people type passwords there. Links to other apps open only after a tap.
 - "Done" saves the login and turns cookies on. Whoever closes the browser without it keeps the website on the list, so it can be removed.
+- yt-dlp writes the cookies of a video into what it says about it, and Selkie keeps that for half an hour for the download. It is deleted when somebody signs out, and not used while cookies are turned off.
 - Removing one website deletes only its cookies, because Android cannot delete the other data of a single website. Removing the last one empties the browser completely.
 - The browser sends no diagnostic data to Google, whatever is set in Android.
 

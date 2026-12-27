@@ -67,7 +67,7 @@ class SavingDownloadsTest {
             retries = LookupRetries({ true }),
             library = library,
             logs = TaskLogs(File(phone.root, "logs")),
-            knownInfo = { null },
+            knownInfo = { _, _ -> null },
             remember = { _, _, files, _ -> history += files },
         )
     }

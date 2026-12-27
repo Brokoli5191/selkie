@@ -3,6 +3,7 @@ package app.brokoli5191.selkie.cookies
 import android.app.Application
 import android.net.Uri
 import androidx.test.core.app.ApplicationProvider
+import app.brokoli5191.selkie.download.MediaLookup
 import java.io.ByteArrayOutputStream
 import java.io.File
 import java.io.IOException
@@ -324,6 +325,28 @@ class CookieStoreTest {
 
         assertEquals(listOf("def"), store.export().map { it.value })
         assertFalse("abc" in store.lend { it.readText() })
+    }
+
+    /** What yt-dlp has said about a video, with the cookies that belong to it. */
+    private fun rememberAnswer(): File {
+        val answer = File(MediaLookup.folderIn(context), "1.json")
+        answer.parentFile!!.mkdirs()
+        answer.writeText("secret")
+        return answer
+    }
+
+    @Test
+    fun `removed cookies are not in the answers of yt-dlp either`() = runTest {
+        Dispatchers.setMain(StandardTestDispatcher(testScheduler))
+        browser.createDatabase { add(".example.com", "id", "abc") }
+
+        val old = rememberAnswer()
+        store.remove("example.com")
+        assertFalse(old.exists())
+
+        val new = rememberAnswer()
+        store.clear()
+        assertFalse(new.exists())
     }
 
     @Test

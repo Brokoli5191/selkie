@@ -33,7 +33,8 @@ class MediaRunnerTest {
     }
     private val logs by lazy { TaskLogs(File(temporary.root, "logs")) }
     private val connections = FakeConnections()
-    private var known: File? = null
+    /** Earlier answers, by whether there were cookies for them. */
+    private val known = mutableMapOf<Boolean, File>()
     private val history = mutableListOf<Pair<MediaInfo, List<String>>>()
     private val updates = RecordedUpdates()
     private var attempts = 0
@@ -77,7 +78,7 @@ class MediaRunnerTest {
             LookupRetries({ true }),
             library,
             logs,
-            { known },
+            { _, isSignedIn -> known[isSignedIn] },
             remember,
         )
 
@@ -523,7 +524,7 @@ class MediaRunnerTest {
 
     @Test
     fun `uses the earlier lookup but not for an entry of a playlist`() = runTest {
-        known = temporary.newFile("known.json")
+        known[false] = temporary.newFile("known.json")
         val ytDlp = FakeYtDlp { _, _ -> ProcessOutput(1) }
 
         runner(ytDlp).run(task())
@@ -533,10 +534,23 @@ class MediaRunnerTest {
         assertFalse("--load-info-json" in ytDlp.calls[1])
     }
 
+    // The cookies are in the answer, and yt-dlp would send them again.
+    @Test
+    fun `an answer for somebody who was signed in is not used without cookies`() = runTest {
+        known[true] = temporary.newFile("known.json")
+        val ytDlp = FakeYtDlp { _, _ -> ProcessOutput(1) }
+
+        runner(ytDlp).run(task())
+        connections.settings = ConnectionSettings(cookies = File("/cookies.txt"))
+        runner(ytDlp).run(task())
+
+        assertEquals(listOf(false, true), ytDlp.calls.map { "--load-info-json" in it })
+    }
+
     // The old answer comes from a yt-dlp that did not understand the website.
     @Test
     fun `asks the website again after yt-dlp was updated`() = runTest {
-        known = temporary.newFile("known.json")
+        known[false] = temporary.newFile("known.json")
         val ytDlp = FakeYtDlp { _, _ -> ProcessOutput(1) }
 
         runner(ytDlp).run(task().copy(wasRepaired = true))

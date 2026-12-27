@@ -185,7 +185,7 @@ fun appModule(context: Context, scope: CoroutineScope): Module = module {
             arguments = get(),
             connections = get(),
             retries = get(),
-            folder = File(context.cacheDir, "lookups"),
+            folder = MediaLookup.folderIn(context),
         )
     }
     single { LocalNetwork(context, settings = get()) }

@@ -64,8 +64,20 @@ class MediaLookupTest {
         val result = lookup.lookUp(url, preferences) as MediaLookup.Result.Media
 
         assertEquals("T", result.info.title)
-        assertEquals(answer, lookup.find(url)?.readText())
-        assertNull(lookup.find("https://odd.test/other"))
+        assertEquals(answer, lookup.find(url, isSignedIn = false)?.readText())
+        assertNull(lookup.find("https://odd.test/other", isSignedIn = false))
+    }
+
+    // The cookies are in the answer, and yt-dlp would send them again.
+    @Test
+    fun `an answer for somebody who was signed in is not used without cookies`() = runTest {
+        connections.settings = ConnectionSettings(cookies = File("cookies.txt"))
+        val lookup = answering("""{"id": "x1", "title": "T", "_type": "video"}""")
+
+        lookup.lookUp(url, preferences)
+
+        assertNull(lookup.find(url, isSignedIn = false))
+        assertTrue(lookup.find(url, isSignedIn = true)!!.exists())
     }
 
     @Test
@@ -74,7 +86,7 @@ class MediaLookupTest {
         lookup.lookUp(url, preferences)
 
         now += 31.minutes.inWholeMilliseconds
-        assertNull(lookup.find(url))
+        assertNull(lookup.find(url, isSignedIn = false))
 
         lookup.lookUp("https://odd.test/other", preferences)
         assertEquals(1, File(temporary.root, "lookups").listFiles()?.size)
@@ -92,7 +104,7 @@ class MediaLookupTest {
         val result = lookup.lookUp(url, preferences) as MediaLookup.Result.Playlist
 
         assertEquals("One", result.playlist.entries?.single()?.title)
-        assertNull(lookup.find(url))
+        assertNull(lookup.find(url, isSignedIn = false))
     }
 
     @Test
