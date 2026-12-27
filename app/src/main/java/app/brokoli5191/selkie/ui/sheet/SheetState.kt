@@ -56,6 +56,17 @@ data class SheetState(
     val playlist: Answer
         get() = if (isAboutPlaylist) answer else wholePlaylist
 
+    /**
+     * What somebody wants of a post with several videos, counted from 1. Null for all of them, and
+     * then they are one download.
+     */
+    val chosenVideos: List<Int>?
+        get() {
+            val post = (answer as? Answer.Playlist)?.takeIf { it.playlist.isPost } ?: return null
+            val count = post.playlist.entries.orEmpty().size
+            return post.chosen?.takeIf { it.size in 1 until count }?.sorted()
+        }
+
     /** Nobody has asked for the playlist around a video. */
     internal val isAboutPlaylist: Boolean
         get() = answer is Answer.Playlist || wholePlaylist == Answer.None

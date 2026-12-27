@@ -97,9 +97,15 @@ internal fun OptionsStep(
             if (isCommand) templateRow(settings, templates) else formatRow(state, settings, willFit)
             if (!isCommand && link != null && state.answer.isPost) {
                 row {
+                    val post = (state.answer as Answer.Playlist).playlist
                     ActionRow(
                         title = stringResource(R.string.choose_videos),
                         onClick = actions::showPlaylist,
+                        text =
+                            state.chosenVideos?.let {
+                                val count = post.entries.orEmpty().size
+                                stringResource(R.string.selected_count, it.size, count)
+                            },
                         icon = R.drawable.ic_playlist_play,
                     )
                 }
@@ -222,12 +228,14 @@ private fun StartButton(
 ) {
     val isCommand = state.kind == DownloadKind.Command
     val count = state.links.size
+    val videos = state.chosenVideos?.size
     MainSplitButton(
         text =
             when {
                 isCommand -> stringResource(R.string.start)
                 state.isPlaylist -> stringResource(R.string.choose_videos)
                 count > 1 -> pluralStringResource(R.plurals.download_links, count, count)
+                videos != null -> pluralStringResource(R.plurals.playlist_download, videos, videos)
                 state.savedFile != null -> stringResource(R.string.download_again)
                 else -> stringResource(R.string.download)
             },

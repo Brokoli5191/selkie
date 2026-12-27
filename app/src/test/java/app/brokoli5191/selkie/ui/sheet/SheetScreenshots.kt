@@ -158,6 +158,25 @@ class SheetScreenshots(look: Look) : ScreenshotTest(look) {
             ),
         )
 
+    @Test
+    fun chosenVideos() =
+        sheet(
+            "chosenVideos",
+            options(
+                Answer.Playlist(
+                    PlaylistResult(
+                        title = "Three otters",
+                        uploader = "Coast and Tide",
+                        entries =
+                            List(3) {
+                                PlaylistEntry(title = "$it", url = "https://example.com/$it.mp4")
+                            },
+                    ),
+                    chosen = setOf(1, 3),
+                ),
+            ),
+        )
+
     private fun failed(category: ErrorCategory) = options(Answer.Failed(Samples.error(category)))
 
     @Test fun failure() = sheet("failure", failed(ErrorCategory.LoginRequired))

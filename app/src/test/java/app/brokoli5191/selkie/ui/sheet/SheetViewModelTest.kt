@@ -678,6 +678,41 @@ class SheetViewModelTest {
     }
 
     @Test
+    fun `of a post, the sheet downloads what was chosen on the page`() = runSheetTest {
+        open(link)
+        answer(foundPost())
+        viewModel.showPlaylist()
+
+        viewModel.choose(setOf(1, 2))
+        assertNull("Everything is one download", state.chosenVideos)
+        viewModel.choose(emptySet())
+        assertNull("Nobody wants nothing", state.chosenVideos)
+        viewModel.choose(setOf(2))
+        viewModel.back()
+        viewModel.choose(DownloadKind.Audio)
+        viewModel.download()
+
+        assertEquals("B", tasks.single().info.title)
+        assertEquals(2, (tasks.single().job as Task.Job.Media).item?.index)
+    }
+
+    // The first question had to be repeated, for example.
+    @Test
+    fun `the choice survives when the sheet gets its answer after the page`() = runSheetTest {
+        open(link)
+        val slow = answers.remove(link)!!
+        viewModel.showPlaylist()
+        answer(foundPlaylist())
+        viewModel.choose(setOf(2))
+
+        slow.complete(foundPlaylist())
+        runCurrent()
+
+        assertTrue(state.answer is Answer.Playlist)
+        assertEquals(setOf(2), (state.playlist as Answer.Playlist).chosen)
+    }
+
+    @Test
     fun `looks for the playlist around a video only on demand`() = runSheetTest {
         open(link)
         answer(foundVideo("Otters"))

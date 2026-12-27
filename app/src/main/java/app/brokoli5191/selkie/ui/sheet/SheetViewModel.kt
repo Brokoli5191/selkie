@@ -250,8 +250,12 @@ class SheetViewModel(
 
     private fun SheetState.with(answer: Answer): SheetState {
         val hasNoPicture = (answer as? Answer.Media)?.info?.isSoundOnly == true
+        // The page may have got the same answer first, and somebody has chosen from it already.
+        val known = wholePlaylist as? Answer.Playlist
         return copy(
-            answer = answer,
+            answer =
+                if (answer is Answer.Playlist && answer.playlist == known?.playlist) known
+                else answer,
             kind = if (hasNoPicture && kind == DownloadKind.Video) DownloadKind.Audio else kind,
             step =
                 when {
@@ -436,7 +440,10 @@ class SheetViewModel(
         val link = state.links.first()
         return when (val answer = state.answer) {
             is Answer.Media -> listOf(answer.info.toTask(link, preferences, answer.lookedUpFor))
-            is Answer.Playlist -> listOf(answer.playlist.toTask(link, preferences))
+            is Answer.Playlist ->
+                state.chosenVideos?.let { answer.playlist.toTasks(it, preferences) }
+                    ?: listOf(answer.playlist.toTask(link, preferences))
+
             is Answer.Images ->
                 listOfNotNull(
                     answer.chosenParts
