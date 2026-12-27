@@ -17,6 +17,7 @@ import app.brokoli5191.selkie.settings.StartType
 import app.brokoli5191.selkie.settings.Subtitles
 import app.brokoli5191.selkie.settings.ThemeMode
 import app.brokoli5191.selkie.settings.Updates
+import app.brokoli5191.selkie.settings.hasOwnSorting
 import app.brokoli5191.selkie.settings.ownName
 import app.brokoli5191.selkie.ui.component.ActionRow
 import app.brokoli5191.selkie.ui.component.RowGroupScope

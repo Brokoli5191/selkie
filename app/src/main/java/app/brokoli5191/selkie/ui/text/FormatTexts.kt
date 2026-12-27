@@ -14,6 +14,7 @@ import app.brokoli5191.selkie.media.MediaType
 import app.brokoli5191.selkie.settings.AudioChoice
 import app.brokoli5191.selkie.settings.Formats
 import app.brokoli5191.selkie.settings.Settings
+import app.brokoli5191.selkie.settings.hasOwnSorting
 
 /**
  * What videos look like with these settings, for example "Up to 1080p, plays everywhere".
@@ -26,7 +27,7 @@ import app.brokoli5191.selkie.settings.Settings
 fun videoFormatText(settings: Settings, suggestion: MediaInfo? = null): String {
     val suggested = suggestion?.videoText()
     if (suggested != null) return suggested
-    if (settings.usesOwnSorting) return stringResource(R.string.own_sorting)
+    if (settings.hasOwnSorting) return stringResource(R.string.own_sorting)
     val resolution = settings[Formats.MaxResolution]
     val limit =
         when (resolution) {
@@ -56,7 +57,7 @@ fun audioFormatText(settings: Settings, suggestion: MediaInfo? = null): String {
     if (!isConverted) {
         val suggested = suggestion?.audioText()
         if (suggested != null) return suggested
-        if (settings.usesOwnSorting) return stringResource(R.string.own_sorting)
+        if (settings.hasOwnSorting) return stringResource(R.string.own_sorting)
     }
     val format =
         when (choice) {
@@ -75,10 +76,6 @@ fun audioFormatText(settings: Settings, suggestion: MediaInfo? = null): String {
         else -> stringResource(R.string.and_up_to, format, quality.label)
     }
 }
-
-/** Without any text the switch does nothing. */
-private val Settings.usesOwnSorting: Boolean
-    get() = this[Formats.HasOwnSorting] && this[Formats.Sorting].isNotEmpty()
 
 val Resolution.label: String
     @Composable

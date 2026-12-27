@@ -32,6 +32,7 @@ import app.brokoli5191.selkie.download.MediaStream
 import app.brokoli5191.selkie.download.Task
 import app.brokoli5191.selkie.download.TaskState
 import app.brokoli5191.selkie.history.HistoryEntry
+import app.brokoli5191.selkie.links.websiteName
 import app.brokoli5191.selkie.media.MediaType
 import app.brokoli5191.selkie.service.message
 import app.brokoli5191.selkie.service.title
@@ -143,7 +144,7 @@ fun TaskDetails(task: Task, actions: DetailsActions, sheet: SheetScope) {
         problem = (state as? TaskState.Failed)?.error?.let { stringResource(it.step.message) },
         facts =
             factsOf(
-                R.string.website to info.extractor,
+                R.string.website to websiteName(info.extractor, task.url),
                 R.string.duration to info.duration?.let(::lengthText),
                 R.string.format to info.streams.joinToString("\n") { it.describe() },
                 R.string.size to info.size?.let { sizeText(it) },

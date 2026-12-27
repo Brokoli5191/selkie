@@ -17,7 +17,7 @@ data class DownloadedVideoInfo(
     val videoUrl: String,
     val thumbnailUrl: String,
     @ColumnInfo(defaultValue = "Unknown") val extractor: String,
-    /** The ID that the website uses, unique together with [extractor]. */
+    /** The ID that the website uses, unique together with [extractor] unless that is "Generic". */
     @ColumnInfo(defaultValue = "") val mediaId: String = "",
     /** The link as it was shared, for example a short one. */
     @ColumnInfo(defaultValue = "") val sharedUrl: String = "",

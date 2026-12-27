@@ -40,3 +40,14 @@ val String.host: String
             .removePrefix("www.")
 
 private const val END_OF_HOST = "/?#\n"
+
+/**
+ * What to call a website, for example "Vimeo", or "example.com" if it has no name.
+ *
+ * @param extractor the name that yt-dlp has for it
+ */
+fun websiteName(extractor: String, link: String): String =
+    if (extractor in WithoutName) link.host else extractor
+
+/** For a website that nobody has looked at, one that yt-dlp does not know, and very old entries. */
+private val WithoutName = setOf("", "Generic", "Unknown")

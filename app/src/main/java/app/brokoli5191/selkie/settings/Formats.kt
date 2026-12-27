@@ -24,6 +24,10 @@ object Formats : SettingGroup() {
     val Sorting = text("sorting")
 }
 
+/** Whether the user's own order of formats counts. An empty one does nothing. */
+val Settings.hasOwnSorting: Boolean
+    get() = this[Formats.HasOwnSorting] && this[Formats.Sorting].isNotEmpty()
+
 /** What is chosen at first when the sheet for a new download opens. */
 enum class StartType {
     LastUsed,

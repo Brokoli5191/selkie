@@ -3,7 +3,7 @@
     <!-- What Selkie does. The name stands above it. -->
     <string name="welcome_what">Saves videos, music and images from the internet.</string>
     <!-- "Share" is what the button is called on the user's phone. -->
-    <string name="welcome_share">Tap \"Share\" in any app</string>
+    <string name="welcome_share">Tap “Share” in any app</string>
     <string name="welcome_share_then">Then choose Selkie.</string>
 
     <!-- Above what Android asks the user about. Nothing of it is necessary. -->

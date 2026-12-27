@@ -8,8 +8,9 @@ import kotlinx.serialization.Serializable
  */
 @Serializable
 data class MediaInfo(
-    /** The ID that the website uses, unique together with [extractor]. */
+    /** The ID that the website uses, or one that yt-dlp made up for a website without a name. */
     val id: String = "",
+    /** The name that yt-dlp has for the website. "Generic" stands for all that it does not know. */
     val extractor: String = "",
     val title: String = "",
     val uploader: String = "",

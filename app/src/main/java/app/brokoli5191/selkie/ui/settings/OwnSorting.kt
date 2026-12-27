@@ -13,13 +13,7 @@ import app.brokoli5191.selkie.download.AudioQuality
 import app.brokoli5191.selkie.download.DownloadPreferences
 import app.brokoli5191.selkie.download.formatSorter
 import app.brokoli5191.selkie.media.MediaType
-import app.brokoli5191.selkie.settings.Formats
-import app.brokoli5191.selkie.settings.Settings
 import app.brokoli5191.selkie.ui.component.QuietButton
-
-/** Whether the user's own order of formats counts. An empty one does nothing. */
-internal val Settings.hasOwnSorting: Boolean
-    get() = this[Formats.HasOwnSorting] && this[Formats.Sorting].isNotEmpty()
 
 /**
  * An own order that chooses what Selkie chooses without one.

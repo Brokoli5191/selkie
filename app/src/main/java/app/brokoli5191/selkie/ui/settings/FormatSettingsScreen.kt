@@ -21,6 +21,7 @@ import app.brokoli5191.selkie.settings.Formats
 import app.brokoli5191.selkie.settings.Settings
 import app.brokoli5191.selkie.settings.StartType
 import app.brokoli5191.selkie.settings.Subtitles
+import app.brokoli5191.selkie.settings.hasOwnSorting
 import app.brokoli5191.selkie.ui.component.ActionRow
 import app.brokoli5191.selkie.ui.component.ConnectedChoiceRow
 import app.brokoli5191.selkie.ui.component.PickerRow
