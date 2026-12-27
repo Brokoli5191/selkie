@@ -1,22 +1,29 @@
 package app.brokoli5191.selkie.links
 
 /**
- * All web links in [text], each of them once and in the order in which they stand there. The text
- * can be anything: a single link, a list of them, or whole sentences around them.
+ * All web links in [text] in the order in which they stand there. If several of them lead to the
+ * same thing, only the first one counts. The text can be anything: a single link, a list of them,
+ * or whole sentences around them.
  */
 fun findLinks(text: String): List<String> =
     Link.findAll(text)
-        .flatMap { splitAtNextLink(it.value) }
-        .map(::withoutPunctuation)
+        .flatMap { match ->
+            val isItalic = text.getOrNull(match.range.first - 1) == '_'
+            splitAtNextLink(match.value).map { withoutPunctuation(it, isItalic) }
+        }
         .map { if (Scheme.matchesAt(it, 0)) it else "https://$it" }
         .filter(::hasHost)
-        .distinct()
+        .distinctBy(UrlNormalizer::normalize)
         .toList()
 
 private val Scheme = Regex("https?://", RegexOption.IGNORE_CASE)
 
-// Signs that no link contains, among them those that Chinese and Japanese texts put after one.
-private const val END = """\s<>"“”„«»‹›`\\^{|}，。、！？；：（）《》「」『』【】…"""
+// Signs that no link contains, among them emojis and those that Chinese and Japanese texts put
+// after one. The numbers stand for signs without a width. Android puts them around a link if it
+// stands in a text that is written from right to left.
+private const val END =
+    """\s\p{Z}\p{Cc}\p{So}\u200B\u200E\u200F\u202A-\u202E\u2060-\u2069\uFEFF""" +
+        """<>"“”„«»‹›`\\^{|}→•，。、！？；：（）《》「」『』【】…"""
 
 /** A link begins with http, or it looks like `www.example.com` or `example.com/something`. */
 private val Link =
@@ -26,21 +33,32 @@ private val Link =
         RegexOption.IGNORE_CASE,
     )
 
-/** Some apps put one link right behind the other. A link inside of another one stays there. */
+/**
+ * Some apps put one link right behind the other, or only a comma between them. A link inside of
+ * another one stays there.
+ */
 private fun splitAtNextLink(links: String): List<String> {
     val starts =
         Scheme.findAll(links)
             .map { it.range.first }
             .filter {
-                it == 0 || links[it - 1].isLetterOrDigit()
+                it == 0 || links[it - 1] !in BeforeInnerLink
             }
     return (listOf(0) + starts + links.length).distinct().zipWithNext { from, to ->
-        links.substring(from, to)
+        // An opening bracket at the end belongs to the next link.
+        links.substring(from, to).trimEnd('(', '[')
     }
 }
 
-/** Takes away what belongs to the sentence around the link. */
-private fun withoutPunctuation(link: String): String {
+/** For example `web.archive.org/web/https://` or `?url=https://`. */
+private const val BeforeInnerLink = "/=?&:#+"
+
+/**
+ * Takes away what belongs to the sentence around the link.
+ *
+ * @param isItalic whether it is written _like this_. Other links can end with this sign themselves.
+ */
+private fun withoutPunctuation(link: String, isItalic: Boolean): String {
     // Brackets belong to the link if they were opened inside of it.
     val unopened =
         Brackets.mapValuesTo(mutableMapOf()) { (closing, opening) ->
@@ -49,7 +67,7 @@ private fun withoutPunctuation(link: String): String {
     return link.dropLastWhile { last ->
         val count = unopened[last]
         if (count == null) {
-            last in Punctuation
+            last in Punctuation || last == '_' && isItalic
         } else {
             unopened[last] = count - 1
             count > 0
@@ -57,7 +75,7 @@ private fun withoutPunctuation(link: String): String {
     }
 }
 
-private const val Punctuation = ".,;:!?'*_~’‘(["
+private const val Punctuation = ".,;:!?'*~’‘(["
 private val Brackets = mapOf(')' to '(', ']' to '[')
 
 private fun hasHost(link: String): Boolean {

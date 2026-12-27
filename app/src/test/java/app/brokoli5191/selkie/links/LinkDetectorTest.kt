@@ -37,6 +37,55 @@ class LinkDetectorTest {
     }
 
     @Test
+    fun `of links to the same thing only the first one counts`() {
+        check(
+            "https://youtu.be/dQw4w9WgXcQ?si=a https://www.youtube.com/watch?v=dQw4w9WgXcQ",
+            "https://youtu.be/dQw4w9WgXcQ?si=a",
+        )
+        check(
+            "https://example.com/a/ http://www.example.com/a https://example.com/a?b",
+            "https://example.com/a/",
+            "https://example.com/a?b",
+        )
+    }
+
+    @Test
+    fun `finds links with anything in between`() {
+        val separators =
+            listOf(
+                ",",
+                ";",
+                ", ",
+                "|",
+                " / ",
+                " - ",
+                "\n• ",
+                "\n2. ",
+                "\t",
+                "\r\n",
+                "\",\"",
+                ")(",
+            ) +
+                // Emojis, arrows, and spaces that are wider or do not end a line.
+                listOf("\uD83D\uDE00", "→", "\u00A0", "\u3000", "\u2028") +
+                // Nobody can see these.
+                listOf("\u200B", "\uFEFF", "\u200E", "\u2069 \u2068", "\u0085")
+        for (separator in separators) {
+            val text = "https://example.com/a${separator}https://example.com/b"
+            check(text, "https://example.com/a", "https://example.com/b")
+        }
+        check("\u2068https://example.com/a\u2069", "https://example.com/a")
+        check("https://example.com/a\u2764\uFE0F", "https://example.com/a")
+    }
+
+    @Test
+    fun `a line at the end belongs to the link unless there is one in front of it too`() {
+        check("https://www.twitch.tv/somebody_", "https://www.twitch.tv/somebody_")
+        check("(https://www.instagram.com/reel/Ca_).", "https://www.instagram.com/reel/Ca_")
+        check("_https://example.com/a_, she said", "https://example.com/a")
+    }
+
+    @Test
     fun `leaves the sentence alone`() {
         check("Watch https://example.com/a.", "https://example.com/a")
         check("Really (https://example.com/a)?!", "https://example.com/a")
@@ -79,6 +128,10 @@ class LinkDetectorTest {
             "https://web.archive.org/web/2020/https://example.com/a",
         )
         check("https://example.com/?u=https://a.com/b", "https://example.com/?u=https://a.com/b")
+        check(
+            "https://example.com/?q=a+https://a.com/b",
+            "https://example.com/?q=a+https://a.com/b",
+        )
     }
 
     @Test
