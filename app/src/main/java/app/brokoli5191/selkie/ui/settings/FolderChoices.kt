@@ -108,7 +108,12 @@ class FolderChoices(
         // Without the card everything goes to the folders for each type, so they have to work too.
         val withoutCard = sdCardProblem(state) != null
         val used = usedFolders(settings, if (withoutCard) folders.copy(sdCard = null) else folders)
-        return state.problems.filterKeys { it in used && settings[it.setting].isNotEmpty() }
+        // Without a folder of their own, commands save where videos would go otherwise.
+        val isShared = FolderUse.Commands in used && settings[Storage.CommandFolder].isEmpty()
+        return state.problems.filterKeys {
+            val isUsed = it in used || it == FolderUse.Videos && isShared
+            isUsed && settings[it.setting].isNotEmpty()
+        }
     }
 
     /** Null if files go somewhere else anyway. */

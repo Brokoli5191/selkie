@@ -268,8 +268,6 @@ class FolderChoicesTest {
             access.problems[onPhone("Old")] = FolderProblem.NotAllowed
             check()
 
-            // Commands go to the same folder, but nobody has chosen that for them.
-            settings[Behavior.Commands] = true
             val broken = mapOf(FolderUse.Videos to FolderProblem.NotAllowed)
             assertEquals(broken, choices.brokenOnes())
 
@@ -283,6 +281,26 @@ class FolderChoicesTest {
             settings[Storage.HiddenFolder] = true
             assertEquals(emptyMap<FolderUse, FolderProblem>(), choices.brokenOnes())
         }
+
+    @Test
+    fun `commands need the folder for videos if they have none of their own`() = runFolderTest {
+        settings[Storage.VideoFolder] = onPhone("Old").path
+        settings[Storage.HiddenFolder] = true
+        settings[Behavior.Commands] = true
+        access.problems[onPhone("Old")] = FolderProblem.NotAllowed
+        check()
+
+        assertEquals(mapOf(FolderUse.Videos to FolderProblem.NotAllowed), choices.brokenOnes())
+
+        settings[Storage.CommandFolder] = onPhone("Commands").path
+        check()
+        assertEquals(emptyMap<FolderUse, FolderProblem>(), choices.brokenOnes())
+
+        settings[Storage.CommandFolder] = ""
+        check()
+        choices.giveUpProblems()
+        assertEquals("", settings[Storage.VideoFolder])
+    }
 
     @Test
     fun `nothing is given up that nobody has heard of`() = runFolderTest {
