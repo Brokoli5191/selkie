@@ -82,15 +82,17 @@ class CrashReportActivityTest {
         val line = hasText("File.kt:7", substring = true)
         compose.onNode(line).assertDoesNotExist()
 
+        // Waiting is up to us: the window has a recomposer of its own, and the rule does not know
+        // it.
         tap("Show report")
-        compose.onNode(hasScrollToNodeAction()).performScrollToNode(line)
+        compose.waitUntilAtLeastOneExists(line)
         // It is still there after the phone was turned.
         activity.recreate()
-        compose.onNode(hasScrollToNodeAction()).performScrollToNode(line)
+        compose.waitUntilAtLeastOneExists(line)
 
         compose.onNode(hasScrollToNodeAction()).performScrollToNode(hasText("Hide report"))
         tap("Hide report")
-        compose.onNode(line).assertDoesNotExist()
+        compose.waitUntilDoesNotExist(line)
     }
 
     /** [isForCrashReport] knows it by its name, and then starts nothing that could crash again. */
