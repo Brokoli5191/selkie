@@ -57,6 +57,16 @@ class StagedFileTest {
         assertEquals(MediaType.Video, typesOf()["Clip.tour.en.vtt"])
     }
 
+    // Android does not take them into the folder for pictures, and then nothing is saved at all.
+    @Test
+    fun `subtitles do not belong to the picture next to the video`() {
+        staging.media.add("Clip.jpg", "Clip.mp4", "Clip.en.vtt", "Notes.txt")
+
+        assertEquals(MediaType.Video, typesOf()["Clip.en.vtt"])
+        assertEquals(MediaType.Video, typesOf()["Notes.txt"])
+        assertEquals(MediaType.Image, typesOf()["Clip.jpg"])
+    }
+
     @Test
     fun `lyrics of a song in a video file go to the music`() {
         staging.media.add("Song.mp4", "Song.en.vtt")

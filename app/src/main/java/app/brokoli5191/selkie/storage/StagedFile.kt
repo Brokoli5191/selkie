@@ -26,15 +26,19 @@ data class StagedFile(
                 return if (type == MediaType.Video && audioOnly) MediaType.Audio else type
             }
 
+            // Nothing accompanies a picture, and Android keeps other files out of its folder.
+            val leading = media.filter {
+                typeOf(it) == MediaType.Video || typeOf(it) == MediaType.Audio
+            }
+
             // Subtitles have the name of their video and belong into the same folder.
             fun typeOfCompanion(file: File): MediaType? =
-                media
-                    .filter { typeOf(it) != null }
+                leading
                     .filter { file.path.startsWith(it.path.removeSuffix(it.extension)) }
                     .maxByOrNull { it.path.length - it.extension.length }
                     ?.let(::typeOf)
 
-            val usual = media.firstNotNullOfOrNull(::typeOf) ?: MediaType.Video
+            val usual = leading.firstNotNullOfOrNull(::typeOf) ?: MediaType.Video
             return media.map { file ->
                 val type = typeOf(file)
                 StagedFile(
