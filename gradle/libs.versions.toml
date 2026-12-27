@@ -28,6 +28,10 @@ okhttp = "5.5.1"
 room = "2.8.5"
 serialization = "1.13.0"
 youtubedlAndroid = "0.18.1"
+# Packed into the app instead of the old one that youtubedl-android brings along. The checksum is
+# the one in SHA2-256SUMS of the release.
+ytDlp = "2026.12.12"
+ytDlpSha256 = "64dc23fcd1838b1c085d20b4e60c63add7d8847f93348f58f28dc91ddf9a07cf"
 
 androidxEspresso = "3.7.0"
 androidxTestCore = "1.7.0"

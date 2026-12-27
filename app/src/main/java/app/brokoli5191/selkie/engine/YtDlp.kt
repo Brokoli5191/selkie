@@ -1,0 +1,56 @@
+package app.brokoli5191.selkie.engine
+
+import java.io.File
+
+/** yt-dlp for the rest of the app. Everything that runs it goes through here. */
+interface YtDlp {
+    /**
+     * Runs yt-dlp to its end, see [ProcessRunner.run]. Waits first if yt-dlp is being updated.
+     *
+     * @param arguments what the caller wants. How yt-dlp finds its helpers is added here.
+     */
+    suspend fun run(arguments: List<String>, onLine: (String) -> Boolean = { true }): ProcessOutput
+}
+
+class PythonYtDlp(
+    private val processes: ProcessRunner,
+    private val runtime: PythonRuntime,
+    private val gate: YtDlpGate,
+    private val cache: File,
+    private val prepare: suspend () -> Unit,
+) : YtDlp {
+
+    override suspend fun run(
+        arguments: List<String>,
+        onLine: (String) -> Boolean,
+    ): ProcessOutput {
+        prepare()
+        val command = listOf(runtime.python, runtime.ytDlp.path) + helpers() + arguments
+        return gate.use { processes.run(command, runtime.environment, onLine) }
+    }
+
+    /**
+     * Finds out whether another yt-dlp file works on this device before it replaces the one in use.
+     */
+    suspend fun starts(candidate: File): Boolean =
+        processes
+            .run(listOf(runtime.python, candidate.path, "--version"), runtime.environment)
+            .succeeded
+
+    private fun helpers(): List<String> =
+        listOf(
+            // yt-dlp also looks for a configuration in the download folder, where other apps can
+            // write. Files given with --config-locations are read all the same.
+            "--ignore-config",
+            // Selkie looks for updates itself, yt-dlp need not warn that it is old.
+            "--no-update",
+            // Without a folder, the YouTube player would be taken apart again for every video.
+            "--cache-dir",
+            cache.path,
+            // YouTube hides its links behind JavaScript.
+            "--js-runtimes",
+            "quickjs:${runtime.quickJs}",
+            "--ffmpeg-location",
+            runtime.ffmpeg,
+        )
+}

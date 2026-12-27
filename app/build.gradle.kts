@@ -1,5 +1,6 @@
 import com.android.build.api.variant.FilterConfiguration
 import java.util.Properties
+import org.gradle.kotlin.dsl.support.uppercaseFirstChar
 
 plugins {
     alias(libs.plugins.android.application)
@@ -40,6 +41,7 @@ android {
         versionName = selkieVersion.name
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         vectorDrawables { useSupportLibrary = true }
+        buildConfigField("String", "YT_DLP_VERSION", "\"${libs.versions.ytDlp.get()}\"")
 
         if (!splitApks) {
             ndk { abiFilters.addAll(abiFilterList) }
@@ -134,6 +136,21 @@ android {
 
 androidComponents {
     onVariants { variant ->
+        // Has the same name as the resource in youtubedl-android and thereby replaces it.
+        val bundleYtDlp =
+            tasks.register<DownloadRawResource>(
+                "bundleYtDlpFor${variant.name.uppercaseFirstChar()}",
+            ) {
+                val version = libs.versions.ytDlp.get()
+                url = "https://github.com/yt-dlp/yt-dlp/releases/download/$version/yt-dlp"
+                sha256 = libs.versions.ytDlpSha256
+                resourceName = "ytdlp"
+            }
+        variant.sources.res?.addGeneratedSourceDirectory(
+            bundleYtDlp,
+            DownloadRawResource::outputDirectory,
+        )
+
         variant.outputs.forEach { output ->
             val abi =
                 output.filters
