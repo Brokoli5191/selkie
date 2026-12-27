@@ -21,6 +21,7 @@ import app.brokoli5191.selkie.ui.history.historyPages
 import app.brokoli5191.selkie.ui.home.homePages
 import app.brokoli5191.selkie.ui.log.logPages
 import app.brokoli5191.selkie.ui.onboarding.WelcomeScreen
+import app.brokoli5191.selkie.ui.settings.behaviorPages
 import app.brokoli5191.selkie.ui.settings.settingsPages
 import app.brokoli5191.selkie.ui.sheet.DownloadFlow
 import app.brokoli5191.selkie.ui.sheet.SheetViewModel
@@ -58,6 +59,7 @@ private fun Pages(sheet: SheetViewModel) {
         historyPages(navigator)
         logPages(navigator)
         settingsPages(navigator)
+        behaviorPages(navigator)
         cookiePages(navigator)
         commandPages(navigator)
         aboutPages(navigator)

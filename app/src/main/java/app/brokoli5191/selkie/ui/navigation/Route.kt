@@ -20,6 +20,9 @@ sealed interface Route {
 
     @Serializable data object Downloads : Route
 
+    /** What was downloaded already, as yt-dlp notes it. */
+    @Serializable data object Archive : Route
+
     @Serializable data object Network : Route
 
     @Serializable data object Cookies : Route
