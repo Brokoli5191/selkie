@@ -34,12 +34,13 @@ fun VideoInfo.toTask(
     lookedUpFor: DownloadPreferences,
     images: List<PostPart>?,
 ): Task {
-    val info = toMediaInfo().withImages(images.orEmpty())
+    val info = toMediaInfo()
     val isStillRight = preferences.choosesLike(lookedUpFor, isSoundOnly)
+    val known = if (isStillRight) info else info.copy(streams = emptyList())
     return Task(
         url = link,
         job = Task.Job.Media(preferences, images = images?.withoutPreviews()),
-        info = if (isStillRight) info else info.copy(streams = emptyList()),
+        info = known.withImages(images.orEmpty()),
     )
 }
 
@@ -56,7 +57,40 @@ fun PlaylistResult.toTask(
     Task(
         url = link,
         job = Task.Job.Media(preferences, images = images?.withoutPreviews()),
-        info = toMediaInfo().withImages(images.orEmpty()),
+        info =
+            toMediaInfo()
+                .copy(count = entries.orEmpty().filterNotNull().size)
+                .withImages(images.orEmpty()),
+    )
+
+/** What yt-dlp has found, to stand next to the pictures that only gallery-dl knows. */
+fun VideoInfo.toParts(): List<PostPart> {
+    val type = if (isSoundOnly) MediaType.Audio else MediaType.Video
+    return listOf(toMediaInfo().toPart(type, number = 1, position = 1, siblings = 1))
+}
+
+/**
+ * The same for several videos. The number of a part is the one that [toTasks] needs, and yt-dlp
+ * also counts what it cannot show.
+ */
+fun PlaylistResult.toParts(): List<PostPart> {
+    val videos = entries.orEmpty().withIndex().filter { it.value != null }
+    return videos.mapIndexedNotNull { i, (index, entry) ->
+        entry
+            ?.let { describe(it, index + 1) }
+            ?.toPart(MediaType.Video, index + 1, position = i + 1, siblings = videos.size)
+    }
+}
+
+private fun MediaInfo.toPart(type: MediaType, number: Int, position: Int, siblings: Int) =
+    PostPart(
+        type = type,
+        page = webpageUrl,
+        number = number,
+        position = position,
+        siblings = siblings,
+        previewUrl = thumbnailUrl,
+        duration = duration,
     )
 
 /** @param chosen the parts that somebody wants, in the order of the post */

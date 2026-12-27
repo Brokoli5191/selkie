@@ -200,7 +200,7 @@ Technology
 - A post is saved even if some of its files could not be downloaded. The list and the details say how many are missing.
 - The parts of a post have a number that belongs to its page. Before downloading, Selkie does not ask again, so a post that was changed in between can give other files.
 - Lists show the image itself and not the preview of the website, because the addresses of previews stop working after some hours.
-- If a post has a video as well as pictures, the sheet offers the video first and mentions the pictures in a row.
+- If a post has a video as well as pictures, the sheet offers the video first, and a row below it adds the pictures. Then everything stands side by side and can be chosen, also a video that only yt-dlp knows.
 - The tests run a pinned gallery-dl, whose packages are checked by their SHA-256.
 
 ## Milestone 9: backup and restore

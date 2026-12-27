@@ -47,9 +47,9 @@
         <item quantity="one">%d Datei herunterladen</item>
         <item quantity="other">%d Dateien herunterladen</item>
     </plurals>
-    <plurals name="post_has_images">
-        <item quantity="one">Dieser Beitrag hat auch %d Bild</item>
-        <item quantity="other">Dieser Beitrag hat auch %d Bilder</item>
+    <plurals name="add_images">
+        <item quantity="one">Das Bild aus dem Beitrag dazunehmen</item>
+        <item quantity="other">Die %d Bilder aus dem Beitrag dazunehmen</item>
     </plurals>
     <string name="post_is_cut">Selkie zeigt nur die ersten %d Dateien dieses Beitrags.</string>
 

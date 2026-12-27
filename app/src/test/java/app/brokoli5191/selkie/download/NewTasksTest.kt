@@ -28,7 +28,7 @@ class NewTasksTest {
     private val Task.media: Task.Job.Media
         get() = job as Task.Job.Media
 
-    private fun playlist(vararg entries: PlaylistEntry) =
+    private fun playlist(vararg entries: PlaylistEntry?) =
         PlaylistResult(
             title = "Mix",
             uploader = "Somebody",
@@ -278,6 +278,46 @@ class NewTasksTest {
         assertNull(task.media.item)
         assertEquals("Mix", task.info.title)
         assertEquals("https://cdn.test/large", task.info.thumbnailUrl)
+    }
+
+    @Test
+    fun `a post knows from the start how many videos and pictures it has`() {
+        val post = playlist(PlaylistEntry(title = "A"), null, PlaylistEntry(title = "B"))
+
+        val task =
+            post.toTask("https://odd.test/7", DownloadPreferences(), parts(MediaType.Image, 2))
+
+        assertEquals(2, task.info.count)
+        val types = task.info.parts.groupingBy { it }.eachCount()
+        assertEquals(mapOf(MediaType.Video to 2, MediaType.Image to 2), types)
+    }
+
+    @Test
+    fun `a video whose sound was looked up is still a video next to the pictures`() {
+        val video = info.copy(formats = listOf(video, german), requestedFormats = listOf(german))
+
+        val task =
+            video.toTask(
+                link = "https://odd.test/short",
+                preferences = DownloadPreferences(type = MediaType.Video),
+                lookedUpFor = DownloadPreferences(type = MediaType.Audio),
+                images = parts(MediaType.Image, 1),
+            )
+
+        assertEquals(listOf(MediaType.Video, MediaType.Image), task.info.parts)
+        assertEquals(listOf(MediaType.Video), video.toParts().map { it.type })
+    }
+
+    @Test
+    fun `counts videos without what yt-dlp cannot show, but still finds them`() {
+        val post = playlist(PlaylistEntry(title = "A"), null, PlaylistEntry(title = "B"))
+
+        val parts = post.toParts()
+
+        assertEquals(listOf(1, 2), parts.map { it.position })
+        assertEquals(listOf(2, 2), parts.map { it.siblings })
+        val tasks = post.toTasks(parts.map { it.number }, DownloadPreferences())
+        assertEquals(listOf("A", "B"), tasks.map { it.info.title })
     }
 
     @Test

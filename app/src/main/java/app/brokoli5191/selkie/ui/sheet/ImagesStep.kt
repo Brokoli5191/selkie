@@ -171,7 +171,7 @@ private fun LazyGridScope.parts(answer: Answer.Images, actions: SheetActions) {
             }
         }
     }
-    items(tiles, key = { "${it.number} ${it.page}" }, contentType = { "tile" }) { part ->
+    items(tiles, key = { "${it.type} ${it.position}" }, contentType = { "tile" }) { part ->
         PartTile(part, isChosen = part in answer.chosen, onToggle = { actions.toggle(part) })
     }
     if (sounds.isNotEmpty()) {

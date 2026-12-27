@@ -47,9 +47,10 @@
         <item quantity="one">Download %d file</item>
         <item quantity="other">Download %d files</item>
     </plurals>
-    <plurals name="post_has_images">
-        <item quantity="one">This post also has %d image</item>
-        <item quantity="other">This post also has %d images</item>
+    <!-- Stands below a video. What is in the same post then stands next to it. -->
+    <plurals name="add_images">
+        <item quantity="one">Add the image from this post</item>
+        <item quantity="other">Add the %d images from this post</item>
     </plurals>
     <string name="post_is_cut">Selkie only shows the first %d files of this post.</string>
 

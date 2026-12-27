@@ -152,7 +152,7 @@ class AnnouncementTest(animations: AnimationLevel) {
         heardAfter { copy(answer = video) }
 
         assertEquals(
-            listOf("This post also has 3 images"),
+            listOf("Add the 3 images from this post"),
             heardAfter { copy(withImages = post) },
         )
         assertEquals(emptyList<String>(), heardAfter { copy(withImages = null) })

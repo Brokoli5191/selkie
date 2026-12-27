@@ -271,6 +271,12 @@ class SheetScreenshots(look: Look) : ScreenshotTest(look) {
                 .copy(withImages = post(MediaType.Video, MediaType.Image, MediaType.Image)),
         )
 
+    @Test
+    fun videoAndImages() {
+        val answer = Answer.Media(video, DownloadPreferences())
+        sheet("videoAndImages", options(Answer.Images.of(images(4), answer, chosen = null)))
+    }
+
     private val withoutComponent =
         TaskError(
             category = ErrorCategory.ComponentMissing,

@@ -18,12 +18,15 @@ import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithContentDescription
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performScrollToIndex
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTextReplacement
 import androidx.core.content.FileProvider
 import androidx.lifecycle.Lifecycle
+import app.brokoli5191.selkie.download.DownloadPreferences
+import app.brokoli5191.selkie.download.VideoInfo
 import app.brokoli5191.selkie.gallery.Post
 import app.brokoli5191.selkie.gallery.PostPart
 import app.brokoli5191.selkie.history.HistoryFile
@@ -157,6 +160,18 @@ class SheetTest {
         compose.waitForIdle()
         compose.onNodeWithText("You already have this").assertDoesNotExist()
         compose.onNodeWithText("Download again").assertDoesNotExist()
+    }
+
+    @Test
+    fun `the first video and the first image can be on the same page`() {
+        val image = PostPart(MediaType.Image, link, number = 1, position = 1, siblings = 1)
+        val post = Post("Example", "1", "Otters", "Zoo", link, listOf(image))
+        val video = Answer.Media(VideoInfo(webpageUrl = link), DownloadPreferences())
+        show(SheetState(Step.Options, listOf(link), answer = Answer.Images.of(post, video, null)))
+
+        compose.onNodeWithContentDescription("Video 1 of 1").assertIsDisplayed()
+        compose.onNodeWithContentDescription("Image 1 of 1").assertIsDisplayed()
+        compose.onNodeWithText("Download 2 files").assertIsDisplayed()
     }
 
     // Only a part of the height of a phone on its side is left for the images.

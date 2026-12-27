@@ -227,7 +227,13 @@ class SheetViewModel(
     /** Shows everything that is in the post, and not only its videos. */
     fun showImages() = mutableState.update {
         val post = it.withImages ?: return@update it
-        it.copy(answer = Answer.Images.of(post, DownloadKind.Video), withImages = null)
+        val hasNoPicture = (it.answer as? Answer.Media)?.info?.isSoundOnly == true
+        it.copy(
+            answer = Answer.Images.of(post, it.answer, it.chosenVideos),
+            withImages = null,
+            // The video stands next to them, also for those who wanted only its sound before.
+            kind = if (hasNoPicture) DownloadKind.Audio else DownloadKind.Video,
+        )
     }
 
     /** @param change from the videos that somebody wanted so far to the new ones, see [Answer] */
@@ -452,16 +458,31 @@ class SheetViewModel(
                 state.chosenVideos?.let { answer.playlist.toTasks(it, preferences) }
                     ?: listOf(answer.playlist.toTask(link, preferences, images))
 
-            is Answer.Images ->
-                listOfNotNull(
-                    answer.chosenParts
-                        .takeIf { it.isNotEmpty() }
-                        ?.let { answer.post.toTask(link, preferences, it) },
-                )
+            is Answer.Images -> answer.toTasks(link, preferences)
 
             // The hint about it stands next to the link, and there it was left in the list.
             else ->
                 state.links.map { Task(it, Task.Job.Media(preferences.againIf(state.isSaved(it)))) }
+        }
+    }
+
+    /** Everything that is chosen, as a single task if the link leads to all of it. */
+    private fun Answer.Images.toTasks(link: String, preferences: DownloadPreferences): List<Task> {
+        val (images, videos) = chosenParts.partition { it.type == MediaType.Image }
+        fun fromPost(parts: List<PostPart>) =
+            if (parts.isEmpty()) emptyList() else listOf(post.toTask(link, preferences, parts))
+        return when (val source = fromYtDlp.takeIf { videos.isNotEmpty() }) {
+            is Answer.Media ->
+                listOf(source.info.toTask(link, preferences, source.lookedUpFor, images))
+
+            is Answer.Playlist -> {
+                val playlist = source.playlist
+                val isWhole = playlist.isPost && videos.size == videos.first().siblings
+                if (isWhole) listOf(playlist.toTask(link, preferences, images))
+                else playlist.toTasks(videos.map { it.number }, preferences) + fromPost(images)
+            }
+
+            else -> fromPost(chosenParts)
         }
     }
 

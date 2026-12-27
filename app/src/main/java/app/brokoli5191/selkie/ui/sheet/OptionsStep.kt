@@ -171,7 +171,7 @@ private fun AboutImages(state: SheetState, actions: SheetActions) {
         RowGroup(Modifier.padding(top = 16.dp)) {
             row {
                 ActionRow(
-                    title = pluralStringResource(R.plurals.post_has_images, count, count),
+                    title = pluralStringResource(R.plurals.add_images, count, count),
                     onClick = actions::showImages,
                     icon = R.drawable.ic_image,
                 )

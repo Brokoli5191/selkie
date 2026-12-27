@@ -1013,6 +1013,99 @@ class SheetViewModelTest {
 
         assertEquals(3, images.chosen.size)
         assertNull(state.withImages)
+
+        viewModel.download()
+        assertEquals(3, (tasks.single().job as Task.Job.Post).parts.size)
+    }
+
+    private val chosenParts: List<String>
+        get() = images.chosenParts.map { "${it.type} ${it.position}" }
+
+    // It stands in a post that this one quotes, for example.
+    @Test
+    fun `a video that only yt-dlp knows stands next to the images`() = runSheetTest {
+        openPost("jpg", "jpg", url = tweet)
+        viewModel.choose(DownloadKind.Audio)
+        answer(foundVideo("Otters"), tweet)
+
+        viewModel.showImages()
+        assertEquals(listOf("Video 1", "Image 1", "Image 2"), chosenParts)
+        viewModel.toggle(images.post.parts.last())
+        viewModel.download()
+
+        val task = tasks.single()
+        assertEquals(tweet, task.url)
+        assertEquals("Otters", task.info.title)
+        assertEquals(MediaType.Video, task.preferences?.type)
+        assertEquals(listOf(MediaType.Video, MediaType.Image), task.info.parts)
+        assertEquals(listOf(1), imagesOfTask?.map { it.position })
+    }
+
+    @Test
+    fun `without the video, the images are downloaded alone`() = runSheetTest {
+        openPost("jpg", "jpg", url = tweet)
+        answer(foundVideo("Otters"), tweet)
+
+        viewModel.showImages()
+        viewModel.toggle(images.post.parts.first())
+        viewModel.download()
+
+        val parts = (tasks.single().job as Task.Job.Post).parts
+        assertEquals(listOf(MediaType.Image, MediaType.Image), parts.map { it.type })
+    }
+
+    @Test
+    fun `without the images, the video is downloaded alone`() = runSheetTest {
+        openPost("jpg", url = tweet)
+        answer(foundVideo("Otters"), tweet)
+
+        viewModel.showImages()
+        viewModel.toggle(images.post.parts.last())
+        viewModel.download()
+
+        assertEquals(emptyList<PostPart>(), imagesOfTask)
+    }
+
+    @Test
+    fun `the videos chosen before stay chosen next to the images`() = runSheetTest {
+        openPost("jpg", url = tweet)
+        answer(foundPost(), tweet)
+        viewModel.showPlaylist()
+        viewModel.choose { setOf(2) }
+        viewModel.back()
+
+        viewModel.showImages()
+        assertEquals(listOf("Video 2", "Image 1"), chosenParts)
+        viewModel.download()
+
+        val (video, post) = tasks
+        assertEquals(2, (video.job as Task.Job.Media).item?.index)
+        assertEquals(1, (post.job as Task.Job.Post).parts.size)
+    }
+
+    @Test
+    fun `all videos of a post and its images are one download`() = runSheetTest {
+        openPost("jpg", url = tweet)
+        answer(foundPost(), tweet)
+
+        viewModel.showImages()
+        viewModel.download()
+
+        assertEquals(tweet, tasks.single().ownUrl)
+        assertEquals(2, tasks.single().info.count)
+        assertEquals(1, imagesOfTask?.size)
+    }
+
+    @Test
+    fun `the videos chosen before stay chosen if gallery-dl knows them as well`() = runSheetTest {
+        openPost("mp4", "mp4", "jpg", url = tweet)
+        answer(foundPost(), tweet)
+        viewModel.choose { setOf(2) }
+
+        viewModel.showImages()
+
+        assertNull(images.fromYtDlp)
+        assertEquals(listOf("Video 2", "Image 1"), chosenParts)
     }
 
     private val imagesOfTask: List<PostPart>?
