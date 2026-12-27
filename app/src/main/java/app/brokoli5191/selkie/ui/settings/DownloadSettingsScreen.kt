@@ -38,11 +38,13 @@ interface DownloadSettingsActions {
     fun openArchive()
 }
 
+/** @param onAddTile offers the tile for the quick settings, or null if Android cannot do that */
 @Composable
 fun DownloadSettingsScreen(
     settings: Settings,
     allowed: AllowedByAndroid,
     actions: DownloadSettingsActions,
+    onAddTile: (() -> Unit)?,
     snackbars: SnackbarHostState,
 ) {
     Screen(
@@ -59,6 +61,15 @@ fun DownloadSettingsScreen(
                     checked = settings[Behavior.Preview],
                     onCheckedChange = { settings[Behavior.Preview] = it },
                 )
+            }
+            if (onAddTile != null) {
+                row {
+                    ActionRow(
+                        title = stringResource(R.string.tile_add),
+                        text = stringResource(R.string.tile_add_desc),
+                        onClick = onAddTile,
+                    )
+                }
             }
         }
         heading(R.string.while_downloading)

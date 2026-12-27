@@ -1,6 +1,7 @@
 package app.brokoli5191.selkie.ui.settings
 
 import androidx.compose.material3.SnackbarHostState
+import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsOff
 import androidx.compose.ui.test.assertIsOn
@@ -32,16 +33,18 @@ class DownloadSettingsScreenTest {
     private val settings = fakeSettings()
     private val calls = mutableListOf<String>()
 
-    private fun show(notifications: Boolean = true) = compose.setContent {
-        SelkieTheme(settings) {
-            DownloadSettingsScreen(
-                settings = settings,
-                allowed = AllowedByAndroid(notifications, background = false),
-                actions = writingTo(calls),
-                snackbars = SnackbarHostState(),
-            )
+    private fun show(notifications: Boolean = true, canAddTile: Boolean = true) =
+        compose.setContent {
+            SelkieTheme(settings) {
+                DownloadSettingsScreen(
+                    settings = settings,
+                    allowed = AllowedByAndroid(notifications, background = false),
+                    actions = writingTo(calls),
+                    onAddTile = if (canAddTile) ({ calls += "addTile" }) else null,
+                    snackbars = SnackbarHostState(),
+                )
+            }
         }
-    }
 
     private fun row(text: String) =
         compose.onNode(hasScrollToNodeAction()).performScrollToNode(hasText(text)).let {
@@ -84,6 +87,23 @@ class DownloadSettingsScreenTest {
         row("Download archive").performClick()
 
         assertEquals(listOf("openBackgroundLimits", "openArchive"), calls)
+    }
+
+    @Test
+    fun `offers the tile`() {
+        show()
+
+        row("Add a quick settings tile").performClick()
+
+        assertEquals(listOf("addTile"), calls)
+    }
+
+    @Test
+    fun `offers no tile before Android 13`() {
+        show(canAddTile = false)
+
+        row("Look up title and picture").assertIsDisplayed()
+        compose.onNodeWithText("Add a quick settings tile").assertDoesNotExist()
     }
 
     @Test

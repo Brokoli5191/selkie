@@ -63,7 +63,18 @@ private fun DownloadsPage(navigator: Navigator, settings: Settings = koinInject(
         remember(navigator, settings, apps, context, activity, permission) {
             DownloadsActions(navigator, settings, apps, context, activity, permission)
         }
-    DownloadSettingsScreen(settings, allowed, actions, snackbars)
+    DownloadSettingsScreen(
+        settings = settings,
+        allowed = allowed,
+        actions = actions,
+        onAddTile =
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                { context.offerTile(apps::say) }
+            } else {
+                null
+            },
+        snackbars = snackbars,
+    )
 }
 
 private class DownloadsActions(

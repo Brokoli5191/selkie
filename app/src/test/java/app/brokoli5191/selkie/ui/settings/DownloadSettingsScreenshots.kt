@@ -1,11 +1,18 @@
 package app.brokoli5191.selkie.ui.settings
 
+import androidx.annotation.StringRes
+import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHostState
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.remember
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.test.hasScrollToNodeAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performScrollToIndex
 import androidx.compose.ui.test.performScrollToNode
+import app.brokoli5191.selkie.R
 import app.brokoli5191.selkie.download.ArchiveEntry
 import app.brokoli5191.selkie.settings.Behavior
 import app.brokoli5191.selkie.settings.Extras
@@ -21,16 +28,26 @@ import org.junit.Test
 class DownloadSettingsScreenshots(look: Look) : ScreenshotTest(look) {
     private val settings = fakeSettings()
 
+    /** @param message appears at the lower edge */
     private fun showDownloads(
         allowed: AllowedByAndroid = AllowedByAndroid(notifications = true, background = false),
+        @StringRes message: Int? = null,
     ) = show {
+        val snackbars = remember { SnackbarHostState() }
         SelkieTheme(selkieColors(look.isDark)) {
             DownloadSettingsScreen(
                 settings = settings,
                 allowed = allowed,
                 actions = nobody<DownloadSettingsActions>(),
-                snackbars = SnackbarHostState(),
+                onAddTile = {},
+                snackbars = snackbars,
             )
+        }
+        if (message != null) {
+            val text = stringResource(message)
+            LaunchedEffect(snackbars) {
+                snackbars.showSnackbar(text, duration = SnackbarDuration.Indefinite)
+            }
         }
     }
 
@@ -57,6 +74,14 @@ class DownloadSettingsScreenshots(look: Look) : ScreenshotTest(look) {
         photograph("settings/downloads_changed")
         scrollTo("Download archive")
         photograph("settings/downloads_changed_end")
+    }
+
+    @Test
+    fun `the tile was refused`() {
+        showDownloads(message = R.string.tile_not_added)
+        // The row of the tile is the next one, and the message leaves enough room for both.
+        compose.onNode(hasScrollToNodeAction()).performScrollToIndex(2)
+        photograph("settings/downloads_tile_refused")
     }
 
     @Test
