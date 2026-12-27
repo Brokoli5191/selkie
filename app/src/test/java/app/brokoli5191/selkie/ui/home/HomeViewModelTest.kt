@@ -1,0 +1,242 @@
+package app.brokoli5191.selkie.ui.home
+
+import android.app.Application
+import androidx.room.Room
+import androidx.test.core.app.ApplicationProvider
+import app.brokoli5191.selkie.crash.Reports
+import app.brokoli5191.selkie.database.AppDatabase
+import app.brokoli5191.selkie.download.MediaInfo
+import app.brokoli5191.selkie.download.Task
+import app.brokoli5191.selkie.download.TaskLogs
+import app.brokoli5191.selkie.download.TaskState
+import app.brokoli5191.selkie.engine.InstalledYtDlp
+import app.brokoli5191.selkie.history.History
+import app.brokoli5191.selkie.media.MediaType
+import app.brokoli5191.selkie.service.TestQueue
+import app.brokoli5191.selkie.service.video
+import app.brokoli5191.selkie.storage.SavedFiles
+import app.brokoli5191.selkie.ui.fakeSettings
+import app.brokoli5191.selkie.ui.home.HomeFilter.StateFilter
+import app.brokoli5191.selkie.ui.home.HomeSection.Kind
+import app.brokoli5191.selkie.update.AppUpdates
+import java.io.File
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.runBlocking
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Rule
+import org.junit.Test
+import org.junit.rules.TemporaryFolder
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+
+@RunWith(RobolectricTestRunner::class)
+class HomeViewModelTest {
+    @get:Rule val folder = TemporaryFolder()
+
+    private val app: Application = ApplicationProvider.getApplicationContext()
+    private val database = Room.inMemoryDatabaseBuilder(app, AppDatabase::class.java).build()
+    private val savedFiles = SavedFiles(app)
+    private val history = History(database.history(), savedFiles)
+    private val logs by lazy { TaskLogs(File(folder.root, "logs")) }
+    private val screen = CoroutineScope(Dispatchers.Main)
+    private var queue = TestQueue()
+    private val model by lazy {
+        HomeViewModel(
+            appScope = queue.scope,
+            downloader = queue.downloader,
+            history = history,
+            savedFiles = savedFiles,
+            logs = logs,
+            reports = Reports(InstalledYtDlp(File(folder.root, "yt-dlp"))),
+            updates = AppUpdates(app, fakeSettings()),
+        )
+    }
+
+    @After
+    fun close() {
+        screen.cancel()
+        queue.close()
+        database.close()
+    }
+
+    private fun startWith(vararg stored: Task) {
+        queue.close()
+        queue = TestQueue(stored.asList())
+    }
+
+    /** Opens the screen. Everything that is read from the database takes a moment. */
+    private fun open() {
+        screen.launch { model.state.collect {} }
+        awaitState { true }
+    }
+
+    private fun awaitState(condition: (HomeState) -> Boolean): HomeState {
+        repeat(1_000) {
+            queue.settle()
+            model.state.value?.takeIf(condition)?.let {
+                return it
+            }
+            Thread.sleep(10)
+        }
+        throw AssertionError("Nothing happens after ${model.state.value}")
+    }
+
+    /** Adds something to the history whose file exists. */
+    private fun download(name: String, taskId: String = name): File {
+        val file = folder.newFile(name).apply { writeText("content") }
+        runBlocking {
+            history.add(MediaInfo(title = name), listOf(file.path), "https://example.com", taskId)
+        }
+        return file
+    }
+
+    private fun HomeState.kinds() = sections.map { it.kind::class }
+
+    private fun HomeState.item(key: String) = items.getValue(key)
+
+    @Test
+    fun `says nothing before the history has been read`() {
+        assertNull(model.state.value)
+        open()
+
+        assertEquals(HomeState(isEmpty = true), model.state.value)
+    }
+
+    @Test
+    fun `shows the queue together with the history`() {
+        download("a.mp4")
+        open()
+        queue.add(video("b"))
+
+        val state = awaitState { it.items.size == 2 }
+
+        assertEquals(listOf(Kind.Running::class, Kind.Done::class), state.kinds())
+        assertFalse(state.isEmpty)
+    }
+
+    @Test
+    fun `a filter hides everything else and goes away on the second tap`() {
+        download("song.mp3")
+        download("clip.mp4")
+        open()
+        awaitState { it.items.size == 2 }
+
+        model.toggle(MediaType.Audio)
+        val songs = awaitState { it.filter.type == MediaType.Audio }
+        assertEquals(listOf("song.mp3"), songs.sections.flatMap { it.items }.map { it.key })
+        // The details of a download stay open even if it is not in the list any more.
+        assertEquals(setOf("song.mp3", "clip.mp4"), songs.items.keys)
+
+        model.toggle(StateFilter.Stopped)
+        val nothing = awaitState { it.filter.state == StateFilter.Stopped }
+        assertEquals(emptyList<HomeSection>(), nothing.sections)
+        assertFalse("There is something, but it is hidden", nothing.isEmpty)
+
+        model.toggle(StateFilter.Stopped)
+        model.toggle(MediaType.Audio)
+        val everything = awaitState { it.filter == HomeFilter() }
+        assertEquals(2, everything.sections.single().items.size)
+    }
+
+    @Test
+    fun `notices files that were deleted in the meantime`() {
+        val file = download("a.mp4")
+        download("b.mp4")
+        open()
+        assertEquals(emptySet<String>(), awaitState { it.items.size == 2 }.withoutFiles)
+
+        file.delete()
+        model.onVisible()
+
+        assertEquals(setOf("a.mp4"), awaitState { it.withoutFiles.isNotEmpty() }.withoutFiles)
+    }
+
+    @Test
+    fun `forgets a download and keeps its file`() {
+        val file = download("a.mp4")
+        download("b.mp4")
+        open()
+
+        model.remove(awaitState { it.items.size == 2 }.item("a.mp4"), withFiles = false)
+
+        assertEquals(setOf("b.mp4"), awaitState { it.items.size == 1 }.items.keys)
+        assertTrue(file.exists())
+    }
+
+    @Test
+    fun `deletes a download with its file`() {
+        val file = download("a.mp4")
+        val other = download("b.mp4")
+        open()
+
+        model.remove(awaitState { it.items.size == 2 }.item("a.mp4"), withFiles = true)
+
+        awaitState { it.items.size == 1 }
+        assertFalse(file.exists())
+        assertTrue(other.exists())
+    }
+
+    // The queue remembers what is done until the next start of the app. Without its entry in the
+    // history it would come back as something that nobody wants to remember.
+    @Test
+    fun `a download that is in the history as well does not come back from the queue`() {
+        open()
+        val task = queue.add(video("a"))
+        val file = download("a.mp4", task.id)
+        queue.complete(task, file.path)
+        val item = awaitState { it.items[task.id] is HomeItem.InHistory }.item(task.id)
+
+        model.remove(item, withFiles = false)
+
+        assertTrue(awaitState { it.items.isEmpty() }.isEmpty)
+        assertEquals(emptyList<Task>(), queue.downloader.tasks.value)
+    }
+
+    @Test
+    fun `files of a download without a history can be deleted too`() {
+        val file = folder.newFile("secret.mp4")
+        val kept = folder.newFile("kept.mp4")
+        val tasks = listOf(file, kept).map { video(it.name, TaskState.Completed(listOf(it.path))) }
+        startWith(*tasks.toTypedArray())
+        open()
+        val state = awaitState { it.items.size == 2 }
+
+        model.remove(state.item(tasks[0].id), withFiles = true)
+        model.remove(state.item(tasks[1].id), withFiles = false)
+
+        awaitState { it.isEmpty && !file.exists() }
+        assertTrue(kept.exists())
+    }
+
+    @Test
+    fun `stops and starts a download`() {
+        open()
+        val task = queue.add(video("a"))
+
+        model.cancel(task)
+        val stopped = awaitState { it.kinds() == listOf(Kind.Stopped::class) }.item(task.id)
+        assertFalse(queue.isRunning(task))
+
+        model.restart((stopped as HomeItem.InQueue).task)
+        awaitState { it.kinds() == listOf(Kind.Running::class) }
+        assertTrue(queue.isRunning(task))
+    }
+
+    @Test
+    fun `a report contains the log from the file`() {
+        val task = queue.add(video("a"))
+        logs.open(task.id).use { it.add("[debug] yt-dlp says something") }
+
+        val report = runBlocking { model.reportAbout(task) }
+
+        assertTrue(report, task.url in report)
+        assertTrue(report, report.endsWith("[debug] yt-dlp says something"))
+    }
+}
