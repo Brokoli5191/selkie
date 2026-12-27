@@ -45,9 +45,9 @@ check that items 2 and 3 work all the same.
 ## 4. A photo post from TikTok
 
 - [ ] Share a post with several photos and music, for example
-      `https://www.tiktok.com/@hullcity/photo/7557376330036153622`. The sheet shows all photos and the
-      music, with a counter.
-- [ ] Leave out one photo and download the rest. The photos are in the gallery, in the album "Selkie".
+      `https://www.tiktok.com/@hullcity/photo/7553302113757990166` with two photos. The sheet shows all
+      photos and the music, with a counter.
+- [ ] Leave out one photo and download the rest. The photo is in the gallery, in the album "Selkie".
       The music is in the music app.
 - [ ] The list of all downloads has one entry for the whole post.
 
