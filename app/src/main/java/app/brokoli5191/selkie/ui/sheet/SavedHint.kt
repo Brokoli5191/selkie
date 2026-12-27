@@ -6,6 +6,7 @@ import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
@@ -21,6 +22,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import app.brokoli5191.selkie.R
@@ -39,25 +43,30 @@ import app.brokoli5191.selkie.ui.component.rememberOtherApps
 @Composable
 internal fun SavedHint(file: String?, onOpen: (String) -> Unit, modifier: Modifier = Modifier) {
     val motion = MaterialTheme.motionScheme
-    AnimatedVisibility(
-        visible = file != null,
-        enter = expandVertically(motion.defaultSpatialSpec()) + fadeIn(motion.defaultEffectsSpec()),
-        exit = shrinkVertically(motion.defaultSpatialSpec()) + fadeOut(motion.fastEffectsSpec()),
-    ) {
-        RowGroup(modifier) {
-            row {
-                ActionRow(
-                    title = stringResource(R.string.already_saved),
-                    onClick = { file?.let(onOpen) },
-                    icon = R.drawable.ic_check,
-                    trailing = {
-                        Text(
-                            text = stringResource(R.string.open),
-                            color = MaterialTheme.colorScheme.primary,
-                            style = MaterialTheme.typography.titleSmall,
-                        )
-                    },
-                )
+    // The box is always there, so a screen reader notices when the hint comes in.
+    Box(Modifier.semantics { liveRegion = LiveRegionMode.Polite }) {
+        AnimatedVisibility(
+            visible = file != null,
+            enter =
+                expandVertically(motion.defaultSpatialSpec()) + fadeIn(motion.defaultEffectsSpec()),
+            exit =
+                shrinkVertically(motion.defaultSpatialSpec()) + fadeOut(motion.fastEffectsSpec()),
+        ) {
+            RowGroup(modifier) {
+                row {
+                    ActionRow(
+                        title = stringResource(R.string.already_saved),
+                        onClick = { file?.let(onOpen) },
+                        icon = R.drawable.ic_check,
+                        trailing = {
+                            Text(
+                                text = stringResource(R.string.open),
+                                color = MaterialTheme.colorScheme.primary,
+                                style = MaterialTheme.typography.titleSmall,
+                            )
+                        },
+                    )
+                }
             }
         }
     }

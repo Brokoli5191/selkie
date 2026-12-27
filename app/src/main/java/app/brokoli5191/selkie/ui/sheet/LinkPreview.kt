@@ -66,7 +66,8 @@ internal fun LinkPreview(
     val motion = MaterialTheme.motionScheme
     AnimatedContent(
         targetState = answer,
-        modifier = modifier.fillMaxWidth(),
+        // It stays while its content changes, so a screen reader notices what the link leads to.
+        modifier = modifier.fillMaxWidth().semantics { liveRegion = LiveRegionMode.Polite },
         transitionSpec = {
             fadeIn(motion.defaultEffectsSpec())
                 .togetherWith(fadeOut(motion.fastEffectsSpec()))
@@ -136,7 +137,8 @@ private fun BareLink(link: String, @StringRes work: Int? = null) {
             )
             Text(
                 text = work?.let { stringResource(it) } ?: link.forDisplay,
-                modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+                modifier =
+                    Modifier.semantics { if (work != null) liveRegion = LiveRegionMode.Polite },
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 maxLines = if (work == null) 1 else 3,
                 overflow = TextOverflow.Ellipsis,

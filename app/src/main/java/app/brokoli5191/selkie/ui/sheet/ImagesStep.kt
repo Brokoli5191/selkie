@@ -40,6 +40,7 @@ import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.paneTitle
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import app.brokoli5191.selkie.R
@@ -79,6 +80,7 @@ internal fun ImagesStep(
     LaunchedEffect(showsMore) {
         if (showsMore) grid.animateScrollToItem(grid.layoutInfo.totalItemsCount - 1)
     }
+    val title = answer.post.toMediaInfo().title
     SheetFrame(
         button = {
             Column {
@@ -93,7 +95,8 @@ internal fun ImagesStep(
                 )
             }
         },
-        modifier = modifier,
+        // It takes the place of the link, and a screen reader says so.
+        modifier = modifier.semantics { paneTitle = title },
     ) { place ->
         LazyVerticalGrid(
             columns = GridCells.Adaptive(minSize = 100.dp),
