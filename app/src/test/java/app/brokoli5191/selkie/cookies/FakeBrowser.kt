@@ -8,6 +8,9 @@ import android.webkit.RoboCookieManager
 import android.webkit.ValueCallback
 import android.webkit.WebView
 import java.io.File
+import java.text.SimpleDateFormat
+import java.util.Locale
+import java.util.TimeZone
 import okhttp3.OkHttp
 import org.robolectric.annotation.Implementation
 import org.robolectric.annotation.Implements
@@ -21,7 +24,7 @@ import org.robolectric.util.ReflectionHelpers
 class FakeBrowser(context: Context) : RoboCookieManager() {
     val database = File(context.dataDir, "app_webview/Default/Cookies")
 
-    /** The names of cookies that cannot be deleted one by one. */
+    /** The names of cookies that nobody can set or delete one by one. */
     var stubborn = emptySet<String>()
 
     var acceptsThirdParties = false
@@ -57,21 +60,39 @@ class FakeBrowser(context: Context) : RoboCookieManager() {
             it.change()
         }
 
-    /** Selkie only sets cookies to get rid of others. */
+    /** Takes the place of the cookie before. If it has expired, that one is just gone. */
     override fun setCookie(url: String, value: String) {
         val attributes = value.split("; ")
-        check("Expires=Thu, 01 Jan 1970 00:00:00 GMT" in attributes) { "$url has a new cookie" }
         fun attribute(name: String) =
             attributes.find { it.startsWith("$name=") }?.substringAfter('=')
         val name = attributes.first().substringBefore('=')
         val host = attribute("Domain")?.let { ".$it" } ?: url.substringAfter("://")
-        if (name in stubborn) return
+        val path = attribute("Path")!!
+        val expires = attribute("Expires")?.let { DATE.parse(it)!!.time }
+        val isEncrypted = url.startsWith("https://")
+        if (name in stubborn || "Secure" in attributes && !isEncrypted) return
+        if (!database.exists()) createDatabase()
         change {
             delete(
                 "cookies",
                 "host_key = ? AND name = ? AND path = ?",
-                arrayOf(host, name, attribute("Path")),
+                arrayOf(host, name, path),
             )
+            if (expires == null || expires > System.currentTimeMillis()) {
+                add(
+                    host,
+                    name,
+                    attributes.first().substringAfter('='),
+                    path,
+                    expires = expires?.let { (it + MILLISECONDS_FROM_1601_TO_1970) * 1000 } ?: 0,
+                    isSecure = "Secure" in attributes,
+                    topFrameSite = if ("Partitioned" in attributes) url else "",
+                    isHttpOnly = "HttpOnly" in attributes,
+                    sameSite = listOf("None", "Lax", "Strict").indexOf(attribute("SameSite")),
+                    priority = listOf("Low", "Medium", "High").indexOf(attribute("Priority")),
+                    sourceScheme = if (isEncrypted) 2 else 1,
+                )
+            }
         }
     }
 
@@ -83,9 +104,22 @@ class FakeBrowser(context: Context) : RoboCookieManager() {
     override fun setAcceptThirdPartyCookies(view: WebView, accepts: Boolean) {
         acceptsThirdParties = accepts
     }
+
+    private companion object {
+        val DATE =
+            SimpleDateFormat("EEE, dd MMM yyyy HH:mm:ss zzz", Locale.US).apply {
+                timeZone = TimeZone.getTimeZone("GMT")
+            }
+        const val MILLISECONDS_FROM_1601_TO_1970 = 11_644_473_600_000
+    }
 }
 
-/** @param expires in microseconds since 1601, just as [used] */
+/**
+ * @param expires in microseconds since 1601, just as [used]
+ * @param sameSite 0 for None, 1 for Lax, 2 for Strict
+ * @param priority from 0 to 2
+ * @param sourceScheme 1 for http, 2 for https
+ */
 fun SQLiteDatabase.add(
     host: String,
     name: String,
@@ -95,6 +129,10 @@ fun SQLiteDatabase.add(
     isSecure: Boolean = true,
     topFrameSite: String = "",
     used: Long = 0,
+    isHttpOnly: Boolean = false,
+    sameSite: Int = -1,
+    priority: Int = 1,
+    sourceScheme: Int = 2,
 ) {
     val row = ContentValues()
     row.put("host_key", host)
@@ -103,14 +141,16 @@ fun SQLiteDatabase.add(
     row.put("path", path)
     row.put("expires_utc", expires)
     row.put("is_secure", if (isSecure) 1 else 0)
-    row.put("is_httponly", 1)
+    row.put("is_httponly", if (isHttpOnly) 1 else 0)
+    row.put("samesite", sameSite)
+    row.put("priority", priority)
+    row.put("source_scheme", sourceScheme)
     row.put("encrypted_value", ByteArray(0))
     row.put("top_frame_site_key", topFrameSite)
     row.put("last_access_utc", used)
     for (column in
-        listOf("creation_utc", "has_expires", "is_persistent", "priority", "samesite") +
-            listOf("source_scheme", "source_port", "last_update_utc", "source_type") +
-            listOf("has_cross_site_ancestor")) {
+        listOf("creation_utc", "has_expires", "is_persistent", "source_port") +
+            listOf("last_update_utc", "source_type", "has_cross_site_ancestor")) {
         row.put(column, 1)
     }
     insertOrThrow("cookies", null, row)

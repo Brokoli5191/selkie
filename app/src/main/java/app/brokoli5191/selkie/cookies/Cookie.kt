@@ -1,6 +1,13 @@
 package app.brokoli5191.selkie.cookies
 
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
+import java.util.TimeZone
+import kotlinx.serialization.Serializable
+
 /** @param host with a dot in front if the cookie is meant for its subdomains as well */
+@Serializable
 data class Cookie(
     val host: String,
     val name: String,
@@ -11,10 +18,58 @@ data class Cookie(
     val expiresAt: Long? = null,
     /** When the browser has used it last, in seconds since 1970. Null if nobody knows. */
     val usedAt: Long? = null,
+    /** Whether it is hidden from the scripts of the website. */
+    val isHttpOnly: Boolean = false,
+    /** Null if the website has not said anything about it. */
+    val sameSite: SameSite? = null,
+    val priority: Priority = Priority.Medium,
+    /** Whether the website has other ones where it is embedded in others. */
+    val isPartitioned: Boolean = false,
+    /** Whether it came without encryption. */
+    val isFromHttp: Boolean = false,
 ) {
+    /** Which requests from other websites it goes along with. */
+    enum class SameSite {
+        None,
+        Lax,
+        Strict,
+    }
+
+    /** Which cookies of a website stay longest if there are too many. */
+    enum class Priority {
+        Low,
+        Medium,
+        High,
+    }
+
     // The value is as good as a password, so it must not end up in a log by accident.
     override fun toString() = "Cookie($name for $host)"
 }
+
+/** What a website would send to set this cookie, with the address it would come from. */
+fun Cookie.origin(): Pair<String, String> {
+    val site = host.removePrefix(".")
+    val scheme = if (isFromHttp && !isSecure) "http" else "https"
+    val attributes =
+        listOfNotNull(
+            "$name=$value",
+            "Path=$path",
+            if (host.startsWith('.')) "Domain=$site" else null,
+            expiresAt?.let { "Expires=${httpDate(it)}" },
+            if (isSecure) "Secure" else null,
+            if (isHttpOnly) "HttpOnly" else null,
+            sameSite?.let { "SameSite=$it" },
+            "Priority=$priority",
+            if (isPartitioned) "Partitioned" else null,
+        )
+    return "$scheme://$site" to attributes.joinToString("; ")
+}
+
+/** @param time in seconds since 1970 */
+private fun httpDate(time: Long): String =
+    SimpleDateFormat("EEE, dd MMM yyyy HH:mm:ss 'GMT'", Locale.US)
+        .apply { timeZone = TimeZone.getTimeZone("GMT") }
+        .format(Date(time * 1000))
 
 /**
  * What a website would send to get rid of this cookie, each with the address it would come from.

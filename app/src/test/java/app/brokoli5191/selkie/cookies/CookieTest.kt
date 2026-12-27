@@ -48,6 +48,47 @@ class CookieTest {
         )
 
     @Test
+    fun `a website would send all attributes again`() {
+        val session =
+            Cookie(
+                host = ".example.com",
+                name = "id",
+                value = "a=b%3B c",
+                path = "/login",
+                expiresAt = 4_102_444_800,
+                isHttpOnly = true,
+                sameSite = Cookie.SameSite.None,
+                priority = Cookie.Priority.High,
+                isPartitioned = true,
+            )
+
+        assertEquals(
+            "https://example.com" to
+                "id=a=b%3B c; Path=/login; Domain=example.com; " +
+                    "Expires=Fri, 01 Jan 2100 00:00:00 GMT; Secure; HttpOnly; SameSite=None; " +
+                    "Priority=High; Partitioned",
+            session.origin(),
+        )
+    }
+
+    // With the domain, the cookie would go to the subdomains as well.
+    @Test
+    fun `a website would not send what a cookie does not have`() =
+        assertEquals(
+            "https://www.example.com" to "theme=; Path=/; Priority=Medium",
+            Cookie("www.example.com", "theme", "", isSecure = false).origin(),
+        )
+
+    // The browser remembers it and does not take a secure cookie from such a page.
+    @Test
+    fun `a cookie comes from the same kind of page as before`() {
+        val plain = Cookie("example.com", "a", "1", isSecure = false, isFromHttp = true)
+
+        assertEquals("http://example.com", plain.origin().first)
+        assertEquals("https://example.com", plain.copy(isSecure = true).origin().first)
+    }
+
+    @Test
     fun `strange values stay as they are`() {
         for (value in listOf("", "a b ", "\"quoted\"", "a=b; c", "#x", "žluťoučký")) {
             val entry = entriesOf(Cookie(".example.com", "id", value)).single()

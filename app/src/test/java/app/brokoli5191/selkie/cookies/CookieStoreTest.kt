@@ -71,6 +71,78 @@ class CookieStoreTest {
         )
     }
 
+    /** One for each attribute, and one without any. */
+    private val variety =
+        listOf(
+            Cookie(".example.com", "plain", "a", isSecure = false),
+            Cookie("example.com", "host", "b", path = "/login", expiresAt = 4_102_444_800),
+            Cookie(".example.com", "script", "c", isHttpOnly = true),
+            Cookie(".example.com", "none", "d", sameSite = Cookie.SameSite.None),
+            Cookie(".example.com", "lax", "e", sameSite = Cookie.SameSite.Lax),
+            Cookie(".example.com", "strict", "f", sameSite = Cookie.SameSite.Strict),
+            Cookie(".example.com", "low", "g", priority = Cookie.Priority.Low),
+            Cookie(".example.com", "high", "h", priority = Cookie.Priority.High),
+            Cookie(".example.com", "parted", "i", isPartitioned = true),
+            Cookie(".example.com", "http", "j", isSecure = false, isFromHttp = true),
+        )
+
+    /** Without the last use, which no website can set. */
+    private suspend fun CookieStore.all() = export().map { it.copy(usedAt = null) }
+
+    @Test
+    fun `cookies come back with all of their attributes`() = runTest {
+        Dispatchers.setMain(StandardTestDispatcher(testScheduler))
+        browser.createDatabase { add(".example.org", "old", "x") }
+
+        assertEquals(emptyList<Cookie>(), store.replaceWith(variety))
+
+        assertEquals(variety.toSet(), store.all().toSet())
+        assertEquals(store.export().toNetscapeFile(), store.lend { it.readText() })
+    }
+
+    @Test
+    fun `knows which cookies the browser has refused`() = runTest {
+        Dispatchers.setMain(StandardTestDispatcher(testScheduler))
+        browser.createDatabase()
+        browser.stubborn = setOf("host", "parted")
+
+        val refused = store.replaceWith(variety)
+
+        assertEquals(listOf("host", "parted"), refused.map { it.name })
+        assertEquals((variety - refused.toSet()).toSet(), store.all().toSet())
+    }
+
+    @Test
+    fun `new cookies are for a browser that nobody has used yet`() = runTest {
+        Dispatchers.setMain(StandardTestDispatcher(testScheduler))
+
+        store.replaceWith(variety)
+
+        assertEquals(variety.toSet(), store.all().toSet())
+    }
+
+    @Test
+    @Config(shadows = [NoBrowser::class])
+    fun `without a browser nobody is signed out for new cookies`() = runTest {
+        browser.createDatabase { add(".example.org", "old", "x") }
+
+        assertEquals(variety, store.replaceWith(variety))
+
+        assertEquals(listOf("old"), store.export().map { it.name })
+    }
+
+    @Test
+    fun `a browser from years ago does not say everything`() = runTest {
+        browser.createDatabase {
+            add(".example.com", "id", "abc", isHttpOnly = true, sameSite = 1)
+            for (column in listOf("samesite", "priority", "source_scheme", "top_frame_site_key")) {
+                execSQL("ALTER TABLE cookies DROP COLUMN $column")
+            }
+        }
+
+        assertEquals(listOf(Cookie(".example.com", "id", "abc", isHttpOnly = true)), store.all())
+    }
+
     @Test
     fun `a browser that was never used has no cookies`() = runTest {
         assertEquals(emptyList<Cookie>(), store.export())

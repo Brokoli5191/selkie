@@ -124,6 +124,18 @@ class WebsitesTest {
             assertEquals(emptyList<Cookie>(), store.export())
         }
 
+    @Test
+    fun `a new list replaces the old one, but nobody is signed out`() =
+        runWebsitesTest("https://www.patreon.com/") { websites, _ ->
+            assertEquals(listOf("https://www.patreon.com/"), websites.addresses())
+            val new = listOf("https://example.com/", "https://www.instagram.com/")
+
+            websites.replaceWith(new + "https://www.instagram.com/login")
+
+            assertEquals(new, websites.addresses())
+            assertEquals(4, store.export().size)
+        }
+
     private fun describe(vararg cookies: Cookie, urls: List<String>) =
         describeWebsites(
             profiles = urls.map { CookieProfile(id = 0, url = it, content = "") },

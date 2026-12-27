@@ -29,4 +29,6 @@ class FakeCookieProfileDao(vararg urls: String) : CookieProfileDao {
     override suspend fun delete(profile: CookieProfile) = profiles.update { all ->
         all.filter { it.id != profile.id }
     }
+
+    override suspend fun clear() = profiles.update { emptyList() }
 }

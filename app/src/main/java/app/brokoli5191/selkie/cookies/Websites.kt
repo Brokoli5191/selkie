@@ -56,7 +56,19 @@ class Websites(private val store: CookieStore, private val profiles: CookieProfi
     /** Signs out everywhere. */
     suspend fun removeAll() {
         store.clear()
-        profiles.all().first().forEach { profiles.delete(it) }
+        profiles.clear()
+    }
+
+    /** Where to sign in again, one address for each website. */
+    suspend fun addresses(): List<String> =
+        profiles.all().first().map { it.url }.byWebsite().values.toList()
+
+    /** Makes a new list out of these [addresses]. The cookies stay as they are. */
+    suspend fun replaceWith(addresses: Collection<String>) = remembering.withLock {
+        profiles.clear()
+        for (address in addresses.byWebsite().values) {
+            profiles.save(CookieProfile(id = 0, url = homeOf(address), content = ""))
+        }
     }
 }
 

@@ -15,4 +15,6 @@ interface CookieProfileDao {
     @Upsert suspend fun save(profile: CookieProfile)
 
     @Delete suspend fun delete(profile: CookieProfile)
+
+    @Query("DELETE FROM CookieProfile") suspend fun clear()
 }

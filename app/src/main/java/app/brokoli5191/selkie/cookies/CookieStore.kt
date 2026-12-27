@@ -101,6 +101,29 @@ class CookieStore(private val context: Context) {
         }
 
     /**
+     * Signs out everywhere and takes over these [cookies] instead.
+     *
+     * @return those that the browser has not taken. Without a browser that is all of them, and
+     *   nothing has changed.
+     */
+    suspend fun replaceWith(cookies: List<Cookie>): List<Cookie> {
+        if (!hasBrowser()) return cookies
+        clear()
+        return withContext(Dispatchers.IO) {
+            val manager = CookieManager.getInstance()
+            for (cookie in cookies) {
+                val (address, header) = cookie.origin()
+                manager.setCookie(address, header)
+            }
+            val taken = export().mapTo(hashSetOf(), ::placeOf)
+            cookies.filter { placeOf(it) !in taken }
+        }
+    }
+
+    /** There can only be one cookie with the same three. */
+    private fun placeOf(cookie: Cookie) = Triple(cookie.host, cookie.name, cookie.path)
+
+    /**
      * Writes the cookies to a file outside of Selkie, for other programs.
      *
      * @return whether that has worked
@@ -174,11 +197,18 @@ class CookieStore(private val context: Context) {
         val path = rows.getColumnIndexOrThrow("path")
         val isSecure = rows.getColumnIndexOrThrow("is_secure")
         val expires = rows.getColumnIndexOrThrow("expires_utc")
+        // Not every version has all of these.
         val used = rows.getColumnIndex("last_access_utc")
-        // Older versions do not have this one.
         val topFrame = rows.getColumnIndex("top_frame_site_key")
+        val isHttpOnly = rows.getColumnIndex("is_httponly")
+        val sameSite = rows.getColumnIndex("samesite")
+        val priority = rows.getColumnIndex("priority")
+        val scheme = rows.getColumnIndex("source_scheme")
+        fun number(column: Int, otherwise: Int) =
+            if (column >= 0) rows.getInt(column) else otherwise
         return buildList {
             while (rows.moveToNext()) {
+                val site = if (topFrame >= 0) rows.getString(topFrame) else ""
                 val cookie =
                     Cookie(
                         host = rows.getString(host),
@@ -188,8 +218,14 @@ class CookieStore(private val context: Context) {
                         isSecure = rows.getInt(isSecure) == 1,
                         expiresAt = rows.getLong(expires).toUnixTime(),
                         usedAt = if (used >= 0) rows.getLong(used).toUnixTime() else null,
+                        isHttpOnly = number(isHttpOnly, 0) == 1,
+                        sameSite = Cookie.SameSite.entries.getOrNull(number(sameSite, -1)),
+                        priority =
+                            Cookie.Priority.entries.getOrNull(number(priority, 1))
+                                ?: Cookie.Priority.Medium,
+                        isPartitioned = site.isNotEmpty(),
+                        isFromHttp = number(scheme, 0) == NOT_ENCRYPTED,
                     )
-                val site = if (topFrame >= 0) rows.getString(topFrame) else ""
                 if (cookie.isFor(site)) add(cookie)
             }
         }
@@ -211,5 +247,8 @@ class CookieStore(private val context: Context) {
     private companion object {
         const val TAG = "CookieStore"
         const val SECONDS_FROM_1601_TO_1970 = 11_644_473_600L
+
+        /** What Chromium writes for a cookie from a page without encryption. */
+        const val NOT_ENCRYPTED = 1
     }
 }
