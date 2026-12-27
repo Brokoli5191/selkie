@@ -154,6 +154,16 @@ class LinkDetectorTest {
         check("www.example.com", "https://www.example.com")
     }
 
+    // Android would count these as letters of the address. Java does not, so the test cannot fail.
+    @Test
+    fun `words of another script do not belong to a link without a beginning`() {
+        check("看看这个视频youtu.be/dQw4w9WgXcQ", "https://youtu.be/dQw4w9WgXcQ")
+        check("この動画www.youtube.com/watch?v=abc", "https://www.youtube.com/watch?v=abc")
+        check("смотриyoutu.be/dQw4w9WgXcQ", "https://youtu.be/dQw4w9WgXcQ")
+        check("www.schnäppchen.at", "https://www.schnäppchen.at")
+        check("Schau: schnäppchen.at/x", "https://schnäppchen.at/x")
+    }
+
     @Test
     fun `finds nothing where there is no link`() {
         check("")

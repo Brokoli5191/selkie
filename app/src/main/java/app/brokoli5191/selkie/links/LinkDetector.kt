@@ -25,11 +25,16 @@ private const val END =
     """\s\p{Z}\p{Cc}\p{So}\u200B\u200E\u200F\u202A-\u202E\u2060-\u2069\uFEFF""" +
         """<>"“”„«»‹›`\\^{|}→•，。、！？；：（）《》「」『』【】…"""
 
+// Latin letters with their accents. Chinese or Russian words can stand right in front of a link
+// without belonging to it. For Android, `\w` would be the letters of all languages.
+private const val WORD = """A-Za-z0-9_\u00C0-\u024F"""
+
 /** A link begins with http, or it looks like `www.example.com` or `example.com/something`. */
 private val Link =
     Regex(
-        """https?://[^$END]+|(?<![\w@.:/-])(?:www\.[\w-]+(?:\.[\w-]+)*\.[a-z]{2,}(?:[/?#][^$END]*)?""" +
-            """|(?:[\w-]+\.)+[a-z]{2,}/[^$END]+)""",
+        """https?://[^$END]+|(?<![$WORD@.:/-])""" +
+            """(?:www\.[$WORD-]+(?:\.[$WORD-]+)*\.[a-z]{2,}(?:[/?#][^$END]*)?""" +
+            """|(?:[$WORD-]+\.)+[a-z]{2,}/[^$END]+)""",
         RegexOption.IGNORE_CASE,
     )
 
