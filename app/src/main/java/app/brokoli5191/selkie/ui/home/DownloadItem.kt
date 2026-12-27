@@ -31,11 +31,8 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import app.brokoli5191.selkie.R
 import app.brokoli5191.selkie.download.Progress
@@ -46,7 +43,10 @@ import app.brokoli5191.selkie.ui.component.DialogButton
 import app.brokoli5191.selkie.ui.component.DownloadProgress
 import app.brokoli5191.selkie.ui.component.IconAction
 import app.brokoli5191.selkie.ui.component.MediaPreview
+import app.brokoli5191.selkie.ui.component.MediaRow
+import app.brokoli5191.selkie.ui.component.MediaTitle
 import app.brokoli5191.selkie.ui.component.animatedShape
+import app.brokoli5191.selkie.ui.component.smallPictureWidth
 import app.brokoli5191.selkie.ui.text.percentText
 import app.brokoli5191.selkie.ui.text.sizeText
 import app.brokoli5191.selkie.ui.text.status
@@ -165,24 +165,22 @@ private fun RestingDownload(
     actions: DownloadActions,
     picture: Modifier,
 ) {
-    Row(
-        modifier = Modifier.padding(start = 14.dp, top = 14.dp, end = 4.dp, bottom = 14.dp),
-        verticalAlignment = Alignment.CenterVertically,
+    MediaRow(
+        title = item.title,
+        picture = item.picture,
+        type = item.types.firstOrNull(),
+        trailing = { ItemAction(item, actions) },
+        pictureModifier = picture,
     ) {
-        ItemPicture(item, picture.width(smallPicture()).aspectRatio(16f / 9))
-        Column(Modifier.weight(1f).padding(horizontal = 14.dp)) {
-            ItemTitle(item.title)
-            Status(item, isFileGone)
-            val state = (item as? HomeItem.InQueue)?.task?.state
-            if (state == TaskState.WaitingForNetwork(TaskState.Reason.MobileData)) {
-                DialogButton(
-                    text = stringResource(R.string.use_mobile_data),
-                    onClick = { actions.allowMobileData(item.task) },
-                    modifier = Modifier.offset(x = (-12).dp),
-                )
-            }
+        Status(item, isFileGone)
+        val state = (item as? HomeItem.InQueue)?.task?.state
+        if (state == TaskState.WaitingForNetwork(TaskState.Reason.MobileData)) {
+            DialogButton(
+                text = stringResource(R.string.use_mobile_data),
+                onClick = { actions.allowMobileData(item.task) },
+                modifier = Modifier.offset(x = (-12).dp),
+            )
         }
-        ItemAction(item, actions)
     }
 }
 
@@ -267,10 +265,10 @@ private fun RunningDownload(
             if (!isLarge) {
                 ItemPicture(
                     item,
-                    picture.padding(end = 14.dp).width(smallPicture()).aspectRatio(16f / 9),
+                    picture.padding(end = 14.dp).width(smallPictureWidth()).aspectRatio(16f / 9),
                 )
             }
-            ItemTitle(task.title, Modifier.weight(1f))
+            MediaTitle(task.title, Modifier.weight(1f))
             IconAction(
                 icon = R.drawable.ic_close,
                 label = stringResource(R.string.cancel),
@@ -348,24 +346,8 @@ private fun Fact(text: String) {
 }
 
 @Composable
-private fun ItemTitle(title: String, modifier: Modifier = Modifier) {
-    Text(
-        text = title,
-        modifier = modifier,
-        maxLines = 2,
-        overflow = TextOverflow.Ellipsis,
-        style = MaterialTheme.typography.bodyLarge,
-    )
-}
-
-@Composable
 private fun ItemPicture(item: HomeItem, modifier: Modifier) {
-    val address =
-        when (item) {
-            is HomeItem.InQueue -> item.task.info.thumbnailUrl
-            is HomeItem.InHistory -> item.entry.thumbnailUrl
-        }
-    MediaPreview(address.ifEmpty { null }, item.types.firstOrNull(), modifier)
+    MediaPreview(item.picture.ifEmpty { null }, item.types.firstOrNull(), modifier)
 }
 
 val HomeItem.title: String
@@ -375,6 +357,10 @@ val HomeItem.title: String
             is HomeItem.InHistory -> entry.title
         }
 
-/** Large letters need the space more than the picture does. */
-@Composable
-private fun smallPicture(): Dp = if (LocalDensity.current.fontScale > 1.5f) 72.dp else 104.dp
+/** The address of its picture, empty if there is none. */
+private val HomeItem.picture: String
+    get() =
+        when (this) {
+            is HomeItem.InQueue -> task.info.thumbnailUrl
+            is HomeItem.InHistory -> entry.thumbnailUrl
+        }
