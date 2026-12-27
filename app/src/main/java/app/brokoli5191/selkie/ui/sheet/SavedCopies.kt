@@ -45,13 +45,16 @@ private val SheetState.saved: List<SavedCopy>
         // Whoever records a live stream gets another part of it each time.
         val isLive = (answer as? Answer.Media)?.info?.isLive == true
         if (isLive) return emptyList()
-        val ofAll = (found?.let(copies::get) ?: copies[Wanted(link)]).orEmpty()
-        return ofAll + videoBeside?.let(copies::get).orEmpty()
+        return (found?.let(copies::get) ?: copies[Wanted(link)]).orEmpty()
     }
+
+/** Those with the video next to the images. Another post that shows it has images of its own. */
+private val SheetState.savedBeside: List<SavedCopy>
+    get() = videoBeside?.let(copies::get).orEmpty()
 
 /** Whether there is a copy of what the only link leads to, as a video or as music. */
 internal val SheetState.hasCopy: Boolean
-    get() = saved.isNotEmpty()
+    get() = saved.isNotEmpty() || savedBeside.isNotEmpty()
 
 /** How many files of which types belong to what is chosen. Null if there is no end to it. */
 private val SheetState.needed: Map<MediaType, Int>?
@@ -78,7 +81,8 @@ private val SheetState.needed: Map<MediaType, Int>?
 internal val SheetState.savedFile: String?
     get() {
         val needed = needed ?: return null
-        return saved.find { it.has(needed) }?.files?.find { it.type in needed }?.path
+        val copies = if (MediaType.Image in needed) saved else saved + savedBeside
+        return copies.find { it.has(needed) }?.files?.find { it.type in needed }?.path
     }
 
 /** Whether there is a file from [link] already, in the format that is chosen. */
