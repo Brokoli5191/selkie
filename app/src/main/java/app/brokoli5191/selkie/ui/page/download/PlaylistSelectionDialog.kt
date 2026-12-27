@@ -23,9 +23,9 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.core.text.isDigitsOnly
 import app.brokoli5191.selkie.R
+import app.brokoli5191.selkie.download.PlaylistResult
 import app.brokoli5191.selkie.ui.component.ConfirmButton
 import app.brokoli5191.selkie.ui.component.DismissButton
-import app.brokoli5191.selkie.util.PlaylistResult
 import app.brokoli5191.selkie.util.ToastUtil
 import app.brokoli5191.selkie.util.isNumberInRange
 

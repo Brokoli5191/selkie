@@ -1,0 +1,119 @@
+package app.brokoli5191.selkie.download
+
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Rule
+import org.junit.Test
+import org.junit.rules.TemporaryFolder
+
+/** The lines were written by yt-dlp 2026.12.12. */
+class MediaInfoReaderTest {
+    @get:Rule val folder = TemporaryFolder()
+
+    private val merged =
+        """{"info":{"id": "abc123", "title": "Gr\u00fc\u00dfe: \"Test\" / Clip", """ +
+            """"extractor_key": "Youtube", "webpage_url": "https://example.com/watch?v=abc123", """ +
+            """"uploader": "Uploader", "duration": 6, "thumbnail": "http://127.0.0.1/thumb.png", """ +
+            """"format_id": "v+a", "ext": "mp4", "vcodec": "mp4v", "acodec": "aac", "tbr": 0},""" +
+            """"post":{},"formats":[{"format_id": "v", "ext": "mp4", "vcodec": "mp4v", """ +
+            """"acodec": "none"}, {"format_id": "a", "ext": "m4a", "vcodec": "none", """ +
+            """"acodec": "aac"}]}"""
+
+    private fun part(number: Int) =
+        """{"info":{"id": "two-$number", "title": "Post with two videos ($number)", """ +
+            """"extractor_key": "HTML5MediaEmbed", "webpage_url": "http://127.0.0.1/two.html", """ +
+            """"format_id": "0", "ext": "mp4"},"post":{"playlist_title": "Post with two videos", """ +
+            """"playlist_autonumber": $number, "n_entries": 2},"formats":[]}"""
+
+    private fun info(fields: String) =
+        MediaInfoReader.parse("""{"info":{"id": "1", $fields},"post":{},"formats":[]}""").info
+
+    @Test
+    fun `reads a video with separate sound`() {
+        val media = MediaInfoReader.parse(merged)
+
+        assertEquals("Grüße: \"Test\" / Clip", media.info.title)
+        assertEquals("Uploader", media.info.uploader)
+        assertEquals(6, media.info.duration)
+        assertEquals(
+            listOf(
+                MediaStream("v", "mp4", videoCodec = "mp4v"),
+                MediaStream("a", "m4a", audioCodec = "aac"),
+            ),
+            media.info.streams,
+        )
+        assertEquals(media.info, media.whole)
+    }
+
+    @Test
+    fun `the parts of a post belong together`() {
+        val media = MediaInfoReader.parse(part(2))
+
+        assertEquals(2, media.position)
+        assertEquals(2, media.count)
+        assertEquals("Post with two videos (2)", media.info.title)
+        assertEquals("Post with two videos", media.whole.title)
+        assertEquals("http://127.0.0.1/two.html", media.whole.webpageUrl)
+    }
+
+    @Test
+    fun `a file about which nothing is known counts as a video`() {
+        val media = MediaInfoReader.parse(part(1))
+
+        assertFalse(media.info.isAudioOnly)
+        assertNull(media.info.size)
+        assertNull(media.info.duration)
+    }
+
+    @Test
+    fun `a song is recognized by its extension if the codecs are not known`() {
+        assertTrue(info(""""format_id": "0", "ext": "mp3"""").isAudioOnly)
+        assertTrue(info(""""format_id": "0", "ext": "webm", "vcodec": "none"""").isAudioOnly)
+    }
+
+    @Test
+    fun `numbers can have decimals or be text`() {
+        val info =
+            info(
+                """"duration": 61.6, "format_id": "0", "ext": "mp4", "width": 320.0, """ +
+                    """"height": "180", "filesize": null, "filesize_approx": 1234.56""",
+            )
+
+        assertEquals(62, info.duration)
+        assertEquals(320, info.streams.single().width)
+        assertEquals(180, info.streams.single().height)
+        assertEquals(1234L, info.size)
+    }
+
+    @Test
+    fun `empty values are as good as missing ones`() {
+        val info = info(""""title": "T", "uploader": null, "channel": null, "thumbnail": null""")
+
+        assertEquals("", info.uploader)
+        assertEquals("", info.thumbnailUrl)
+    }
+
+    @Test
+    fun `a number instead of the name of the uploader does no harm`() {
+        // yt-dlp makes a text only out of the ID of the video itself.
+        val info = info(""""title": "T", "uploader_id": 123""")
+
+        assertEquals("T", info.title)
+        assertEquals("123", info.uploader)
+    }
+
+    @Test
+    fun `waits for a line that is not complete yet`() {
+        val file = folder.newFile()
+        assertNull(MediaInfoReader.read(file, 1))
+
+        file.writeText(merged.take(100))
+        assertNull(MediaInfoReader.read(file, 1))
+
+        file.writeText(part(1) + "\n" + part(2) + "\n")
+        assertEquals("two-2", MediaInfoReader.read(file, 2)?.info?.id)
+        assertNull(MediaInfoReader.read(file, 3))
+    }
+}

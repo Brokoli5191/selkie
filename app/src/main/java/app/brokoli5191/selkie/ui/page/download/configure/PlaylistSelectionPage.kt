@@ -51,6 +51,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import app.brokoli5191.selkie.R
 import app.brokoli5191.selkie.download.Downloader
+import app.brokoli5191.selkie.download.PlaylistResult
 import app.brokoli5191.selkie.download.toTasks
 import app.brokoli5191.selkie.settings.DownloadSettings
 import app.brokoli5191.selkie.ui.common.HapticFeedback.slightHapticFeedback
@@ -61,7 +62,6 @@ import app.brokoli5191.selkie.ui.page.download.PlaylistSelectionDialog
 import app.brokoli5191.selkie.ui.page.download.configure.DownloadDialogViewModel.SelectionState
 import app.brokoli5191.selkie.util.DownloadType.Audio
 import app.brokoli5191.selkie.util.DownloadType.Video
-import app.brokoli5191.selkie.util.PlaylistResult
 import kotlinx.coroutines.launch
 import org.koin.compose.koinInject
 
@@ -273,6 +273,7 @@ fun PlaylistSelectionPageImpl(
                 }
 
                 itemsIndexed(items = result.entries ?: emptyList()) { indexFromZero, entry ->
+                    if (entry == null) return@itemsIndexed
                     val index = indexFromZero + 1
                     TooltipBox(
                         state = rememberTooltipState(),

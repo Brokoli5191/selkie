@@ -6,11 +6,11 @@ import app.brokoli5191.selkie.database.objects.CommandTemplate
 import app.brokoli5191.selkie.download.DownloadPreferences
 import app.brokoli5191.selkie.download.Downloader
 import app.brokoli5191.selkie.download.MediaLookup
+import app.brokoli5191.selkie.download.PlaylistResult
 import app.brokoli5191.selkie.download.Task
 import app.brokoli5191.selkie.download.TaskError
+import app.brokoli5191.selkie.download.VideoInfo
 import app.brokoli5191.selkie.media.MediaType
-import app.brokoli5191.selkie.util.PlaylistResult
-import app.brokoli5191.selkie.util.VideoInfo
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -111,6 +111,7 @@ class DownloadDialogViewModel(
 
     private fun show(urls: List<String>) {
         running?.cancel()
+        mutableSelection.value = SelectionState.Idle
         mutableSheet.value = if (urls.isEmpty()) SheetState.InputUrl else SheetState.Configure(urls)
         mutableSheetValue.value = SheetValue.Expanded
     }
@@ -121,6 +122,8 @@ class DownloadDialogViewModel(
     }
 
     private fun lookUp(action: Action.LookUp) {
+        // The button reacts for a moment longer than it can be seen.
+        running?.cancel()
         mutableSheet.value = SheetState.Loading
         running = viewModelScope.launch {
             val preferences = action.preferences

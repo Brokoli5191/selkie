@@ -1,14 +1,11 @@
 package app.brokoli5191.selkie.download
 
 import app.brokoli5191.selkie.media.MediaType
-import app.brokoli5191.selkie.util.Format
-import app.brokoli5191.selkie.util.VideoInfo
 import app.brokoli5191.selkie.util.toHttpsUrl
 import java.io.File
 import kotlin.math.roundToInt
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
-import kotlinx.serialization.json.Json
 
 /**
  * One medium that yt-dlp is about to download. A post can have several of them.
@@ -41,8 +38,6 @@ object MediaInfoReader {
             """"formats":%(requested_formats.:.{format_id,ext,vcodec,acodec,width,height,""" +
             """filesize,filesize_approx,tbr})j}"""
 
-    private val json = Json { ignoreUnknownKeys = true }
-
     /** Returns the medium in the given line of [file], or null if it is not there yet. */
     fun read(file: File, line: Int): AnnouncedMedia? = runCatching {
         parse(file.readLines()[line - 1])
@@ -50,7 +45,7 @@ object MediaInfoReader {
         .getOrNull()
 
     fun parse(line: String): AnnouncedMedia {
-        val announcement = json.decodeFromString<Announcement>(line)
+        val announcement = YtDlpJson.decodeFromString<Announcement>(line)
         return AnnouncedMedia(
             info = announcement.info.toMediaInfo(announcement.formats),
             position = announcement.post.position ?: 1,
@@ -75,7 +70,7 @@ object MediaInfoReader {
 }
 
 /** @param formats the streams that are downloaded, empty if it is a single one */
-fun VideoInfo.toMediaInfo(formats: List<Format> = requestedFormats.orEmpty()): MediaInfo =
+fun VideoInfo.toMediaInfo(formats: List<Format> = suggestedFormats): MediaInfo =
     MediaInfo(
         id = id,
         extractor = extractorKey,
@@ -111,17 +106,3 @@ private fun String?.toCodec(isThere: Boolean): String? =
         null -> if (isThere) "" else null
         else -> this
     }
-
-private val VideoInfo.ownFormat: Format
-    get() =
-        Format(
-            formatId = formatId,
-            ext = ext,
-            vcodec = vcodec,
-            acodec = acodec,
-            width = width,
-            height = height,
-            tbr = tbr,
-            fileSize = fileSize,
-            fileSizeApprox = fileSizeApprox,
-        )

@@ -54,9 +54,9 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import app.brokoli5191.selkie.R
+import app.brokoli5191.selkie.download.Format
+import app.brokoli5191.selkie.download.VideoInfo
 import app.brokoli5191.selkie.ui.theme.SelkieTheme
-import app.brokoli5191.selkie.util.Format
-import app.brokoli5191.selkie.util.VideoInfo
 import app.brokoli5191.selkie.util.connectWithBlank
 import app.brokoli5191.selkie.util.connectWithDelimiter
 import app.brokoli5191.selkie.util.toBitrateText
@@ -208,14 +208,11 @@ fun SuggestedFormatItem(
     selected: Boolean = false,
     onClick: () -> Unit = {},
 ) {
-    val requestedFormats =
-        videoInfo.requestedFormats
-            ?: videoInfo.requestedDownloads?.map { it.toFormat() }
-            ?: emptyList()
+    val requestedFormats = videoInfo.suggestedFormats
     val duration = videoInfo.duration ?: 0.0
 
     val containsVideo = requestedFormats.any { it.containsVideo() }
-    val containsAudio = requestedFormats.any { it.containsVideo() }
+    val containsAudio = requestedFormats.any { it.containsAudio() }
 
     val title = requestedFormats.joinToString(separator = " + ") { it.format.toString() }
 

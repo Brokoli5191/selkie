@@ -3,15 +3,17 @@ package app.brokoli5191.selkie.download
 import app.brokoli5191.selkie.engine.YtDlp
 import app.brokoli5191.selkie.errors.ErrorCategory
 import app.brokoli5191.selkie.errors.YtDlpErrors
-import app.brokoli5191.selkie.util.PlaylistResult
-import app.brokoli5191.selkie.util.VideoInfo
+import app.brokoli5191.selkie.storage.writeAtomically
 import java.io.File
 import java.security.MessageDigest
-import kotlin.coroutines.cancellation.CancellationException
 import kotlin.time.Duration.Companion.minutes
+import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.withContext
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
-import kotlinx.serialization.json.Json
 
 /** Asks a website what there is behind a link, for the preview and the choice of formats. */
 class MediaLookup(
@@ -19,10 +21,9 @@ class MediaLookup(
     private val arguments: YtDlpArguments,
     private val connections: Connections,
     private val folder: File,
+    private val dispatcher: CoroutineDispatcher = Dispatchers.IO,
     private val now: () -> Long = System::currentTimeMillis,
 ) {
-    private val json = Json { ignoreUnknownKeys = true }
-
     /**
      * @param wholePlaylist what to look at if the link leads to a video in a playlist
      * @return what was found, or a [Result.Failed]. Canceling the coroutine stops the lookup.
@@ -32,25 +33,30 @@ class MediaLookup(
         preferences: DownloadPreferences,
         wholePlaylist: Boolean = false,
     ): Result =
-        try {
-            val output = connections.use { connection ->
-                ytDlp.run(arguments.lookUp(url, preferences, connection, wholePlaylist))
+        // The answer can have several megabytes, too much for the thread that draws the screen.
+        withContext(dispatcher) {
+            try {
+                val output = connections.use { connection ->
+                    ytDlp.run(arguments.lookUp(url, preferences, connection, wholePlaylist))
+                }
+                if (output.succeeded) read(url, output.stdout)
+                else failed(YtDlpErrors.categoryOf(output.stderr), output.errorMessage())
+            } catch (e: Exception) {
+                currentCoroutineContext().ensureActive()
+                // yt-dlp could not be started, or its answer makes no sense.
+                failed(ErrorCategory.Unknown, e.toString())
             }
-            if (output.succeeded) read(url, output.stdout)
-            else failed(YtDlpErrors.categoryOf(output.stderr), output.errorMessage())
-        } catch (e: CancellationException) {
-            throw e
-        } catch (e: Exception) {
-            // yt-dlp could not be started, or its answer makes no sense.
-            failed(ErrorCategory.Unknown, e.toString())
         }
 
     private fun read(url: String, answer: String): Result {
-        if (json.decodeFromString<Kind>(answer).type == "playlist") {
-            return Result.Playlist(json.decodeFromString<PlaylistResult>(answer))
+        if (YtDlpJson.decodeFromString<Kind>(answer).type in PLAYLISTS) {
+            return Result.Playlist(YtDlpJson.decodeFromString<PlaylistResult>(answer))
         }
-        remember(url, answer)
-        return Result.Media(json.decodeFromString<VideoInfo>(answer))
+        val info = YtDlpJson.decodeFromString<VideoInfo>(answer)
+        // If it cannot be stored, the download asks again. The same link can be looked up twice at
+        // a time, from the app and from a sheet above another app.
+        runCatching { synchronized(this) { remember(url, answer) } }
+        return Result.Media(info)
     }
 
     /**
@@ -61,13 +67,12 @@ class MediaLookup(
         fileFor(url).takeIf { now() - it.lastModified() < MAX_AGE.inWholeMilliseconds }
 
     private fun remember(url: String, answer: String) {
-        folder.mkdirs()
         folder
             .listFiles()
             .orEmpty()
             .filter { now() - it.lastModified() >= MAX_AGE.inWholeMilliseconds }
             .forEach(File::delete)
-        fileFor(url).writeText(answer)
+        fileFor(url).writeAtomically(answer)
     }
 
     private fun fileFor(url: String): File {
@@ -90,5 +95,8 @@ class MediaLookup(
 
     private companion object {
         val MAX_AGE = 30.minutes
+
+        /** The second one is a single video in several files. */
+        val PLAYLISTS = setOf("playlist", "multi_video")
     }
 }

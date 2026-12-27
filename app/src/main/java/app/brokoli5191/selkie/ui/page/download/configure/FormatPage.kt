@@ -74,7 +74,11 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import app.brokoli5191.selkie.R
 import app.brokoli5191.selkie.download.Downloader
+import app.brokoli5191.selkie.download.Format
 import app.brokoli5191.selkie.download.FormatChoice
+import app.brokoli5191.selkie.download.SubtitleFormat
+import app.brokoli5191.selkie.download.VideoClip
+import app.brokoli5191.selkie.download.VideoInfo
 import app.brokoli5191.selkie.download.toTask
 import app.brokoli5191.selkie.settings.DownloadSettings
 import app.brokoli5191.selkie.ui.component.ClearButton
@@ -95,17 +99,13 @@ import app.brokoli5191.selkie.ui.page.settings.general.DialogCheckBoxItem
 import app.brokoli5191.selkie.ui.theme.SelkieTheme
 import app.brokoli5191.selkie.ui.theme.generateLabelColor
 import app.brokoli5191.selkie.util.EXTRACT_AUDIO
-import app.brokoli5191.selkie.util.Format
 import app.brokoli5191.selkie.util.MERGE_MULTI_AUDIO_STREAM
 import app.brokoli5191.selkie.util.PreferenceUtil.getBoolean
 import app.brokoli5191.selkie.util.PreferenceUtil.getString
 import app.brokoli5191.selkie.util.PreferenceUtil.updateString
 import app.brokoli5191.selkie.util.SUBTITLE
 import app.brokoli5191.selkie.util.SUBTITLE_LANGUAGE
-import app.brokoli5191.selkie.util.SubtitleFormat
 import app.brokoli5191.selkie.util.VIDEO_CLIP
-import app.brokoli5191.selkie.util.VideoClip
-import app.brokoli5191.selkie.util.VideoInfo
 import app.brokoli5191.selkie.util.toHttpsUrl
 import kotlin.math.min
 import kotlin.math.roundToInt
@@ -280,8 +280,7 @@ private fun FormatPageImpl(
     var audioOnlyItemLimit by remember { mutableIntStateOf(6) }
     var videoAudioItemLimit by remember { mutableIntStateOf(6) }
 
-    val isSuggestedFormatAvailable =
-        !videoInfo.requestedFormats.isNullOrEmpty() || !videoInfo.requestedDownloads.isNullOrEmpty()
+    val isSuggestedFormatAvailable = videoInfo.suggestedFormats.isNotEmpty()
 
     var isSuggestedFormatSelected by remember { mutableStateOf(isSuggestedFormatAvailable) }
 
@@ -339,10 +338,7 @@ private fun FormatPageImpl(
         derivedStateOf {
             mutableListOf<Format>().apply {
                 if (isSuggestedFormatSelected) {
-                    videoInfo.requestedFormats?.let { addAll(it) }
-                        ?: videoInfo.requestedDownloads?.forEach {
-                            it.requestedFormats?.let { addAll(it) }
-                        }
+                    addAll(videoInfo.suggestedFormats)
                 } else {
                     selectedAudioOnlyFormats.forEach { index ->
                         add(audioOnlyFormats.elementAt(index))

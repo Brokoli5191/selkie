@@ -1,0 +1,236 @@
+package app.brokoli5191.selkie.download
+
+import app.brokoli5191.selkie.engine.ProcessOutput
+import app.brokoli5191.selkie.errors.ErrorCategory
+import java.io.File
+import java.io.IOException
+import kotlin.time.Duration.Companion.minutes
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.awaitCancellation
+import kotlinx.coroutines.cancelAndJoin
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.runCurrent
+import kotlinx.coroutines.test.runTest
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Rule
+import org.junit.Test
+import org.junit.rules.TemporaryFolder
+
+/** The answers have the form of real ones from yt-dlp 2026.12.12, but not all of their fields. */
+@OptIn(ExperimentalCoroutinesApi::class)
+class MediaLookupTest {
+    @get:Rule val temporary = TemporaryFolder()
+
+    private val url = "https://odd.test/x1"
+    private val preferences = DownloadPreferences()
+    private val connections = FakeConnections()
+    private var now = System.currentTimeMillis()
+
+    private fun lookup(folder: File = File(temporary.root, "lookups"), ytDlp: FakeYtDlp) =
+        MediaLookup(
+            ytDlp,
+            YtDlpArguments("") { false },
+            connections,
+            folder,
+            Dispatchers.Unconfined,
+        ) {
+            now
+        }
+
+    private fun answering(answer: String) =
+        lookup(ytDlp = FakeYtDlp { _, _ -> ProcessOutput(0, answer) })
+
+    private suspend fun media(fields: String) =
+        answering("""{"id": "x1", "title": "T", "_type": "video", $fields}""")
+            .lookUp(url, preferences) as MediaLookup.Result.Media
+
+    private suspend fun playlist(entries: String) =
+        answering("""{"id": "p", "title": "P", "_type": "playlist", "entries": [$entries]}""")
+            .lookUp(url, preferences) as MediaLookup.Result.Playlist
+
+    private fun MediaLookup.Result.error() = (this as MediaLookup.Result.Failed).error
+
+    @Test
+    fun `a video is remembered for its download`() = runTest {
+        val answer = """{"id": "x1", "title": "T", "_type": "video", "is_live": true}"""
+        val lookup = answering(answer)
+
+        val result = lookup.lookUp(url, preferences) as MediaLookup.Result.Media
+
+        assertEquals("T", result.info.title)
+        assertEquals(answer, lookup.find(url)?.readText())
+        assertNull(lookup.find("https://odd.test/other"))
+    }
+
+    @Test
+    fun `an old answer is not used any more`() = runTest {
+        val lookup = answering("""{"id": "x1", "title": "T", "_type": "video"}""")
+        lookup.lookUp(url, preferences)
+
+        now += 31.minutes.inWholeMilliseconds
+        assertNull(lookup.find(url))
+
+        lookup.lookUp("https://odd.test/other", preferences)
+        assertEquals(1, File(temporary.root, "lookups").listFiles()?.size)
+    }
+
+    @Test
+    fun `a playlist is not taken for a video`() = runTest {
+        val lookup =
+            answering(
+                """{"id": "p", "title": "P", "_type": "playlist", "webpage_url": "$url", """ +
+                    """"entries": [{"ie_key": "Odd", "id": "x1", "title": "One", "_type": "url", """ +
+                    """"url": "https://odd.test/x1", "__x_forwarded_for_ip": null}]}""",
+            )
+
+        val result = lookup.lookUp(url, preferences) as MediaLookup.Result.Playlist
+
+        assertEquals("One", result.playlist.entries?.single()?.title)
+        assertNull(lookup.find(url))
+    }
+
+    @Test
+    fun `a video in several parts can be chosen from like a playlist`() = runTest {
+        // BiliBili, SOOP and others. There are no formats for the whole.
+        val lookup =
+            answering(
+                """{"_type": "multi_video", "id": "m", "title": "M", "entries": [""" +
+                    """{"id": "m1", "title": "T", "url": "http://127.0.0.1/clip.mp4"}, """ +
+                    """{"id": "m2", "title": "T", "url": "http://127.0.0.1/clip.mp4"}]}""",
+            )
+
+        val result = lookup.lookUp(url, preferences)
+
+        assertTrue("$result", result is MediaLookup.Result.Playlist)
+    }
+
+    @Test
+    fun `understands subtitles that are part of the answer`() = runTest {
+        // BiliBili, Pinterest and others have no link for them.
+        val result = runCatching {
+            media(""""subtitles": {"en": [{"ext": "srt", "data": "1\n00:00 --> 00:01\nhi"}]}""")
+        }
+
+        assertEquals(setOf("en"), result.getOrNull()?.info?.subtitles?.keys)
+    }
+
+    @Test
+    fun `understands a video without subtitles`() = runTest {
+        val result = runCatching { media(""""subtitles": null, "automatic_captions": null""") }
+
+        assertEquals("T", result.getOrNull()?.info?.title)
+    }
+
+    @Test
+    fun `understands counts with decimals`() = runTest {
+        val result = runCatching {
+            media(""""like_count": 1200.0, "comment_count": 3.0, "view_count": 10.0""")
+        }
+
+        assertEquals("T", result.getOrNull()?.info?.title)
+    }
+
+    @Test
+    fun `understands a number for the uploader`() = runTest {
+        val result = runCatching { media(""""uploader_id": 123""") }
+
+        assertEquals("T", result.getOrNull()?.info?.title)
+    }
+
+    @Test
+    fun `a missing video does not spoil the whole playlist`() = runTest {
+        val result = runCatching {
+            playlist("""null, {"id": "x1", "title": "One", "_type": "url", "url": "$url"}""")
+        }
+
+        val playlist = result.getOrNull()?.playlist
+        val tasks = playlist?.toTasks(listOf(1, 2), preferences)
+        assertEquals(listOf("One"), tasks?.map { it.info.title })
+    }
+
+    @Test
+    fun `pictures of unknown size do not spoil the whole playlist`() = runTest {
+        // If YouTube does not tell the size, yt-dlp passes that on as null.
+        val result = runCatching {
+            playlist(
+                """{"id": "x1", "title": "One", "_type": "url", "url": "$url", "duration": null, """ +
+                    """"thumbnails": [{"url": "http://127.0.0.1/t.png", """ +
+                    """"height": null, "width": null}]}""",
+            )
+        }
+
+        assertEquals("One", result.getOrNull()?.playlist?.entries?.single()?.title)
+    }
+
+    @Test
+    fun `an error says that the lookup has failed and why`() = runTest {
+        val stderr =
+            "WARNING: [generic] Falling back on generic information extractor\n" +
+                "ERROR: Unsupported URL: https://odd.test/x1"
+        val lookup = lookup(ytDlp = FakeYtDlp { _, _ -> ProcessOutput(1, "null", stderr) })
+
+        val error = lookup.lookUp(url, preferences).error()
+
+        assertEquals(ErrorCategory.UnsupportedSite, error.category)
+        assertEquals(TaskError.Step.LookUp, error.step)
+        assertEquals("Unsupported URL: https://odd.test/x1", error.message)
+    }
+
+    @Test
+    fun `a program that does not start is an error of the lookup`() = runTest {
+        val lookup = lookup(ytDlp = FakeYtDlp { _, _ -> throw IOException("error=13") })
+
+        val error = lookup.lookUp(url, preferences).error()
+
+        assertEquals(TaskError.Step.LookUp, error.step)
+        assertTrue("error=13" in error.message)
+    }
+
+    @Test
+    fun `an answer that makes no sense is an error`() = runTest {
+        assertEquals(TaskError.Step.LookUp, answering("").lookUp(url, preferences).error().step)
+        assertEquals(TaskError.Step.LookUp, answering("null").lookUp(url, preferences).error().step)
+    }
+
+    @Test
+    fun `an answer that cannot be stored is still shown`() = runTest {
+        val file = temporary.newFile()
+        val ytDlp = FakeYtDlp { _, _ -> ProcessOutput(0, """{"id": "x1", "title": "T"}""") }
+
+        // The same happens if the phone is full.
+        val result = lookup(folder = file, ytDlp = ytDlp).lookUp(url, preferences)
+
+        assertTrue("$result", result is MediaLookup.Result.Media)
+    }
+
+    @Test
+    fun `closing the sheet stops yt-dlp`() = runTest {
+        var isRunning = false
+        val lookup =
+            lookup(
+                ytDlp =
+                    FakeYtDlp { _, _ ->
+                        isRunning = true
+                        try {
+                            awaitCancellation()
+                        } finally {
+                            isRunning = false
+                        }
+                    },
+            )
+        var result: MediaLookup.Result? = null
+        val job = launch { result = lookup.lookUp(url, preferences) }
+        runCurrent()
+        assertTrue(isRunning)
+
+        job.cancelAndJoin()
+
+        assertFalse(isRunning)
+        assertNull(result)
+        assertEquals(0, connections.borrowed)
+    }
+}
