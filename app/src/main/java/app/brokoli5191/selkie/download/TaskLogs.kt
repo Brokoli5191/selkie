@@ -79,9 +79,11 @@ class TaskLogs(private val folder: File) {
         }
 
         fun add(line: String) {
+            // It can be megabytes long, and whoever reads the log should not have to wait for it.
+            val safeLine = line.withoutSecrets()
             synchronized(content) {
                 if (content.size == MAX_LINES) content.removeFirst()
-                content.addLast(line.withoutSecrets())
+                content.addLast(safeLine)
             }
             version.update { it + 1 }
         }
@@ -100,21 +102,36 @@ class TaskLogs(private val folder: File) {
     }
 }
 
+/**
+ * Everything that can repeat has a limit. The answer of a website can be one line of megabytes, and
+ * Android gives up on an expression that has to remember too much.
+ */
 private val SECRETS =
     listOf(
+        // What yt-dlp knows about a format, as JSON or the way Python writes it.
+        Regex(
+            """(["']cookies["']: )(?:"[^"\\]*+(?:\\.[^"\\]*+){0,9999}+"|""" +
+                """'[^'\\]*+(?:\\.[^'\\]*+){0,9999}+')""",
+        ) to "$1\"***\"",
         // socks5://user:password@host, where the password can contain an @
-        Regex("""\b(\w+://)[^/\s'"]+@""") to "$1***@",
+        Regex("""\b(\w{1,32}+://)[^/\s'"]{1,4096}@""") to "$1***@",
         // The same without the beginning, which yt-dlp accepts for a proxy.
-        Regex("""(?<![\w/:.-])[^\s/:@'"]+:[^\s/'"]+@(?=[\w.\[-]+:\d)""") to "***@",
+        Regex(
+            """(?<![^\s'"=,(\[{<])[^\s/:@'"]{1,256}+:[^\s/'"]{1,1024}@(?=[\w.\[-]{1,256}+:\d)""",
+        ) to "***@",
         // yt-dlp prints whole requests with --print-traffic. The line breaks in there are written
         // as \r\n, so there is an n right before the name of a header.
         Regex(
-            """(?:(?<=\\n)|\b)((?:set-)?cookie|(?:proxy-)?authorization)(['"]?\s*[:=]\s*)""" +
-                """(?:(?!(?<!\\)\\[rn]).)+""",
+            """(?:(?<=\\n)|\b)((?:set-)?cookie|(?:proxy-)?authorization)(['"]?\s{0,9}+[:=]\s{0,9}+)""" +
+                """(?:(?!(?<!\\)\\[rn]).){1,16384}+""",
             RegexOption.IGNORE_CASE,
         ) to "$1$2***",
-        // The cookies in a command for ffmpeg, one in each line.
-        Regex("""(?<![^\s;'"])[^\s;'"]+?=[^;\n]*+(?=; path=[^;\n]*+; domain=)""") to "***",
+        // The cookies in a command for ffmpeg, one in each line, and those of a format as a text.
+        Regex(
+            """(?<![^\s;'"])[^\s;'"=]{1,256}+=[^;\n]{0,4096}+""" +
+                """(?=(?:; path=[^;\n]{0,1024}+)?; domain=)""",
+            RegexOption.IGNORE_CASE,
+        ) to "***",
         Regex("""(skipping cookie file entry).*""") to "$1 ***",
     )
 

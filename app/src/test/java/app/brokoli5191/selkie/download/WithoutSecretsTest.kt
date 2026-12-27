@@ -58,6 +58,34 @@ class WithoutSecretsTest {
     }
 
     @Test
+    fun `hides the cookies of a format`() {
+        // From --dump-json, which somebody can use in a command. The quotes belong to the cookie.
+        val json =
+            """{"formats": [{"format_id": "0", "cookies": "tt=\"secret; 1\"; Domain=.a.test; """ +
+                """Path=/; Expires=1830000000; id=secret; Domain=.a.test; Path=/", "ext": "mp4"}]}"""
+        assertEquals(
+            """{"formats": [{"format_id": "0", "cookies": "***", "ext": "mp4"}]}""",
+            json.withoutSecrets(),
+        )
+
+        // The way Python writes it, for example with --print formats.
+        assertHidden("""[{'cookies': 'tt="secret"; Domain=.a.test; Path=/', 'ext': 'mp4'}]""")
+        // And --print "%(cookies)s".
+        assertHidden("tt=secret; Domain=.a.test; Path=/; Expires=1830000000; id=secret; Domain=a")
+        assertHidden("tt=secret; Domain=.a.test; Path=/; Secure")
+    }
+
+    // The answer of a website can be one line of several megabytes.
+    @Test(timeout = 20_000)
+    fun `does not take long for a very long line`() {
+        val url = """{"url": "https://a.test/?a=${"x".repeat(200)}", "path": "/"}, """
+
+        for (part in listOf("x", "a=b", "a:b@", "\\", "x=1; ", "Cookie: ", "a://b", url)) {
+            part.repeat(2_000_000 / part.length).withoutSecrets()
+        }
+    }
+
+    @Test
     fun `hides the login of a proxy`() {
         assertHidden("[debug] Proxy map: {'all': 'http://user:secret@127.0.0.1:1'}")
         assertHidden("['--proxy', 'socks5h://user:secret@host.test:1080', '--retries', '3']")
@@ -75,6 +103,8 @@ class WithoutSecretsTest {
         // yt-dlp accepts that and puts http:// in front of it.
         assertHidden("[debug] Proxy map: {'all': 'user:secret@127.0.0.1:1'}")
         assertHidden("['--proxy', 'user:secret@127.0.0.1:1', '--retries', '3']")
+        assertHidden("['--proxy=user:secret@127.0.0.1:1', '--retries', '3']")
+        assertHidden("Cannot connect to the proxy (user:secret@127.0.0.1:1)")
     }
 
     @Test
