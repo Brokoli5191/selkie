@@ -45,9 +45,11 @@ outside of this repository.
 2. Open **Actions > Release > Run workflow** and enter the version without a `v`. `1.0.0-rc1` becomes
    a pre-release, `1.0.0` a normal one.
 
-The workflow runs all checks, builds and signs the five APKs, compares their package name, version
-and signature with what it expects, and only then creates the tag and the release. If one of the
-secrets is missing, it stops before it builds anything.
+The workflow checks the format of the code, runs lint and the tests of the app, and builds and signs
+the five APKs. It makes sure that each of them has the right package name, version and processor and
+that none is unsigned or has a debug key, and only then creates the tag and the release. The
+fingerprint of the key stands in the log. If one of the secrets is missing, the workflow stops before
+it builds anything.
 
 ## On your own computer
 

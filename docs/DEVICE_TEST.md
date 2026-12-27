@@ -148,7 +148,7 @@ earlier, where Selkie asks for the storage permission, and for phones with 32-bi
   Python, installed gallery-dl from pypi.org and saved a picture and a video from a test server. The
   files were in Android's media library afterwards, and the wake lock was held only as long as
   something was running.
-- On a computer, gallery-dl has downloaded a photo post from TikTok, a post with a video and pictures
-  from X and a picture from Imgur, with the same arguments that the app uses.
+- On a computer, the code of the app has downloaded a photo post with its music from TikTok, a post with
+  a video and two pictures from X and a picture from Imgur.
 - YouTube and Instagram refuse the data center in which Selkie was built. So nobody has downloaded
   anything from them with this app yet.

@@ -20,8 +20,8 @@ All notable changes to Selkie are documented here. The format is based on
 - A quick settings tile that downloads the link in the clipboard. Android 13 and later can add it
   from the settings.
 - Backups: settings, folders, commands, saved links, the history and logins in one file. Logins are
-  left out unless you choose them, and then the backup needs a password. Files that Seal has exported
-  can be restored as well.
+  left out unless you choose them, and then the backup needs a password. A history that Seal has saved
+  to a file can be restored as well.
 - Home shows running, waiting, stopped and finished downloads in one list, with filters.
 - A page for all downloads with search, filters and a selection, which can be shared, downloaded
   again or removed. Removed entries can be brought back.
@@ -34,16 +34,20 @@ All notable changes to Selkie are documented here. The format is based on
   status bar.
 - Settings for contrast, animations and vibration, and more colors for phones without dynamic color.
 - A page for updates of Selkie, yt-dlp and gallery-dl, with release notes.
-- A page with steps for when something does not work, one that shows and edits the download archive,
-  and more about the websites where you are signed in.
+- A page with steps for when something does not work, and more about the websites where you are signed
+  in.
+- A page for the download archive. It shows the entries, removes single ones and imports others from the
+  clipboard.
 
 ### Changed
 
 - Every page is new. The design follows Material 3 Expressive.
+- Most texts are new as well, in English and German. In the other languages they appear in English.
 - The app is now called Selkie and has its own application ID, so it installs next to Seal.
 - A new app icon and notification icon.
 - Subtitles, formats and names of files have settings that explain themselves, with fewer dialogs.
-- Files appear in the download folders only when they are complete.
+- Videos, songs and posts appear in the download folders only when they are complete. Commands still
+  write straight into their folder.
 - One download engine for everything, including custom commands. Canceling stops ffmpeg and aria2c
   as well.
 - yt-dlp is only replaced while no download is using it, and a new version is checked before it is

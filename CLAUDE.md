@@ -38,7 +38,7 @@ Everything below `app/src/main/java/app/brokoli5191/selkie`:
 | `download` | The queue (`Downloader`), its tasks and states, arguments for yt-dlp. `LinkLookup` decides which program fits a link, `JobRunner` which one downloads it |
 | `errors` | From the output of a tool to an `ErrorCategory`, as pure functions |
 | `storage` | Unfinished files, moving them to their folders, SD card, what became of saved files |
-| `service` | Foreground service, notifications, wake lock. They only watch the queue |
+| `service` | Foreground service, notifications and their buttons, wake lock, the tile for the quick settings |
 | `history`, `database` | Finished downloads, command templates, cookie profiles (Room) |
 | `settings` | Every setting as a typed object, e.g. `settings[Formats.Video]`. `ToolUpdates` decides when yt-dlp and gallery-dl are updated |
 | `cookies` | From the store of the web view to `cookies.txt` and back |
@@ -47,7 +47,7 @@ Everything below `app/src/main/java/app/brokoli5191/selkie`:
 | `update`, `crash` | New versions of the app, crash reports |
 | `ui/theme` | Colors, shapes, type, motion |
 | `ui/component` | Everything that more than one screen uses. Experimental Material APIs only in `ui/component/experimental`, one file each |
-| `ui/navigation` | `Route`, `Navigator`, transitions |
+| `ui/navigation` | `Route`, `Navigator` (each page has its own), transitions |
 | `ui/<area>` | One package for each area: `XxxScreen` draws a state, `XxxPages.kt` connects the screens with the rest of the app |
 
 `MainActivity` is the app. `QuickDownloadActivity` takes what other apps share and what the quick
@@ -69,12 +69,14 @@ library, ffmpeg and aria2c are unpacked to `noBackupFilesDir/youtubedl-android/p
 - stdout and stderr are read separately. The error matcher needs the complete stderr, so never pass
   `--no-warnings` or `-q`.
 - gallery-dl: `libpython.so -m gallery_dl --config-ignore --no-input --no-colors <arguments>` with
-  `PYTHONPATH` set to `<noBackupFilesDir>/gallery-dl/versions/<version>-<n>`. It is GPL-2.0-only, so it is
-  only ever a process of its own: never import it, and never put it into the APK.
+  `PYTHONPATH` set to `<noBackupFilesDir>/gallery-dl/versions/<version>-<n>:<the file of yt-dlp>` and
+  `PYTHONUNBUFFERED=1`. It is GPL-2.0-only, so it is only ever a process of its own: never import it, and
+  never put it into the APK.
+- gallery-dl leaves some videos to yt-dlp, so its processes hold the `YtDlpGate` as well.
 - `InstalledGalleryDl` holds one folder for each installation. An update fills a new one and switches
   over, and a running process keeps the old one until it ends.
-- What gallery-dl does comes back as lines that begin with `@selkie@` (`--Print` in
-  `GalleryDlArguments`, read by `PostEvents`), what it knows about a post as JSON on stdout.
+- What gallery-dl does comes back as lines that begin with `@selkie@` (`PostEvents` has the arguments
+  for them and reads them), what it knows about a post as JSON on stdout.
 - Every process gets its own copy of `cookies.txt`, because yt-dlp writes to it.
 
 ## Conventions
@@ -88,7 +90,8 @@ library, ffmpeg and aria2c are unpacked to `noBackupFilesDir/youtubedl-android/p
 - What fills a card lies `CardGap` from its edges and has `SelkieShapes.InCard`. For any other distance:
   inner radius = outer radius - space between the two (`SelkieShape.within`). Pictures outside of cards
   are the rounder the larger they are (`SelkieShapes.Media`).
-- At most one cut corner in view. `MainButton` and `MainSplitButton` have it.
+- At most one cut corner in view. `MainButton` and `MainSplitButton` have it, and the chosen one of a
+  group (`accent`) on a page without a main button.
 - Text can be twice as large: no fixed heights around text, no `fontSize`, dialogs scroll.
 - The pictures in the READMEs come from `ReadmeScreenshots` and are recorded and compared like all
   the others.

@@ -70,12 +70,15 @@ sich einiges geändert:
   Fehlermeldungen, die Kachel und der Hinweis auf vorhandene Dateien sind dazugekommen.
 - yt-dlp ist aktueller, und die App bringt die JavaScript-Engine mit, die yt-dlp mittlerweile für
   YouTube braucht.
-- Neue Texte gibt es nur auf Englisch und Deutsch. Seals andere Übersetzungen sind noch da, dazwischen
-  steht dort aber Englisch.
+- Selkie spricht Deutsch und Englisch. Seals andere Sprachen sind noch drin, aber rund neun von zehn
+  Texten sind neu und stehen dort auf Englisch.
 - Auf F-Droid gibt es Selkie nicht.
 
-Du kannst beide Apps nebeneinander installieren. Hast du in Seal Befehle, Shortcuts oder den Verlauf
-exportiert, holst du sie in Selkie unter „Einstellungen > Backup“ herein.
+Du kannst beide Apps nebeneinander installieren. Den Verlauf speicherst du in Seal als Datei und
+stellst ihn in Selkie unter „Einstellungen > Backup“ wieder her. Befehle und Shortcuts kommen über die
+Zwischenablage: Exportiere sie in Seal, schalte in Selkie unter „Einstellungen > Befehle“ die Option
+„Befehle anbieten“ ein und tippe auf „Aus Zwischenablage importieren“. Vom Download-Archiv kopierst du
+in Seal den Text und importierst ihn in Selkie unter „Einstellungen > Downloads > Download-Archiv“.
 
 ## Installation
 

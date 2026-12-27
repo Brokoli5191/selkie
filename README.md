@@ -66,12 +66,14 @@ are different now:
 - Pictures from posts, backups that also hold settings and logins, errors in plain words, the tile and
   the hint for files that you already have were not in Seal.
 - yt-dlp is newer, and the app contains the JavaScript engine that yt-dlp needs for YouTube by now.
-- New texts are only translated into German. The other languages of Seal are still there, but you will
-  see some English in between.
+- Selkie speaks English and German. The other languages of Seal are still in the app, but about nine of
+  ten texts are new and appear in English there.
 - Selkie is not on F-Droid.
 
-You can install both apps at the same time. The commands, shortcuts and history that you export from
-Seal can be restored in Selkie, under Settings > Backup.
+You can install both apps at the same time. In Seal, save your history to a file and restore it in
+Selkie under Settings > Backup. Commands and shortcuts go through the clipboard: export them in Seal,
+turn on Settings > Commands > "Offer commands" in Selkie and tap "Import from clipboard". For the
+download archive, copy its text in Seal and import it under Settings > Downloads > Download archive.
 
 ## Installation
 
