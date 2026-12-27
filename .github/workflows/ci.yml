@@ -1,0 +1,87 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  check:
+    name: Format, lint and tests
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: 21
+      - uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
+        with:
+          cache-provider: basic
+      - name: Cache the Android version that the tests run on
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.m2/repository/org/robolectric
+          key: robolectric-${{ hashFiles('gradle/libs.versions.toml', 'app/src/test/resources/robolectric.properties') }}
+
+      - name: Format
+        run: ./gradlew ktfmtCheck
+      - name: Shell scripts
+        if: ${{ !cancelled() }}
+        run: shellcheck scripts/*.sh
+      - name: Tests of the build logic
+        if: ${{ !cancelled() }}
+        run: ./gradlew -p buildSrc test
+      - name: Lint
+        if: ${{ !cancelled() }}
+        run: ./gradlew :app:lintGenericDebug
+      - name: Unit tests and screenshots
+        if: ${{ !cancelled() }}
+        run: ./gradlew :app:verifyRoborazziGenericDebug
+
+      - name: Keep the reports of failed checks
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: reports
+          path: |
+            app/build/reports
+            app/build/outputs/roborazzi
+            app/src/test/screenshots/*_compare.png
+            app/src/test/screenshots/*_actual.png
+          retention-days: 7
+
+  apk:
+    name: Debug APK
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: 21
+      - uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
+        with:
+          cache-provider: basic
+      # One file for 64-bit phones. All five together would have more than 600 MB.
+      - run: ./gradlew :app:assembleGenericDebug -PnoSplits
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: selkie-debug-arm64-v8a
+          path: app/build/outputs/apk/generic/debug/*.apk
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 14
