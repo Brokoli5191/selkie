@@ -58,7 +58,7 @@
     <string name="nothing_twice_desc">Skips videos and songs that are in the download archive, even if you have deleted the file</string>
     <string name="nothing_twice_incognito">Does not work while Incognito is on</string>
     <string name="archive_title">Download archive</string>
-    <string name="archive_row_desc">See and remove entries</string>
+    <string name="archive_row_desc">See, import and remove entries</string>
 
     <!-- The page of the download archive -->
     <plurals name="archive_count">
@@ -67,6 +67,11 @@
     </plurals>
     <string name="archive_empty">While “Download nothing twice” is on, every finished video and song is noted here. Posts with images are not.</string>
     <string name="archive_nothing_found">Nothing in the archive fits this search.</string>
+    <plurals name="archive_imported">
+        <item quantity="one">%,d entry added</item>
+        <item quantity="other">%,d entries added</item>
+    </plurals>
+    <string name="archive_no_entries">There are no entries in the clipboard. One looks like this: youtube Zk3vQ8sW0aE</string>
     <string name="archive_remove_all">Remove all</string>
     <string name="archive_remove_found">Remove what was found</string>
     <plurals name="archive_remove_question">

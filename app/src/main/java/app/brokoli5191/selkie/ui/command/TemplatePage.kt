@@ -20,6 +20,7 @@ import app.brokoli5191.selkie.ui.component.ConfirmDialog
 import app.brokoli5191.selkie.ui.component.OtherApps
 import app.brokoli5191.selkie.ui.component.ScreenFrame
 import app.brokoli5191.selkie.ui.component.rememberOtherApps
+import app.brokoli5191.selkie.ui.component.textInClipboard
 import app.brokoli5191.selkie.ui.navigation.Navigator
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers

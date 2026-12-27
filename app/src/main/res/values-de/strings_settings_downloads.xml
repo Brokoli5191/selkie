@@ -55,7 +55,7 @@
     <string name="nothing_twice_desc">Überspringt Videos und Songs, die im Download-Archiv stehen, auch wenn du die Datei gelöscht hast</string>
     <string name="nothing_twice_incognito">Geht nicht, solange Inkognito eingeschaltet ist</string>
     <string name="archive_title">Download-Archiv</string>
-    <string name="archive_row_desc">Einträge ansehen und entfernen</string>
+    <string name="archive_row_desc">Einträge ansehen, importieren und entfernen</string>
 
     <plurals name="archive_count">
         <item quantity="one">%,d Eintrag</item>
@@ -63,6 +63,11 @@
     </plurals>
     <string name="archive_empty">Solange „Nichts doppelt herunterladen“ eingeschaltet ist, werden hier fertige Videos und Songs vermerkt. Beiträge mit Bildern nicht.</string>
     <string name="archive_nothing_found">Zu dieser Suche passt nichts im Archiv.</string>
+    <plurals name="archive_imported">
+        <item quantity="one">%,d Eintrag hinzugefügt</item>
+        <item quantity="other">%,d Einträge hinzugefügt</item>
+    </plurals>
+    <string name="archive_no_entries">In der Zwischenablage sind keine Einträge. So sieht einer aus: youtube Zk3vQ8sW0aE</string>
     <string name="archive_remove_all">Alle entfernen</string>
     <string name="archive_remove_found">Gefundene Einträge entfernen</string>
     <plurals name="archive_remove_question">

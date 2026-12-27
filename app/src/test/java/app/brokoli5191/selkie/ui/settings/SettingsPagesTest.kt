@@ -3,6 +3,8 @@ package app.brokoli5191.selkie.ui.settings
 import android.app.Activity
 import android.app.AppOpsManager
 import android.app.Application
+import android.content.ClipData
+import android.content.ClipboardManager
 import android.content.Intent
 import android.net.Uri
 import android.os.Environment
@@ -86,7 +88,9 @@ class SettingsPagesTest {
                 val controller = rememberNavController()
                 SelkieTheme(settings) {
                     NavHost(controller, startDestination = Route.Settings) {
-                        settingsPages(PagesOnly(controller))
+                        val navigator = PagesOnly(controller)
+                        settingsPages(navigator)
+                        behaviorPages(navigator)
                     }
                 }
             }
@@ -240,6 +244,22 @@ class SettingsPagesTest {
         assertTrue(settings[Storage.UseSdCard])
         val permission = application.contentResolver.persistedUriPermissions.single()
         assertEquals(settings[Storage.SdCardFolder], permission.uri.toString())
+    }
+
+    @Test
+    fun `the archive of another app comes from the clipboard`() {
+        val clipboard = application.getSystemService<ClipboardManager>()!!
+        clipboard.setPrimaryClip(ClipData.newPlainText(null, "youtube a\nyoutube b\n"))
+        tap("Downloads")
+        tap("Download archive")
+
+        compose.onNodeWithContentDescription("Import from clipboard").performClick()
+
+        waitUntil {
+            queue.settle()
+            isShown("2 entries added") && isShown("2 entries")
+        }
+        compose.onNodeWithText("b").assertIsDisplayed()
     }
 
     private companion object {

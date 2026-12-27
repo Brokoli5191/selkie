@@ -40,12 +40,14 @@ import app.brokoli5191.selkie.ui.theme.card
  * What yt-dlp will not download again.
  *
  * @param state null as long as the file is read
+ * @param onImport adds what is in the clipboard
  * @param onRemoveFound removes everything that fits the search
  */
 @Composable
 fun ArchiveScreen(
     state: ArchiveState?,
     onSearch: (String) -> Unit,
+    onImport: () -> Unit,
     onRemove: (ArchiveItem) -> Unit,
     onRemoveFound: () -> Unit,
     onBack: () -> Unit,
@@ -64,6 +66,11 @@ fun ArchiveScreen(
             if (state == null || state.count == 0) null
             else pluralStringResource(R.plurals.archive_count, found.size, found.size),
         actions = {
+            IconAction(
+                icon = R.drawable.ic_content_paste,
+                label = stringResource(R.string.import_from_clipboard),
+                onClick = onImport,
+            )
             if (found.isNotEmpty()) {
                 IconAction(
                     icon = R.drawable.ic_delete,

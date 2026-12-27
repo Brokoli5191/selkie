@@ -4,6 +4,7 @@ import android.Manifest
 import android.annotation.SuppressLint
 import android.app.Activity
 import android.content.Context
+import android.content.res.Resources
 import android.os.Build
 import androidx.activity.compose.LocalActivity
 import androidx.activity.compose.ManagedActivityResultLauncher
@@ -18,6 +19,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.core.app.ActivityCompat
 import androidx.lifecycle.compose.LifecycleStartEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -34,13 +36,16 @@ import app.brokoli5191.selkie.settings.Settings
 import app.brokoli5191.selkie.ui.component.OtherApps
 import app.brokoli5191.selkie.ui.component.openAppSettings
 import app.brokoli5191.selkie.ui.component.rememberOtherApps
+import app.brokoli5191.selkie.ui.component.textInClipboard
 import app.brokoli5191.selkie.ui.navigation.Navigator
 import app.brokoli5191.selkie.ui.navigation.Route
 import app.brokoli5191.selkie.ui.sheet.rememberLocalNetworkQuestion
 import app.brokoli5191.selkie.util.ProjectLinks
 import java.util.Locale
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import org.koin.androidx.compose.koinViewModel
 import org.koin.compose.koinInject
 
@@ -116,28 +121,44 @@ private class DownloadsActions(
 @Composable
 private fun ArchivePage(navigator: Navigator, viewModel: ArchiveViewModel = koinViewModel()) {
     val state by viewModel.state.collectAsStateWithLifecycle()
-    val hasProblem by viewModel.hasProblem.collectAsStateWithLifecycle()
+    val news by viewModel.news.collectAsStateWithLifecycle()
     val snackbars = remember { SnackbarHostState() }
-    val apps = rememberOtherApps(snackbars)
+    val scope = rememberCoroutineScope()
+    val context = LocalContext.current
+    val resources = LocalResources.current
     LifecycleStartEffect(viewModel) {
         viewModel.refresh()
         onStopOrDispose {}
     }
-    LaunchedEffect(hasProblem) {
-        if (hasProblem) {
-            apps.say(R.string.archive_not_changed)
-            viewModel.onProblemShown()
+    LaunchedEffect(news) {
+        news?.let {
+            scope.launch { snackbars.showSnackbar(resources.describe(it)) }
+            viewModel.onNewsShown()
         }
     }
     ArchiveScreen(
         state = state,
         onSearch = viewModel::search,
+        onImport = {
+            scope.launch {
+                viewModel.import(withContext(Dispatchers.IO) { context.textInClipboard() })
+            }
+        },
         onRemove = viewModel::remove,
         onRemoveFound = viewModel::removeFound,
         onBack = navigator::back,
         snackbars = snackbars,
     )
 }
+
+private fun Resources.describe(news: ArchiveNews): String =
+    when (news) {
+        ArchiveNews.Failed -> getString(R.string.archive_not_changed)
+        ArchiveNews.NoEntries -> getString(R.string.archive_no_entries)
+        ArchiveNews.Imported(0) -> getString(R.string.command_nothing_new)
+        is ArchiveNews.Imported ->
+            getQuantityString(R.plurals.archive_imported, news.count, news.count)
+    }
 
 @Composable
 private fun NetworkPage(

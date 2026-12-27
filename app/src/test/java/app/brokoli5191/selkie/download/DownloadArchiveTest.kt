@@ -105,8 +105,8 @@ class DownloadArchiveTest {
     fun `what comes from somewhere else is there once`() = runTest {
         file.writeText("youtube a\nyoutube b")
 
-        archive.add(entries("vimeo 2", "youtube a", "vimeo 1"))
-        archive.add(entries("vimeo 1"))
+        assertEquals(2, archive.add(entries("vimeo 2", "youtube a", "vimeo 1", "vimeo 2")))
+        assertEquals(0, archive.add(entries("vimeo 1")))
         append("youtube c")
 
         assertEquals(
@@ -114,6 +114,39 @@ class DownloadArchiveTest {
             archive.entries(),
         )
         assertEquals(setOf("youtube a", "youtube b", "youtube c", "vimeo 1", "vimeo 2"), known())
+    }
+
+    @Test
+    fun `finds entries in a text`() {
+        val text =
+            """
+            youtube a-B_9
+              TikTok   7588916452304997635${'\r'}
+
+            generic My holidays 2026
+            """
+                .trimIndent()
+
+        assertEquals(
+            entries("generic My holidays 2026", "tiktok 7588916452304997635", "youtube a-B_9"),
+            archiveEntriesIn(text),
+        )
+    }
+
+    @Test
+    fun `other lines are no entries`() {
+        val lines =
+            listOf(
+                "",
+                "youtube",
+                "dQw4w9WgXcQ",
+                "https://www.youtube.com/watch?v=dQw4w9WgXcQ",
+                "https://youtu.be/dQw4w9WgXcQ nice",
+                "Have a look at this",
+                "# my archive",
+            )
+
+        assertEquals(emptyList<ArchiveEntry>(), archiveEntriesIn(lines.joinToString("\n")))
     }
 
     @Test

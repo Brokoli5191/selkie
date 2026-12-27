@@ -109,6 +109,7 @@ class DownloadSettingsScreenshots(look: Look) : ScreenshotTest(look) {
             ArchiveScreen(
                 state = state,
                 onSearch = {},
+                onImport = {},
                 onRemove = {},
                 onRemoveFound = {},
                 onBack = {},

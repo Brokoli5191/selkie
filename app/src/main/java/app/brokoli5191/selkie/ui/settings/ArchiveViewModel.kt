@@ -5,6 +5,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import app.brokoli5191.selkie.download.ArchiveEntry
 import app.brokoli5191.selkie.download.DownloadArchive
+import app.brokoli5191.selkie.download.archiveEntriesIn
 import app.brokoli5191.selkie.history.HistoryEntry
 import java.io.IOException
 import kotlinx.coroutines.CoroutineDispatcher
@@ -32,6 +33,18 @@ data class ArchiveItem(val entry: ArchiveEntry, val title: String?)
  */
 data class ArchiveState(val items: List<ArchiveItem>, val count: Int, val query: String = "")
 
+/** Something that the page has to say. */
+sealed interface ArchiveNews {
+    /** The file could not be changed. */
+    data object Failed : ArchiveNews
+
+    /** There was nothing to import. */
+    data object NoEntries : ArchiveNews
+
+    /** @param count how many of the imported entries were not there before */
+    data class Imported(val count: Int) : ArchiveNews
+}
+
 /** @param history knows the titles, which yt-dlp does not note */
 class ArchiveViewModel(
     private val archive: DownloadArchive,
@@ -41,10 +54,10 @@ class ArchiveViewModel(
 ) : ViewModel() {
     private val entries = MutableStateFlow<List<ArchiveEntry>?>(null)
     private val query = MutableStateFlow("")
-    private val mutableProblem = MutableStateFlow(false)
+    private val mutableNews = MutableStateFlow<ArchiveNews?>(null)
 
-    /** Whether the file could not be changed, until somebody has been told. */
-    val hasProblem: StateFlow<Boolean> = mutableProblem.asStateFlow()
+    /** Null as soon as somebody has been told. */
+    val news: StateFlow<ArchiveNews?> = mutableNews.asStateFlow()
 
     /** Null until the file has been read. */
     val state: StateFlow<ArchiveState?> =
@@ -73,18 +86,35 @@ class ArchiveViewModel(
         state.value?.items?.let(::remove)
     }
 
-    fun onProblemShown() = mutableProblem.update { false }
+    /** Adds what another program has noted. */
+    fun import(text: String) {
+        val more = archiveEntriesIn(text)
+        if (more.isEmpty()) {
+            mutableNews.value = ArchiveNews.NoEntries
+        } else {
+            change {
+                mutableNews.value = ArchiveNews.Imported(archive.add(more))
+                read()
+            }
+        }
+    }
 
-    /** The user can be gone before this is done. */
+    fun onNewsShown() = mutableNews.update { null }
+
     private fun remove(items: List<ArchiveItem>) {
         val gone = items.mapTo(hashSetOf(), ArchiveItem::entry)
         entries.update { it.orEmpty() - gone }
+        change { archive.remove(gone) }
+    }
+
+    /** The user can be gone before this is done. */
+    private fun change(work: suspend () -> Unit) {
         appScope.launch {
             try {
-                archive.remove(gone)
+                work()
             } catch (e: IOException) {
                 Log.w("ArchiveViewModel", "Could not change the archive", e)
-                mutableProblem.value = true
+                mutableNews.value = ArchiveNews.Failed
                 read()
             }
         }

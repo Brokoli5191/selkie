@@ -15,9 +15,7 @@ import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
 import org.junit.After
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
-import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
@@ -135,9 +133,31 @@ class ArchiveViewModelTest {
 
         viewModel.remove(item)
         runCurrent()
-        assertTrue(viewModel.hasProblem.value)
+        assertEquals(ArchiveNews.Failed, viewModel.news.value)
 
-        viewModel.onProblemShown()
-        assertFalse(viewModel.hasProblem.value)
+        viewModel.onNewsShown()
+        assertNull(viewModel.news.value)
+    }
+
+    @Test
+    fun `imports what is not there yet`() = runArchiveTest {
+        viewModel.import("youtube a\nTikTok 7\nyoutube c\n")
+        runCurrent()
+
+        assertEquals(ArchiveNews.Imported(2), viewModel.news.value)
+        assertEquals(listOf("youtube c", "tiktok 7", "youtube b", "Otters", "vimeo 1"), shown())
+
+        viewModel.import("youtube a")
+        runCurrent()
+        assertEquals(ArchiveNews.Imported(0), viewModel.news.value)
+    }
+
+    @Test
+    fun `says that there is nothing to import`() = runArchiveTest {
+        viewModel.import("https://www.example.com/watch?v=a")
+        runCurrent()
+
+        assertEquals(ArchiveNews.NoEntries, viewModel.news.value)
+        assertEquals(3, viewModel.state.value?.count)
     }
 }

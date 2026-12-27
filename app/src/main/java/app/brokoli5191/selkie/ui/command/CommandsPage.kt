@@ -1,6 +1,5 @@
 package app.brokoli5191.selkie.ui.command
 
-import android.content.ClipboardManager
 import android.content.Context
 import android.content.res.Resources
 import androidx.activity.compose.BackHandler
@@ -19,7 +18,6 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
-import androidx.core.content.getSystemService
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.brokoli5191.selkie.R
 import app.brokoli5191.selkie.database.objects.CommandTemplate
@@ -29,6 +27,7 @@ import app.brokoli5191.selkie.settings.Settings
 import app.brokoli5191.selkie.ui.component.ConfirmDialog
 import app.brokoli5191.selkie.ui.component.OtherApps
 import app.brokoli5191.selkie.ui.component.rememberOtherApps
+import app.brokoli5191.selkie.ui.component.textInClipboard
 import app.brokoli5191.selkie.ui.navigation.Navigator
 import app.brokoli5191.selkie.ui.navigation.Route
 import app.brokoli5191.selkie.util.ProjectLinks
@@ -169,12 +168,6 @@ private class PageActions(
             if (result == SnackbarResult.ActionPerformed) viewModel.add(shortcut)
         }
     }
-}
-
-/** Android tells the user about this, so it is only for when somebody has asked for it. */
-internal fun Context.textInClipboard(): String {
-    val clip = getSystemService<ClipboardManager>()?.primaryClip ?: return ""
-    return (0 until clip.itemCount).joinToString("\n") { clip.getItemAt(it).coerceToText(this) }
 }
 
 /** @param imported null if there was nothing to import */

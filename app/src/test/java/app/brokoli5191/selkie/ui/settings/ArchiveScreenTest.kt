@@ -39,6 +39,7 @@ class ArchiveScreenTest {
                 ArchiveScreen(
                     state = state,
                     onSearch = { calls += "search '$it'" },
+                    onImport = { calls += "import" },
                     onRemove = { calls += "remove ${it.entry.line}" },
                     onRemoveFound = { calls += "remove what was found" },
                     onBack = {},
@@ -94,5 +95,8 @@ class ArchiveScreenTest {
 
         compose.onNode(hasSetTextAction()).assertDoesNotExist()
         compose.onAllNodesWithContentDescription("Remove all").assertCountEquals(0)
+        // Whoever comes from another app has something to import.
+        compose.onNodeWithContentDescription("Import from clipboard").performClick()
+        assertEquals("import", calls.last())
     }
 }

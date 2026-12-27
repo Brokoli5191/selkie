@@ -51,9 +51,11 @@ class DownloadArchive(
         removeAll { it.text in unwanted }
     }
 
-    /** Adds what is not there yet. */
-    suspend fun add(entries: List<ArchiveEntry>) {
-        append(entries - entries().toSet())
+    /** @return how many of the [entries] were not there yet, and are now */
+    suspend fun add(entries: List<ArchiveEntry>): Int {
+        val new = entries.distinct() - entries().toSet()
+        append(new)
+        return new.size
     }
 
     /** From now on there are only these [entries]. If the phone is full, nothing changes. */
@@ -98,6 +100,23 @@ class DownloadArchive(
 
     private suspend fun <T> alone(block: () -> T): T =
         withContext(dispatcher) { access.withLock { block() } }
+}
+
+/**
+ * What there is in a [text] that comes from such a file, no matter which program has written it.
+ * The latest first, like everywhere else.
+ */
+internal fun archiveEntriesIn(text: String): List<ArchiveEntry> =
+    text.lines().mapNotNull { entryIn(it.trim()) }.asReversed()
+
+private fun entryIn(line: String): ArchiveEntry? {
+    val website = line.substringBefore(' ').lowercase()
+    val mediaId = line.substringAfter(' ', missingDelimiterValue = "").trim()
+    val isWebsite = website.all { it in 'a'..'z' || it in '0'..'9' || it == '_' }
+    // A direct link to a file has the name of the file as its ID. In all others there is no space,
+    // but in sentences there is.
+    val isId = mediaId.isNotEmpty() && (website == "generic" || ' ' !in mediaId)
+    return if (isWebsite && isId) ArchiveEntry("$website $mediaId") else null
 }
 
 /** A line and its place in the file. */
