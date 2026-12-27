@@ -320,7 +320,7 @@ private constructor(
 
     override fun lerp(other: Any?, t: Float): Any? {
         if (other !is SelkieShape && other !is RoundedCornerShape) return null
-        val end = other as CornerBasedShape
+        val end: CornerBasedShape = other
         val endCut = (other as? SelkieShape)?.cut ?: 0f
         return SelkieShape(
             topStart = Between(topStart, end.topStart, t),

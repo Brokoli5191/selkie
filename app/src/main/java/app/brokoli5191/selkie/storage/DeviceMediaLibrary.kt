@@ -156,7 +156,7 @@ class DeviceMediaLibrary(private val context: Context, private val folders: () -
         val names = freeNames(map { it.path }, card::contains)
         val copied = mutableListOf<Uri>()
         try {
-            zip(names) { staged, name -> copied += card.add(name, staged.file) }
+            for ((staged, name) in zip(names)) copied += card.add(name, staged.file)
         } catch (e: Exception) {
             copied.forEach(card::delete)
             throw e

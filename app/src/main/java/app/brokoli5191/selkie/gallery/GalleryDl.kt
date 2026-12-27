@@ -124,7 +124,9 @@ class PythonGalleryDl(
         var isStalled = false
         val supervisor = launch {
             withTimeoutOrNull(limit) {
-                while (withTimeoutOrNull(patience) { signs.receive() } != null) Unit
+                do {
+                    val sign = withTimeoutOrNull(patience) { signs.receive() }
+                } while (sign != null)
             }
             isStalled = true
             process.cancel()

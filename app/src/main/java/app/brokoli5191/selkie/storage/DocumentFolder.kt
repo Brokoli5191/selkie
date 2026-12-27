@@ -26,7 +26,7 @@ class DocumentFolder(context: Context, private val tree: Uri) {
     operator fun contains(path: String): Boolean {
         val folders = path.split('/').dropLast(1)
         val folder =
-            folders.fold(root as String?) { parent, name ->
+            folders.fold<_, String?>(root) { parent, name ->
                 parent?.let { contentsOf(it)[name.lowercase()] }?.takeIf { it.isFolder }?.id
             }
         return folder != null && path.substringAfterLast('/').lowercase() in contentsOf(folder)

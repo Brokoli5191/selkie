@@ -28,11 +28,9 @@ data class ReleaseAsset(
 ) {
     val sha256: String?
         get() = digest?.takeIf { it.startsWith(SHA256_PREFIX) }?.removePrefix(SHA256_PREFIX)
-
-    private companion object {
-        const val SHA256_PREFIX = "sha256:"
-    }
 }
+
+private const val SHA256_PREFIX = "sha256:"
 
 /** A release that is newer than the installed app, with the file that fits this device. */
 data class AvailableUpdate(
