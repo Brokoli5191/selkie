@@ -376,11 +376,34 @@ class HistoryTest {
     }
 
     @Test
-    fun `nobody can tell whether a live stream is there already`() = runTest {
+    fun `a video is there although nobody knows its length`() = runTest {
         addLanterns(file("Lanterns.mp4"))
+        val video = MediaInfo(id = "7", extractor = "Vimeo", streams = streams())
 
-        assertFalse(isSaved(MediaInfo(id = "7", extractor = "Vimeo", streams = streams())))
-        assertFalse(isSaved(MediaInfo(id = "7", extractor = "Vimeo", duration = 60)))
+        assertTrue(isSaved(video))
+        assertFalse("What it is has not been said", isSaved(video.copy(streams = emptyList())))
+    }
+
+    @Test
+    fun `a live stream is never there, because it goes on`() = runTest {
+        val stream = MediaInfo(id = "7", extractor = "Vimeo", streams = streams(), isLive = true)
+        add("Lanterns", file("yesterday.mp4"), info = stream)
+
+        assertTrue(entries().single().isLive)
+        assertFalse(isSaved(stream))
+        assertFalse("The recording is a part of the video", isSaved(stream.copy(isLive = false)))
+        assertEquals(emptyList<List<String>>(), copies())
+    }
+
+    @Test
+    fun `a post with several videos is there if all of them are`() = runTest {
+        val post = MediaInfo(id = "7", extractor = "Vimeo", count = 2)
+        addLanterns(file("1.mp4"))
+        assertFalse(isSaved(post))
+
+        addLanterns(file("2.mp4"), file("3.mp4"))
+        assertTrue(isSaved(post))
+        assertFalse(isSaved(post, MediaType.Audio))
     }
 
     private fun streams() = listOf(MediaStream("22", videoCodec = "avc1", audioCodec = "mp4a"))

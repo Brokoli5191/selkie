@@ -23,6 +23,10 @@ data class MediaInfo(
     val streams: List<MediaStream> = emptyList(),
     /** The files of a post with pictures. They have no streams. */
     val parts: List<MediaType> = emptyList(),
+    /** How many videos or songs yt-dlp has found in one post. */
+    val count: Int = 1,
+    /** Whoever downloads it gets what is sent from now on, and tomorrow something else. */
+    val isLive: Boolean = false,
 ) {
     /** In bytes, or null if the size of a stream is not known. */
     val size: Long?

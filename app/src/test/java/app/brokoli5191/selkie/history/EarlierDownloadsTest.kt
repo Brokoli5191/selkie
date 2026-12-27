@@ -110,11 +110,28 @@ class EarlierDownloadsTest {
                 website = "TwitchStream",
                 mediaId = "1",
                 sharedUrl = page,
+                isLive = true,
             )
         assertNotFound(lookedUp("TwitchStream", "2", page), yesterday)
-        assertFound(lookedUp("TwitchStream", "1", page), yesterday)
-        // Nobody has asked which stream it is.
+        // The same stream has gone on since then.
+        assertNotFound(lookedUp("TwitchStream", "1", page), yesterday)
         assertNotFound(Wanted(page), yesterday)
+    }
+
+    @Test
+    fun `nobody has to know the length of a video`() {
+        val page = "https://bsky.app/profile/mira.test/post/3l3vgf77uco2g"
+        val video =
+            HistoryEntry(
+                1,
+                "a",
+                url = page,
+                website = "Bluesky",
+                mediaId = "3l3vgf77uco2g",
+                sharedUrl = page,
+            )
+        assertFound(Wanted(page), video)
+        assertFound(lookedUp("Bluesky", "3l3vgf77uco2g", page), video)
     }
 
     @Test

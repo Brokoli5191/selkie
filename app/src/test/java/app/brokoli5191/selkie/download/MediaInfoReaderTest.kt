@@ -24,7 +24,8 @@ class MediaInfoReaderTest {
     private fun part(number: Int) =
         """{"info":{"id": "two-$number", "title": "Post with two videos ($number)", """ +
             """"extractor_key": "HTML5MediaEmbed", "webpage_url": "http://127.0.0.1/two.html", """ +
-            """"format_id": "0", "ext": "mp4"},"post":{"playlist_title": "Post with two videos", """ +
+            """"format_id": "0", "ext": "mp4"},"post":{"playlist_id": "two", """ +
+            """"playlist_title": "Post with two videos", """ +
             """"playlist_autonumber": $number, "n_entries": 2},"formats":[]}"""
 
     private fun info(fields: String) =
@@ -56,6 +57,16 @@ class MediaInfoReaderTest {
         assertEquals("Post with two videos (2)", media.info.title)
         assertEquals("Post with two videos", media.whole.title)
         assertEquals("http://127.0.0.1/two.html", media.whole.webpageUrl)
+        assertEquals("two", media.whole.id)
+        assertEquals("Every part says the same", MediaInfoReader.parse(part(1)).whole, media.whole)
+    }
+
+    @Test
+    fun `knows whether it is live`() {
+        assertTrue(info(""""is_live": true""").isLive)
+        assertFalse(info(""""is_live": false""").isLive)
+        assertFalse(info(""""is_live": null""").isLive)
+        assertFalse(info(""""title": "T"""").isLive)
     }
 
     @Test

@@ -11,19 +11,27 @@ import kotlinx.serialization.Serializable
  * One medium that yt-dlp is about to download. A post can have several of them.
  *
  * @param position counts from 1
- * @param postTitle the title of the whole post, if yt-dlp gave it one
+ * @param postId the ID of the whole post, if yt-dlp gave it one
  */
 data class AnnouncedMedia(
     val info: MediaInfo,
     val position: Int = 1,
     val count: Int = 1,
+    val postId: String? = null,
     val postTitle: String? = null,
 ) {
     /** What describes everything that is downloaded, not only this part of it. */
     val whole: MediaInfo
         get() =
             if (count == 1) info
-            else info.copy(title = postTitle ?: info.title, duration = null, streams = emptyList())
+            else
+                info.copy(
+                    id = postId.orEmpty(),
+                    title = postTitle ?: info.title,
+                    duration = null,
+                    streams = emptyList(),
+                    count = count,
+                )
 }
 
 /** Reads what yt-dlp writes down about a medium right before the download of it begins. */
@@ -33,8 +41,9 @@ object MediaInfoReader {
      */
     const val TEMPLATE =
         """{"info":%(.{id,title,extractor_key,webpage_url,uploader,channel,uploader_id,duration,""" +
-            "thumbnail,format_id,ext,vcodec,acodec,width,height,filesize,filesize_approx,tbr})j," +
-            """"post":%(.{playlist_title,playlist_autonumber,n_entries})j,""" +
+            "is_live,thumbnail," +
+            "format_id,ext,vcodec,acodec,width,height,filesize,filesize_approx,tbr})j," +
+            """"post":%(.{playlist_id,playlist_title,playlist_autonumber,n_entries})j,""" +
             """"formats":%(requested_formats.:.{format_id,ext,vcodec,acodec,width,height,""" +
             """filesize,filesize_approx,tbr})j}"""
 
@@ -50,6 +59,7 @@ object MediaInfoReader {
             info = announcement.info.toMediaInfo(announcement.formats),
             position = announcement.post.position ?: 1,
             count = announcement.post.count ?: 1,
+            postId = announcement.post.id,
             postTitle = announcement.post.title,
         )
     }
@@ -63,6 +73,7 @@ object MediaInfoReader {
 
     @Serializable
     private class Post(
+        @SerialName("playlist_id") val id: String? = null,
         @SerialName("playlist_title") val title: String? = null,
         @SerialName("playlist_autonumber") val position: Int? = null,
         @SerialName("n_entries") val count: Int? = null,
@@ -83,6 +94,7 @@ fun VideoInfo.toMediaInfo(formats: List<Format> = suggestedFormats): MediaInfo =
             formats.map(Format::toMediaStream).ifEmpty {
                 listOfNotNull(ownFormat.takeIf { formatId != null }?.toMediaStream())
             },
+        isLive = isLive == true,
     )
 
 fun Format.toMediaStream(): MediaStream {

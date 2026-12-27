@@ -40,8 +40,9 @@ fun interface SavedMedia {
 
 /** Finds the downloads that had the same in them as what somebody wants now. */
 class EarlierDownloads(entries: List<HistoryEntry>) {
-    // A post is not there if some of its files are missing.
-    private val complete = entries.filter { it.missing == 0 }
+    // A post is not there if some of its files are missing, and what somebody has recorded from a
+    // live stream is only a part of it.
+    private val complete = entries.filter { it.missing == 0 && !it.isLive }
 
     private val byId = complete.groupBy { idOf(it.website, it.mediaId) }
 
@@ -63,9 +64,9 @@ class EarlierDownloads(entries: List<HistoryEntry>) {
     /** Whether the page still shows the same, and whether this is all there is on it. */
     private fun HistoryEntry.isStillOn(page: String, wanted: Wanted): Boolean {
         if (wanted.website.isEmpty()) {
-            // A live stream has no length, and tomorrow its page shows another one. What was picked
-            // out of a post has no link of its own. Old entries have nothing but the address.
-            return mediaId.isEmpty() || sharedUrl.isNotEmpty() && duration != null
+            // What was picked out of a post has no link of its own. Old entries have nothing but
+            // the address.
+            return mediaId.isEmpty() || sharedUrl.isNotEmpty()
         }
         val ids = setOf(idOf(website, mediaId), idOf(wanted.website, wanted.id))
         val isOtherId = website.equals(wanted.website, ignoreCase = true) && ids.size > 1

@@ -27,21 +27,24 @@ class MigrationTest {
     private val context: Context = ApplicationProvider.getApplicationContext()
 
     /** Creates the database just as the old app did, and lets the new one open it. */
-    private fun upgrade(old: SQLiteDatabase.() -> Unit, check: suspend AppDatabase.() -> Unit) =
-        runTest {
-            val file = context.getDatabasePath(AppDatabase.NAME)
-            checkNotNull(file.parentFile).mkdirs()
-            SQLiteDatabase.openOrCreateDatabase(file, null).use { database ->
-                database.createVersion(5)
-                database.old()
-            }
-            val database = AppDatabase.open(context)
-            try {
-                database.check()
-            } finally {
-                database.close()
-            }
+    private fun upgrade(
+        from: Int = 5,
+        old: SQLiteDatabase.() -> Unit,
+        check: suspend AppDatabase.() -> Unit,
+    ) = runTest {
+        val file = context.getDatabasePath(AppDatabase.NAME)
+        checkNotNull(file.parentFile).mkdirs()
+        SQLiteDatabase.openOrCreateDatabase(file, null).use { database ->
+            database.createVersion(from)
+            database.old()
         }
+        val database = AppDatabase.open(context)
+        try {
+            database.check()
+        } finally {
+            database.close()
+        }
+    }
 
     /** Room writes a description of every version into the repository. */
     private fun SQLiteDatabase.createVersion(number: Int) {
@@ -49,7 +52,10 @@ class MigrationTest {
         val description = Json.parseToJsonElement(schema).jsonObject.getValue("database").jsonObject
         for (table in description.getValue("entities").jsonArray.map { it.jsonObject }) {
             val name = table.text("tableName")
-            execSQL(table.text("createSql").replace("\${TABLE_NAME}", name))
+            val indices = table["indices"]?.jsonArray.orEmpty().map { it.jsonObject }
+            for (part in listOf(table) + indices) {
+                execSQL(part.text("createSql").replace("\${TABLE_NAME}", name))
+            }
         }
         // They store the hash that Room compares with its own.
         description.getValue("setupQueries").jsonArray.forEach { execSQL(it.jsonPrimitive.content) }
@@ -89,7 +95,7 @@ class MigrationTest {
         )
 
     @Test
-    fun `every download gets over to version 6`() {
+    fun `every download gets a file of its own in version 6`() {
         val video = "/storage/emulated/0/Download/Selkie/Otters.mp4"
         val song = "content://com.android.externalstorage.documents/document/A%2FLanterns.m4a"
         val title = """"Don't" -- it's a \ 'test'; 🦭"""
@@ -133,6 +139,33 @@ class MigrationTest {
             assertEquals(listOf(10), history().all().first().map { it.info.id })
             assertEquals(0, history().fileCount(9))
         }
+
+    @Test
+    fun `nothing was live before version 7`() {
+        val add =
+            "INSERT INTO DownloadedVideoInfo (id, videoTitle, videoAuthor, videoUrl, " +
+                "thumbnailUrl, mediaId, duration, missing) " +
+                "VALUES (3, 'Otters', 'Mira', 'https://example.com/3', '', 'three', 60, 1)"
+        upgrade(from = 6, old = { execSQL(add) }) {
+            val entry = history().all().first().single().info
+
+            assertEquals(
+                DownloadedVideoInfo(
+                    id = 3,
+                    videoTitle = "Otters",
+                    videoAuthor = "Mira",
+                    videoUrl = "https://example.com/3",
+                    thumbnailUrl = "",
+                    extractor = "Unknown",
+                    mediaId = "three",
+                    duration = 60,
+                    missing = 1,
+                    isLive = false,
+                ),
+                entry,
+            )
+        }
+    }
 
     @Test
     fun `an empty history stays empty`() =

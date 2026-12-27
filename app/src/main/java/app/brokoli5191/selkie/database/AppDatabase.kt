@@ -1,6 +1,7 @@
 package app.brokoli5191.selkie.database
 
 import android.content.Context
+import androidx.room.AutoMigration
 import androidx.room.Database
 import androidx.room.Room
 import androidx.room.RoomDatabase
@@ -20,7 +21,8 @@ import app.brokoli5191.selkie.database.objects.OptionShortcut
             OptionShortcut::class,
         ],
     // 5 is where Selkie started. No older schema has ever been installed under its ID.
-    version = 6,
+    version = 7,
+    autoMigrations = [AutoMigration(from = 6, to = 7)],
 )
 abstract class AppDatabase : RoomDatabase() {
     abstract fun history(): HistoryDao

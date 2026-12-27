@@ -29,4 +29,6 @@ data class DownloadedVideoInfo(
     val taskId: String? = null,
     /** How many files of a post could not be downloaded. */
     @ColumnInfo(defaultValue = "0") val missing: Int = 0,
+    /** Whether it was recorded while it was live. */
+    @ColumnInfo(defaultValue = "0") val isLive: Boolean = false,
 )

@@ -506,7 +506,21 @@ class RealYtDlpTest {
             result.media,
         )
         assertEquals(listOf(1 to 2, 2 to 2), result.announced.map { it.position to it.count })
-        assertEquals("Holiday", result.announced.first().whole.title)
+        val post = result.announced.map { it.whole }.distinct().single()
+        assertEquals("Holiday", post.title)
+        assertEquals("two", post.id)
+        assertEquals(2, post.count)
+    }
+
+    @Test
+    fun `says that something is live`() {
+        fun stream(extra: String) = info(video("137", 1080, "avc1.640028"), extra = extra)
+        val live = download(known = stream(""""is_live":true,"""))
+        assertTrue(live.announced.single().whole.isLive)
+
+        staging = newStaging("second")
+        val over = download(known = stream(""""live_status":"was_live","""))
+        assertFalse(over.announced.single().whole.isLive)
     }
 
     // The picture would end up between the videos and count as one of them.

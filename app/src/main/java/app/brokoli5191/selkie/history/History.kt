@@ -43,6 +43,8 @@ data class HistoryEntry(
     val files: List<HistoryFile> = emptyList(),
     /** How many files of a post could not be downloaded. */
     val missing: Int = 0,
+    /** Whether it was recorded while it was live. */
+    val isLive: Boolean = false,
 ) {
     /** Where to get it again, or nothing if nobody knows. */
     val link: String
@@ -107,6 +109,7 @@ class History(
                             finishedAt = now(),
                             taskId = taskId,
                             missing = missing,
+                            isLive = info.isLive,
                         ),
                     files =
                         files.map {
@@ -197,9 +200,9 @@ class History(
     private fun MediaInfo.needed(type: MediaType): Map<MediaType, Int>? =
         when {
             parts.isNotEmpty() -> parts.groupingBy { it }.eachCount()
-            // Several videos in one post, or a live stream, of which there is another part each
-            // time.
-            streams.isEmpty() || duration == null -> null
+            count > 1 -> mapOf(type to count)
+            // Whoever records a live stream gets another part of it each time.
+            isLive || streams.isEmpty() -> null
             else -> mapOf((if (isAudioOnly) MediaType.Audio else type) to 1)
         }
 
@@ -265,6 +268,7 @@ private fun StoredEntry.toEntry() =
         taskId = info.taskId,
         files = files.sortedBy { it.id }.map { HistoryFile(it.path, it.type, it.size) },
         missing = info.missing,
+        isLive = info.isLive,
     )
 
 private fun HistoryEntry.toStored() =
@@ -283,6 +287,7 @@ private fun HistoryEntry.toStored() =
                 finishedAt = finishedAt ?: 0,
                 taskId = taskId,
                 missing = missing,
+                isLive = isLive,
             ),
         files =
             files.map {
