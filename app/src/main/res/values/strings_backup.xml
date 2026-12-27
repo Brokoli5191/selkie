@@ -1,11 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="settings_backup">For a new phone or just in case</string>
 
     <!-- The page on which a backup is made -->
     <string name="backup_title">Backup</string>
-    <string name="backup_about">One file for a new phone. Downloads that are not finished stay behind.</string>
-    <string name="backup_parts">What goes into the backup</string>
+    <string name="backup_about">Files and unfinished downloads are not included.</string>
+    <string name="backup_parts">Contents</string>
     <string name="backup_settings">Settings and folders</string>
     <string name="backup_history">Download history</string>
     <string name="backup_logins">Logins</string>
@@ -13,25 +12,25 @@
     <!-- For example "2 templates and 1 shortcut" -->
     <string name="backup_two_things">%1$s and %2$s</string>
     <plurals name="backup_downloads">
-        <item quantity="one">%d download, but not its file</item>
-        <item quantity="other">%d downloads, but not their files</item>
+        <item quantity="one">%d download</item>
+        <item quantity="other">%d downloads</item>
     </plurals>
     <!-- %s is for example "5 entries" -->
     <string name="backup_only_archive">%s in the download archive</string>
     <plurals name="backup_websites">
-        <item quantity="one">For %d website</item>
-        <item quantity="other">For %d websites</item>
+        <item quantity="one">%d website</item>
+        <item quantity="other">%d websites</item>
     </plurals>
     <plurals name="backup_open_logins">
-        <item quantity="one">These cookies are an open login to your account on %d website, so whoever opens the backup can use it</item>
-        <item quantity="other">These cookies are open logins to your accounts on %d websites, so whoever opens the backup can use them</item>
+        <item quantity="one">Whoever opens the backup gets into your account on %d website</item>
+        <item quantity="other">Whoever opens the backup gets into your accounts on %d websites</item>
     </plurals>
-    <string name="backup_without_proxy_login">Without the login for your proxy, because the backup has no password</string>
+    <string name="backup_without_proxy_login">Without a password, your proxy login is left out</string>
     <!-- %s is for example "2 templates and 1 shortcut" -->
     <string name="backup_open_commands">%s. They contain login details.</string>
     <string name="backup_protect">Protect with a password</string>
-    <string name="backup_protect_desc">Nobody can open the backup without it. Not even you, so do not forget it.</string>
-    <string name="backup_protect_logins">Necessary because of the logins. If you forget the password, the backup is lost.</string>
+    <string name="backup_protect_desc">If you forget it, the backup is lost</string>
+    <string name="backup_protect_logins">Logins require one. If you forget it, the backup is lost.</string>
     <string name="backup_save">Save backup</string>
     <string name="backup_saving">Saving</string>
     <string name="backup_saved">Backup saved</string>
@@ -40,49 +39,45 @@
     <!-- Fields for a password -->
     <string name="password">Password</string>
     <string name="password_again">Repeat the password</string>
-    <string name="password_too_short">Take at least %d characters</string>
-    <string name="password_different">This is not the same password</string>
+    <string name="password_too_short">At least %d characters</string>
+    <string name="password_different">The passwords do not match</string>
     <string name="password_show">Show password</string>
     <string name="password_hide">Hide password</string>
 
     <!-- The page on which a backup is restored -->
     <string name="restore_title">Restore a backup</string>
-    <string name="restore_from_file">From a file of Selkie or Seal</string>
+    <string name="restore_from_file">Also works with exports from Seal</string>
     <!-- %s is a date with the time -->
     <string name="restore_created">From %s</string>
-    <string name="restore_locked">It is protected with a password</string>
     <string name="restore_unlock">Open</string>
     <string name="restore_unlocking">Opening</string>
-    <string name="restore_wrong_password">This is not the right password</string>
-    <string name="restore_parts">What is in the backup</string>
+    <string name="restore_wrong_password">Wrong password</string>
     <!-- These are also what the main button says -->
     <string name="restore_add">Add</string>
     <string name="restore_replace">Replace</string>
-    <string name="restore_add_desc">What is missing here comes on top. Your settings and logins stay as they are.</string>
-    <string name="restore_replace_desc">What is in the backup takes the place of what you have here.</string>
+    <string name="restore_add_desc">Only adds what is missing. Your settings and logins stay.</string>
+    <string name="restore_replace_desc">This overwrites what you have here.</string>
     <string name="restore_do">Restore</string>
     <string name="restore_running">Restoring</string>
-    <string name="restore_stays">Yours stay as they are</string>
-    <string name="restore_folders">Not every folder works here</string>
-    <string name="restore_folders_desc">Choose others for them, or your files go to the usual folders of Selkie.</string>
+    <string name="restore_stays">Yours stay</string>
+    <string name="restore_folders">Some folders do not work here</string>
+    <string name="restore_folders_desc">Choose others, or Selkie uses its usual ones.</string>
     <string name="restore_failed">That did not work</string>
-    <string name="restore_failed_desc">Everything is as it was before. Try it again, and make sure that the phone has free space.</string>
+    <string name="restore_failed_desc">Nothing has changed. Check your free space and try again.</string>
 
-    <string name="restore_done">Done</string>
-    <string name="restore_done_added">Selkie has added what was missing here.</string>
-    <string name="restore_done_replaced">Everything from the backup is here.</string>
-    <string name="restore_done_almost">Selkie is almost as it was when you made the backup. The rest is up to you.</string>
-    <string name="restore_sign_in">The old login is not valid any more. Sign in again.</string>
-    <string name="restore_proxy_login">Its login is not in the backup. Write it into the address again.</string>
+    <string name="restore_done">Backup restored</string>
+    <string name="restore_done_almost">Only this is left:</string>
+    <string name="restore_sign_in">The login has expired</string>
+    <string name="restore_proxy_login">Enter its login again</string>
     <string name="restore_finish">To the downloads</string>
 
     <string name="restore_other_file">Choose another file</string>
     <string name="restore_closed">The file cannot be opened</string>
-    <string name="restore_closed_desc">Maybe it is not there any more. If it is in a cloud, you have to be online.</string>
+    <string name="restore_closed_desc">Maybe it is gone, or it is in a cloud and you are offline.</string>
     <string name="restore_no_backup">This is not a backup</string>
-    <string name="restore_no_backup_desc">Choose a file that Selkie or Seal has saved. The name of a backup from Selkie ends in .selkie.</string>
+    <string name="restore_no_backup_desc">Selkie reads .selkie files and exports from Seal.</string>
     <string name="restore_damaged">The backup is damaged</string>
-    <string name="restore_damaged_desc">A part of the file is missing or has changed, for example because it was not copied completely. Nothing has been restored.</string>
-    <string name="restore_too_new">The backup is from a newer Selkie</string>
-    <string name="restore_too_new_desc">Update Selkie first, then you can restore it.</string>
+    <string name="restore_damaged_desc">Part of the file is missing or was changed. Nothing has been restored.</string>
+    <string name="restore_too_new">This backup comes from a newer version</string>
+    <string name="restore_too_new_desc">Update Selkie first.</string>
 </resources>

@@ -8,9 +8,8 @@
     <!-- Stands behind the number of all videos: "48 videos, 3 not available" -->
     <string name="playlist_missing_count">%d&#160;not available</string>
     <string name="playlist_search">Search in this playlist</string>
-    <string name="playlist_nothing_found">No title in this playlist matches that.</string>
     <string name="playlist_empty">This playlist is empty.</string>
-    <string name="playlist_select_found">Select all found</string>
+    <string name="playlist_select_found">Select all results</string>
     <string name="playlist_private_video">Private video</string>
     <string name="playlist_deleted_video">Deleted video</string>
     <!-- Takes the place of a title, %d is the place of the video in the playlist -->
@@ -18,7 +17,6 @@
 
     <!-- Dialog that selects all videos from one number to another -->
     <string name="playlist_range">Select a range</string>
-    <string name="playlist_range_desc">For example from 5&#160;to&#160;20</string>
     <string name="playlist_range_from">From</string>
     <string name="playlist_range_to">To</string>
     <plurals name="playlist_has">

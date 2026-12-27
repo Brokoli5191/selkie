@@ -81,7 +81,7 @@ private fun Editor(saved: CommandTemplate, viewModel: TemplateViewModel, navigat
         Question.Leave ->
             ConfirmDialog(
                 title = stringResource(R.string.command_unsaved),
-                text = stringResource(R.string.command_unsaved_desc),
+                text = null,
                 action = stringResource(R.string.discard),
                 onConfirm = navigator::back,
                 onDismiss = { question = null },

@@ -1,17 +1,17 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="create_thumbnail">Vorschaubild speichern</string>
-    <string name="download_error_msg">Datei konnte nicht heruntergeladen werden</string>
-    <string name="fetch_info_error_msg">Videoinformationen konnten nicht abgerufen werden</string>
+    <string name="download_error_msg">Download fehlgeschlagen</string>
+    <string name="fetch_info_error_msg">Der Link ließ sich nicht prüfen</string>
     <string name="audio">Audio</string>
-    <string name="link_copied">Link in die Zwischenablage kopiert</string>
+    <string name="link_copied">Link kopiert</string>
     <string name="remove">Entfernen</string>
     <string name="back">Zurück</string>
     <string name="video">Video</string>
     <string name="credits">Credits</string>
-    <string name="error_copied">Fehlerbericht in die Zwischenablage kopiert</string>
+    <string name="error_copied">Bericht kopiert</string>
     <string name="paste">Einfügen</string>
-    <string name="download_finish_notification">Download beendet. Zum Öffnen antippen.</string>
+    <string name="download_finish_notification">Download fertig</string>
     <string name="open_settings">Einstellungen öffnen</string>
     <string name="best_quality">Beste Qualität</string>
     <string name="settings">Einstellungen</string>
@@ -23,29 +23,27 @@
     <string name="on">Ein</string>
     <string name="off">Aus</string>
     <string name="close">Schließen</string>
-    <string name="convert_to">In %1$s konvertieren</string>
+    <string name="convert_to">In %1$s umwandeln</string>
     <string name="format">Format</string>
     <string name="new_template">Neue Vorlage</string>
-    <string name="info_copied">Informationen in die Zwischenablage kopiert</string>
+    <string name="info_copied">Kopiert</string>
     <string name="status_enqueued">Wartet</string>
     <string name="status_completed">Fertig</string>
     <string name="status_downloading">Wird heruntergeladen</string>
     <string name="status_canceled">Abgebrochen</string>
-    <string name="status_fetching_video_info">Infos werden abgerufen</string>
+    <string name="status_fetching_video_info">Link wird geprüft</string>
     <string name="copy_link">Link kopieren</string>
     <string name="copy_error_report">Bericht kopieren</string>
-    <string name="export_to_clipboard">In Zwischenablage exportieren</string>
+    <string name="export_to_clipboard">Vorlagen kopieren</string>
     <string name="import_from_clipboard">Aus Zwischenablage importieren</string>
-    <string name="update">Aktualisieren</string>
     <string name="private_mode">Inkognito</string>
-    <string name="dynamic_color">Dynamische Farben</string>
-    <string name="dynamic_color_desc">Farben aus deinem Hintergrundbild</string>
-    <string name="file_unavailable">Diese Datei ist nicht mehr verfügbar</string>
+    <string name="dynamic_color">Farben aus dem Hintergrundbild</string>
+    <string name="file_unavailable">Die Datei gibt es nicht mehr</string>
     <string name="network">Netzwerk</string>
     <string name="unavailable">Nicht verfügbar</string>
     <string name="select_all">Alle auswählen</string>
     <string name="selected_item_count">%1$d ausgewählt</string>
-    <string name="suggested">Vorgeschlagen</string>
+    <string name="suggested">Vorschlag</string>
     <string name="format_selection">Format auswählen</string>
     <string name="use_cookies">Cookies verwenden</string>
     <string name="cookies">Cookies</string>
@@ -65,7 +63,7 @@
     <string name="audio_quality">Audioqualität</string>
     <string name="title">Titel</string>
     <string name="rename">Umbenennen</string>
-    <string name="convert_subtitle">Untertitel konvertieren</string>
+    <string name="convert_subtitle">Untertitel umwandeln</string>
     <string name="start">Starten</string>
     <string name="ytdlp_update_action">yt-dlp aktualisieren</string>
     <string name="proxy">Proxy</string>
@@ -85,6 +83,12 @@
         <item quantity="other">%d Videos</item>
     </plurals>
     <string name="trouble_shooting">Probleme lösen</string>
+    <string name="saved_urls">Gemerkte Links</string>
     <string name="resume">Fortsetzen</string>
     <string name="delete">Löschen</string>
+    <string name="undo">Rückgängig</string>
+    <string name="select">Auswählen</string>
+    <string name="nothing_found">Nichts gefunden</string>
+    <string name="allowed">Erlaubt</string>
+    <string name="not_allowed">In den Android-Einstellungen ausgeschaltet</string>
 </resources>

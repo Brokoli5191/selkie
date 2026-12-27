@@ -4,12 +4,12 @@
     <string name="create_thumbnail">Save thumbnail</string>
     <string name="settings">Settings</string>
     <string name="download">Download</string>
-    <string name="download_error_msg">Could not download file</string>
-    <string name="fetch_info_error_msg">Could not fetch video info</string>
+    <string name="download_error_msg">Download failed</string>
+    <string name="fetch_info_error_msg">Could not check the link</string>
     <string name="language">Language</string>
     <string name="ytdlp_update_action">Update yt-dlp</string>
     <string name="audio">Audio</string>
-    <string name="link_copied">Link copied to clipboard</string>
+    <string name="link_copied">Link copied</string>
     <string name="remove">Remove</string>
     <string name="about">About</string>
     <string name="back">Back</string>
@@ -19,33 +19,31 @@
     <string name="on">On</string>
     <string name="off">Off</string>
     <string name="cancel">Cancel</string>
-    <string name="error_copied">Error report copied to clipboard</string>
+    <string name="error_copied">Report copied</string>
     <string name="paste">Paste</string>
     <string name="convert_to">Convert to %1$s</string>
     <string name="format">Format</string>
     <string name="best_quality">Best quality</string>
     <string name="close">Close</string>
     <string name="open_settings">Open settings</string>
-    <string name="download_finish_notification">Download finished. Tap to open.</string>
+    <string name="download_finish_notification">Download finished</string>
     <string name="new_template">New template</string>
-    <string name="info_copied">Info copied to clipboard</string>
+    <string name="info_copied">Copied</string>
     <string name="status_enqueued">Waiting</string>
     <string name="status_completed">Finished</string>
     <string name="status_downloading">Downloading</string>
     <string name="status_canceled">Canceled</string>
-    <string name="status_fetching_video_info">Fetching info</string>
+    <string name="status_fetching_video_info">Checking the link</string>
     <string name="copy_link">Copy link</string>
     <string name="copy_error_report">Copy report</string>
-    <string name="export_to_clipboard">Export to clipboard</string>
+    <string name="export_to_clipboard">Copy templates</string>
     <string name="import_from_clipboard">Import from clipboard</string>
     <string name="sponsorblock" translatable="false">SponsorBlock</string>
-    <string name="update">Update</string>
     <string name="cookies">Cookies</string>
     <string name="cookies_file_name" translatable="false">cookies.txt</string>
     <string name="private_mode">Incognito</string>
-    <string name="dynamic_color">Dynamic color</string>
-    <string name="dynamic_color_desc">Colors from your wallpaper</string>
-    <string name="file_unavailable">This file is no longer available</string>
+    <string name="dynamic_color">Colors from your wallpaper</string>
+    <string name="file_unavailable">The file is gone</string>
     <string name="network">Network</string>
     <string name="unavailable">Unavailable</string>
     <string name="select_all">Select all</string>
@@ -91,4 +89,13 @@
         <item quantity="one">%d video</item>
         <item quantity="other">%d videos</item>
     </plurals>
+    <string name="undo">Undo</string>
+    <!-- What a long press on something in a list does -->
+    <string name="select">Select</string>
+    <!-- A search has no results -->
+    <string name="nothing_found">Nothing found</string>
+    <!-- Android lets Selkie do something -->
+    <string name="allowed">Allowed</string>
+    <!-- Android does not let Selkie do something, and only the settings of Android can change that -->
+    <string name="not_allowed">Turned off in Android\'s settings</string>
 </resources>

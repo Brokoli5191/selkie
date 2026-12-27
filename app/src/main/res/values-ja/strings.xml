@@ -41,8 +41,6 @@
     <string name="file_unavailable">このファイルはありません</string>
     <string name="private_mode">シークレットモード</string>
     <string name="dynamic_color">ダイナミックカラー</string>
-    <string name="dynamic_color_desc">壁紙の色を本アプリのテーマに反映する</string>
-    <string name="update">更新</string>
     <string name="cookies">クッキー</string>
     <string name="format_selection">ファイル形式の選択</string>
     <string name="suggested">提案</string>

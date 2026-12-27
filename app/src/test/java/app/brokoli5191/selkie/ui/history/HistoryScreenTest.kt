@@ -60,7 +60,7 @@ class HistoryScreenTest {
         show(null)
 
         compose.onNodeWithText("All downloads").assertIsDisplayed()
-        compose.onNodeWithText("Your downloads show up here.").assertDoesNotExist()
+        compose.onNodeWithText("No downloads yet").assertDoesNotExist()
         compose.onNodeWithContentDescription("Search").assertDoesNotExist()
     }
 
@@ -69,14 +69,14 @@ class HistoryScreenTest {
         fun find(filter: HistoryFilter) = HistorySamples.state(filter = filter)
 
         show(find(HistoryFilter("trumpet")))
-        compose.onNodeWithText("No download fits these words.").assertIsDisplayed()
+        compose.onNodeWithText("Nothing found").assertIsDisplayed()
 
         // There is one, but it is a video.
         state = find(HistoryFilter("otters", type = MediaType.Audio))
-        compose.onNodeWithText("No download fits these words and this filter.").assertIsDisplayed()
+        compose.onNodeWithText("Nothing found with this filter").assertIsDisplayed()
 
         state = find(HistoryFilter(type = MediaType.Image, website = "Bandcamp"))
-        compose.onNodeWithText("Nothing here fits this filter.").assertIsDisplayed()
+        compose.onNodeWithText("Nothing fits this filter.").assertIsDisplayed()
     }
 
     @Test

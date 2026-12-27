@@ -57,7 +57,6 @@ internal fun RowGroupScope.fileNameRows(settings: Settings, onEditTemplate: () -
             title = stringResource(R.string.file_names_plain),
             checked = settings[Storage.PlainNames],
             onCheckedChange = { settings[Storage.PlainNames] = it },
-            text = stringResource(R.string.file_names_plain_desc),
         )
     }
 }

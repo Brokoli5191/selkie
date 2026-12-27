@@ -13,9 +13,13 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 
-/** Stands where a list will be, and says in one sentence how something gets there. */
+/**
+ * Stands where a list will be, and says in one sentence how something gets there.
+ *
+ * @param text can only be null if there is a [title]
+ */
 @Composable
-fun EmptyState(text: String, modifier: Modifier = Modifier, title: String? = null) {
+fun EmptyState(text: String?, modifier: Modifier = Modifier, title: String? = null) {
     Column(
         modifier =
             modifier
@@ -32,13 +36,16 @@ fun EmptyState(text: String, modifier: Modifier = Modifier, title: String? = nul
                 textAlign = TextAlign.Center,
             )
         }
-        Text(
-            text = text,
-            modifier =
-                Modifier.widthIn(max = 360.dp).padding(top = if (title == null) 24.dp else 8.dp),
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            style = MaterialTheme.typography.bodyLarge,
-            textAlign = TextAlign.Center,
-        )
+        if (text != null) {
+            Text(
+                text = text,
+                modifier =
+                    Modifier.widthIn(max = 360.dp)
+                        .padding(top = if (title == null) 24.dp else 8.dp),
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                style = MaterialTheme.typography.bodyLarge,
+                textAlign = TextAlign.Center,
+            )
+        }
     }
 }

@@ -179,7 +179,7 @@ private fun RowGroupScope.placeRows(
     if (state.hasSdCard || sdCard != null) {
         row(key = Storage.UseSdCard.key) {
             SwitchRow(
-                title = stringResource(R.string.folder_sd_card),
+                title = stringResource(R.string.folder_use_sd_card),
                 checked = sdCard != null,
                 onCheckedChange = {
                     val isReady =
@@ -187,11 +187,7 @@ private fun RowGroupScope.placeRows(
                     if (it && !isReady) actions.chooseOnSdCard()
                     else settings[Storage.UseSdCard] = it
                 },
-                text =
-                    stringResource(
-                        if (isHidden) R.string.folder_hidden_counts
-                        else R.string.folder_sd_card_desc,
-                    ),
+                text = if (isHidden) stringResource(R.string.folder_hidden_counts) else null,
                 enabled = !isHidden,
             )
         }

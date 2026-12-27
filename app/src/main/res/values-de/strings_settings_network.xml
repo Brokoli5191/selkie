@@ -1,37 +1,36 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="use_mobile_data_desc">Sonst warten Downloads auf WLAN. Der Hotspot eines anderen Handys zählt als mobile Daten.</string>
+    <string name="use_mobile_data_desc">Ein Hotspot zählt als mobile Daten</string>
 
     <string name="network_speed">Geschwindigkeit</string>
-    <string name="network_parts">Teile gleichzeitig</string>
-    <string name="network_parts_desc">Mehr sind oft schneller, aber manche Websites sperren dich dann für eine Weile</string>
+    <string name="network_parts">Verbindungen pro Download</string>
+    <string name="network_parts_desc">Mehr ist oft schneller, aber manche Websites sperren dich dafür</string>
     <string name="network_parts_aria2c">Das entscheidet aria2c selbst</string>
-    <string name="network_parts_limited">Mit einem Tempolimit kommt ein Teil nach dem anderen</string>
+    <string name="network_parts_limited">Mit Tempolimit immer 1</string>
     <string name="network_aria2c">Mit aria2c herunterladen</string>
-    <string name="network_aria2c_desc">Öffnet bis zu 16 Verbindungen für eine Datei. Das hilft, wenn eine Website jede einzelne bremst.</string>
+    <string name="network_aria2c_desc">Bis zu 16 Verbindungen pro Datei, falls eine Website das Tempo drosselt</string>
     <string name="network_aria2c_socks">Geht nicht mit einem SOCKS-Proxy</string>
 
     <string name="speed_limit">Tempolimit</string>
-    <string name="speed_limit_hint">Gilt für jeden Download einzeln. Leer heißt kein Limit.</string>
+    <string name="speed_limit_hint">Gilt pro Download. Leer heißt kein Limit.</string>
     <string name="speed_kilobytes">KB/s</string>
     <string name="speed_megabytes">MB/s</string>
-    <string name="speed_not_a_number">Schreib eine Zahl wie 5 oder 2,5</string>
+    <string name="speed_not_a_number">Gib eine Zahl wie 5 oder 2,5 ein</string>
     <string name="speed_too_low">Mindestens 1\u00A0KB/s</string>
     <string name="speed_too_high">Höchstens 1000\u00A0MB/s</string>
 
     <string name="network_connection">Verbindung</string>
-    <string name="proxy_explained">Downloads laufen über einen anderen Server. Bilder in Selkie, Anmeldungen und Updates nutzen ihn nicht.</string>
+    <string name="proxy_explained">Nur für Downloads, nicht für Anmeldungen, Vorschaubilder und Updates</string>
     <string name="proxy_address">Adresse des Proxys</string>
     <string name="proxy_address_none">Noch keine</string>
-    <string name="proxy_address_off">Zählt nur, wenn der Proxy eingeschaltet ist</string>
     <string name="proxy_hint">Zum Beispiel socks5://192.168.1.5:1080</string>
-    <string name="proxy_hint_login">*** steht für deine Anmeldedaten. Lass es stehen, wenn du sie behalten willst.</string>
+    <string name="proxy_hint_login">*** steht für deine Zugangsdaten. Lass es stehen, wenn du sie behalten willst.</string>
     <string name="proxy_problem_scheme">Beginne mit http://, socks4://, socks5:// oder socks5h://</string>
-    <string name="proxy_problem_https">Das kann yt-dlp unter Android nicht. Fast jeder Proxy geht auch mit http:// am Anfang.</string>
+    <string name="proxy_problem_https">https:// geht unter Android nicht. Probier es mit http://.</string>
     <string name="proxy_problem_host">Nach :// kommt der Name oder die IP-Adresse des Servers</string>
     <string name="proxy_problem_port">Der Port ist eine Zahl von 1 bis 65535</string>
-    <string name="proxy_problem_login" formatted="false">Schreib in den Anmeldedaten %2F statt /, %3F statt ? und %23 statt #</string>
+    <string name="proxy_problem_login" formatted="false">Schreib in den Zugangsdaten %2F statt /, %3F statt ? und %23 statt #</string>
     <string name="network_ipv4">Nur IPv4</string>
-    <string name="network_ipv4_desc">Kann helfen, wenn eine Website nicht antwortet oder dich sperrt</string>
-    <string name="network_cookies_desc">Für Websites, bei denen du dich anmelden musst</string>
+    <string name="network_ipv4_desc">Hilft manchmal, wenn eine Website nicht antwortet oder dich sperrt</string>
+    <string name="network_cookies_desc">Für Websites, bei denen du angemeldet sein musst</string>
 </resources>

@@ -76,7 +76,7 @@ class NetworkSettingsScreenTest {
     @Test
     fun `the number of parts can be chosen until something else decides it`() {
         val slider = compose.onNode(keyIsDefined(SemanticsProperties.ProgressBarRangeInfo))
-        row("Parts at the same time")
+        row("Connections per download")
         slider.performSemanticsAction(SemanticsActions.SetProgress) { assertTrue(it(20f)) }
         compose.waitForIdle()
         assertEquals(20, settings[Connection.Fragments])

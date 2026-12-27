@@ -92,7 +92,7 @@ class TemplatePageTest {
 
         field("Name").assertIsFocused()
         compose.onNodeWithText("Give the template a name").assertExists()
-        compose.onNodeWithText("Write at least one option").assertExists()
+        compose.onNodeWithText("Enter at least one option").assertExists()
 
         field("Name").performTextInput("New")
         compose.onNodeWithText("Give the template a name").assertDoesNotExist()
@@ -100,7 +100,7 @@ class TemplatePageTest {
         save()
 
         field("Command").assertIsFocused()
-        compose.onNodeWithText("This quote is never closed: \"%(title)s").assertExists()
+        compose.onNodeWithText("The closing quotation mark is missing: \"%(title)s").assertExists()
         assertEquals(listOf(songs), templates())
         assertEquals(0, timesBack())
     }
@@ -212,7 +212,9 @@ class TemplatePageTest {
 
         field("Name").assertTextContains("Music")
         field("Command").assertTextContains("-x -o \" --no-mtime")
-        compose.onNodeWithText("This quote is never closed: \" --no-mtime").assertExists()
+        compose
+            .onNodeWithText("The closing quotation mark is missing: \" --no-mtime")
+            .assertExists()
 
         // It is still the same template, and the cursor is where it was.
         field("Command").performTextInput("a\"")

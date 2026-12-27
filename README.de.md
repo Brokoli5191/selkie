@@ -48,7 +48,7 @@ dich. Der Download hat rund 2 MB.
   Kachel, die den Link aus der Zwischenablage nimmt.
 - Hast du eine Datei schon, erfährst du das, bevor du sie noch einmal herunterlädst.
 - Mit einem Backup nimmst du Einstellungen, Befehle und Verlauf auf ein anderes Handy mit. Auch deine
-  Anmeldungen passen hinein, dann ist das Backup immer verschlüsselt.
+  Logins passen hinein, dann ist das Backup immer verschlüsselt.
 - Eigene yt-dlp-Befehle, SponsorBlock, aria2c, Proxys und ein Download-Archiv sind für alle da, die
   damit etwas anfangen können.
 
@@ -66,7 +66,7 @@ Selkie ist aus Seals `main`-Branch vom Dezember 2026 entstanden, samt der ganzen
 sich einiges geändert:
 
 - Alle Seiten sind neu gestaltet.
-- Bilder aus Beiträgen, Backups, in die auch Einstellungen und Anmeldungen passen, verständliche
+- Bilder aus Beiträgen, Backups, in die auch Einstellungen und Logins passen, verständliche
   Fehlermeldungen, die Kachel und der Hinweis auf vorhandene Dateien sind dazugekommen.
 - yt-dlp ist aktueller, und die App bringt die JavaScript-Engine mit, die yt-dlp mittlerweile für
   YouTube braucht.
@@ -77,8 +77,9 @@ sich einiges geändert:
 Du kannst beide Apps nebeneinander installieren. Den Verlauf speicherst du in Seal als Datei und
 stellst ihn in Selkie unter „Einstellungen > Backup“ wieder her. Befehle und Shortcuts kommen über die
 Zwischenablage: Exportiere sie in Seal, schalte in Selkie unter „Einstellungen > Befehle“ die Option
-„Befehle anbieten“ ein und tippe auf „Aus Zwischenablage importieren“. Vom Download-Archiv kopierst du
-in Seal den Text und importierst ihn in Selkie unter „Einstellungen > Downloads > Download-Archiv“.
+„Eigene Befehle für yt-dlp“ ein und tippe auf „Aus Zwischenablage importieren“. Vom Download-Archiv
+kopierst du in Seal den Text und importierst ihn in Selkie unter „Einstellungen > Downloads >
+Download-Archiv“.
 
 ## Installation
 

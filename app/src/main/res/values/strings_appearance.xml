@@ -4,7 +4,6 @@
     <string name="theme_light">Light</string>
     <string name="theme_dark">Dark</string>
     <string name="pure_black">Pure black</string>
-    <string name="pure_black_desc">Black instead of dark gray in the dark theme</string>
     <string name="colors">Colors</string>
     <string name="color">Color</string>
     <string name="color_water">Water blue</string>
@@ -31,10 +30,6 @@
     <string name="animations">Animations</string>
     <string name="animations_full">All</string>
     <string name="animations_reduced">Fewer</string>
-    <string name="animations_system_desc">Everything moves, unless you removed animations in Android</string>
-    <string name="animations_full_desc">Everything moves, whatever is set in Android</string>
-    <string name="animations_reduced_desc">Things fade instead of moving</string>
-    <string name="animations_off_desc">Everything changes at once</string>
-    <string name="haptics">Vibration</string>
-    <string name="haptics_desc">A short pulse when you tap or switch something</string>
+    <string name="animations_reduced_desc">Fades instead of movement</string>
+    <string name="haptics">Vibrate when you tap</string>
 </resources>

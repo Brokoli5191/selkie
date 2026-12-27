@@ -30,12 +30,10 @@
     <string name="dynamic_color">동적 색상</string>
     <string name="selected_item_count">%1$d 선택됨</string>
     <string name="select_all">모두 선택</string>
-    <string name="dynamic_color_desc">배경화면의 색상을 앱 테마에 적용</string>
     <string name="status_completed">완료</string>
     <string name="cookies">쿠키</string>
     <string name="info_copied">클립보드에 복사된 정보</string>
     <string name="status_enqueued">대기 중</string>
-    <string name="update">업데이트</string>
     <string name="private_mode">시크릿 모드</string>
     <string name="unavailable">사용할수 없음</string>
     <string name="file_unavailable">이 파일은 더 이상 사용할 수 없습니다</string>

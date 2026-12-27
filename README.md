@@ -72,8 +72,9 @@ are different now:
 
 You can install both apps at the same time. In Seal, save your history to a file and restore it in
 Selkie under Settings > Backup. Commands and shortcuts go through the clipboard: export them in Seal,
-turn on Settings > Commands > "Offer commands" in Selkie and tap "Import from clipboard". For the
-download archive, copy its text in Seal and import it under Settings > Downloads > Download archive.
+turn on Settings > Commands > "Use your own yt-dlp commands" in Selkie and tap "Import from
+clipboard". For the download archive, copy its text in Seal and import it under Settings >
+Downloads > Download archive.
 
 ## Installation
 

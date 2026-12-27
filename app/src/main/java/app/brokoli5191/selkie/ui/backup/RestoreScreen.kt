@@ -127,7 +127,7 @@ fun RestoreScreen(
                 if (state.mode == RestoreMode.Replace) {
                     folders(brokenFolders, sdCardProblem, actions)
                 }
-                heading(R.string.restore_parts)
+                heading(R.string.backup_parts)
                 group { rows(state.parts.toList(), key = { it.name }) { PartRow(it, state) } }
             }
             is RestoreState.Done -> done(state, actions)
@@ -138,7 +138,6 @@ fun RestoreScreen(
 @Composable
 private fun subtitleOf(state: RestoreState): String? =
     when (state) {
-        is RestoreState.Locked -> stringResource(R.string.restore_locked)
         is RestoreState.Ready ->
             if (state.createdAt == 0L) null
             else stringResource(R.string.restore_created, momentText(state.createdAt))
@@ -300,13 +299,8 @@ private fun LazyListScope.done(state: RestoreState.Done, actions: RestoreActions
         EmptyState(
             title = stringResource(R.string.restore_done),
             text =
-                stringResource(
-                    when {
-                        state.mode == RestoreMode.Add -> R.string.restore_done_added
-                        state.looseEnds == LooseEnds() -> R.string.restore_done_replaced
-                        else -> R.string.restore_done_almost
-                    },
-                ),
+                if (state.looseEnds == LooseEnds()) null
+                else stringResource(R.string.restore_done_almost),
         )
     }
     group {

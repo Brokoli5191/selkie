@@ -4,7 +4,7 @@
     <string name="log_copied">Log copied</string>
     <!-- Scrolls to the latest line -->
     <string name="log_to_end">To the end</string>
-    <string name="log_not_begun">The log begins as soon as there is something to write down.</string>
+    <string name="log_not_begun">The log is still empty.</string>
     <string name="log_gone">This log is gone</string>
-    <string name="log_gone_desc">When Selkie is closed, the logs of running and finished downloads are lost.</string>
+    <string name="log_gone_desc">After a restart, only the logs of stopped downloads are left.</string>
 </resources>

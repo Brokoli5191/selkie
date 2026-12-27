@@ -80,7 +80,7 @@ class FormatSettingsScreenTest {
         assertTrue(settings[Formats.MergeToMkv])
 
         val hadPicture = settings[Extras.Thumbnail]
-        tap("Preview picture in the file")
+        tap("Embed the thumbnail")
         assertEquals(!hadPicture, settings[Extras.Thumbnail])
 
         tap("Prefer original audio")
@@ -144,7 +144,7 @@ class FormatSettingsScreenTest {
         compose.onNodeWithText("Save as MKV").assertIsOn().assertIsNotEnabled().performClick()
 
         assertFalse(settings[Formats.MergeToMkv])
-        compose.onNodeWithText("On because subtitles go into the videos").assertIsDisplayed()
+        compose.onNodeWithText("Needed for subtitles in the video").assertIsDisplayed()
     }
 
     // An own order of formats
@@ -179,7 +179,7 @@ class FormatSettingsScreenTest {
     fun `an own order can start again from the settings`() {
         useOwnSorting()
         tap("Order")
-        tap("Start from my settings")
+        tap("Fill in from my settings")
         tap("Save")
 
         assertEquals("res,lang", settings[Formats.Sorting])

@@ -3,21 +3,14 @@
     <!-- What Selkie does. The name stands above it. -->
     <string name="welcome_what">Saves videos, music and images from the internet.</string>
     <!-- "Share" is what the button is called on the user's phone. -->
-    <string name="welcome_share">Tap “Share” in any app</string>
-    <string name="welcome_share_then">Then choose Selkie.</string>
+    <string name="welcome_share">Tap “Share” in any app and choose Selkie.</string>
 
     <!-- Above what Android asks the user about. Nothing of it is necessary. -->
     <string name="welcome_permissions">Allow now or later</string>
-    <string name="welcome_notifications">Notifications</string>
-    <string name="welcome_notifications_desc">Progress and finished downloads</string>
-    <string name="welcome_background">Work in the background</string>
-    <string name="welcome_background_desc">Otherwise Android can stop long downloads to save battery</string>
+    <string name="welcome_notifications_desc">For progress and finished downloads</string>
     <string name="welcome_storage">Save files</string>
     <string name="welcome_storage_desc">Selkie cannot download anything without this</string>
-    <string name="welcome_allowed">Allowed</string>
-    <string name="welcome_refused">Not allowed. You can change that in the settings of Android.</string>
 
-    <!-- Instead of "Fetching info", if the first link comes while Selkie still unpacks its tools -->
-    <string name="welcome_restore_desc">If you have used Selkie or Seal before</string>
+    <!-- Instead of "Checking the link", if the first link comes while Selkie still unpacks its tools -->
     <string name="welcome_setting_up">Setting up Selkie</string>
 </resources>

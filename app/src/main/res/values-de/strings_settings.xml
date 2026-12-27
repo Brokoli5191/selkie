@@ -5,13 +5,11 @@
     <string name="settings_quality_up_to">Beste Qualität, bis %s</string>
     <string name="settings_audio">Audio: %s</string>
     <string name="settings_asks_first">Fragt zuerst</string>
-    <string name="settings_downloads_at_once">Lädt geteilte Links sofort herunter</string>
-    <string name="settings_only_wifi">Nur über WLAN</string>
-    <string name="settings_all_networks">Über WLAN und mobile Daten</string>
-    <string name="settings_updates_all">Für Selkie und die Programme darin</string>
-    <string name="settings_updates_tools">Nur für die Programme in Selkie</string>
+    <string name="settings_downloads_at_once">Lädt sofort</string>
+    <string name="settings_only_wifi">Nur im WLAN</string>
+    <string name="settings_all_networks">WLAN und mobile Daten</string>
+    <string name="settings_updates_tools">Nur für yt-dlp und gallery-dl</string>
     <string name="settings_updates_selkie">Nur für Selkie</string>
-    <string name="settings_troubleshooting">Wenn ein Download nicht klappt</string>
     <string name="settings_version">Version %s</string>
 
     <string name="settings_for_experts">Für Profis</string>

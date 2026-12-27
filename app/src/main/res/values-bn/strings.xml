@@ -26,7 +26,6 @@
     <string name="open_settings">ওপেন সেটিংস</string>
     <string name="format">ফরম্যাট</string>
     <string name="info_copied">ক্লিপবোর্ডে ইনফো কপি করা হয়েছে</string>
-    <string name="update">আপডেট</string>
     <string name="clear">ক্লিয়ার</string>
     <string name="proxy">প্রক্সি</string>
     <string name="status_downloading">ডাউনলোড হচ্ছে</string>
@@ -61,7 +60,6 @@
     <string name="status_enqueued">কিউ করা হয়েছে</string>
     <string name="status_completed">হয়ে গেছে</string>
     <string name="private_mode">প্রাইভেট মোড</string>
-    <string name="dynamic_color_desc">ওয়ালপেপার থেকে অ্যাপ থিম সেট করুন</string>
     <string name="file_unavailable">ফাইলটি নেই</string>
     <string name="copy_link">লিংক কপি করুন</string>
     <string name="copy_error_report">ইরর রিপোর্ট</string>

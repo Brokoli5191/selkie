@@ -201,31 +201,31 @@ class FolderSettingsScreenTest {
 
     @Test
     fun `phones without a card do not talk about one`() {
-        compose.onNodeWithText("SD card").assertDoesNotExist()
+        compose.onNodeWithText("Save on the SD card").assertDoesNotExist()
 
         state = state.copy(volumes = listOf(phone, sampleCard))
         compose.waitForIdle()
 
-        compose.onNodeWithText("SD card").assertIsOff()
+        compose.onNodeWithText("Save on the SD card").assertIsOff()
     }
 
     @Test
     fun `the card needs a folder first`() {
         state = state.copy(volumes = listOf(phone, sampleCard))
         compose.waitForIdle()
-        tap("SD card").assertIsOff()
+        tap("Save on the SD card").assertIsOff()
         assertEquals(listOf("SD card"), asked)
 
         settings[Storage.SdCardFolder] = SD_CARD_FOLDER
-        tap("SD card").assertIsOn()
+        tap("Save on the SD card").assertIsOn()
         assertTrue(settings[Storage.UseSdCard])
         assertRow("Folder on the card", "SD card/Selkie")
-        compose.onNodeWithText("Everything goes to the SD card").assertIsDisplayed()
+        compose.onNodeWithText("On the SD card").assertIsDisplayed()
         compose.onNodeWithText("Video").assertDoesNotExist()
 
         tap("Folder on the card")
         assertEquals(listOf("SD card", "SD card"), asked)
-        tap("SD card")
+        tap("Save on the SD card")
         assertFalse(settings[Storage.UseSdCard])
     }
 
@@ -249,8 +249,8 @@ class FolderSettingsScreenTest {
         state = state.copy(volumes = listOf(phone, sampleCard))
         tap("Hidden folder").assertIsOn()
 
-        compose.onNodeWithText("Everything goes to the hidden folder").assertIsDisplayed()
-        compose.onNodeWithText("SD card").assertIsNotEnabled().performClick()
+        compose.onNodeWithText("In the hidden folder").assertIsDisplayed()
+        compose.onNodeWithText("Save on the SD card").assertIsNotEnabled().performClick()
         compose.onNodeWithText("Folder on the card").assertIsNotEnabled().performClick()
 
         assertTrue(settings[Storage.UseSdCard])
@@ -263,11 +263,11 @@ class FolderSettingsScreenTest {
     fun `the example changes with the switches`() {
         assertRow("Example", "Download/Selkie")
 
-        tap("One for each website")
+        tap("For each website")
         assertRow("Example", "Download/Selkie/Youtube")
-        tap("One for each playlist")
+        tap("For each playlist")
         assertRow("Example", "Download/Selkie/Youtube/My playlist")
-        tap("Plain file names")
+        tap("No spaces or special characters")
         assertRow("Example", "Download/Selkie/Youtube/My_playlist")
         tap("Hidden folder")
         assertRow("Example", "Download/.Selkie/Youtube/My_playlist")

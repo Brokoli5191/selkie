@@ -43,7 +43,6 @@
     <string name="dynamic_color">Cor dinâmica</string>
     <string name="status_downloading">A descarregar</string>
     <string name="status_canceled">Cancelado</string>
-    <string name="dynamic_color_desc">Aplicar cores dos papéis de parede ao tema da aplicação</string>
     <string name="unavailable">Não disponível</string>
     <string name="status_fetching_video_info">Obtenção de informações</string>
     <string name="file_unavailable">Este ficheiro já não está disponível</string>
@@ -53,7 +52,6 @@
     <string name="suggested">Sugerido</string>
     <string name="format_selection">Seleção do formato</string>
     <string name="use_cookies">Utilizar cookies</string>
-    <string name="update">Atualização</string>
     <string name="auto_subtitle">Legendas automáticas</string>
     <string name="download_subtitles">Descarregar legendas</string>
     <string name="subtitle_language">Línguas das legendas</string>

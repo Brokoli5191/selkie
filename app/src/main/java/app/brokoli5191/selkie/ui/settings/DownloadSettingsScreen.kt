@@ -57,7 +57,6 @@ fun DownloadSettingsScreen(
             row {
                 SwitchRow(
                     title = stringResource(R.string.look_up_first),
-                    text = stringResource(R.string.look_up_first_desc),
                     checked = settings[Behavior.Preview],
                     onCheckedChange = { settings[Behavior.Preview] = it },
                 )
@@ -80,7 +79,7 @@ fun DownloadSettingsScreen(
                     title = stringResource(R.string.work_in_background),
                     text =
                         stringResource(
-                            if (allowed.background) R.string.work_in_background_allowed
+                            if (allowed.background) R.string.allowed
                             else R.string.work_in_background_limited,
                         ),
                     onClick = actions::openBackgroundLimits,
@@ -134,7 +133,6 @@ fun DownloadSettingsScreen(
             row {
                 ActionRow(
                     title = stringResource(R.string.archive_title),
-                    text = stringResource(R.string.archive_row_desc),
                     onClick = actions::openArchive,
                 )
             }
@@ -152,11 +150,6 @@ private fun RowPlace.SharedLinkRow(settings: Settings) {
         label = { asksFirst ->
             stringResource(if (asksFirst) R.string.share_ask else R.string.share_at_once)
         },
-        text =
-            stringResource(
-                if (settings[Behavior.AskFirst]) R.string.share_ask_desc
-                else R.string.share_at_once_desc,
-            ),
         accent = true,
     )
 }
@@ -173,7 +166,7 @@ private fun RowPlace.NotificationsRow(
         title = stringResource(R.string.downloads_notifications),
         text =
             stringResource(
-                if (isWanted && !isAllowed) R.string.downloads_notifications_blocked
+                if (isWanted && !isAllowed) R.string.not_allowed
                 else R.string.downloads_notifications_desc,
             ),
         checked = isWanted && isAllowed,
@@ -191,7 +184,7 @@ private fun RowPlace.SponsorCategoriesRow(settings: Settings) {
     val choice = SponsorChoice.of(settings[Extras.SponsorCategories])
     ActionRow(
         title = stringResource(R.string.sponsor_categories),
-        text = if (isOn) choice.summary() else stringResource(R.string.sponsor_categories_off),
+        text = if (isOn) choice.summary() else null,
         onClick = { isOpen = true },
         enabled = isOn,
     )
@@ -202,7 +195,7 @@ private fun RowPlace.SponsorCategoriesRow(settings: Settings) {
             selected = choice.categories,
             onConfirm = settings::cutOut,
             label = { stringResource(it.label) },
-            explanation = { stringResource(it.explanation) },
+            explanation = { category -> category.explanation?.let { stringResource(it) } },
             onDismiss = { isOpen = false },
         )
     }

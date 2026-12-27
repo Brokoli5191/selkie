@@ -37,11 +37,9 @@
     <string name="copy_error_report">复制报告</string>
     <string name="export_to_clipboard">导出到剪贴板</string>
     <string name="import_from_clipboard">从剪贴板导入</string>
-    <string name="update">更新</string>
     <string name="cookies">Cookies</string>
     <string name="private_mode">无痕模式</string>
     <string name="dynamic_color">动态色彩</string>
-    <string name="dynamic_color_desc">将壁纸颜色应用于应用主题</string>
     <string name="file_unavailable">无法打开此文件，其可能已被移动或删除</string>
     <string name="network">网络</string>
     <string name="unavailable">不可用</string>

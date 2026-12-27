@@ -53,7 +53,7 @@ class AppearanceScreenTest {
     @Test
     fun `own colors can be chosen when dynamic color is off`() {
         compose.onNodeWithText("Color style").assertDoesNotExist()
-        compose.onNodeWithText("Dynamic color").performClick()
+        compose.onNodeWithText("Colors from your wallpaper").performClick()
         assertFalse(settings[Appearance.DynamicColor])
 
         scrollTo("Contrast")

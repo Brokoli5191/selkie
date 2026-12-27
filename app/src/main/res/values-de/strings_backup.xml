@@ -1,80 +1,75 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="settings_backup">Für ein neues Handy oder zur Sicherheit</string>
 
     <string name="backup_title">Backup</string>
-    <string name="backup_about">Eine Datei für ein neues Handy. Unfertige Downloads bleiben zurück.</string>
-    <string name="backup_parts">Was ins Backup kommt</string>
+    <string name="backup_about">Dateien und unfertige Downloads sind nicht dabei.</string>
+    <string name="backup_parts">Inhalt</string>
     <string name="backup_settings">Einstellungen und Ordner</string>
     <string name="backup_history">Download-Verlauf</string>
-    <string name="backup_logins">Anmeldungen</string>
+    <string name="backup_logins">Logins</string>
     <string name="backup_nothing">Noch nichts da</string>
     <string name="backup_two_things">%1$s und %2$s</string>
     <plurals name="backup_downloads">
-        <item quantity="one">%d Download, aber nicht seine Datei</item>
-        <item quantity="other">%d Downloads, aber nicht ihre Dateien</item>
+        <item quantity="one">%d Download</item>
+        <item quantity="other">%d Downloads</item>
     </plurals>
     <string name="backup_only_archive">%s im Download-Archiv</string>
     <plurals name="backup_websites">
-        <item quantity="one">Für %d Website</item>
-        <item quantity="other">Für %d Websites</item>
+        <item quantity="one">%d Website</item>
+        <item quantity="other">%d Websites</item>
     </plurals>
     <plurals name="backup_open_logins">
-        <item quantity="one">Diese Cookies sind ein offener Zugang zu deinem Konto auf %d Website, den jeder verwenden kann, der das Backup öffnet</item>
-        <item quantity="other">Diese Cookies sind offene Zugänge zu deinen Konten auf %d Websites, die jeder verwenden kann, der das Backup öffnet</item>
+        <item quantity="one">Wer das Backup öffnet, kommt in dein Konto auf %d Website</item>
+        <item quantity="other">Wer das Backup öffnet, kommt in deine Konten auf %d Websites</item>
     </plurals>
     <string name="backup_without_proxy_login">Ohne Passwort fehlen die Zugangsdaten für deinen Proxy</string>
     <string name="backup_open_commands">%s. Darin stehen Zugangsdaten.</string>
     <string name="backup_protect">Mit Passwort schützen</string>
-    <string name="backup_protect_desc">Ohne das Passwort kann niemand das Backup öffnen. Auch du nicht, also vergiss es nicht.</string>
-    <string name="backup_protect_logins">Notwendig, weil Anmeldungen dabei sind. Wenn du das Passwort vergisst, ist das Backup verloren.</string>
+    <string name="backup_protect_desc">Vergisst du es, ist das Backup verloren</string>
+    <string name="backup_protect_logins">Für Logins ist das Pflicht. Vergisst du das Passwort, ist das Backup verloren.</string>
     <string name="backup_save">Backup speichern</string>
     <string name="backup_saving">Wird gespeichert</string>
     <string name="backup_saved">Backup gespeichert</string>
-    <string name="backup_not_saved">Das Backup konnte dort nicht gespeichert werden</string>
+    <string name="backup_not_saved">Dort lässt sich das Backup nicht speichern</string>
 
     <string name="password">Passwort</string>
     <string name="password_again">Passwort wiederholen</string>
-    <string name="password_too_short">Nimm mindestens %d Zeichen</string>
-    <string name="password_different">Das ist nicht dasselbe Passwort</string>
+    <string name="password_too_short">Mindestens %d Zeichen</string>
+    <string name="password_different">Die Passwörter stimmen nicht überein</string>
     <string name="password_show">Passwort anzeigen</string>
     <string name="password_hide">Passwort verbergen</string>
 
     <string name="restore_title">Backup wiederherstellen</string>
-    <string name="restore_from_file">Aus einer Datei von Selkie oder Seal</string>
+    <string name="restore_from_file">Geht auch mit Exporten aus Seal</string>
     <string name="restore_created">Vom %s</string>
-    <string name="restore_locked">Es ist mit einem Passwort geschützt</string>
     <string name="restore_unlock">Öffnen</string>
     <string name="restore_unlocking">Wird geöffnet</string>
-    <string name="restore_wrong_password">Das ist nicht das richtige Passwort</string>
-    <string name="restore_parts">Was im Backup ist</string>
+    <string name="restore_wrong_password">Falsches Passwort</string>
     <string name="restore_add">Ergänzen</string>
     <string name="restore_replace">Ersetzen</string>
-    <string name="restore_add_desc">Was hier fehlt, kommt dazu. Deine Einstellungen und Anmeldungen bleiben, wie sie sind.</string>
-    <string name="restore_replace_desc">Was im Backup ist, kommt an die Stelle von dem, was du hier hast.</string>
+    <string name="restore_add_desc">Fügt nur hinzu, was fehlt. Deine Einstellungen und Logins bleiben.</string>
+    <string name="restore_replace_desc">Das überschreibt, was du hier hast.</string>
     <string name="restore_do">Wiederherstellen</string>
-    <string name="restore_running">Läuft</string>
-    <string name="restore_stays">Deine bleiben, wie sie sind</string>
-    <string name="restore_folders">Nicht jeder Ordner geht hier</string>
-    <string name="restore_folders_desc">Wähle dafür andere, sonst landen deine Dateien in den üblichen Ordnern von Selkie.</string>
+    <string name="restore_running">Wird wiederhergestellt</string>
+    <string name="restore_stays">Deine bleiben</string>
+    <string name="restore_folders">Einige Ordner funktionieren hier nicht</string>
+    <string name="restore_folders_desc">Wähl andere aus, sonst nimmt Selkie die üblichen.</string>
     <string name="restore_failed">Das hat nicht geklappt</string>
-    <string name="restore_failed_desc">Alles ist wie vorher. Versuch es noch einmal und schau, ob auf dem Handy genug Platz ist.</string>
+    <string name="restore_failed_desc">Geändert hat sich nichts. Schau, ob genug Platz frei ist, und probier es noch einmal.</string>
 
-    <string name="restore_done">Fertig</string>
-    <string name="restore_done_added">Selkie hat ergänzt, was hier gefehlt hat.</string>
-    <string name="restore_done_replaced">Alles aus dem Backup ist da.</string>
-    <string name="restore_done_almost">Selkie ist fast wieder so wie damals, als du das Backup gemacht hast. Den Rest musst du selbst machen.</string>
-    <string name="restore_sign_in">Die alte Anmeldung gilt nicht mehr. Melde dich neu an.</string>
-    <string name="restore_proxy_login">Die Anmeldedaten sind nicht im Backup. Schreib sie wieder in die Adresse.</string>
+    <string name="restore_done">Backup wiederhergestellt</string>
+    <string name="restore_done_almost">Nur das fehlt noch:</string>
+    <string name="restore_sign_in">Der Login ist abgelaufen</string>
+    <string name="restore_proxy_login">Trag die Zugangsdaten neu ein</string>
     <string name="restore_finish">Zu den Downloads</string>
 
     <string name="restore_other_file">Andere Datei wählen</string>
     <string name="restore_closed">Die Datei lässt sich nicht öffnen</string>
-    <string name="restore_closed_desc">Vielleicht gibt es sie nicht mehr. Wenn sie in einer Cloud liegt, musst du online sein.</string>
+    <string name="restore_closed_desc">Vielleicht gibt es sie nicht mehr, oder sie liegt in einer Cloud und du bist offline.</string>
     <string name="restore_no_backup">Das ist kein Backup</string>
-    <string name="restore_no_backup_desc">Wähle eine Datei, die Selkie oder Seal gespeichert hat. Der Name eines Backups von Selkie endet mit .selkie.</string>
+    <string name="restore_no_backup_desc">Selkie liest .selkie-Dateien und Exporte aus Seal.</string>
     <string name="restore_damaged">Das Backup ist beschädigt</string>
-    <string name="restore_damaged_desc">Ein Teil der Datei fehlt oder hat sich verändert, zum Beispiel weil sie nicht ganz kopiert wurde. Es wurde nichts wiederhergestellt.</string>
-    <string name="restore_too_new">Das Backup ist von einem neueren Selkie</string>
-    <string name="restore_too_new_desc">Aktualisiere zuerst Selkie, dann kannst du es wiederherstellen.</string>
+    <string name="restore_damaged_desc">Ein Teil der Datei fehlt oder wurde verändert. Wiederhergestellt wurde nichts.</string>
+    <string name="restore_too_new">Das Backup stammt aus einer neueren Version</string>
+    <string name="restore_too_new_desc">Aktualisiere zuerst Selkie.</string>
 </resources>

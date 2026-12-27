@@ -16,9 +16,7 @@
     <string name="status_canceled">අවලංගුයි</string>
     <string name="status_fetching_video_info">තොරතුරු ගනිමින් පවතී</string>
     <string name="copy_error_report">දෝෂ වාර්තාව</string>
-    <string name="update">යාවත්කාලීන කරන්න</string>
     <string name="dynamic_color">ගතික වර්ණ</string>
-    <string name="dynamic_color_desc">යෙදුම් තේමාවට බිතුපත්වල වර්ණ යොදන්න</string>
     <string name="file_unavailable">මෙම ගොනුව තවදුරටත් නොමැත</string>
     <string name="unavailable">නොපවතී</string>
     <string name="settings">සැකසුම්</string>

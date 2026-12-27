@@ -36,11 +36,9 @@
     <string name="copy_link">Salin tautan</string>
     <string name="export_to_clipboard">Ekspor ke papan klip</string>
     <string name="import_from_clipboard">Impor dari papan klip</string>
-    <string name="update">Pembaruan</string>
     <string name="network">Jaringan</string>
     <string name="private_mode">Samaran</string>
     <string name="dynamic_color">Warna dinamis</string>
-    <string name="dynamic_color_desc">Terapkan warna dari wallpaper ke tema aplikasi</string>
     <string name="file_unavailable">Berkas ini tidak lagi tersedia</string>
     <string name="unavailable">Tidak tersedia</string>
     <string name="select_all">Pilih semua</string>

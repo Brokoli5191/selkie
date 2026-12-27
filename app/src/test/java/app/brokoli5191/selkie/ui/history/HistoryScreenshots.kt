@@ -59,7 +59,7 @@ class HistoryScreenshots(look: Look) : ScreenshotTest(look) {
                 snackbars = snackbars,
             )
             val message = pluralStringResource(R.plurals.history_removed, 2, 2)
-            val undo = stringResource(R.string.history_undo)
+            val undo = stringResource(R.string.undo)
             LaunchedEffect(snackbars) {
                 snackbars.showSnackbar(message, undo, duration = SnackbarDuration.Indefinite)
             }

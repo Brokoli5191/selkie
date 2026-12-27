@@ -84,7 +84,7 @@ class PlaylistScreenshots(look: Look) : ScreenshotTest(look) {
     fun search() =
         page("search", PlaylistSamples.playlist(24)) {
             enter("Search in this playlist", "otter")
-            press("Select all found")
+            press("Select all results")
         }
 
     @Test

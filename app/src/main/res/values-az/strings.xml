@@ -36,10 +36,8 @@
     <string name="copy_error_report">Məlumatı köçür</string>
     <string name="export_to_clipboard">Lövhəyə ixrac et</string>
     <string name="import_from_clipboard">Lövhədən idxal et</string>
-    <string name="update">Yenilə</string>
     <string name="private_mode">Gizli</string>
     <string name="dynamic_color">Dinamikalı rəng</string>
-    <string name="dynamic_color_desc">Rəngləri divar kağızlarından tətbiq mövzusuna tətbiq et</string>
     <string name="file_unavailable">Bu fayl artıq mövcud deyil</string>
     <string name="network">Şəbəkə</string>
     <string name="unavailable">Əlçatmaz</string>

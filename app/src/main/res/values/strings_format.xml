@@ -2,7 +2,7 @@
 <resources>
     <!-- Formats -->
     <string name="format_open_picture">Open picture</string>
-    <string name="format_picked_later">The exact format is picked when the download starts.</string>
+    <string name="format_picked_later">Chosen when the download starts</string>
     <!-- %1$s is a format with its size, %2$s another format, for example "MP3" -->
     <string name="format_converted">%1$s, converted to %2$s</string>
     <!-- Where a sound is taken from. %s is a resolution, for example "720p" -->
@@ -10,12 +10,11 @@
     <string name="format_video_with_sound">Video with sound</string>
     <string name="format_video_without_sound">Video without sound</string>
     <string name="format_no_video">No video</string>
-    <string name="format_no_video_desc">Only the sound is saved</string>
     <string name="format_sound">Sound only</string>
-    <string name="format_sound_is_added">The sound you choose below is added to it.</string>
-    <string name="format_silent">No sound is chosen, so the video will be silent.</string>
-    <string name="format_several_sounds">The video gets all of them. Most players let you switch.</string>
-    <string name="format_only_sound_is_saved">Only the sound of these videos is saved.</string>
+    <string name="format_sound_is_added">Choose the sound below.</string>
+    <string name="format_silent">The video will be silent.</string>
+    <string name="format_several_sounds">You can switch between them in most players.</string>
+    <string name="format_only_sound_is_saved">Only their sound is saved.</string>
     <!-- %d is the number of formats -->
     <string name="format_show_all">Show all %d</string>
     <!-- Pictures per second -->
@@ -31,9 +30,8 @@
     <string name="format_language_described">%s, audio description</string>
     <string name="format_live_chat">Live chat</string>
     <string name="format_search_language">Search for a language</string>
-    <string name="format_no_language_found">There is no language with that name.</string>
-    <string name="format_remember_languages">Remember these languages</string>
-    <string name="format_remember_languages_desc">Other videos get these subtitles as well</string>
+    <string name="format_no_language_found">No language found</string>
+    <string name="format_remember_languages">Use for other videos too</string>
 
     <!-- Only a part of it -->
     <string name="format_only_part">Download only a part</string>
@@ -48,13 +46,13 @@
         <item quantity="one">Split into %d chapter</item>
         <item quantity="other">Split into %d chapters</item>
     </plurals>
-    <string name="format_split_desc">You get the whole file as well</string>
-    <string name="format_not_with_chapters">Not together with the chapters</string>
-    <string name="format_not_with_part">Not together with a part</string>
+    <string name="format_split_desc">The whole file is saved too</string>
+    <string name="format_not_with_chapters">Not possible with chapters</string>
+    <string name="format_not_with_part">Not possible with a part</string>
 
     <plurals name="format_share_address">
         <item quantity="one">Share direct address</item>
         <item quantity="other">Share direct addresses</item>
     </plurals>
-    <string name="format_share_address_desc">Straight to the file, for a few hours</string>
+    <string name="format_share_address_desc">Works for a few hours</string>
 </resources>

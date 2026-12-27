@@ -158,7 +158,7 @@ class QueueObserverTest {
         assertEquals("Otters", manager.allNotifications.single().title)
 
         queue.fail(bad)
-        assertEquals("Could not download file", resultOf(bad).text)
+        assertEquals("Download failed", resultOf(bad).text)
     }
 
     @Test

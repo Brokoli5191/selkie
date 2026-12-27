@@ -36,10 +36,8 @@
     <string name="info_copied">Adatok a vágólapra másolva</string>
     <string name="export_to_clipboard">Exportálás a vágólapra</string>
     <string name="import_from_clipboard">Importálás vágólapról</string>
-    <string name="update">Frissítés</string>
     <string name="private_mode">Privát</string>
     <string name="dynamic_color">Dinamikus szín</string>
-    <string name="dynamic_color_desc">Az app témája követi a háttérképe színét</string>
     <string name="network">Hálózat</string>
     <string name="unavailable">Nem elérhető</string>
     <string name="select_all">Minden kiválasztása</string>

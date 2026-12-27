@@ -95,7 +95,7 @@ fun ArchiveScreen(
         item(key = "search") { SearchField(field, Modifier.padding(bottom = 20.dp)) }
         if (found.isEmpty()) {
             item(key = "nothing") {
-                EmptyState(stringResource(R.string.archive_nothing_found), animatedItem())
+                EmptyState(stringResource(R.string.nothing_found), animatedItem())
             }
         }
         // Not a group, because it would create an object for each of the thousands of rows.

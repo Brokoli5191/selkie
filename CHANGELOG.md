@@ -33,7 +33,8 @@ All notable changes to Selkie are documented here. The format is based on
 - One notification for everything that is running, which Android 16 and later can also show in the
   status bar.
 - Settings for contrast, animations and vibration, and more colors for phones without dynamic color.
-- A page for updates of Selkie, yt-dlp and gallery-dl, with release notes.
+- A page for updates of Selkie, yt-dlp and gallery-dl, with release notes. If you do not want a new
+  version of Selkie, you can skip it.
 - A page with steps for when something does not work, and more about the websites where you are signed
   in.
 - A page for the download archive. It shows the entries, removes single ones and imports others from the

@@ -4,10 +4,10 @@
     <string name="tile_subtitle">Zwischenablage</string>
 
     <string name="tile_add">Kachel für die Schnelleinstellungen</string>
-    <string name="tile_add_desc">Lädt den Link aus der Zwischenablage, egal, welche App offen ist</string>
+    <string name="tile_add_desc">Lädt den kopierten Link herunter</string>
 
-    <string name="tile_added">Die Kachel ist jetzt in deinen Schnelleinstellungen.</string>
-    <string name="tile_exists">Die Kachel ist schon in deinen Schnelleinstellungen.</string>
-    <string name="tile_not_added">Die Kachel wurde nicht hinzugefügt. Du findest sie, wenn du deine Schnelleinstellungen bearbeitest.</string>
-    <string name="tile_failed">Android konnte die Kachel nicht hinzufügen. Schau nach, ob du sie beim Bearbeiten der Schnelleinstellungen findest.</string>
+    <string name="tile_added">Kachel hinzugefügt</string>
+    <string name="tile_exists">Die Kachel ist schon da</string>
+    <string name="tile_not_added">Du findest die Kachel auch, wenn du die Schnelleinstellungen bearbeitest.</string>
+    <string name="tile_failed">Das hat nicht geklappt. Du findest die Kachel, wenn du die Schnelleinstellungen bearbeitest.</string>
 </resources>

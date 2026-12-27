@@ -42,11 +42,9 @@
     <string name="copy_error_report">Тайлан хуулах</string>
     <string name="export_to_clipboard">Түр санах ой руу экспортлох</string>
     <string name="import_from_clipboard">Түр санах ойноос импорт хийх</string>
-    <string name="update">Шинэчлэх</string>
     <string name="cookies">Күүки</string>
     <string name="private_mode">Нууцлалтай</string>
     <string name="dynamic_color">Динамик өнгө</string>
-    <string name="dynamic_color_desc">Апп-ын сэдэвт ханын цааснаас өнгө хэрэглээрэй</string>
     <string name="file_unavailable">Энэ файлыг ашиглах боломжгүй болсон</string>
     <string name="network">Сүлжээ</string>
     <string name="unavailable">Боломжгүй</string>

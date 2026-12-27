@@ -1,26 +1,24 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="about_fork">Selkie ist ein unabhängiger Fork von Seal und steht weder mit Seal noch mit dessen Autor JunkFood02 in Verbindung.</string>
-    <string name="about_free_software">Selkie ist freie Software unter der GPL-3.0, ohne Werbung, Tracker oder Analysedienste.</string>
+    <string name="about_fork">Selkie ist ein unabhängiger Fork von Seal. Seal und sein Autor JunkFood02 haben damit nichts zu tun.</string>
+    <string name="about_free_software">Werbung und Tracker gibt es keine.</string>
     <string name="about_version">Version %1$s</string>
-    <string name="about_version_desc">Kopiert die Versionen von Selkie, seinen Programmen und Android und das Modell deines Handys</string>
+    <string name="about_version_desc">Kopiert die Angaben für einen Fehlerbericht</string>
     <string name="about_source_code">Quellcode</string>
     <string name="about_report">Problem melden</string>
     <string name="about_on_github">Auf GitHub</string>
     <string name="about_license">Lizenz</string>
     <string name="about_license_name">GNU General Public License, Version 3</string>
-    <string name="about_credits_desc">Alle, deren Arbeit in Selkie steckt</string>
     <string name="about_connections">Womit sich Selkie verbindet</string>
-    <string name="about_connections_desc">Mit den Websites, die du verwendest, mit GitHub für Updates, mit SponsorBlock, falls du es eingeschaltet hast, und mit PyPI, wenn du für Bilder gallery-dl installierst</string>
+    <string name="about_connections_desc">Mit den Websites deiner Links, mit GitHub und PyPI für Updates und mit SponsorBlock, falls eingeschaltet</string>
 
     <!-- Credits -->
-    <string name="credits_subtitle">Selkie gibt es, weil viele andere die Grundlagen geschaffen haben</string>
-    <string name="credits_origin">Woher Selkie kommt</string>
-    <string name="credits_programs">Programme zum Herunterladen und Umwandeln</string>
-    <string name="credits_optional">Nur, wenn du es willst</string>
-    <string name="credits_separate">%1$s, ein eigenes Programm, das nicht zu Selkie gehört</string>
-    <string name="credits_libraries">Womit die App gebaut ist</string>
+    <string name="credits_origin">Basiert auf</string>
+    <string name="credits_programs">Programme</string>
+    <string name="credits_optional">Optional</string>
+    <string name="credits_separate">%1$s, ein eigenes Programm</string>
+    <string name="credits_libraries">Bibliotheken</string>
     <string name="credits_colors">Farben und Symbole</string>
-    <string name="credits_inside">In Python, FFmpeg und aria2</string>
+    <string name="credits_inside">Teile von Python, FFmpeg und aria2</string>
     <string name="credits_show_all">Alle %1$d anzeigen</string>
 </resources>

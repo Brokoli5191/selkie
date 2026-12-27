@@ -103,7 +103,6 @@ fun AboutScreen(
                 ActionRow(
                     title = stringResource(R.string.credits),
                     onClick = actions::openCredits,
-                    text = stringResource(R.string.about_credits_desc),
                 )
             }
         }

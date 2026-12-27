@@ -25,7 +25,6 @@
     <string name="close">Đóng</string>
     <string name="open_settings">Mở thiết đặt</string>
     <string name="download_finish_notification">Đã hoàn thành tải xuống. Nhấn để mở.</string>
-    <string name="update">Cập nhật</string>
     <string name="new_template">Bản mẫu mới</string>
     <string name="info_copied">Thông tin đã được sao chép vào khay nhớ tạm</string>
     <string name="status_enqueued">Đã cho vào hàng</string>
@@ -41,7 +40,6 @@
     <string name="private_mode">Ẩn danh</string>
     <string name="file_unavailable">Tập tin này không còn khả dụng nữa</string>
     <string name="dynamic_color">Màu động</string>
-    <string name="dynamic_color_desc">Áp dụng màu từ hình nền cho chủ đề ứng dụng</string>
     <string name="network">Mạng</string>
     <string name="clip_start">Bắt đầu</string>
     <string name="clip_end">Kết thúc</string>

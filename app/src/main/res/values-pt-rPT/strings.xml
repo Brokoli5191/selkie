@@ -3,7 +3,6 @@
     <string name="status_enqueued">Enfileirado</string>
     <string name="clip_start">Início</string>
     <string name="close">Fechar</string>
-    <string name="dynamic_color_desc">Aplicar cores dos papéis de parede ao tema da aplicação</string>
     <string name="save">Guardar</string>
     <string name="logs">Registo</string>
     <string name="audio_quality">Qualidade do áudio</string>
@@ -26,7 +25,6 @@
     <string name="convert_subtitle">Converter legendas</string>
     <string name="on">Ligado</string>
     <string name="apply">Aplicar</string>
-    <string name="update">Atualização</string>
     <string name="format_selection">Seleção do formato</string>
     <string name="cookies">Cookies</string>
     <string name="off">Desligado</string>

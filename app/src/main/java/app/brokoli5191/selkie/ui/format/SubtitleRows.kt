@@ -75,7 +75,6 @@ internal fun LazyListScope.subtitleRows(
                     title = stringResource(R.string.format_remember_languages),
                     checked = draft.remembersLanguages,
                     onCheckedChange = { onChange(draft.copy(remembersLanguages = it)) },
-                    text = stringResource(R.string.format_remember_languages_desc),
                 )
             }
         }

@@ -39,12 +39,10 @@
     <string name="apply">اعمال</string>
     <string name="clip_start">شروع</string>
     <string name="clip_end">پایان</string>
-    <string name="dynamic_color_desc">رنگ ها را از والپیپرها به تم برنامه اعمال کنید</string>
     <string name="new_template">ساخت الگو جدید</string>
     <string name="copy_link">کپی پیوند</string>
     <string name="select_all">انتخاب همه</string>
     <string name="copy_error_report">کپی گزارش</string>
-    <string name="update">بروزرسانی</string>
     <string name="cookies">کوکی ها</string>
     <string name="format_selection">انتخاب فرمت</string>
     <string name="info_copied">اطلاعات در کلیپ بورد کپی شد</string>

@@ -237,7 +237,7 @@ private fun RowPlace.ProxyAddressRow(settings: Settings, onClick: () -> Unit) {
                     stringResource(R.string.proxy_address_none)
                 }
             } else {
-                stringResource(R.string.proxy_address_off)
+                null
             },
         onClick = onClick,
         enabled = isOn,

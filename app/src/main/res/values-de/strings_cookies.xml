@@ -1,42 +1,41 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="cookies_purpose">Für Websites, die dir etwas nur geben, wenn du angemeldet bist</string>
     <string name="cookies_empty_title">Nirgends angemeldet</string>
-    <string name="cookies_empty">Manche Websites geben dir ein Video nur, wenn du angemeldet bist. Melde dich hier an, dann verwenden deine Downloads diese Anmeldung.</string>
+    <string name="cookies_empty">Melde dich hier an, dann laufen Downloads über dein Konto.</string>
     <string name="cookies_sign_in">Bei einer Website anmelden</string>
-    <string name="cookies_use_desc">Websites sehen dann, dass du es bist. Manche sperren Konten, die viel herunterladen.</string>
+    <string name="cookies_use_desc">Manche Websites sperren Konten, die viel herunterladen</string>
     <string name="cookies_websites">Websites</string>
     <plurals name="cookies_count">
         <item quantity="one">%1$d Cookie</item>
         <item quantity="other">%1$d Cookies</item>
     </plurals>
     <string name="cookies_last_visit">%1$s, letzter Besuch am %2$s</string>
-    <string name="cookies_signed_out">Abgemeldet, zum Anmelden antippen</string>
-    <string name="cookies_as_browser">Als eingebauter Browser auftreten</string>
-    <string name="cookies_as_browser_desc">Manche Websites akzeptieren eine Anmeldung nur von dem Browser, in dem sie entstanden ist</string>
+    <string name="cookies_signed_out">Abgemeldet</string>
+    <string name="cookies_as_browser">Wie der eingebaute Browser auftreten</string>
+    <string name="cookies_as_browser_desc">Manche Logins gelten nur in dem Browser, in dem du dich angemeldet hast</string>
     <string name="cookies_user_agent">User-Agent</string>
     <string name="cookies_save_file">Als Datei speichern</string>
-    <string name="cookies_save_file_desc">Für andere Programme, die herunterladen, zum Beispiel yt-dlp am Computer</string>
-    <string name="cookies_nothing_to_save">Zurzeit gibt es keine Cookies</string>
-    <string name="cookies_file_saved">Die Datei ist gespeichert</string>
-    <string name="cookies_file_not_saved">Die Datei konnte nicht gespeichert werden</string>
+    <string name="cookies_save_file_desc">Zum Beispiel für yt-dlp am Computer</string>
+    <string name="cookies_nothing_to_save">Es gibt keine Cookies zum Speichern</string>
+    <string name="cookies_file_saved">Datei gespeichert</string>
+    <string name="cookies_file_not_saved">Die Datei ließ sich nicht speichern</string>
 
     <!-- Dialogs -->
     <string name="cookies_address">Adresse der Website</string>
     <string name="cookies_address_example">Zum Beispiel instagram.com</string>
-    <string name="cookies_not_an_address">Das ist keine Adresse einer Website</string>
-    <string name="cookies_save_title">Anmeldungen als Datei speichern?</string>
-    <string name="cookies_save_text">Die Datei ist ein offener Zugang zu deinen Konten auf diesen Websites. Wer sie hat, kann sie ohne Passwort verwenden. Gib sie nicht weiter und lösche sie, sobald du sie nicht mehr brauchst.</string>
+    <string name="cookies_not_an_address">Das ist keine Website-Adresse</string>
+    <string name="cookies_save_title">Logins als Datei speichern?</string>
+    <string name="cookies_save_text">Wer die Datei hat, kommt ohne Passwort in deine Konten.</string>
     <string name="cookies_remove_website">%1$s entfernen</string>
     <string name="cookies_remove_website_title">%1$s entfernen?</string>
-    <string name="cookies_remove_text">Die Cookies der Website werden gelöscht, deine Downloads sind dort also nicht mehr angemeldet. Was sie sonst im Browser gespeichert hat, bleibt, bis du alle Websites entfernst.</string>
-    <string name="cookies_remove_last_text">Die Cookies der Website und alles andere, was sie im Browser gespeichert hat, werden gelöscht. Deine Downloads sind dort nicht mehr angemeldet.</string>
+    <string name="cookies_remove_text">Du wirst dort abgemeldet. Andere Daten der Website bleiben, bis du alle Websites entfernst.</string>
+    <string name="cookies_remove_last_text">Du wirst dort abgemeldet.</string>
     <string name="cookies_remove_all">Alle Websites entfernen</string>
     <string name="cookies_remove_all_title">Alle Websites entfernen?</string>
-    <string name="cookies_remove_all_text">Alle Cookies und alles andere, was Websites im Browser gespeichert haben, werden gelöscht. Deine Downloads sind dann nirgends mehr angemeldet.</string>
+    <string name="cookies_remove_all_text">Du wirst überall abgemeldet.</string>
     <plurals name="cookies_left">
-        <item quantity="one">%1$d Cookie ließ sich nicht löschen. Es verschwindet, wenn du alle Websites entfernst.</item>
-        <item quantity="other">%1$d Cookies ließen sich nicht löschen. Sie verschwinden, wenn du alle Websites entfernst.</item>
+        <item quantity="one">%1$d Cookie ließ sich nicht löschen. Dafür musst du alle Websites entfernen.</item>
+        <item quantity="other">%1$d Cookies ließen sich nicht löschen. Dafür musst du alle Websites entfernen.</item>
     </plurals>
 
     <!-- The built-in browser -->
@@ -44,15 +43,15 @@
     <string name="cookies_reload">Neu laden</string>
     <string name="cookies_connection_secure">Sichere Verbindung</string>
     <string name="cookies_connection_not_secure">Keine sichere Verbindung</string>
-    <string name="cookies_page_offline">Es gibt keine Internetverbindung.</string>
+    <string name="cookies_page_offline">Du bist offline.</string>
     <string name="cookies_page_not_found">Unter dieser Adresse gibt es keine Website.</string>
-    <string name="cookies_page_not_secure">Die Verbindung zu dieser Website ist nicht sicher. Andere könnten dein Passwort mitlesen, deshalb öffnet Selkie sie nicht.</string>
-    <string name="cookies_page_not_loaded">Diese Seite konnte nicht geladen werden.</string>
-    <string name="cookies_page_stopped">Android hat den Browser beendet, wahrscheinlich war zu wenig Speicher frei.</string>
-    <string name="cookies_no_browser">Auf diesem Handy fehlt der Browser, den Selkie zum Anmelden braucht. Installiere oder aktiviere „Android System WebView“.</string>
+    <string name="cookies_page_not_secure">Selkie öffnet diese Website nicht, weil andere dein Passwort mitlesen könnten.</string>
+    <string name="cookies_page_not_loaded">Die Seite ließ sich nicht laden.</string>
+    <string name="cookies_page_stopped">Android hat den Browser beendet, vermutlich war der Arbeitsspeicher voll.</string>
+    <string name="cookies_no_browser">Zum Anmelden musst du „Android System WebView“ installieren oder aktivieren.</string>
     <string name="cookies_other_app_title">In einer anderen App öffnen?</string>
-    <string name="cookies_other_app_text">Dieser Link auf %1$s führt zu einer anderen App. Wenn du dich dort anmeldest, bekommt Selkie die Anmeldung nicht.</string>
-    <string name="cookies_saved_and_on">Cookies gespeichert. Deine Downloads verwenden sie ab jetzt.</string>
+    <string name="cookies_other_app_text">Wenn du dich dort anmeldest, hat Selkie nichts davon.</string>
+    <string name="cookies_saved_and_on">Cookies gespeichert und eingeschaltet</string>
     <string name="cookies_saved">Cookies gespeichert</string>
-    <string name="cookies_none_saved">Nichts zu speichern, die Website hat keine Cookies gesetzt</string>
+    <string name="cookies_none_saved">Die Website hat keine Cookies gesetzt</string>
 </resources>

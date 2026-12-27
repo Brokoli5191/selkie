@@ -36,10 +36,8 @@
     <string name="copy_error_report">Copiar el informe</string>
     <string name="export_to_clipboard">Exportar al portapapeles</string>
     <string name="import_from_clipboard">Importar desde el portapapeles</string>
-    <string name="update">Actualizar</string>
     <string name="private_mode">Incógnito</string>
     <string name="dynamic_color">Color dinámico</string>
-    <string name="dynamic_color_desc">Aplicar los colores de los fondos de pantalla al tema de la aplicación</string>
     <string name="file_unavailable">Este archivo ya no está disponible</string>
     <string name="network">Redes e Internet</string>
     <string name="unavailable">No disponible</string>

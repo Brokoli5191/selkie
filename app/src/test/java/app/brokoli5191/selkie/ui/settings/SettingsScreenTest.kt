@@ -81,7 +81,7 @@ class SettingsScreenTest {
         assertRow("Network", "Only over Wi-Fi")
         assertRow("Cookies", "Off")
         assertRow("Language", "English (United States)")
-        assertRow("Updates", "For Selkie and the programs in it")
+        assertRow("Updates", "On")
         assertRow("About", "Version 1.0.0")
 
         settings[Formats.MaxResolution] = Resolution.P1080
@@ -93,10 +93,10 @@ class SettingsScreenTest {
         settings[Updates.App] = false
         assertRow("Format", "Best quality, up to 1080p")
         assertRow("Subtitles", "German, English")
-        assertRow("Downloads", "Downloads shared links at once")
-        assertRow("Network", "Over Wi-Fi and mobile data")
+        assertRow("Downloads", "Downloads at once")
+        assertRow("Network", "Wi-Fi and mobile data")
         assertRow("Cookies", "On")
-        assertRow("Updates", "Only for the programs in Selkie")
+        assertRow("Updates", "Only for yt-dlp and gallery-dl")
     }
 
     @Test

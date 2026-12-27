@@ -94,7 +94,6 @@ fun UpdatesScreen(
     val notes = offer?.let { releaseNotes(it.update.release.body.orEmpty()) }.orEmpty()
     Screen(
         title = stringResource(R.string.updates_title),
-        subtitle = stringResource(R.string.updates_about),
         onBack = actions::back,
         snackbars = snackbars,
     ) {
@@ -118,7 +117,6 @@ fun UpdatesScreen(
             row(key = Updates.App.key) {
                 SwitchRow(
                     title = stringResource(R.string.app_update_daily),
-                    text = stringResource(R.string.app_update_daily_desc),
                     checked = settings[Updates.App],
                     onCheckedChange = { settings[Updates.App] = it },
                 )
@@ -207,8 +205,8 @@ private fun RowPlace.AppRow(app: AppUpdateState, onLook: () -> Unit) {
             )
         is AppStatus.Skipped ->
             StatusRow(
-                title = stringResource(R.string.app_update_skipped, status.version.toString()),
-                text = version,
+                title = "$name ${app.version}",
+                text = stringResource(R.string.app_update_skipped, status.version.toString()),
                 content = look,
             )
         // Has a card of its own.

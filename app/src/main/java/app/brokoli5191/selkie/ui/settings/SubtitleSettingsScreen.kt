@@ -156,7 +156,7 @@ private fun RowGroupScope.fileRows(settings: Settings, isOn: Boolean) {
             selected = place,
             onSelect = { settings.subtitlePlace = it },
             label = { stringResource(it.label) },
-            text = stringResource(place.explanation),
+            text = place.explanation?.let { stringResource(it) },
             accent = true,
             enabled = isOn,
         )
@@ -200,8 +200,11 @@ private fun PatternDialog(settings: Settings, onOpenDocs: () -> Unit, onDismiss:
 }
 
 /** Where the subtitles of a video are. Songs always have files next to them. */
-internal enum class SubtitlePlace(@StringRes val label: Int, @StringRes val explanation: Int) {
-    Files(R.string.subtitles_as_files, R.string.subtitles_as_files_desc),
+internal enum class SubtitlePlace(
+    @get:StringRes val label: Int,
+    @get:StringRes val explanation: Int? = null,
+) {
+    Files(R.string.subtitles_as_files),
     Video(R.string.subtitles_in_video, R.string.subtitles_in_video_desc),
     Both(R.string.subtitles_both, R.string.subtitles_both_desc),
 }

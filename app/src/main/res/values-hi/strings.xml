@@ -38,13 +38,11 @@
     <string name="copy_error_report">रिपोर्ट कापी करें</string>
     <string name="export_to_clipboard">क्लिपबोर्ड पर निर्यात करें</string>
     <string name="import_from_clipboard">क्लिपबोर्ड से आयात करें</string>
-    <string name="update">अपडेट करें</string>
     <string name="private_mode">गुमनाम</string>
     <string name="dynamic_color">गतिशील रंग</string>
     <string name="file_unavailable">यह फाइल अब उपलब्ध नही है</string>
     <string name="unavailable">अनुपलब्ध</string>
     <string name="network">नेटवर्क</string>
-    <string name="dynamic_color_desc">वॉलपेपर से ऐप थीम पर रंग लागू करें</string>
     <string name="suggested">सुझावित</string>
     <string name="format_selection">प्रारूप चयन</string>
     <string name="use_cookies">कुकीज़ का प्रयोग करें</string>

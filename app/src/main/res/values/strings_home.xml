@@ -2,8 +2,8 @@
 <resources>
     <!-- Home -->
     <string name="add_link">Link</string>
-    <string name="home_empty">Share a link with Selkie from any other app, or add one here.</string>
-    <string name="nothing_matches">Nothing here fits this filter.</string>
+    <string name="home_empty">Share a link from any app with Selkie, or add one here.</string>
+    <string name="nothing_matches">Nothing fits this filter.</string>
     <string name="all_downloads">All downloads</string>
     <string name="filter_active">Active</string>
     <string name="filter_stopped">Stopped</string>
@@ -16,8 +16,6 @@
         <item quantity="one">%d more is waiting</item>
         <item quantity="other">%d more are waiting</item>
     </plurals>
-    <!-- %s is a version, for example "1.2.0" -->
-    <string name="app_update_available">Selkie %s is out.</string>
 
     <!-- States of a download -->
     <!-- %s is a percentage, for example "40 %" -->
@@ -25,7 +23,7 @@
     <string name="state_interrupted_at">Interrupted at %s</string>
     <!-- %s is a duration, for example "2 min" -->
     <string name="time_left">%s left</string>
-    <string name="file_deleted">File was deleted</string>
+    <string name="file_deleted">File deleted</string>
 
     <!-- Everything about one download -->
     <string name="more_about">More about %s</string>
@@ -33,9 +31,9 @@
     <string name="open_page">Open website</string>
     <string name="cancel_download">Cancel download</string>
     <string name="download_again">Download again</string>
-    <string name="no_app_for_this">There is no app on this phone that can open this.</string>
-    <string name="file_of_earlier_installation">Android only lets Selkie open files that it has saved since it was installed.</string>
-    <string name="files_not_deleted">Android does not let Selkie delete files from an earlier installation.</string>
+    <string name="no_app_for_this">No app can open this.</string>
+    <string name="file_of_earlier_installation">Selkie is not allowed to open files from an earlier installation.</string>
+    <string name="files_not_deleted">Selkie is not allowed to delete files from an earlier installation.</string>
     <string name="allow_access">Allow</string>
     <string name="details">Details</string>
     <string name="saved_as">Saved as</string>
@@ -43,8 +41,12 @@
     <string name="duration">Length</string>
     <string name="size">Size</string>
     <string name="remove_download">Remove from the list?</string>
-    <string name="remove_download_msg">Selkie takes this download off its lists.</string>
-    <string name="remove_unfinished_msg">What is there so far will be deleted.</string>
+    <!-- For more than one. "one" is only for languages in which 21 needs it. -->
+    <plurals name="remove_downloads">
+        <item quantity="one">Remove %d download from the list?</item>
+        <item quantity="other">Remove %d downloads from the list?</item>
+    </plurals>
+    <string name="remove_unfinished_msg">What has been downloaded so far is deleted.</string>
     <plurals name="delete_files_too">
         <item quantity="one">Delete the file as well</item>
         <item quantity="other">Delete the %d files as well</item>

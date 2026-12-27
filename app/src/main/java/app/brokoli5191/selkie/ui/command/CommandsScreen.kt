@@ -231,7 +231,6 @@ internal fun RowPlace.DocumentationRow(onClick: () -> Unit) {
     ActionRow(
         title = stringResource(R.string.command_all_options),
         onClick = onClick,
-        text = stringResource(R.string.command_all_options_desc),
         trailing = { LeavesSelkie() },
     )
 }
@@ -291,7 +290,7 @@ private fun RowPlace.TemplateRow(
             supportingContent = options,
             verticalAlignment = Alignment.CenterVertically,
             onLongClick = { actions.select(setOf(template.id)) },
-            onLongClickLabel = stringResource(R.string.command_select),
+            onLongClickLabel = stringResource(R.string.select),
             colors = rowColors(color),
             contentPadding = RowPadding,
         ) {

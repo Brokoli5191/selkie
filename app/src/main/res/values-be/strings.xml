@@ -38,10 +38,8 @@
     <string name="import_from_clipboard">Імпарт з буфера абмену</string>
     <string name="private_mode">Інкогніта</string>
     <string name="dynamic_color">Дынамічныя колеры</string>
-    <string name="dynamic_color_desc">Ужываць колеры шпалер да тэмы праграмы</string>
     <string name="file_unavailable">Гэты файл больш не даступны</string>
     <string name="network">Сетка</string>
-    <string name="update">Абнавіць</string>
     <string name="suggested">Прапанаваў</string>
     <string name="format_selection">Выбар фармату</string>
     <string name="subtitle_language">Мовы субтытраў</string>

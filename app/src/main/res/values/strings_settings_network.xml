@@ -1,40 +1,39 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="use_mobile_data_desc">Otherwise downloads wait for Wi-Fi. The hotspot of another phone counts as mobile data.</string>
+    <string name="use_mobile_data_desc">Hotspots count as mobile data</string>
 
     <string name="network_speed">Speed</string>
     <!-- A video often comes in many small parts. The number of those that are loaded at once -->
-    <string name="network_parts">Parts at the same time</string>
-    <string name="network_parts_desc">More of them are often faster, but some websites then block you for a while</string>
+    <string name="network_parts">Connections per download</string>
+    <string name="network_parts_desc">More is often faster, but some websites block you for it</string>
     <string name="network_parts_aria2c">aria2c decides this by itself</string>
-    <string name="network_parts_limited">With a speed limit, one part comes after the other</string>
+    <string name="network_parts_limited">Always 1 with a speed limit</string>
     <string name="network_aria2c">Download with aria2c</string>
-    <string name="network_aria2c_desc">Opens up to 16 connections for one file. Helps if a website slows down each of them.</string>
+    <string name="network_aria2c_desc">Up to 16 connections per file, for websites that limit the speed</string>
     <string name="network_aria2c_socks">Does not work with a SOCKS proxy</string>
 
     <string name="speed_limit">Speed limit</string>
     <!-- There is no speed limit -->
-    <string name="speed_limit_hint">Counts for each download. Empty means no limit.</string>
+    <string name="speed_limit_hint">Per download. Leave empty for no limit.</string>
     <string name="speed_kilobytes">KB/s</string>
     <string name="speed_megabytes">MB/s</string>
-    <string name="speed_not_a_number">Write a number such as 5 or 2.5</string>
+    <string name="speed_not_a_number">Enter a number such as 5 or 2.5</string>
     <string name="speed_too_low">At least 1\u00A0KB/s</string>
     <string name="speed_too_high">At most 1000\u00A0MB/s</string>
 
     <string name="network_connection">Connection</string>
-    <string name="proxy_explained">Downloads go through another server. Pictures in Selkie, sign-ins and updates do not use it.</string>
+    <string name="proxy_explained">Only for downloads, not for sign-ins, thumbnails or updates</string>
     <string name="proxy_address">Address of the proxy</string>
     <string name="proxy_address_none">None yet</string>
-    <string name="proxy_address_off">Only counts while the proxy is on</string>
     <string name="proxy_hint">For example socks5://192.168.1.5:1080</string>
     <!-- The dialog shows *** instead of a name and a password -->
     <string name="proxy_hint_login">*** stands for your login. Leave it there to keep it.</string>
     <string name="proxy_problem_scheme">Begin with http://, socks4://, socks5:// or socks5h://</string>
-    <string name="proxy_problem_https">yt-dlp cannot do this on Android. Nearly every proxy also works with http:// at the beginning.</string>
+    <string name="proxy_problem_https">https:// does not work on Android. Try http:// instead.</string>
     <string name="proxy_problem_host">After :// comes the name or the IP address of the server</string>
     <string name="proxy_problem_port">The port is a number from 1 to 65535</string>
     <string name="proxy_problem_login" formatted="false">In the login, write %2F for /, %3F for ? and %23 for #</string>
     <string name="network_ipv4">Only IPv4</string>
     <string name="network_ipv4_desc">Can help if a website does not answer or blocks you</string>
-    <string name="network_cookies_desc">For websites where you have to sign in</string>
+    <string name="network_cookies_desc">For websites that require a login</string>
 </resources>

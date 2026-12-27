@@ -32,6 +32,7 @@ import androidx.compose.ui.unit.sp
 import app.brokoli5191.selkie.R
 import app.brokoli5191.selkie.crash.issueAddress
 import app.brokoli5191.selkie.ui.component.ActionRow
+import app.brokoli5191.selkie.ui.component.LeavesSelkie
 import app.brokoli5191.selkie.ui.component.MainButton
 import app.brokoli5191.selkie.ui.component.Screen
 import app.brokoli5191.selkie.ui.component.group
@@ -56,8 +57,8 @@ fun CrashReportScreen(report: String, onStartAgain: () -> Unit) {
                 ActionRow(
                     title = stringResource(R.string.crash_report_on_github),
                     onClick = { otherApps.openPage(issueAddress(report)) },
-                    text = stringResource(R.string.crash_report_on_github_desc),
                     icon = R.drawable.ic_bug_report,
+                    trailing = { LeavesSelkie() },
                 )
             }
             row {

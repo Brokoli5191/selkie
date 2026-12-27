@@ -15,16 +15,16 @@ import app.brokoli5191.selkie.R
 enum class SponsorCategory(
     val id: String,
     @get:StringRes val label: Int,
-    @get:StringRes val explanation: Int,
+    @get:StringRes val explanation: Int? = null,
 ) {
-    Sponsor("sponsor", R.string.sponsor_paid, R.string.sponsor_paid_desc),
-    SelfPromotion("selfpromo", R.string.sponsor_self, R.string.sponsor_self_desc),
-    Reminder("interaction", R.string.sponsor_reminder, R.string.sponsor_reminder_desc),
-    Intro("intro", R.string.sponsor_intro, R.string.sponsor_intro_desc),
-    Outro("outro", R.string.sponsor_outro, R.string.sponsor_outro_desc),
-    Preview("preview", R.string.sponsor_preview, R.string.sponsor_preview_desc),
-    Hook("hook", R.string.sponsor_hook, R.string.sponsor_hook_desc),
-    NoMusic("music_offtopic", R.string.sponsor_no_music, R.string.sponsor_no_music_desc),
+    Sponsor("sponsor", R.string.sponsor_paid),
+    SelfPromotion("selfpromo", R.string.sponsor_self),
+    Reminder("interaction", R.string.sponsor_reminder),
+    Intro("intro", R.string.sponsor_intro),
+    Outro("outro", R.string.sponsor_outro),
+    Preview("preview", R.string.sponsor_preview),
+    Hook("hook", R.string.sponsor_hook),
+    NoMusic("music_offtopic", R.string.sponsor_no_music),
     Filler("filler", R.string.sponsor_filler, R.string.sponsor_filler_desc),
 }
 

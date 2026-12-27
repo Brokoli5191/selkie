@@ -134,10 +134,9 @@ private fun LazyListScope.introduction(emblemSize: Dp) {
     }
     item {
         Notice(
-            text = stringResource(R.string.welcome_share_then),
+            text = stringResource(R.string.welcome_share),
             icon = R.drawable.ic_share,
             modifier = Modifier.padding(bottom = 20.dp),
-            title = stringResource(R.string.welcome_share),
         )
     }
 }
@@ -150,7 +149,7 @@ private fun LazyListScope.decisions(permissions: List<Permission>, onRestore: ()
             ActionRow(
                 title = stringResource(R.string.restore_title),
                 onClick = onRestore,
-                text = stringResource(R.string.welcome_restore_desc),
+                text = stringResource(R.string.restore_from_file),
                 icon = R.drawable.ic_settings_backup_restore,
             )
         }
@@ -166,8 +165,8 @@ private fun RowPlace.PermissionRow(permission: Permission) {
             stringResource(
                 when (permission.answer) {
                     Permission.Answer.None -> permission.reason
-                    Permission.Answer.Allowed -> R.string.welcome_allowed
-                    Permission.Answer.Refused -> R.string.welcome_refused
+                    Permission.Answer.Allowed -> R.string.allowed
+                    Permission.Answer.Refused -> R.string.not_allowed
                 },
             ),
         icon = permission.icon,

@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="language_incomplete">Nur Deutsch und Englisch sind vollständig. In den anderen Sprachen sind die meisten Texte noch auf Englisch.</string>
-    <string name="language_in_android">In den Einstellungen von Android öffnen</string>
+    <string name="language_in_android">In den Android-Einstellungen öffnen</string>
 </resources>

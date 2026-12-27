@@ -5,19 +5,19 @@
 
     <!-- Folders -->
     <string name="folder_all_types">Video, audio and images</string>
-    <string name="folder_all_hidden">Everything goes to the hidden folder</string>
-    <string name="folder_all_on_sd_card">Everything goes to the SD card</string>
+    <string name="folder_all_hidden">In the hidden folder</string>
+    <string name="folder_all_on_sd_card">On the SD card</string>
     <!-- Sets a folder back to the one that Selkie uses by itself -->
     <string name="folder_use_usual">Use the usual folder again</string>
     <string name="folder_sd_card">SD card</string>
-    <string name="folder_sd_card_desc">Saves everything in one folder on the card</string>
+    <string name="folder_use_sd_card">Save on the SD card</string>
     <string name="folder_sd_card_place">Folder on the card</string>
     <string name="folder_hidden">Hidden folder</string>
-    <string name="folder_hidden_desc">Galleries and music apps do not show what is in there</string>
-    <string name="folder_hidden_counts">Does not count while the hidden folder is on</string>
+    <string name="folder_hidden_desc">Gallery and music apps do not show the downloads</string>
+    <string name="folder_hidden_counts">Not possible with the hidden folder</string>
     <string name="folder_subfolders">Subfolders</string>
-    <string name="folder_per_website">One for each website</string>
-    <string name="folder_per_playlist">One for each playlist</string>
+    <string name="folder_per_website">For each website</string>
+    <string name="folder_per_playlist">For each playlist</string>
     <!-- Below it stands a place, for example "Download/Selkie/Youtube/My playlist" -->
     <string name="folder_example">Example</string>
     <string name="folder_example_playlist">My playlist</string>
@@ -27,18 +27,18 @@
     <string name="folder_cannot_save_in">Selkie cannot save in %s</string>
     <string name="folder_cannot_save">Selkie cannot save there</string>
     <!-- Movies, Music, Pictures, Documents and Download are the names of folders on the phone -->
-    <string name="folder_closed_for_videos">Android lets apps save videos only in certain folders, for example in Movies or Download.</string>
-    <string name="folder_closed_for_audio">Android lets apps save songs only in certain folders, for example in Music or Download.</string>
-    <string name="folder_closed_for_images">Android lets apps save images only in certain folders, for example in Pictures or Download.</string>
-    <string name="folder_closed_for_commands">Commands also write unfinished files. Android lets apps do that only in Download and Documents.</string>
-    <string name="folder_closed_for_subtitles">Android does not let apps save subtitles there. In Download and Documents, everything works.</string>
-    <string name="folder_missing">The folder is not there. The SD card may be missing.</string>
-    <string name="folder_unwritable">Android cannot create any files there.</string>
-    <string name="folder_without_path">Android does not say where this folder is. In the menu of the file picker, open your phone or the SD card first.</string>
+    <string name="folder_closed_for_videos">Android only allows videos in folders such as Movies or Download.</string>
+    <string name="folder_closed_for_audio">Android only allows songs in folders such as Music or Download.</string>
+    <string name="folder_closed_for_images">Android only allows images in folders such as Pictures or Download.</string>
+    <string name="folder_closed_for_commands">Commands only work in Download and Documents.</string>
+    <string name="folder_closed_for_subtitles">Subtitles only work in Download and Documents.</string>
+    <string name="folder_missing">The SD card with this folder is missing.</string>
+    <string name="folder_unwritable">Android does not allow any files there.</string>
+    <string name="folder_without_path">Open your phone or the SD card in the menu of the file picker first, then choose the folder there.</string>
     <string name="folder_choose_another">Choose another folder</string>
     <string name="folder_allow_all_files">Allow access to all files</string>
     <string name="folder_sd_card_problem">Selkie cannot use the SD card</string>
-    <string name="folder_sd_card_forgotten">Android has forgotten that Selkie may use the folder. Choose it once more.</string>
+    <string name="folder_sd_card_forgotten">The permission for the folder is gone. Choose it again.</string>
     <string name="folder_sd_card_missing">The folder is not there. Is the card in your phone?</string>
     <string name="folder_choose_on_sd_card">Choose folder on the card</string>
 
@@ -49,8 +49,7 @@
     <string name="file_names_title_and_id">Title + ID</string>
     <string name="file_names_own">Your own</string>
     <string name="file_names_template">Your template</string>
-    <string name="file_names_plain">Plain file names</string>
-    <string name="file_names_plain_desc">Only letters, digits and a few signs that every device understands</string>
+    <string name="file_names_plain">No spaces or special characters</string>
     <!-- The title of a video, in an example of a file name -->
     <string name="file_names_example_title">My video</string>
     <!-- Who uploaded that video -->
@@ -60,6 +59,6 @@
     <!-- %s is what to write in the language of yt-dlp -->
     <string name="file_names_no_title">The title is missing. Write %s for it.</string>
     <string name="file_names_no_limit">Some titles are too long. Write %s for the title.</string>
-    <string name="file_names_no_extension">The end has to be %s</string>
-    <string name="file_names_outside">The files have to stay in your folder, so the name cannot begin with / or ~ or lead upwards with ..</string>
+    <string name="file_names_no_extension">It has to end with %s</string>
+    <string name="file_names_outside">The name cannot begin with / or ~ or contain ../</string>
 </resources>

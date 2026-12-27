@@ -75,7 +75,7 @@ fun CookiesScreen(
     Screen(
         title = stringResource(R.string.cookies),
         onBack = actions::back,
-        subtitle = if (websites.isEmpty()) null else stringResource(R.string.cookies_purpose),
+        subtitle = if (websites.isEmpty()) null else stringResource(R.string.network_cookies_desc),
         mainAction =
             if (state?.hasBrowser == true) {
                 {

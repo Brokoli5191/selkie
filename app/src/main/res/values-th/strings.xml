@@ -35,7 +35,6 @@
     <string name="status_fetching_video_info">กำลังดึงข้อมูล</string>
     <string name="import_from_clipboard">นำเข้าจากคลิปบอร์ด</string>
     <string name="export_to_clipboard">ส่งออกไปยังคลิปบอร์ด</string>
-    <string name="dynamic_color_desc">ใช้สีจากวอลเปเปอร์ในธีมของแอป</string>
     <string name="private_mode">ไม่ระบุตัวตน</string>
     <string name="file_unavailable">ไฟล์นี้ไม่สามารถใช้งานได้อีกต่อไป</string>
     <string name="on">เปิด</string>
@@ -47,7 +46,6 @@
     <string name="suggested">แนะนำ</string>
     <string name="format">รูปแบบ</string>
     <string name="back">ย้อนกลับ</string>
-    <string name="update">อัพเดท</string>
     <string name="credits">เครดิต</string>
     <string name="open_settings">เปิดการตั้งค่า</string>
     <string name="format_selection">การเลือกรูปแบบ</string>

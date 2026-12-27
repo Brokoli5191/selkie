@@ -109,7 +109,7 @@ class RestoreScreenTest {
         compose.onNodeWithText("Opening").assertIsNotEnabled()
 
         state = RestoreState.Locked(isWrong = true)
-        compose.onNodeWithText("This is not the right password").assertExists()
+        compose.onNodeWithText("Wrong password").assertExists()
         // It can be corrected.
         compose.onNodeWithText("Open").assertIsEnabled()
     }
@@ -119,14 +119,12 @@ class RestoreScreenTest {
         show(RestoreSamples.ready)
 
         compose.onNodeWithText("From December 27, 2026", substring = true).assertExists()
-        part("Settings and folders").assertTextContains("Yours stay as they are")
-        part("Logins").assertTextContains("Yours stay as they are")
+        part("Settings and folders").assertTextContains("Yours stay")
+        part("Logins").assertTextContains("Yours stay")
         part("Commands").assertTextContains("2 templates and 1 shortcut")
-        part("Download history").assertTextContains("214 downloads, but not their files")
+        part("Download history").assertTextContains("214 downloads")
 
-        compose
-            .onNode(hasText("Add") and !hasText("What is missing", substring = true))
-            .performClick()
+        compose.onNode(hasText("Add") and !hasText("Only adds", substring = true)).performClick()
         assertEquals(listOf("restore"), calls)
     }
 
@@ -137,8 +135,8 @@ class RestoreScreenTest {
         assertEquals(listOf("choose Replace"), calls)
 
         state = RestoreSamples.replacing
-        row("What is in the backup takes the place of what you have here.").assertIsSelected()
-        part("Logins").assertTextContains("For 2 websites")
+        row("This overwrites what you have here.").assertIsSelected()
+        part("Logins").assertTextContains("2 websites")
     }
 
     @Test
@@ -151,9 +149,7 @@ class RestoreScreenTest {
         )
 
         compose.onNodeWithText("Replace").assertDoesNotExist()
-        compose
-            .onNodeWithText("What is in the backup takes the place of what you have here.")
-            .assertDoesNotExist()
+        compose.onNodeWithText("This overwrites what you have here.").assertDoesNotExist()
         compose.onNodeWithText("Restore").performClick()
         assertEquals(listOf("restore"), calls)
     }
@@ -162,9 +158,7 @@ class RestoreScreenTest {
     fun `without a choice it says that something is replaced`() {
         show(RestoreSamples.replacing.copy(modes = listOf(RestoreMode.Replace)))
 
-        compose
-            .onNodeWithText("What is in the backup takes the place of what you have here.")
-            .assertExists()
+        compose.onNodeWithText("This overwrites what you have here.").assertExists()
     }
 
     @Test
@@ -194,7 +188,7 @@ class RestoreScreenTest {
         show(RestoreSamples.ready.copy(hasFailed = true))
 
         part("That did not work").assertExists()
-        scrollTo(hasText("Everything is as it was before.", substring = true)).assertExists()
+        scrollTo(hasText("Nothing has changed.", substring = true)).assertExists()
     }
 
     @Test
@@ -204,7 +198,7 @@ class RestoreScreenTest {
                 BackupContent.Problem.Closed to "The file cannot be opened",
                 BackupContent.Problem.NoBackup to "This is not a backup",
                 BackupContent.Problem.Damaged to "The backup is damaged",
-                BackupContent.Problem.TooNew to "The backup is from a newer Selkie",
+                BackupContent.Problem.TooNew to "This backup comes from a newer version",
             )
         assertEquals(BackupContent.Problem.entries.toSet(), titles.keys)
         show(RestoreState.Reading)

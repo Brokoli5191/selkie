@@ -2,7 +2,7 @@
 <resources>
     <!-- Formats -->
     <string name="format_open_picture">Bild öffnen</string>
-    <string name="format_picked_later">Das genaue Format wird beim Start des Downloads ausgewählt.</string>
+    <string name="format_picked_later">Wird beim Start des Downloads gewählt</string>
     <!-- %1$s is a format with its size, %2$s another format, for example "MP3" -->
     <string name="format_converted">%1$s, wird in %2$s umgewandelt</string>
     <!-- Where a sound is taken from. %s is a resolution, for example "720p" -->
@@ -10,12 +10,11 @@
     <string name="format_video_with_sound">Video mit Ton</string>
     <string name="format_video_without_sound">Video ohne Ton</string>
     <string name="format_no_video">Kein Video</string>
-    <string name="format_no_video_desc">Nur der Ton wird gespeichert</string>
     <string name="format_sound">Nur Ton</string>
-    <string name="format_sound_is_added">Der Ton, den du weiter unten auswählst, kommt dazu.</string>
-    <string name="format_silent">Es ist kein Ton ausgewählt, das Video bleibt also stumm.</string>
-    <string name="format_several_sounds">Alle davon kommen ins Video. In den meisten Playern kannst du umschalten.</string>
-    <string name="format_only_sound_is_saved">Von diesen Videos wird nur der Ton gespeichert.</string>
+    <string name="format_sound_is_added">Den Ton wählst du weiter unten.</string>
+    <string name="format_silent">Das Video bleibt stumm.</string>
+    <string name="format_several_sounds">In den meisten Playern kannst du zwischen ihnen wechseln.</string>
+    <string name="format_only_sound_is_saved">Gespeichert wird nur der Ton.</string>
     <!-- %d is the number of formats -->
     <string name="format_show_all">Alle %d anzeigen</string>
     <!-- Pictures per second -->
@@ -31,9 +30,8 @@
     <string name="format_language_described">%s, Audiodeskription</string>
     <string name="format_live_chat">Live-Chat</string>
     <string name="format_search_language">Sprache suchen</string>
-    <string name="format_no_language_found">Es gibt keine Sprache mit diesem Namen.</string>
-    <string name="format_remember_languages">Diese Sprachen merken</string>
-    <string name="format_remember_languages_desc">Auch andere Videos bekommen dann diese Untertitel</string>
+    <string name="format_no_language_found">Keine Sprache gefunden</string>
+    <string name="format_remember_languages">Auch bei anderen Videos verwenden</string>
 
     <!-- Only a part of it -->
     <string name="format_only_part">Nur einen Ausschnitt herunterladen</string>
@@ -41,20 +39,20 @@
     <string name="format_part_length">%1$s von %2$s</string>
     <string name="format_start_and_end">Anfang und Ende</string>
     <string name="format_cut_is_rough">Der Schnitt kann um ein paar Sekunden abweichen.</string>
-    <string name="format_end_before_start">Das Ende muss nach dem Anfang kommen.</string>
+    <string name="format_end_before_start">Das Ende muss nach dem Anfang liegen.</string>
     <!-- %s is a time, for example "12:34" -->
     <string name="format_video_ends_at">Das Video endet bei %s.</string>
     <plurals name="format_split">
         <item quantity="one">In %d Kapitel aufteilen</item>
         <item quantity="other">In %d Kapitel aufteilen</item>
     </plurals>
-    <string name="format_split_desc">Du bekommst auch die ganze Datei</string>
-    <string name="format_not_with_chapters">Geht nicht zusammen mit den Kapiteln</string>
-    <string name="format_not_with_part">Geht nicht zusammen mit einem Ausschnitt</string>
+    <string name="format_split_desc">Die ganze Datei bekommst du auch</string>
+    <string name="format_not_with_chapters">Geht nicht zusammen mit Kapiteln</string>
+    <string name="format_not_with_part">Geht nicht mit einem Ausschnitt</string>
 
     <plurals name="format_share_address">
         <item quantity="one">Direkte Adresse teilen</item>
         <item quantity="other">Direkte Adressen teilen</item>
     </plurals>
-    <string name="format_share_address_desc">Direkt zur Datei, für ein paar Stunden</string>
+    <string name="format_share_address_desc">Gilt ein paar Stunden</string>
 </resources>

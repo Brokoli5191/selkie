@@ -232,11 +232,11 @@ class SettingsPagesTest {
     @Test
     fun `a folder on the card takes everything`() {
         tap("Folders")
-        waitUntil { isShown("SD card") }
-        tap("SD card")
+        waitUntil { isShown("Save on the SD card") }
+        tap("Save on the SD card")
         answerPicker("1A2B-3C4D:Selkie")
 
-        waitUntil { isShown("Everything goes to the SD card") }
+        waitUntil { isShown("On the SD card") }
         compose
             .onNodeWithText("Folder on the card")
             .assertTextEquals("Folder on the card", "SD card/Selkie")

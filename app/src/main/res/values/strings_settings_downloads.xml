@@ -5,25 +5,19 @@
     <!-- What Selkie does with a link from another app -->
     <string name="share_behavior">When you share a link</string>
     <string name="share_ask">Ask first</string>
-    <string name="share_ask_desc">You choose what you get, then the download begins</string>
     <string name="share_at_once">Download at once</string>
-    <string name="share_at_once_desc">The download begins with your settings as they are</string>
-    <string name="look_up_first">Look up title and picture</string>
-    <string name="look_up_first_desc">Shows what is behind a link before you download it</string>
+    <string name="look_up_first">Show a preview first</string>
 
     <string name="while_downloading">While downloads run</string>
     <string name="downloads_notifications">Notifications</string>
-    <string name="downloads_notifications_desc">Tell you when a download is done or has failed. The progress shows either way.</string>
-    <string name="downloads_notifications_blocked">Android does not allow them. Tap here to change that.</string>
+    <string name="downloads_notifications_desc">When a download finishes or fails</string>
     <string name="work_in_background">Work in the background</string>
-    <string name="work_in_background_limited">Android may stop long downloads to save power. Tap here to allow them.</string>
-    <string name="work_in_background_allowed">Android does not stop long downloads</string>
+    <string name="work_in_background_limited">Android may stop long downloads to save power</string>
 
     <string name="downloads_extras">Extras</string>
-    <string name="create_thumbnail_desc">As a picture of its own in your folder for images</string>
-    <string name="sponsorblock_explained">Cuts out parts of YouTube videos that other viewers have marked</string>
+    <string name="create_thumbnail_desc">Goes to your image folder</string>
+    <string name="sponsorblock_explained">Cuts advertisements out of YouTube videos</string>
     <string name="sponsor_categories">What is cut out</string>
-    <string name="sponsor_categories_off">Only counts while SponsorBlock is on</string>
     <string name="sponsor_everything">Everything</string>
     <!-- %s is one of the kinds below, for example "Digressions" -->
     <string name="sponsor_everything_but">Everything except “%s”</string>
@@ -33,51 +27,41 @@
     </plurals>
 
     <!-- Kinds of parts in a video that SponsorBlock can cut out -->
-    <string name="sponsor_paid">Sponsors</string>
-    <string name="sponsor_paid_desc">Advertising that somebody has paid for</string>
+    <string name="sponsor_paid">Paid advertisements</string>
     <string name="sponsor_self">Self-promotion</string>
-    <string name="sponsor_self_desc">Their own shop, donations, other channels</string>
-    <string name="sponsor_reminder">Reminders</string>
-    <string name="sponsor_reminder_desc">Requests to like, subscribe or comment</string>
-    <string name="sponsor_intro">Intros</string>
-    <string name="sponsor_intro_desc">Opening titles and breaks in which nothing happens</string>
+    <string name="sponsor_reminder">Calls to like and subscribe</string>
+    <string name="sponsor_intro">Intros and breaks</string>
     <string name="sponsor_outro">Credits</string>
-    <string name="sponsor_outro_desc">The end of a video, with names or links to other videos</string>
-    <string name="sponsor_preview">Previews</string>
-    <string name="sponsor_preview_desc">What is still to come, or what happened last time</string>
-    <string name="sponsor_hook">Greetings</string>
-    <string name="sponsor_hook_desc">Hellos, goodbyes and spoken trailers</string>
+    <string name="sponsor_preview">Previews and recaps</string>
+    <string name="sponsor_hook">Greetings and goodbyes</string>
     <string name="sponsor_no_music">Talk in music videos</string>
-    <string name="sponsor_no_music_desc">Everything in a music video that is not music</string>
-    <string name="sponsor_filler">Digressions</string>
-    <string name="sponsor_filler_desc">Jokes and side stories. This often cuts out a lot.</string>
+    <string name="sponsor_filler">Digressions and jokes</string>
+    <string name="sponsor_filler_desc">This often cuts out a lot</string>
 
-    <string name="what_selkie_remembers">What Selkie remembers</string>
-    <string name="incognito_desc">Downloads leave no trace in the history and in the download archive. The files are saved as usual.</string>
+    <string name="what_selkie_remembers">History and archive</string>
+    <string name="incognito_desc">Keeps downloads out of the history and the archive</string>
     <string name="nothing_twice">Download nothing twice</string>
-    <string name="nothing_twice_desc">Skips videos and songs that are in the download archive, even if you have deleted the file</string>
-    <string name="nothing_twice_incognito">Does not work while Incognito is on</string>
+    <string name="nothing_twice_desc">Skips what is in the archive, even if you deleted the file</string>
+    <string name="nothing_twice_incognito">Not possible while Incognito is on</string>
     <string name="archive_title">Download archive</string>
-    <string name="archive_row_desc">See, import and remove entries</string>
 
     <!-- The page of the download archive -->
     <plurals name="archive_count">
         <item quantity="one">%,d entry</item>
         <item quantity="other">%,d entries</item>
     </plurals>
-    <string name="archive_empty">While “Download nothing twice” is on, every finished video and song is noted here. Posts with images are not.</string>
-    <string name="archive_nothing_found">Nothing in the archive fits this search.</string>
+    <string name="archive_empty">While “Download nothing twice” is on, finished videos and songs end up here.</string>
     <plurals name="archive_imported">
         <item quantity="one">%,d entry added</item>
         <item quantity="other">%,d entries added</item>
     </plurals>
-    <string name="archive_no_entries">There are no entries in the clipboard. One looks like this: youtube Zk3vQ8sW0aE</string>
+    <string name="archive_no_entries">No entries in the clipboard. They look like this: youtube Zk3vQ8sW0aE</string>
     <string name="archive_remove_all">Remove all</string>
     <string name="archive_remove_found">Remove what was found</string>
     <plurals name="archive_remove_question">
         <item quantity="one">Remove %,d entry?</item>
         <item quantity="other">Remove %,d entries?</item>
     </plurals>
-    <string name="archive_remove_explained">After that, Selkie can download these things again. Files on your phone stay where they are.</string>
+    <string name="archive_remove_explained">Selkie can then download them again. Your files stay.</string>
     <string name="archive_not_changed">The archive could not be changed.</string>
 </resources>

@@ -31,7 +31,7 @@ private fun ErrorCategory.title(step: TaskError.Step): Int =
         ErrorCategory.StorageFull -> R.string.problem_storage
         ErrorCategory.FolderProblem -> R.string.problem_folder
         ErrorCategory.NoVideoInPost -> R.string.problem_no_video
-        ErrorCategory.ComponentMissing -> R.string.problem_component
+        ErrorCategory.ComponentMissing -> R.string.gallery_dl_missing
         ErrorCategory.DoesNotStart -> R.string.problem_does_not_start
         ErrorCategory.Playlist -> R.string.problem_playlist
         ErrorCategory.AlreadyInArchive -> R.string.problem_archive
@@ -69,7 +69,7 @@ fun TaskError.advice(isNewest: Boolean): Int =
         ErrorCategory.StorageFull -> R.string.problem_storage_msg
         ErrorCategory.FolderProblem -> R.string.problem_folder_msg
         ErrorCategory.NoVideoInPost -> R.string.problem_no_video_msg
-        ErrorCategory.ComponentMissing -> R.string.problem_component_msg
+        ErrorCategory.ComponentMissing -> R.string.gallery_dl_missing_desc
         ErrorCategory.DoesNotStart -> R.string.problem_does_not_start_msg
         ErrorCategory.Playlist -> R.string.problem_playlist_msg
         ErrorCategory.AlreadyInArchive -> R.string.problem_archive_msg
@@ -90,7 +90,7 @@ val Remedy.label: Int
             Remedy.AllowLocalNetwork -> R.string.allow_access
             Remedy.FreeSpace -> R.string.open_storage_settings
             Remedy.ChooseFolder -> R.string.choose_folder
-            Remedy.InstallComponent -> R.string.install_component
+            Remedy.InstallComponent -> R.string.install
             Remedy.DownloadAnyway -> R.string.download_anyway
             Remedy.ShowDetails -> R.string.show_details
         }

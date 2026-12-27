@@ -48,11 +48,9 @@
     <string name="private_mode">Private mode</string>
     <string name="network">Network</string>
     <string name="cookies">Cookies</string>
-    <string name="update">Update</string>
     <string name="ytdlp_update_action">I-update ang yt-dlp</string>
     <string name="suggested">Iminungkahi</string>
     <string name="dynamic_color">Pabago-bago ng kulay</string>
-    <string name="dynamic_color_desc">Gumamit ng mga kulay mula sa mga wallpaper sa tema ng app</string>
     <string name="selected_item_count">%1$d ang napili</string>
     <string name="logs">Log</string>
     <string name="show_logs">Ipakita ang log</string>

@@ -191,7 +191,7 @@ class DownloadNotificationsTest {
         val notification = manager.allNotifications.single()
         assertEquals("No space left", notification.text)
         val all = notification.extras.getCharSequence(Notification.EXTRA_BIG_TEXT).toString()
-        assertTrue(all, all.startsWith("No space left. Make some room on your phone, then"))
+        assertTrue(all, all.startsWith("No space left. Free up some space and try again."))
     }
 
     @Test
@@ -220,8 +220,8 @@ class DownloadNotificationsTest {
                 resultOf(it).extras.getCharSequence(Notification.EXTRA_BIG_TEXT).toString()
             }
 
-        assertTrue(before, "an update usually fixes that" in before)
-        assertTrue(after, "Even the newest version" in after)
+        assertTrue(before, "An update usually helps" in before)
+        assertTrue(after, "There is no update for this yet" in after)
     }
 
     @Test
@@ -288,7 +288,7 @@ class DownloadNotificationsTest {
         val merging = Progress(Progress.Stage.Processing)
         val updating = TaskState.Updating(TestQueue.ERROR)
 
-        assertEquals("Fetching info", ongoing(looking).text)
+        assertEquals("Checking the link", ongoing(looking).text)
         assertEquals("Downloading", ongoing(downloading).text)
         assertEquals("Updating yt-dlp", ongoing(video("Otters", updating)).text)
         val processing = ongoing(downloading, progress = mapOf(downloading.id to merging))

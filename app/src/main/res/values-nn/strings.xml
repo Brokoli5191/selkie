@@ -41,9 +41,7 @@
     <string name="selected_item_count">%1$d vald(e)</string>
     <string name="convert_to">Lag om til %1$s</string>
     <string name="download_finish_notification">Henta. Trykk for å opne.</string>
-    <string name="update">Legg inn den nyaste utgåva</string>
     <string name="dynamic_color">Skiftande letar</string>
-    <string name="dynamic_color_desc">Nytta letar ifrå bakgrunnsbilete i appvisinga</string>
     <string name="credits">Takk til</string>
     <string name="suggested">Tilrådd</string>
     <string name="format_selection">Formatval</string>

@@ -100,7 +100,7 @@ fun SignInPage(url: String, onDone: () -> Unit, onBack: () -> Unit) {
     browser.linkToOtherApp?.let { link ->
         ConfirmDialog(
             title = stringResource(R.string.cookies_other_app_title),
-            text = stringResource(R.string.cookies_other_app_text, browser.page.host),
+            text = stringResource(R.string.cookies_other_app_text),
             action = stringResource(R.string.open),
             onConfirm = { actions.openInOtherApp(link) },
             onDismiss = { browser.linkToOtherApp = null },

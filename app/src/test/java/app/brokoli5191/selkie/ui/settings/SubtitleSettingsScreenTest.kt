@@ -138,7 +138,7 @@ class SubtitleSettingsScreenTest {
 
     @Test
     fun `SponsorBlock moves subtitles, so the page says it`() {
-        val warning = hasText("SponsorBlock cuts parts", substring = true)
+        val warning = hasText("With SponsorBlock on", substring = true)
         settings[Extras.SponsorBlock] = true
         compose.waitForIdle()
         compose.onNode(warning).assertDoesNotExist()

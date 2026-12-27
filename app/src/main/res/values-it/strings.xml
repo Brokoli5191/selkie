@@ -36,10 +36,8 @@
     <string name="copy_error_report">Copia il rapporto</string>
     <string name="export_to_clipboard">Esporta negli appunti</string>
     <string name="import_from_clipboard">Importa dagli appunti</string>
-    <string name="update">Aggiorna</string>
     <string name="private_mode">Incognito</string>
     <string name="dynamic_color">Colore dinamico</string>
-    <string name="dynamic_color_desc">Applica i colori degli sfondi al tema dell\'applicazione</string>
     <string name="file_unavailable">Il file non è più disponibile</string>
     <string name="network">Rete</string>
     <string name="unavailable">Non disponibile</string>

@@ -52,8 +52,6 @@
     <string name="dynamic_color">Dynamiczny kolor</string>
     <string name="copy_link">Skopiuj link</string>
     <string name="export_to_clipboard">Eksportuj do schowka</string>
-    <string name="update">Aktualizacja</string>
-    <string name="dynamic_color_desc">Zastosuj kolory z tapety do motywu aplikacji</string>
     <string name="network">Sieć</string>
     <string name="auto_subtitle">Automatyczne napisy</string>
     <string name="download_subtitles">Pobierz napisy</string>

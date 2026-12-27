@@ -68,7 +68,7 @@ class DownloadsPageTest {
 
         val service = ComponentName(application, DownloadTileService::class.java)
         assertEquals(service to "Download link", FakeStatusBar.offered)
-        compose.onNodeWithText("The tile is in your quick settings now.").assertIsDisplayed()
+        compose.onNodeWithText("Tile added").assertIsDisplayed()
     }
 
     @Test
@@ -77,7 +77,7 @@ class DownloadsPageTest {
 
         compose
             .onNodeWithText(
-                "The tile was not added. You will find it when you edit your quick settings.",
+                "You can still add the tile when you edit your quick settings.",
             )
             .assertIsDisplayed()
     }

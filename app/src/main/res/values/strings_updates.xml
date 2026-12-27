@@ -1,74 +1,71 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="updates_title">Updates</string>
-    <string name="updates_about">yt-dlp and gallery-dl do the downloading in Selkie and get updates of their own.</string>
     <string name="yt_dlp" translatable="false">yt-dlp</string>
     <string name="gallery_dl" translatable="false">gallery-dl</string>
     <string name="install">Install</string>
     <!-- %s is a version, for example "1.2.0" -->
     <string name="version_number">Version %s</string>
     <!-- %s is a date, for example "December 12, 2026" -->
-    <string name="update_last_check">Last looked for updates on %s</string>
-    <string name="update_never_checked">Selkie has not looked for updates yet</string>
-    <string name="update_looking">Looking for updates</string>
+    <string name="update_last_check">Last checked on %s</string>
+    <string name="update_never_checked">Not checked yet</string>
+    <string name="update_looking">Checking for updates</string>
 
     <!-- Selkie itself -->
-    <string name="app_update_look">Look for updates</string>
+    <string name="app_update_look">Check for updates</string>
     <string name="app_update_none">Selkie is up to date</string>
-    <string name="app_update_check_failed">Could not look for updates</string>
+    <string name="app_update_check_failed">Could not check for updates</string>
     <!-- %s is a version, for example "1.2.0" -->
     <string name="app_update_out">Selkie %s is out</string>
-    <!-- For example "38 MB to download. You have version 1.1.0." -->
+    <!-- %1$s is a size, for example "38 MB", and %2$s a version -->
     <string name="app_update_out_desc">You have version %2$s.\nThe download is %1$s.</string>
     <string name="skip">Skip</string>
-    <string name="app_update_skipped">You skipped Selkie %s</string>
-    <string name="app_update_undo">Undo</string>
-    <string name="app_update_loading">Loading Selkie %s</string>
+    <string name="app_update_skipped">Version %s skipped</string>
+    <string name="app_update_loading">Downloading Selkie %s</string>
     <string name="app_update_not_downloaded">Selkie %s could not be downloaded</string>
-    <string name="app_update_ready">Selkie %s can be installed</string>
+    <string name="app_update_ready">Selkie %s is ready</string>
     <string name="app_update_installed">You have version %s</string>
-    <string name="app_update_stops_downloads">Installing it stops the downloads that are running. You can start them again afterwards.</string>
+    <string name="app_update_stops_downloads">Installing stops running downloads. You can resume them afterwards.</string>
     <string name="app_update_whats_new">What is new</string>
     <string name="app_update_not_allowed">Selkie is not allowed to install apps yet</string>
-    <string name="app_update_not_allowed_desc">Turn on the switch for it on the next page. Then come back here.</string>
-    <string name="app_update_daily">Look every day</string>
-    <string name="app_update_daily_desc">Nothing is installed without you</string>
+    <string name="app_update_not_allowed_desc">Allow it once in Android\'s settings.</string>
+    <string name="app_update_daily">Check every day</string>
     <string name="app_update_pre_releases">Pre-releases</string>
-    <string name="app_update_pre_releases_desc">You get new things earlier, and more mistakes with them</string>
+    <string name="app_update_pre_releases_desc">Brings new features earlier, but also more bugs</string>
 
     <!-- The programs in Selkie. %s is the name of one, for example "yt-dlp" -->
     <string name="tool_update_now">Update now</string>
     <string name="tool_current">%s is up to date</string>
     <string name="tool_installed">%s is installed</string>
     <string name="tool_updated">%s was updated</string>
-    <string name="tool_not_updated">The update did not work</string>
+    <string name="tool_not_updated">The update failed</string>
 
     <!-- yt-dlp -->
-    <string name="yt_dlp_not_unpacked">yt-dlp is not unpacked yet</string>
+    <string name="yt_dlp_not_unpacked">yt-dlp is not set up yet</string>
     <string name="yt_dlp_waiting">The update is waiting</string>
-    <string name="yt_dlp_waiting_desc">yt-dlp is replaced as soon as the running downloads are done.</string>
+    <string name="yt_dlp_waiting_desc">It starts after the running downloads.</string>
     <!-- Which versions of yt-dlp somebody wants to have -->
     <string name="yt_dlp_channel">Versions</string>
     <string name="yt_dlp_nightly">Nightly</string>
-    <string name="yt_dlp_nightly_desc">A new one nearly every day. Right for most people, because websites change all the time.</string>
-    <string name="yt_dlp_stable_desc">A new one every few weeks. For those who want things to stay as they are.</string>
+    <string name="yt_dlp_nightly_desc">Updated almost daily and recommended by yt-dlp</string>
+    <string name="yt_dlp_stable_desc">Updated about once a month</string>
 
     <!-- gallery-dl -->
     <string name="gallery_dl_missing">gallery-dl is not installed</string>
-    <string name="gallery_dl_missing_desc">It gets images out of posts. A free program from pypi.org, about 2\u00A0MB to download.</string>
+    <string name="gallery_dl_missing_desc">Selkie needs this free program from pypi.org for images (about 2\u00A0MB).</string>
     <string name="gallery_dl_remove">Remove gallery-dl</string>
-    <string name="gallery_dl_remove_desc">Without it, Selkie gets no images out of posts</string>
+    <string name="gallery_dl_remove_desc">Selkie can no longer download images then</string>
 
     <!-- Both of them -->
     <string name="tools_both">yt-dlp and gallery-dl</string>
     <string name="tools_automatic">Update automatically</string>
     <string name="self_healing">Update after an error</string>
-    <string name="self_healing_desc">If a download fails because a website has changed, Selkie updates the program for it and tries once more</string>
+    <string name="self_healing_desc">Updates and retries if a website has changed</string>
 
     <!-- Why an update did not work. %s is where it comes from, for example "GitHub" -->
-    <string name="update_problem_offline">%s cannot be reached. Check your connection and try again.</string>
-    <string name="update_problem_refused">%s does not want to answer at the moment. Try again in an hour.</string>
-    <string name="update_problem_damaged">What came from %s was damaged. Try again.</string>
+    <string name="update_problem_offline">%s cannot be reached right now.</string>
+    <string name="update_problem_refused">%s refused the request. Try again later.</string>
+    <string name="update_problem_damaged">The file from %s was damaged. Try again.</string>
     <string name="update_problem_full">There is not enough free space on your phone.</string>
     <string name="update_problem_does_not_start">The new version does not run on this phone, so the old one stays.</string>
     <!-- %s is the message of a program, always in English -->

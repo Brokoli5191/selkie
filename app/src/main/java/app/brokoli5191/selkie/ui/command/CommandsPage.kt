@@ -162,7 +162,7 @@ private class PageActions(
             val result =
                 snackbars.showSnackbar(
                     message = resources.getString(R.string.command_shortcut_removed),
-                    actionLabel = resources.getString(R.string.command_undo),
+                    actionLabel = resources.getString(R.string.undo),
                     duration = SnackbarDuration.Long,
                 )
             if (result == SnackbarResult.ActionPerformed) viewModel.add(shortcut)

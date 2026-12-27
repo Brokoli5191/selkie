@@ -26,7 +26,6 @@ fun CreditsScreen(
     Screen(
         title = stringResource(R.string.credits),
         onBack = onBack,
-        subtitle = stringResource(R.string.credits_subtitle),
         snackbars = snackbars,
     ) {
         heading(R.string.credits_origin)

@@ -366,7 +366,8 @@ private fun String.shortCodec(): String? = substringBefore('.').ifEmpty { null }
  * Asks before something leaves the list.
  *
  * @param fileCount how many finished files belong to it and are still there
- * @param text what happens in any case
+ * @param count how many downloads leave the list
+ * @param text what else is lost
  */
 @Composable
 fun RemoveDialog(
@@ -374,11 +375,14 @@ fun RemoveDialog(
     size: Long?,
     onConfirm: (withFiles: Boolean) -> Unit,
     onDismiss: () -> Unit,
-    text: String,
+    count: Int = 1,
+    text: String? = null,
 ) {
     var withFiles by rememberSaveable { mutableStateOf(false) }
     CardDialog(
-        title = stringResource(R.string.remove_download),
+        title =
+            if (count == 1) stringResource(R.string.remove_download)
+            else pluralStringResource(R.plurals.remove_downloads, count, count),
         onDismiss = onDismiss,
         confirm = {
             DialogButton(
@@ -392,13 +396,12 @@ fun RemoveDialog(
         },
     ) {
         Column(Modifier.verticalScroll(rememberScrollState())) {
-            Text(text)
+            if (text != null) Text(text, Modifier.padding(bottom = 8.dp))
             if (fileCount > 0) {
                 DialogCheck(
                     text = pluralStringResource(R.plurals.delete_files_too, fileCount, fileCount),
                     checked = withFiles,
                     onCheckedChange = { withFiles = it },
-                    modifier = Modifier.padding(top = 8.dp),
                     explanation = size?.let { sizeText(it) },
                 )
             }

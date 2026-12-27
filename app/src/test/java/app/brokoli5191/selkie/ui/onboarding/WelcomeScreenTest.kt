@@ -108,7 +108,7 @@ class WelcomeScreenTest {
     @Test
     fun `asks for notifications on a tap`() {
         show()
-        assertSays("Notifications", "Progress and finished downloads")
+        assertSays("Notifications", "For progress and finished downloads")
 
         tap("Notifications")
 
@@ -142,7 +142,7 @@ class WelcomeScreenTest {
         show()
 
         tap("Notifications")
-        assertSays("Notifications", "Progress and finished downloads")
+        assertSays("Notifications", "For progress and finished downloads")
         tap("Notifications")
 
         assertEquals(2, user.questions.size)
@@ -154,7 +154,7 @@ class WelcomeScreenTest {
         user.saysYes = false
         show()
         tap("Notifications")
-        assertSays("Notifications", "Not allowed")
+        assertSays("Notifications", "Turned off in Android's settings")
 
         tap("Notifications")
 

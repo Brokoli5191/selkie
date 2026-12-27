@@ -40,9 +40,7 @@
     <string name="selected_item_count">%1$d dipilih</string>
     <string name="private_mode">Mod peribadi</string>
     <string name="dynamic_color">Warna dinamik</string>
-    <string name="dynamic_color_desc">Guna warna-warna dari kertas dinding sebagai tema aplikasi</string>
     <string name="network">Rangkaian</string>
-    <string name="update">Kemas kini</string>
     <string name="unavailable">Tidak tersedia</string>
     <string name="file_unavailable">Fail ini tidak lagi wujud</string>
     <string name="suggested">Yang dicadang</string>

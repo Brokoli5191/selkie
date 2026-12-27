@@ -109,7 +109,7 @@ private fun Modifier.opensOrStarts(
     combinedClickable(
         interactionSource = interactions,
         indication = ripple(),
-        onLongClickLabel = stringResource(R.string.history_select),
+        onLongClickLabel = stringResource(R.string.select),
         onLongClick = { actions.toggle(entry) },
         onClick = { actions.open(entry) },
     )

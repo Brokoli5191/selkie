@@ -16,9 +16,7 @@
     <string name="new_template">Нови шаблон</string>
     <string name="status_completed">Завршено</string>
     <string name="status_downloading">Преузимање</string>
-    <string name="update">Ажурирај</string>
     <string name="private_mode">Инкогнито</string>
-    <string name="dynamic_color_desc">Примените боје с позадина на тему апликације</string>
     <string name="file_unavailable">Овај фајл више није доступан</string>
     <string name="select_all">Изабери све</string>
     <string name="selected_item_count">Изабрано: %1$d</string>

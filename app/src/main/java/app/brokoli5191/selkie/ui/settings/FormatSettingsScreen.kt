@@ -170,11 +170,7 @@ private fun RowGroupScope.audioRows(settings: Settings) {
             title = stringResource(R.string.format_square_covers),
             checked = settings[Extras.CropArtwork],
             onCheckedChange = { settings[Extras.CropArtwork] = it },
-            text =
-                stringResource(
-                    if (hasCover) R.string.format_square_covers_desc
-                    else R.string.format_square_covers_off,
-                ),
+            text = if (hasCover) null else stringResource(R.string.format_square_covers_off),
             enabled = hasCover,
         )
     }

@@ -140,7 +140,7 @@ class HomePageTest {
         tap("Skip")
         compose.waitUntil { compose.onAllNodes(hasText("Skip")).fetchSemanticsNodes().isEmpty() }
         assertEquals("1.1.0", settings[Memory.SkippedApp])
-        compose.onNode(hasText("You skipped Selkie 1.1.0")).assertExists()
+        compose.onNode(hasText("Version 1.1.0 skipped")).assertExists()
 
         tap("Undo")
         tap("Selkie 1.1.0 is out")

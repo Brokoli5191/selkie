@@ -2,7 +2,7 @@
 <resources>
     <string name="add_link">Link</string>
     <string name="home_empty">Teile in einer anderen App einen Link mit Selkie oder füge hier einen ein.</string>
-    <string name="nothing_matches">Zu diesem Filter passt hier nichts.</string>
+    <string name="nothing_matches">Zu diesem Filter passt nichts.</string>
     <string name="all_downloads">Alle Downloads</string>
     <string name="filter_active">Aktiv</string>
     <string name="filter_stopped">Gestoppt</string>
@@ -15,21 +15,20 @@
         <item quantity="one">%d weiterer wartet</item>
         <item quantity="other">%d weitere warten</item>
     </plurals>
-    <string name="app_update_available">Selkie %s ist da.</string>
 
     <string name="state_canceled_at">Abgebrochen bei %s</string>
     <string name="state_interrupted_at">Unterbrochen bei %s</string>
     <string name="time_left">noch %s</string>
-    <string name="file_deleted">Datei wurde gelöscht</string>
+    <string name="file_deleted">Datei gelöscht</string>
 
     <string name="more_about">Mehr zu %s</string>
     <string name="open">Öffnen</string>
     <string name="open_page">Website öffnen</string>
     <string name="cancel_download">Download abbrechen</string>
     <string name="download_again">Nochmal herunterladen</string>
-    <string name="no_app_for_this">Auf diesem Handy gibt es keine App, die das öffnen kann.</string>
-    <string name="file_of_earlier_installation">Android lässt Selkie nur Dateien öffnen, die es seit der Installation gespeichert hat.</string>
-    <string name="files_not_deleted">Android lässt Selkie keine Dateien löschen, die von einer früheren Installation stammen.</string>
+    <string name="no_app_for_this">Dafür fehlt eine passende App.</string>
+    <string name="file_of_earlier_installation">Dateien aus einer früheren Installation darf Selkie nicht öffnen.</string>
+    <string name="files_not_deleted">Dateien aus einer früheren Installation darf Selkie nicht löschen.</string>
     <string name="allow_access">Erlauben</string>
     <string name="details">Details</string>
     <string name="saved_as">Gespeichert als</string>
@@ -37,8 +36,11 @@
     <string name="duration">Länge</string>
     <string name="size">Größe</string>
     <string name="remove_download">Aus der Liste entfernen?</string>
-    <string name="remove_download_msg">Selkie nimmt diesen Download aus seinen Listen.</string>
-    <string name="remove_unfinished_msg">Was schon da ist, wird gelöscht.</string>
+    <plurals name="remove_downloads">
+        <item quantity="one">%d Download aus der Liste entfernen?</item>
+        <item quantity="other">%d Downloads aus der Liste entfernen?</item>
+    </plurals>
+    <string name="remove_unfinished_msg">Was schon heruntergeladen ist, wird gelöscht.</string>
     <plurals name="delete_files_too">
         <item quantity="one">Datei auch löschen</item>
         <item quantity="other">Die %d Dateien auch löschen</item>

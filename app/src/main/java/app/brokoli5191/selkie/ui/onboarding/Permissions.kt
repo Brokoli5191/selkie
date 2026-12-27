@@ -60,7 +60,7 @@ internal fun rememberPermissions(settings: Settings, otherApps: OtherApps): List
         else
             runtimePermission(
                 name = Manifest.permission.POST_NOTIFICATIONS,
-                title = R.string.welcome_notifications,
+                title = R.string.downloads_notifications,
                 reason = R.string.welcome_notifications_desc,
                 icon = R.drawable.ic_notifications,
                 beforeAsking = { settings[Memory.AskedForNotifications] = true },
@@ -134,8 +134,8 @@ private fun batteryUse(openSettings: () -> Unit, ask: (Intent) -> Unit): Permiss
         context.getSystemService<PowerManager>()!!.isIgnoringBatteryOptimizations(app)
     }
     return Permission(
-        title = R.string.welcome_background,
-        reason = R.string.welcome_background_desc,
+        title = R.string.work_in_background,
+        reason = R.string.work_in_background_limited,
         icon = R.drawable.ic_battery_3_bar,
         answer = if (isAllowed) Permission.Answer.Allowed else Permission.Answer.None,
         onClick = {

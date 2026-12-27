@@ -47,7 +47,6 @@
     <string name="private_mode">Privat tilstand</string>
     <string name="info_copied">Info kopieret til udklipsholder</string>
     <string name="export_to_clipboard">Eksporter til udklipsholder</string>
-    <string name="dynamic_color_desc">Anvend farver fra wallpapers til app-temaet</string>
     <string name="dynamic_color">Dynamisk farve</string>
     <string name="selected_item_count">%1$d valgt</string>
     <string name="status_enqueued">I kø</string>
@@ -55,7 +54,6 @@
     <string name="status_downloading">Downloader</string>
     <string name="use_cookies">Brug Cookies</string>
     <string name="copy_error_report">Fejlrapport</string>
-    <string name="update">Opdater</string>
     <string name="file_unavailable">Filen er ikke længere tilgængelig</string>
     <string name="unavailable">Utilgængelig</string>
     <string name="format_selection">Formatvalg</string>

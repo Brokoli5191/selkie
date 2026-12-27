@@ -104,8 +104,8 @@ class ErrorTextsTest {
 
         assertEquals(
             listOf(
-                "Could not fetch video info",
-                "Could not download file",
+                "Could not check the link",
+                "Download failed",
                 "gallery-dl could not be installed",
             ),
             texts,

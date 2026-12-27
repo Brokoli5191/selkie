@@ -32,9 +32,7 @@
     <string name="status_fetching_video_info">Získávání informací</string>
     <string name="new_template">Nová šablona</string>
     <string name="info_copied">Informace zkopírovány do schránky</string>
-    <string name="update">Aktualizovat</string>
     <string name="cookies">Soubory cookie</string>
-    <string name="dynamic_color_desc">Použít barvy z tapety v motivu aplikace</string>
     <string name="unavailable">Nedostupné</string>
     <string name="private_mode">Soukromý režim</string>
     <string name="dynamic_color">Dynamická barva</string>

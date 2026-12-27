@@ -68,16 +68,16 @@ class UpdatesScreenTest {
 
     @Test
     fun `somebody can look for a new Selkie`() {
-        row("Look for updates").performClick()
+        row("Check for updates").performClick()
 
         app = current.copy(status = AppStatus.Checking)
         compose.waitForIdle()
-        compose.onNodeWithText("Look for updates").assertDoesNotExist()
+        compose.onNodeWithText("Check for updates").assertDoesNotExist()
 
         app = current.copy(status = AppStatus.CheckFailed(UpdateProblem.Offline))
         compose.waitForIdle()
         row("Version 1.0.0").assertExists()
-        row("Look for updates").performClick()
+        row("Check for updates").performClick()
 
         assertEquals(listOf("lookForApp", "lookForApp"), calls)
     }
@@ -106,14 +106,14 @@ class UpdatesScreenTest {
     fun `a new Selkie can be skipped, and looking for updates brings it back`() {
         app = outdated()
         compose.waitForIdle()
-        compose.onNodeWithText("Look for updates").assertDoesNotExist()
+        compose.onNodeWithText("Check for updates").assertDoesNotExist()
         compose.onNodeWithText("Skip").performClick()
 
         app = current.copy(status = AppStatus.Skipped(AppVersion(1, 1, 0)))
         compose.waitForIdle()
         compose.onNodeWithText("Skip").assertDoesNotExist()
-        row("You skipped Selkie 1.1.0").assertExists()
-        row("Look for updates").performClick()
+        row("Version 1.1.0 skipped").assertExists()
+        row("Check for updates").performClick()
 
         assertEquals(listOf("skipApp", "lookForApp"), calls)
     }
@@ -136,7 +136,7 @@ class UpdatesScreenTest {
 
     @Test
     fun `it is a choice when and what Selkie looks for`() {
-        row("Look every day").assertIsOn().performClick()
+        row("Check every day").assertIsOn().performClick()
         assertFalse(settings[Updates.App])
 
         settings[Updates.AppPreReleases] = false
@@ -168,13 +168,13 @@ class UpdatesScreenTest {
     fun `no version is named as long as yt-dlp is not unpacked`() {
         ytDlp = ToolState(null, ToolStatus.NotChecked(0))
         compose.waitForIdle()
-        row("yt-dlp is not unpacked yet").assertExists()
+        row("yt-dlp is not set up yet").assertExists()
 
         ytDlp = ToolState(null, ToolStatus.Failed(UpdateProblem.PhoneFull))
         compose.waitForIdle()
         row("There is not enough free space on your phone.")
             .assertTextEquals(
-                "The update did not work",
+                "The update failed",
                 "There is not enough free space on your phone.",
             )
     }

@@ -1,43 +1,41 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <!-- What went wrong in a few words, and then what to do about it -->
-    <string name="problem_login">Sign in needed</string>
-    <string name="problem_login_msg">Sign in to the website once, and Selkie uses that login from then on.</string>
+    <string name="problem_login">Login required</string>
+    <string name="problem_login_msg">Selkie remembers the login for the next downloads.</string>
     <string name="problem_broken">The website has changed</string>
-    <string name="problem_broken_msg">Selkie no longer understands it, but an update usually fixes that.</string>
-    <string name="problem_broken_newest_msg">Even the newest version does not understand it yet. Try it again in a few days.</string>
+    <string name="problem_broken_msg">An update usually helps.</string>
+    <string name="problem_broken_newest_msg">There is no update for this yet. Try again in a few days.</string>
     <string name="problem_unavailable">Not available</string>
-    <string name="problem_unavailable_msg">It is private, was deleted or is not out yet. The website may say more about it.</string>
+    <string name="problem_unavailable_msg">It is private, deleted or not out yet.</string>
     <string name="problem_geo">Blocked in your country</string>
-    <string name="problem_geo_msg">The website shows it only to people in other countries.</string>
+    <string name="problem_geo_msg">It only works with a VPN or proxy in another country.</string>
     <string name="problem_drm">Copy protection</string>
-    <string name="problem_drm_msg">This is protected with DRM. Selkie cannot download it, and no update will change that.</string>
+    <string name="problem_drm_msg">This is protected with DRM and cannot be downloaded.</string>
     <string name="problem_format">Format not available</string>
-    <string name="problem_format_msg">The website has this in other formats only, so pick one of them.</string>
+    <string name="problem_format_msg">The website only has other formats.</string>
     <string name="problem_unsupported">Website not supported</string>
-    <string name="problem_unsupported_msg">Selkie finds nothing to download behind this link. Check that it leads to the video or the post itself.</string>
+    <string name="problem_unsupported_msg">Check that the link leads straight to the video or post.</string>
     <string name="problem_network">Connection problem</string>
-    <string name="problem_network_msg">The website cannot be reached or has too much to do. Try it again in a few minutes.</string>
+    <string name="problem_network_msg">The website cannot be reached or is overloaded. Try again in a few minutes.</string>
     <string name="problem_local_network">No access to your network</string>
-    <string name="problem_local_network_msg">For links and proxies in your own network, Selkie needs your permission. Android calls it “nearby devices”.</string>
+    <string name="problem_local_network_msg">Selkie needs the permission “Nearby devices” for that.</string>
     <string name="problem_storage">No space left</string>
-    <string name="problem_storage_msg">Make some room on your phone, then try it again. The download goes on where it stopped.</string>
+    <string name="problem_storage_msg">Free up some space and try again. The download continues where it stopped.</string>
     <string name="problem_folder">Cannot save the file</string>
-    <string name="problem_folder_msg">The folder is gone, or Android does not let Selkie save this there. Choose another one.</string>
+    <string name="problem_folder_msg">The folder is gone, or Selkie may not save there.</string>
     <string name="problem_no_video">Nothing to download</string>
-    <string name="problem_no_video_msg">There is neither a video nor sound in this post.</string>
-    <string name="problem_component">Images need a component</string>
-    <string name="problem_component_msg">If this post has images, gallery-dl can get them. It is a free program from pypi.org, about 2\u00A0MB to download.</string>
+    <string name="problem_no_video_msg">There is no video or sound in this post.</string>
     <string name="problem_not_installed">gallery-dl could not be installed</string>
-    <string name="problem_not_installed_msg">pypi.org cannot be reached right now. Check your connection and try it again.</string>
+    <string name="problem_not_installed_msg">pypi.org cannot be reached right now.</string>
     <string name="problem_does_not_start">gallery-dl does not run on this phone</string>
-    <string name="problem_does_not_start_msg">Selkie cannot get images out of posts here. Videos and audio are not affected.</string>
+    <string name="problem_does_not_start_msg">Videos and audio still work.</string>
     <string name="problem_playlist">This is a playlist</string>
-    <string name="problem_playlist_msg">Choose which of its videos you want.</string>
+    <string name="problem_playlist_msg">Selkie only downloads the videos you choose.</string>
     <string name="problem_archive">Downloaded before</string>
-    <string name="problem_archive_msg">It is in the archive, so Selkie has left it out.</string>
-    <string name="problem_saved_msg">The file is still on your phone, so Selkie has left it out.</string>
-    <string name="problem_unknown_msg">The details say what exactly has happened.</string>
+    <string name="problem_archive_msg">It is in your download archive.</string>
+    <string name="problem_saved_msg">The file is still on your phone.</string>
+    <string name="problem_unknown_msg">Selkie does not know this error.</string>
 
     <!-- What helps, as the label of a button -->
     <string name="sign_in">Sign in</string>
@@ -45,13 +43,12 @@
     <string name="choose_other_format">Choose another format</string>
     <string name="open_storage_settings">Open storage settings</string>
     <string name="choose_folder">Choose folder</string>
-    <string name="install_component">Install component</string>
     <string name="download_anyway">Download anyway</string>
     <string name="show_details">Show details</string>
     <string name="copy">Copy</string>
 
     <string name="state_updating_yt_dlp">Updating yt-dlp</string>
-    <string name="state_updating_yt_dlp_later">Updates yt-dlp as soon as the running downloads are done</string>
+    <string name="state_updating_yt_dlp_later">Updates yt-dlp after the running downloads</string>
     <string name="state_updating_gallery_dl">Updating gallery-dl</string>
     <string name="state_installing_gallery_dl">Installing gallery-dl</string>
 </resources>

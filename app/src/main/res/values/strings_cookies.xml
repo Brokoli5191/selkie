@@ -1,10 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="cookies_purpose">For websites that only give you something when you are signed in</string>
     <string name="cookies_empty_title">Not signed in anywhere</string>
-    <string name="cookies_empty">Some websites only give you a video when you are signed in. Sign in here, and your downloads use that login.</string>
+    <string name="cookies_empty">Sign in here, and your downloads use that login.</string>
     <string name="cookies_sign_in">Sign in to a website</string>
-    <string name="cookies_use_desc">Websites then see that it is you. Some of them block accounts that download a lot.</string>
+    <string name="cookies_use_desc">Some websites block accounts that download a lot</string>
     <string name="cookies_websites">Websites</string>
     <!-- How many cookies a website has stored -->
     <plurals name="cookies_count">
@@ -13,14 +12,14 @@
     </plurals>
     <!-- For example: 12 cookies, last visit on Dec 14, 2026 -->
     <string name="cookies_last_visit">%1$s, last visit on %2$s</string>
-    <string name="cookies_signed_out">Signed out, tap to sign in again</string>
+    <string name="cookies_signed_out">Signed out</string>
     <string name="cookies_as_browser">Appear as the built-in browser</string>
-    <string name="cookies_as_browser_desc">Some websites accept a login only from the browser that it was made with</string>
+    <string name="cookies_as_browser_desc">Some logins only work with the browser they were made in</string>
     <string name="cookies_user_agent">User agent</string>
     <string name="cookies_save_file">Save as a file</string>
-    <string name="cookies_save_file_desc">For other programs that download, such as yt-dlp on a computer</string>
-    <string name="cookies_nothing_to_save">There are no cookies at the moment</string>
-    <string name="cookies_file_saved">The file is saved</string>
+    <string name="cookies_save_file_desc">For yt-dlp on a computer, for example</string>
+    <string name="cookies_nothing_to_save">There are no cookies to save</string>
+    <string name="cookies_file_saved">File saved</string>
     <string name="cookies_file_not_saved">The file could not be saved</string>
 
     <!-- Dialogs -->
@@ -28,35 +27,35 @@
     <string name="cookies_address_example">For example instagram.com</string>
     <string name="cookies_not_an_address">This is not the address of a website</string>
     <string name="cookies_save_title">Save your logins as a file?</string>
-    <string name="cookies_save_text">The file is an open login to your accounts on these websites. Whoever has it can use them without a password. Do not pass it on, and delete it as soon as you do not need it any more.</string>
+    <string name="cookies_save_text">Whoever has the file gets into your accounts without a password.</string>
     <!-- %1$s is a website, for example instagram.com -->
     <string name="cookies_remove_website">Remove %1$s</string>
     <string name="cookies_remove_website_title">Remove %1$s?</string>
-    <string name="cookies_remove_text">Its cookies are deleted, so your downloads are not signed in there any more. Other things that it has stored in the browser stay until you remove all websites.</string>
-    <string name="cookies_remove_last_text">Its cookies and everything else that it has stored in the browser are deleted. Your downloads are not signed in there any more.</string>
+    <string name="cookies_remove_text">This signs you out there. Other data of the website stays until you remove all websites.</string>
+    <string name="cookies_remove_last_text">This signs you out there.</string>
     <string name="cookies_remove_all">Remove all websites</string>
     <string name="cookies_remove_all_title">Remove all websites?</string>
-    <string name="cookies_remove_all_text">All cookies and everything else that websites have stored in the browser are deleted. Your downloads are not signed in anywhere any more.</string>
+    <string name="cookies_remove_all_text">This signs you out everywhere.</string>
     <plurals name="cookies_left">
-        <item quantity="one">%1$d cookie could not be deleted. It goes when you remove all websites.</item>
-        <item quantity="other">%1$d cookies could not be deleted. They go when you remove all websites.</item>
+        <item quantity="one">%1$d cookie could not be deleted. To get rid of it, remove all websites.</item>
+        <item quantity="other">%1$d cookies could not be deleted. To get rid of them, remove all websites.</item>
     </plurals>
 
     <!-- The built-in browser -->
     <string name="cookies_done">Done</string>
-    <string name="cookies_reload">Load again</string>
+    <string name="cookies_reload">Reload</string>
     <string name="cookies_connection_secure">Secure connection</string>
     <string name="cookies_connection_not_secure">No secure connection</string>
-    <string name="cookies_page_offline">There is no internet connection.</string>
+    <string name="cookies_page_offline">You are offline.</string>
     <string name="cookies_page_not_found">There is no website at this address.</string>
-    <string name="cookies_page_not_secure">The connection to this website is not secure. Others could read your password, so Selkie does not open it.</string>
-    <string name="cookies_page_not_loaded">This page could not be loaded.</string>
-    <string name="cookies_page_stopped">Android has closed the browser, probably because the phone was running out of memory.</string>
-    <string name="cookies_no_browser">This phone has no browser that Selkie could use for signing in. Install or turn on “Android System WebView”.</string>
+    <string name="cookies_page_not_secure">Selkie does not open this website because others could read your password.</string>
+    <string name="cookies_page_not_loaded">The page could not be loaded.</string>
+    <string name="cookies_page_stopped">Android closed the browser, probably to free memory.</string>
+    <string name="cookies_no_browser">To sign in, install or turn on “Android System WebView”.</string>
     <string name="cookies_other_app_title">Open in another app?</string>
     <!-- %1$s is a website, for example instagram.com -->
-    <string name="cookies_other_app_text">This link on %1$s leads to another app. If you sign in there, Selkie does not get the login.</string>
-    <string name="cookies_saved_and_on">Cookies saved. Your downloads use them from now on.</string>
+    <string name="cookies_other_app_text">If you sign in there, Selkie does not get the login.</string>
+    <string name="cookies_saved_and_on">Cookies saved and turned on</string>
     <string name="cookies_saved">Cookies saved</string>
-    <string name="cookies_none_saved">Nothing to save, the website has not set any cookies</string>
+    <string name="cookies_none_saved">This website did not set any cookies</string>
 </resources>

@@ -82,7 +82,11 @@ class CommandsPageTest {
         compose.onNodeWithText("Songs").assertDoesNotExist()
         compose.onNodeWithText("New template").assertDoesNotExist()
 
-        compose.onNodeWithText("Offer commands").assertIsOff().performClick().assertIsOn()
+        compose
+            .onNodeWithText("Use your own yt-dlp commands")
+            .assertIsOff()
+            .performClick()
+            .assertIsOn()
 
         assertTrue(settings[Behavior.Commands])
         find("Songs").assertExists()
@@ -110,7 +114,7 @@ class CommandsPageTest {
     @Test
     fun `one template is suggested first`() {
         show(songs, covers)
-        compose.onNodeWithText("Suggested first").performClick()
+        compose.onNodeWithText("Default template").performClick()
         compose.onNode(hasText("Covers") and hasAnyAncestor(isDialog())).performClick()
 
         assertEquals(2, settings[Behavior.Template])
@@ -139,14 +143,14 @@ class CommandsPageTest {
         show(songs, covers)
         find("--write-thumbnail").performTouchInput { longClick() }
         compose.onNodeWithContentDescription("Select all").performClick()
-        compose.onNodeWithContentDescription("Export to clipboard").performClick()
+        compose.onNodeWithContentDescription("Copy templates").performClick()
 
         val clip = clipboard.primaryClip!!
         val text = clip.getItemAt(0).text.toString()
         assertEquals(listOf(songs, covers), SealBackup.read(text)?.templates)
         // There can be a password in it, and Android shows a preview of what was copied.
         assertTrue(clip.description.extras.getBoolean(ClipDescription.EXTRA_IS_SENSITIVE))
-        compose.onNodeWithContentDescription("Export to clipboard").assertDoesNotExist()
+        compose.onNodeWithContentDescription("Copy templates").assertDoesNotExist()
     }
 
     @Test
@@ -220,7 +224,7 @@ class CommandsPageTest {
 
         find("Add shortcut").performClick()
         compose.onNode(hasSetTextAction()).performTextInput("-k")
-        compose.onNodeWithText("You have this shortcut already").assertExists()
+        compose.onNodeWithText("You already have this shortcut").assertExists()
         compose.onNodeWithText("Save").assertIsNotEnabled()
     }
 

@@ -1,29 +1,25 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="command_offer">Offer commands</string>
-    <string name="command_offer_desc">Adds Command next to Video and Audio. It runs yt-dlp with your own options. These downloads are not kept under “All downloads”.</string>
+    <string name="command_offer">Use your own yt-dlp commands</string>
+    <string name="command_offer_desc">Shows Command next to Video and Audio. “All downloads” does not list these downloads.</string>
     <string name="command_all_options">All options of yt-dlp</string>
-    <string name="command_all_options_desc">In the documentation on GitHub</string>
     <!-- The template that is chosen when somebody opens the download sheet -->
-    <string name="command_suggested">Suggested first</string>
+    <string name="command_suggested">Default template</string>
 
     <string name="command_templates">Templates</string>
     <string name="command_empty">No templates yet</string>
-    <string name="command_empty_desc">A template holds options for yt-dlp. As soon as there is one, you can choose Command for a download.</string>
+    <string name="command_empty_desc">You need at least one to run a command</string>
     <string name="command_example">For example</string>
     <!-- The name of the example, a template that saves the sound of a video as a WAV file -->
     <string name="command_example_name">Sound as WAV</string>
     <string name="command_use_example">Use this template</string>
-    <!-- What a long press on a template does -->
-    <string name="command_select">Select</string>
 
     <string name="command_add_shortcut">Add shortcut</string>
-    <string name="command_add_shortcut_desc">An option that you can put into a template with a tap</string>
-    <string name="command_shortcut_exists">You have this shortcut already</string>
+    <string name="command_add_shortcut_desc">Adds an option to a template with one tap</string>
+    <string name="command_shortcut_exists">You already have this shortcut</string>
     <!-- %s is a shortcut, for example "Remove -x" -->
     <string name="command_remove_shortcut">Remove %s</string>
     <string name="command_shortcut_removed">Shortcut removed</string>
-    <string name="command_undo">Undo</string>
 
     <string name="command_import_desc">Templates and shortcuts from Selkie or Seal</string>
     <string name="command_exported">Templates copied</string>
@@ -39,21 +35,20 @@
     <string name="command_imported">%s added</string>
     <!-- For example "2 templates and 1 shortcut added" -->
     <string name="command_imported_both">%1$s and %2$s added</string>
-    <string name="command_nothing_new">You have all of this already</string>
+    <string name="command_nothing_new">You already have all of this</string>
     <string name="command_no_export">There are no templates in the clipboard</string>
 
     <string name="command_name">Name</string>
     <string name="command_name_missing">Give the template a name</string>
-    <string name="command_missing">Write at least one option</string>
+    <string name="command_missing">Enter at least one option</string>
     <!-- %s is the rest of the line, beginning with the quote -->
-    <string name="command_open_quote">This quote is never closed: %s</string>
+    <string name="command_open_quote">The closing quotation mark is missing: %s</string>
     <string name="command_nothing_to_paste">There is no text in the clipboard</string>
-    <string name="command_hint">Selkie adds the link itself, and also your folder, cookies and network settings unless the command says otherwise.</string>
+    <string name="command_hint">Selkie adds the link, your folder, cookies and network settings.</string>
     <plurals name="command_delete">
         <item quantity="one">Delete template?</item>
         <item quantity="other">Delete %d templates?</item>
     </plurals>
     <string name="command_delete_desc">You cannot undo this.</string>
     <string name="command_unsaved">Discard changes?</string>
-    <string name="command_unsaved_desc">What you wrote is not saved yet.</string>
 </resources>

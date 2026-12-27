@@ -67,7 +67,7 @@ class LanguageScreenTest {
     fun `the page of Android is offered if there is one`() {
         show()
 
-        row("Open in the settings of Android").performClick()
+        row("Open in Android's settings").performClick()
 
         assertEquals(1, androidOpened)
     }
@@ -76,7 +76,7 @@ class LanguageScreenTest {
     fun `older versions of Android have no such page`() {
         show(hasAndroidPage = false)
 
-        compose.onNodeWithText("Open in the settings of Android").assertDoesNotExist()
+        compose.onNodeWithText("Open in Android's settings").assertDoesNotExist()
     }
 
     @Test

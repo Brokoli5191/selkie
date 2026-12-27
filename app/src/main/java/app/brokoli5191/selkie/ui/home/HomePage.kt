@@ -124,10 +124,7 @@ fun HomePage(
             size = item.size,
             onConfirm = { withFiles -> actions.remove(item, withFiles) },
             onDismiss = { keyToRemove = null },
-            text =
-                stringResource(
-                    if (isDone) R.string.remove_download_msg else R.string.remove_unfinished_msg,
-                ),
+            text = if (isDone) null else stringResource(R.string.remove_unfinished_msg),
         )
     }
 }
@@ -141,7 +138,7 @@ private suspend fun SnackbarHostState.saySkipped(
     val answer =
         showSnackbar(
             message = context.getString(R.string.app_update_skipped, version),
-            actionLabel = context.getString(R.string.app_update_undo),
+            actionLabel = context.getString(R.string.undo),
             duration = SnackbarDuration.Long,
         )
     if (answer == SnackbarResult.ActionPerformed) onUndo()

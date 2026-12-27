@@ -36,10 +36,8 @@
     <string name="copy_error_report">نسخ التقرير</string>
     <string name="export_to_clipboard">تصدير إلى الحافظة</string>
     <string name="import_from_clipboard">الاستيراد من الحافظة</string>
-    <string name="update">تحديث</string>
     <string name="private_mode">وضع الخصوصية</string>
     <string name="dynamic_color">لون ديناميكي</string>
-    <string name="dynamic_color_desc">قم بتطبيق الألوان من الخلفيات على سمة التطبيق</string>
     <string name="file_unavailable">هذا الملف لم يعد متوفرا</string>
     <string name="network">شبكة</string>
     <string name="select_all">اختيار الكل</string>

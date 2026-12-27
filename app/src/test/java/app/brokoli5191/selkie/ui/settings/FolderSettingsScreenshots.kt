@@ -52,7 +52,7 @@ class FolderSettingsScreenshots(look: Look) : ScreenshotTest(look) {
     @Test
     fun `as it comes`() {
         photograph("settings/folders")
-        scrollTo("Plain file names")
+        scrollTo("No spaces or special characters")
         photograph("settings/folders_end")
     }
 
@@ -67,7 +67,7 @@ class FolderSettingsScreenshots(look: Look) : ScreenshotTest(look) {
         settings[Storage.NameTemplate] = "%(uploader)s/%(title).160B.%(ext)s"
         state = state.copy(volumes = listOf(phone, sampleCard))
         photograph("settings/folders_changed")
-        scrollTo("Plain file names")
+        scrollTo("No spaces or special characters")
         photograph("settings/folders_changed_end")
     }
 

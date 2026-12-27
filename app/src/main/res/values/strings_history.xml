@@ -1,28 +1,21 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <!-- All downloads -->
-    <string name="history_empty">Your downloads show up here.</string>
-    <string name="history_nothing_found">No download fits these words.</string>
-    <string name="history_nothing_found_filtered">No download fits these words and this filter.</string>
+    <string name="history_empty">No downloads yet</string>
+    <string name="history_nothing_found_filtered">Nothing found with this filter</string>
     <string name="history_clear_search">Clear search</string>
 
-    <!-- Selection. The first one is what a long press does, for a screen reader. -->
-    <string name="history_select">Select</string>
+    <!-- Selection -->
     <string name="selection">Selection</string>
     <string name="end_selection">End selection</string>
     <string name="history_copy_links">Copy links</string>
-    <string name="history_links_copied">Links copied to clipboard</string>
+    <string name="history_links_copied">Links copied</string>
     <string name="history_too_many_files">You can share up to %d files at once.</string>
-    <string name="history_too_many_links">That is too many links to copy at once.</string>
+    <string name="history_too_many_links">Too many links to copy at once</string>
 
     <!-- Removing -->
-    <plurals name="history_remove_msg">
-        <item quantity="one">Selkie takes this download off its lists.</item>
-        <item quantity="other">Selkie takes these %d downloads off its lists.</item>
-    </plurals>
     <plurals name="history_removed">
         <item quantity="one">%d download removed</item>
         <item quantity="other">%d downloads removed</item>
     </plurals>
-    <string name="history_undo">Undo</string>
 </resources>

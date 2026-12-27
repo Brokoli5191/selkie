@@ -39,7 +39,7 @@ class ComponentScreenshots(look: Look) : ScreenshotTest(look) {
                 group {
                     row {
                         SliderRow(
-                            title = "Parts at the same time",
+                            title = "Connections per download",
                             value = 8,
                             onValueChange = {},
                             range = 1..16,

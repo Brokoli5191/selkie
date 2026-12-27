@@ -205,7 +205,7 @@ class CookiePagesTest {
         compose.onNodeWithText("Use cookies").assertIsOn()
         assertEquals(listOf(instagram), profiles.urls)
         assertEquals(
-            "Cookies saved. Your downloads use them from now on.",
+            "Cookies saved and turned on",
             ShadowToast.getTextOfLatestToast(),
         )
         assertTrue(shadowOf(view).wasDestroyCalled())
@@ -309,7 +309,7 @@ class CookiePagesTest {
         compose.onNodeWithContentDescription("Remove instagram.com").performClick()
         click("Remove")
 
-        waitForText("1 cookie could not be deleted. It goes when you remove all websites.")
+        waitForText("1 cookie could not be deleted. To get rid of it, remove all websites.")
         compose.onNodeWithText("instagram.com").assertExists()
     }
 
@@ -342,7 +342,7 @@ class CookiePagesTest {
         assertEquals(0, saved.size())
         click("Save")
 
-        waitForText("The file is saved")
+        waitForText("File saved")
         assertTrue("\tsession\tabc\n" in saved.toString("UTF-8"))
     }
 
@@ -429,7 +429,7 @@ class CookiePagesTest {
 
         compose.runOnIdle { view.webViewClient.shouldOverrideUrlLoading(view, Tap) }
         compose
-            .onNodeWithText("This link on www.instagram.com leads to another app", substring = true)
+            .onNodeWithText("If you sign in there, Selkie does not get the login.")
             .assertExists()
         assertNull(shadowOf(compose.activity).nextStartedActivity)
 

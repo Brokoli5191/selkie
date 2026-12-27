@@ -67,7 +67,6 @@ fun AppearanceScreen(settings: Settings, onBack: () -> Unit, onLanguage: () -> U
             row {
                 SwitchRow(
                     title = stringResource(R.string.pure_black),
-                    text = stringResource(R.string.pure_black_desc),
                     checked = settings[Appearance.PureBlack],
                     onCheckedChange = { settings[Appearance.PureBlack] = it },
                 )
@@ -80,7 +79,6 @@ fun AppearanceScreen(settings: Settings, onBack: () -> Unit, onLanguage: () -> U
                 row(key = Appearance.DynamicColor.key) {
                     SwitchRow(
                         title = stringResource(R.string.dynamic_color),
-                        text = stringResource(R.string.dynamic_color_desc),
                         checked = isDynamic,
                         onCheckedChange = { settings[Appearance.DynamicColor] = it },
                     )
@@ -126,13 +124,12 @@ fun AppearanceScreen(settings: Settings, onBack: () -> Unit, onLanguage: () -> U
                     selected = settings[Appearance.Animations],
                     onSelect = { settings[Appearance.Animations] = it },
                     label = { stringResource(it.label) },
-                    explanation = { stringResource(it.explanation) },
+                    explanation = { level -> level.explanation?.let { stringResource(it) } },
                 )
             }
             row {
                 SwitchRow(
                     title = stringResource(R.string.haptics),
-                    text = stringResource(R.string.haptics_desc),
                     checked = settings[Appearance.Haptics],
                     onCheckedChange = { settings[Appearance.Haptics] = it },
                 )
@@ -256,11 +253,5 @@ private val AnimationLevel.label: Int
         }
 
 @get:StringRes
-private val AnimationLevel.explanation: Int
-    get() =
-        when (this) {
-            AnimationLevel.System -> R.string.animations_system_desc
-            AnimationLevel.Full -> R.string.animations_full_desc
-            AnimationLevel.Reduced -> R.string.animations_reduced_desc
-            AnimationLevel.Off -> R.string.animations_off_desc
-        }
+private val AnimationLevel.explanation: Int?
+    get() = if (this == AnimationLevel.Reduced) R.string.animations_reduced_desc else null

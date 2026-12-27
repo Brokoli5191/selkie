@@ -7,11 +7,11 @@
 
     <!-- The row in the settings that offers it. "Tile" and "quick settings" are Android's words. -->
     <string name="tile_add">Add a quick settings tile</string>
-    <string name="tile_add_desc">Downloads the link from the clipboard, whatever app is open</string>
+    <string name="tile_add_desc">Downloads the copied link</string>
 
     <!-- What became of it. Android has asked before, but it stops asking after three refusals. -->
-    <string name="tile_added">The tile is in your quick settings now.</string>
-    <string name="tile_exists">The tile is already in your quick settings.</string>
-    <string name="tile_not_added">The tile was not added. You will find it when you edit your quick settings.</string>
+    <string name="tile_added">Tile added</string>
+    <string name="tile_exists">The tile is already there</string>
+    <string name="tile_not_added">You can still add the tile when you edit your quick settings.</string>
     <string name="tile_failed">Android could not add the tile. Look for it when you edit your quick settings.</string>
 </resources>

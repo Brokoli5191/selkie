@@ -51,13 +51,14 @@ import app.brokoli5191.selkie.ui.theme.card
 /**
  * Asks before something happens.
  *
+ * @param text what the [title] leaves open, or null if it says everything
  * @param action what will happen, as the label of the button
  * @param isDestructive whether something is lost by it
  */
 @Composable
 fun ConfirmDialog(
     title: String,
-    text: String,
+    text: String?,
     action: String,
     onConfirm: () -> Unit,
     onDismiss: () -> Unit,
@@ -78,7 +79,7 @@ fun ConfirmDialog(
             )
         },
     ) {
-        Text(text, Modifier.verticalScroll(rememberScrollState()))
+        if (text != null) Text(text, Modifier.verticalScroll(rememberScrollState()))
     }
 }
 

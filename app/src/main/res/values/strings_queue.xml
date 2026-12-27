@@ -18,15 +18,15 @@
         <item quantity="other">%d missing</item>
     </plurals>
     <plurals name="files_not_downloaded">
-        <item quantity="one">%d file of this post could not be downloaded.</item>
-        <item quantity="other">%d files of this post could not be downloaded.</item>
+        <item quantity="one">%d file of this post is missing.</item>
+        <item quantity="other">%d files of this post are missing.</item>
     </plurals>
     <string name="retry">Retry</string>
     <string name="cancel_all">Cancel all</string>
     <string name="prefer_original_audio">Prefer original audio</string>
-    <string name="prefer_original_audio_desc">Takes the original language if a video also has dubbed versions</string>
+    <string name="prefer_original_audio_desc">For videos that also have dubbed audio</string>
     <string name="use_mobile_data">Use mobile data</string>
     <!-- After deleting unfinished downloads. %s is a size, for example "120 MB" -->
     <string name="freed_space">Freed %s</string>
-    <string name="folder_not_supported">Selkie can only save in folders on the internal storage. For an SD card there is a setting of its own.</string>
+    <string name="folder_not_supported">This folder is not on the internal storage. SD cards have their own switch.</string>
 </resources>

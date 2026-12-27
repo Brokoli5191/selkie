@@ -179,19 +179,19 @@ class BackupPagesTest {
         folders.problems[clips] = FolderProblem.NotAllowed
         tap("Restore a backup")
         returnFromPicker()
-        waitForText("It is protected with a password")
+        waitForText("Password")
         type("Password", "correct horse")
         compose.onNodeWithText("Open").performClick()
 
         waitForText("Replace")
-        tap("What is in the backup takes the place of what you have here.")
-        waitForText("Not every folder works here")
+        tap("This overwrites what you have here.")
+        waitForText("Some folders do not work here")
         scrollTo(hasText("Video: Clips")).assertExists()
         compose
-            .onNode(hasText("Replace") and !hasText("takes the place", substring = true))
+            .onNode(hasText("Replace") and !hasText("overwrites", substring = true))
             .performClick()
 
-        waitForText("Done")
+        waitForText("Backup restored")
         assertEquals(ThemeMode.Dark, settings[Appearance.Theme])
         assertEquals("", settings[Storage.VideoFolder])
         assertEquals(listOf("https://example.com/later"), settings[Memory.SavedLinks])
@@ -216,7 +216,7 @@ class BackupPagesTest {
         compose.onNodeWithText("Choose another file").performClick()
         returnFromPicker()
 
-        waitForText("What is in the backup")
+        waitForText("Contents")
     }
 
     @Test

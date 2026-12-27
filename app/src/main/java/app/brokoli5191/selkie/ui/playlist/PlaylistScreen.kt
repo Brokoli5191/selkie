@@ -98,7 +98,7 @@ fun PlaylistScreen(
         val positions = PlaylistVideos.positionsOf(found)
         if (found.isEmpty()) {
             item(key = "nothing") {
-                EmptyState(stringResource(R.string.playlist_nothing_found), animatedItem())
+                EmptyState(stringResource(R.string.nothing_found), animatedItem())
             }
         } else {
             group {
@@ -119,7 +119,6 @@ fun PlaylistScreen(
                         ActionRow(
                             title = stringResource(R.string.playlist_range),
                             onClick = { isRangeOpen = true },
-                            text = stringResource(R.string.playlist_range_desc),
                         )
                     }
                 }

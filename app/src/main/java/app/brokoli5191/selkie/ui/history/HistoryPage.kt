@@ -18,7 +18,6 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.platform.LocalResources
-import androidx.compose.ui.res.pluralStringResource
 import androidx.lifecycle.compose.LifecycleStartEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.brokoli5191.selkie.R
@@ -108,11 +107,11 @@ internal fun RemoveEntries(
 ) {
     val withFiles = entries.filter { it.id !in withoutFiles }
     RemoveDialog(
+        count = entries.size,
         fileCount = withFiles.sumOf { it.files.size },
         size = withFiles.sumOf { it.size ?: 0 }.takeIf { it > 0 },
         onConfirm = onConfirm,
         onDismiss = onDismiss,
-        text = pluralStringResource(R.plurals.history_remove_msg, entries.size, entries.size),
     )
 }
 
@@ -133,7 +132,7 @@ private class Messages(
             val answer =
                 snackbars.showSnackbar(
                     message = resources.getQuantityString(R.plurals.history_removed, count, count),
-                    actionLabel = resources.getString(R.string.history_undo),
+                    actionLabel = resources.getString(R.string.undo),
                     duration = SnackbarDuration.Long,
                 )
             if (answer == SnackbarResult.ActionPerformed) onUndo()

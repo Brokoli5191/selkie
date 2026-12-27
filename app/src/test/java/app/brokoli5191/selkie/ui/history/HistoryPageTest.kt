@@ -136,7 +136,7 @@ class HistoryPageTest {
         compose.onNodeWithText("Download again").performClick()
         compose.waitForIdle()
         assertEquals(listOf(listOf(linkTo("Lanterns"))), navigator.downloads)
-        row("Lanterns").assert(hasText("File was deleted"))
+        row("Lanterns").assert(hasText("File deleted"))
     }
 
     @Test
@@ -220,7 +220,7 @@ class HistoryPageTest {
         row("Otters").assertDoesNotExist()
 
         compose.onNode(hasSetTextAction()).performTextInput(" zz")
-        compose.onNodeWithText("No download fits these words.").assertIsDisplayed()
+        compose.onNodeWithText("Nothing found").assertIsDisplayed()
 
         button("Clear search").performClick()
         row("Otters").assertIsDisplayed()
@@ -281,7 +281,7 @@ class HistoryPageTest {
 
         button("Copy links").performClick()
 
-        compose.onNodeWithText("That is too many links to copy at once.").assertIsDisplayed()
+        compose.onNodeWithText("Too many links to copy at once").assertIsDisplayed()
         assertTitle("2 selected")
         assertEquals(null, application.getSystemService<ClipboardManager>()!!.primaryClip)
     }
@@ -300,7 +300,7 @@ class HistoryPageTest {
     fun `what was only removed from the list can come back`() {
         choose("Rain", "Otters")
         button("Remove").performClick()
-        compose.onNodeWithText("Selkie takes these 2 downloads off its lists.").assertIsDisplayed()
+        compose.onNodeWithText("Remove 2 downloads from the list?").assertIsDisplayed()
 
         compose.onNodeWithText("Remove").performClick()
         assertTitle("All downloads")
@@ -334,7 +334,7 @@ class HistoryPageTest {
     fun `one download can be removed from its details`() {
         button("More about Rain").performClick()
         compose.onNodeWithText("Remove").performClick()
-        compose.onNodeWithText("Selkie takes this download off its lists.").assertIsDisplayed()
+        compose.onNodeWithText("Remove from the list?").assertIsDisplayed()
 
         compose.onNodeWithText("Remove").performClick()
 
@@ -348,7 +348,7 @@ class HistoryPageTest {
         button("Remove").performClick()
         compose.onNodeWithText("Remove").performClick()
 
-        compose.onNodeWithText("Your downloads show up here.").assertIsDisplayed()
+        compose.onNodeWithText("No downloads yet").assertIsDisplayed()
         button("Search").assertDoesNotExist()
     }
 }

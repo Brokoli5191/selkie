@@ -150,7 +150,6 @@ internal fun LazyListScope.formatGroup(
                     title = stringResource(R.string.format_no_video),
                     selected = chosen?.isOnlySound == true,
                     onClick = onLeaveOut,
-                    text = stringResource(R.string.format_no_video_desc),
                 )
             }
         }

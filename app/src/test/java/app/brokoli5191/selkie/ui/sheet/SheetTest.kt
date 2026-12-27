@@ -229,7 +229,7 @@ class SheetTest {
 
         openFile(File("/gone.mp4"))
 
-        assertEquals("This file is no longer available", ShadowToast.getTextOfLatestToast())
+        assertEquals("The file is gone", ShadowToast.getTextOfLatestToast())
         compose.activityRule.scenario.moveToState(Lifecycle.State.CREATED)
         assertEquals(0, timesLeft)
     }

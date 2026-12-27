@@ -97,8 +97,10 @@ library, ffmpeg and aria2c are unpacked to `noBackupFilesDir/youtubedl-android/p
   the others.
 - Icons are Material Symbols (Rounded, weight 500) as `ic_<name>.xml`.
 - Strings: English in `values`, German in `values-de` with Austrian wording and "du", one file for
-  each area (`strings_home.xml`). Other languages fall back to English. Say what something does for
-  the person who reads it, in plain words. No exclamation marks.
+  each area (`strings_home.xml`). Other languages fall back to English. No exclamation marks.
+- A text says in plain words what the title, the button or the switch leave open, as short as a whole
+  sentence can be. If they leave nothing open, there is no text. German is written for the situation
+  and not translated from English.
 - The name of the app is Selkie. "Seal" stands only in credits, license notices, history and where
   Seal's exports are imported.
 - Cookies, passwords and proxies with a login never go to logs, crash reports or the clipboard

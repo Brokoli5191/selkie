@@ -4,7 +4,6 @@
     <string name="theme_light">Hell</string>
     <string name="theme_dark">Dunkel</string>
     <string name="pure_black">Reines Schwarz</string>
-    <string name="pure_black_desc">Schwarz statt Dunkelgrau im dunklen Design</string>
     <string name="colors">Farben</string>
     <string name="color">Farbe</string>
     <string name="color_water">Wasserblau</string>
@@ -30,10 +29,6 @@
     <string name="animations">Animationen</string>
     <string name="animations_full">Alle</string>
     <string name="animations_reduced">Weniger</string>
-    <string name="animations_system_desc">Alles bewegt sich, außer du hast Animationen in Android entfernt</string>
-    <string name="animations_full_desc">Alles bewegt sich, egal was in Android eingestellt ist</string>
-    <string name="animations_reduced_desc">Elemente blenden über, statt sich zu bewegen</string>
-    <string name="animations_off_desc">Alles wechselt sofort</string>
-    <string name="haptics">Vibration</string>
-    <string name="haptics_desc">Ein kurzer Impuls, wenn du etwas antippst oder umschaltest</string>
+    <string name="animations_reduced_desc">Überblenden statt Bewegung</string>
+    <string name="haptics">Beim Tippen vibrieren</string>
 </resources>

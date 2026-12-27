@@ -214,7 +214,7 @@ private val HistoryFilter.whyNothingFits: Int
     get() =
         when {
             words.isBlank() -> R.string.nothing_matches
-            type == null && website == null -> R.string.history_nothing_found
+            type == null && website == null -> R.string.nothing_found
             else -> R.string.history_nothing_found_filtered
         }
 

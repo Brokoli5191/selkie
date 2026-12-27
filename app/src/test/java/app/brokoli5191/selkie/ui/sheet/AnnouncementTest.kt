@@ -103,11 +103,11 @@ class AnnouncementTest(animations: AnimationLevel) {
         assertEquals(
             listOf(
                 "example.com | example.com/1 | Connection problem | The website cannot be " +
-                    "reached or has too much to do. Try it again in a few minutes. | Retry | Details",
+                    "reached or is overloaded. Try again in a few minutes. | Retry | Details",
             ),
             heardAfter { copy(answer = failed(ErrorCategory.Network)) },
         )
-        assertEquals(listOf("Fetching info"), heardAfter { copy(answer = Answer.Loading) })
+        assertEquals(listOf("Checking the link"), heardAfter { copy(answer = Answer.Loading) })
     }
 
     @Test
@@ -120,7 +120,7 @@ class AnnouncementTest(animations: AnimationLevel) {
     @Test
     fun `that somebody has changed the type and there is a question now`() {
         assertEquals(emptyList<String>(), heardAfter { copy(answer = Answer.None) })
-        assertEquals(listOf("Fetching info"), heardAfter { copy(answer = Answer.Loading) })
+        assertEquals(listOf("Checking the link"), heardAfter { copy(answer = Answer.Loading) })
     }
 
     @Test
@@ -138,11 +138,13 @@ class AnnouncementTest(animations: AnimationLevel) {
     fun `that the images are missing`() {
         val music = video.copy(withoutImages = failed(ErrorCategory.ComponentMissing))
 
-        val (title, problem) = heardAfter { copy(answer = music) }
+        // Both come up at once, and Compose does not care which one it names first.
+        val (titles, problems) = heardAfter { copy(answer = music) }.partition { "Otters" in it }
 
-        assertEquals("Otters | Zoo", title)
-        assertTrue(problem, problem.startsWith("Images need a component | If this post has images"))
-        assertTrue(problem, problem.endsWith("Install component | Details"))
+        assertEquals(listOf("Otters | Zoo"), titles)
+        val problem = problems.single()
+        assertTrue(problem, problem.startsWith("gallery-dl is not installed | Selkie needs"))
+        assertTrue(problem, problem.endsWith("Install | Details"))
     }
 
     @Test

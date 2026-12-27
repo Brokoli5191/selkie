@@ -174,7 +174,7 @@ class FormatScreenTest {
         download()
         assertFalse(settings[Subtitles.IsOn])
 
-        pressRow("remember languages", "Remember these languages")
+        pressRow("remember languages", "Use for other videos too")
         assertFalse(settings[Subtitles.IsOn])
         download()
 

@@ -8,9 +8,8 @@
     <!-- Stands behind the number of all videos: "48 videos, 3 not available" -->
     <string name="playlist_missing_count">%d&#160;nicht verfügbar</string>
     <string name="playlist_search">In dieser Playlist suchen</string>
-    <string name="playlist_nothing_found">Kein Titel in dieser Playlist passt dazu.</string>
     <string name="playlist_empty">Diese Playlist ist leer.</string>
-    <string name="playlist_select_found">Alle gefundenen auswählen</string>
+    <string name="playlist_select_found">Alle Treffer auswählen</string>
     <!-- Two numbers, for example "12 of 48 selected" -->
     <string name="playlist_private_video">Privates Video</string>
     <string name="playlist_deleted_video">Gelöschtes Video</string>
@@ -19,7 +18,6 @@
 
     <!-- Dialog that selects all videos from one number to another -->
     <string name="playlist_range">Bereich auswählen</string>
-    <string name="playlist_range_desc">Zum Beispiel von 5&#160;bis&#160;20</string>
     <string name="playlist_range_from">Von</string>
     <string name="playlist_range_to">Bis</string>
     <plurals name="playlist_has">

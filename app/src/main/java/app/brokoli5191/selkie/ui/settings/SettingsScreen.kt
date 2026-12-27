@@ -30,7 +30,8 @@ import app.brokoli5191.selkie.ui.text.label
 import app.brokoli5191.selkie.ui.text.videoFormatText
 
 /**
- * Leads to everything that can be set. What people need most often comes first.
+ * Leads to everything that can be set. What people need most often comes first. Below the name of a
+ * page stands what is set there.
  *
  * @param place where downloads go, for example "Download/Selkie"
  * @param version the one of the app
@@ -41,7 +42,7 @@ fun SettingsScreen(settings: Settings, place: String, version: String, navigator
         route: Route,
         @StringRes title: Int,
         @DrawableRes icon: Int,
-        text: @Composable () -> String,
+        text: @Composable () -> String? = { null },
     ) = row {
         ActionRow(
             title = stringResource(title),
@@ -92,12 +93,8 @@ fun SettingsScreen(settings: Settings, place: String, version: String, navigator
             page(Route.Updates, R.string.updates_title, R.drawable.ic_update) {
                 updatesText(settings)
             }
-            page(Route.Backup, R.string.backup_title, R.drawable.ic_archive) {
-                stringResource(R.string.settings_backup)
-            }
-            page(Route.Troubleshooting, R.string.trouble_shooting, R.drawable.ic_build) {
-                stringResource(R.string.settings_troubleshooting)
-            }
+            page(Route.Backup, R.string.backup_title, R.drawable.ic_archive)
+            page(Route.Troubleshooting, R.string.trouble_shooting, R.drawable.ic_build)
             page(Route.About, R.string.about, R.drawable.ic_info) {
                 stringResource(R.string.settings_version, version)
             }
@@ -125,7 +122,7 @@ private fun updatesText(settings: Settings): String {
     val tools = settings[Updates.Automatic]
     return stringResource(
         when {
-            app && tools -> R.string.settings_updates_all
+            app && tools -> R.string.on
             tools -> R.string.settings_updates_tools
             app -> R.string.settings_updates_selkie
             else -> R.string.off

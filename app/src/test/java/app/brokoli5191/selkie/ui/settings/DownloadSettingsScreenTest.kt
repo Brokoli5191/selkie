@@ -68,7 +68,7 @@ class DownloadSettingsScreenTest {
 
         row("Download at once").performClick()
         assertFalse(settings[Behavior.AskFirst])
-        row("Look up title and picture").assertIsOn().performClick().assertIsOff()
+        row("Show a preview first").assertIsOn().performClick().assertIsOff()
         assertFalse(settings[Behavior.Preview])
         row("Save thumbnail").performClick()
         assertTrue(settings[Extras.SaveThumbnail])
@@ -102,7 +102,7 @@ class DownloadSettingsScreenTest {
     fun `offers no tile before Android 13`() {
         show(canAddTile = false)
 
-        row("Look up title and picture").assertIsDisplayed()
+        row("Show a preview first").assertIsDisplayed()
         compose.onNodeWithText("Add a quick settings tile").assertDoesNotExist()
     }
 
@@ -131,13 +131,13 @@ class DownloadSettingsScreenTest {
         settings[Extras.SponsorBlock] = true
         show()
 
-        choose("Previews")
+        choose("Previews and recaps")
 
         assertEquals(
             SponsorCategory.entries.toSet() - SponsorCategory.Filler - SponsorCategory.Preview,
             SponsorChoice.of(settings[Extras.SponsorCategories]).categories,
         )
-        choose("Previews", "Digressions")
+        choose("Previews and recaps", "Digressions and jokes")
         assertEquals("all", settings[Extras.SponsorCategories])
         row("Everything")
     }
@@ -150,10 +150,10 @@ class DownloadSettingsScreenTest {
 
         choose()
         assertEquals("all,-preview", settings[Extras.SponsorCategories])
-        choose("Previews", button = "Cancel")
+        choose("Previews and recaps", button = "Cancel")
         assertEquals("all,-preview", settings[Extras.SponsorCategories])
 
-        choose("Previews")
+        choose("Previews and recaps")
         assertEquals("all", settings[Extras.SponsorCategories])
     }
 
@@ -163,7 +163,7 @@ class DownloadSettingsScreenTest {
         settings[Extras.SponsorCategories] = "intro"
         show()
 
-        choose("Intros")
+        choose("Intros and breaks")
 
         assertFalse(settings[Extras.SponsorBlock])
         assertEquals("default", settings[Extras.SponsorCategories])

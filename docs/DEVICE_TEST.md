@@ -54,7 +54,7 @@ check that items 2 and 3 work all the same.
 
 ## 5. A post with several images from Instagram
 
-- [ ] Share such a post from the Instagram app. If Selkie says "Sign in needed", tap "Sign in", log in
+- [ ] Share such a post from the Instagram app. If Selkie says "Login required", tap "Sign in", log in
       on the page that opens and tap "Done". The sheet goes on by itself and shows the images.
 - [ ] Download them.
 
@@ -78,7 +78,7 @@ check that items 2 and 3 work all the same.
       or to a folder that stays when Selkie goes.
 - [ ] Uninstall Selkie and install it again. Choose "Restore a backup" on its first page and pick the
       file.
-- [ ] Enter a wrong password first. It says "This is not the right password", and you can try again.
+- [ ] Enter a wrong password first. It says "Wrong password", and you can try again.
 - [ ] Restore everything with the right one. Your settings and the history are back.
 - [ ] Tap an old download. Either its file opens, or Selkie explains why Android does not allow that.
 - [ ] Install gallery-dl again and share the Instagram post from item 5. Selkie does not ask you to
@@ -101,12 +101,12 @@ words of the program behind "Details".
 
 | | Link | Title | Button |
 | --- | --- | --- | --- |
-| [ ] | A YouTube video that is only for adults, without being signed in | Sign in needed | Sign in |
+| [ ] | A YouTube video that is only for adults, without being signed in | Login required | Sign in |
 | [ ] | `https://www.youtube.com/watch?v=aaaaaaaaaaa` | Not available | none |
 | [ ] | `https://example.com` | Website not supported | none |
 | [ ] | `https://open.spotify.com/track/4uLU6hMCjMI75M1A2tKUQC` | Copy protection | none |
 | [ ] | Any link, with airplane mode turned on | Connection problem | Retry |
-| [ ] | The link from item 4, after Settings > Updates > Remove gallery-dl | Images need a component | Install component |
+| [ ] | The link from item 4, after Settings > Updates > Remove gallery-dl | gallery-dl is not installed | Install |
 
 The other errors are hard to provoke. Their texts come from yt-dlp and gallery-dl and are covered by
 tests: a website that has changed, a video that is blocked in your country, a format that is gone, a
@@ -116,8 +116,10 @@ full phone and a folder that is gone.
 
 This needs a second release, so it is for another day.
 
-- [ ] With `1.0.0-rc1` on the phone, publish `1.0.0-rc2`. Open Settings > Updates and tap "Look for
-      updates". Selkie offers the new version, downloads it and lets Android install it.
+- [ ] With `1.0.0-rc1` on the phone, publish `1.0.0-rc2`. Open Settings > Updates and tap "Check for
+      updates". Selkie offers the new version with "Skip" and "Download".
+- [ ] Tap "Skip". The card is gone, and "Undo" brings it back.
+- [ ] Tap "Download", then "Install". Android installs the new version.
 - [ ] Settings, history, logins and gallery-dl are still there.
 
 ## If you still feel like it

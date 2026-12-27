@@ -222,7 +222,7 @@ class PlaylistScreenTest {
         enter("Search in this playlist", "otters")
         compose.onNodeWithText("Select a range").assertDoesNotExist()
 
-        press("Select all found")
+        press("Select all results")
         press(hasContentDescription("Clear"))
 
         compose.onNodeWithText("8 of 60 selected").assertExists()
@@ -236,8 +236,8 @@ class PlaylistScreenTest {
 
         enter("Search in this playlist", "submarine")
 
-        compose.onNodeWithText("No title in this playlist matches that.").assertExists()
-        compose.onNodeWithText("Select all found").assertDoesNotExist()
+        compose.onNodeWithText("Nothing found").assertExists()
+        compose.onNodeWithText("Select all results").assertDoesNotExist()
     }
 
     @Test

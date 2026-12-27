@@ -22,7 +22,6 @@
     <string name="copy_error_report">Raport de eroare</string>
     <string name="cookies">Cookie-uri</string>
     <string name="dynamic_color">Culoare dinamică</string>
-    <string name="dynamic_color_desc">Aplicați culori din imagini de fundal la tema aplicației</string>
     <string name="format_selection">Selectarea formatului</string>
     <string name="status_enqueued">În așteptare</string>
     <string name="selected_item_count">%1$d selectat</string>
@@ -30,7 +29,6 @@
     <string name="network">Rețea</string>
     <string name="copy_link">Copiază link-ul</string>
     <string name="unavailable">Indisponibil</string>
-    <string name="update">Actualizare</string>
     <string name="new_template">Șablon nou</string>
     <string name="status_fetching_video_info">Preluare informații</string>
     <string name="file_unavailable">Acest fișier nu mai este disponibil</string>

@@ -25,7 +25,6 @@
     <string name="on">Aan</string>
     <string name="download_finish_notification">Download voltooid. Klik om te openen.</string>
     <string name="close">Sluiten</string>
-    <string name="update">Update</string>
     <string name="copy_error_report">Foutrapport</string>
     <string name="export_to_clipboard">Exporteer naar klembord</string>
     <string name="import_from_clipboard">Importeer van klembord</string>

@@ -36,10 +36,8 @@
     <string name="info_copied">Informação copiada para a área de transferência</string>
     <string name="import_from_clipboard">Importar da área de transferência</string>
     <string name="export_to_clipboard">Exportar para a área de transferência</string>
-    <string name="update">Atualizar</string>
     <string name="private_mode">Anônimo</string>
     <string name="dynamic_color">Cor dinâmica</string>
-    <string name="dynamic_color_desc">Aplicar cores do papel de parede ao tema do aplicativo</string>
     <string name="file_unavailable">Esse arquivo não está mais disponível</string>
     <string name="network">Rede</string>
     <string name="unavailable">Indisponível</string>

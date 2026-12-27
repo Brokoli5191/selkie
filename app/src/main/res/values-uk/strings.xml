@@ -34,12 +34,10 @@
     <string name="status_fetching_video_info">Отримання інформації</string>
     <string name="copy_link">Скопіювати посилання</string>
     <string name="copy_error_report">Скопіювати помилку</string>
-    <string name="update">Оновлення</string>
     <string name="export_to_clipboard">Експортувати в буфер обміну</string>
     <string name="import_from_clipboard">Імпортувати з буфера обміну</string>
     <string name="private_mode">Інкогніто</string>
     <string name="dynamic_color">Динамічний колір</string>
-    <string name="dynamic_color_desc">Застосовувати кольори зі шпалер до теми застосунку</string>
     <string name="file_unavailable">Файл більше недоступний</string>
     <string name="network">Мережа</string>
     <string name="selected_item_count">%1$d вибрано</string>

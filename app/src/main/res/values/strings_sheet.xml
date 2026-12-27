@@ -3,7 +3,7 @@
     <!-- Asking for links -->
     <string name="add_link_title">Add a link</string>
     <string name="link">Link</string>
-    <string name="links_hint">A text with several links in it is fine, too.</string>
+    <string name="links_hint">You can paste several links at once.</string>
     <string name="no_link_in_text">There is no link in this text.</string>
     <string name="no_link_in_clipboard">There is no link in the clipboard.</string>
     <string name="remove_link">Remove this link</string>
@@ -32,7 +32,7 @@
     <string name="link_saved">Saved for later</string>
     <string name="download_started">Download started</string>
     <string name="already_saved">You already have this</string>
-    <string name="storage_permission_missing">Selkie is not allowed to save files. You can change that in the settings of Android.</string>
+    <string name="storage_permission_missing">Selkie is not allowed to save files.</string>
 
     <!-- The parts of a post. The numbers are for example "3 of 12". -->
     <string name="selected_count">%1$d of %2$d selected</string>
@@ -63,15 +63,15 @@
     <!-- %s is what else counts, for example "Up to 1080p" -->
     <string name="and_plays_everywhere">%s, plays everywhere</string>
     <string name="plays_everywhere">Plays everywhere</string>
-    <string name="plays_everywhere_desc">H.264 in MP4 files. Every device and every video editor can handle them.</string>
-    <string name="best_quality_codecs">AV1 or VP9. Better pictures in smaller files, but old devices have trouble with them.</string>
+    <string name="plays_everywhere_desc">H.264 as MP4</string>
+    <string name="best_quality_codecs">AV1 or VP9. Old devices may not play it.</string>
     <string name="maximum_resolution">Maximum resolution</string>
     <string name="highest">Highest</string>
     <string name="lowest">Lowest</string>
     <string name="lowest_resolution">Lowest resolution</string>
     <string name="own_sorting">Your own sorting</string>
     <string name="as_on_website">As on the website</string>
-    <string name="as_on_website_desc">The best sound there is, without converting it</string>
+    <string name="as_on_website_desc">Best quality, not converted</string>
     <string name="only_if_available">If the website has it</string>
     <!-- %s is a format, for example "MP3" -->
     <string name="converted">Takes a little longer and sounds slightly worse</string>

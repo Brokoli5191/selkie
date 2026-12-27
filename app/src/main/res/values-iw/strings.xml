@@ -47,7 +47,6 @@
     <string name="convert_to">המרה ל-%1$s</string>
     <string name="paste">הדבק</string>
     <string name="follow_system">מערכת</string>
-    <string name="update">עדכון</string>
     <string name="on">מופעל</string>
     <string name="off">כבוי</string>
     <string name="cancel">ביטול</string>
@@ -74,7 +73,6 @@
     <string name="website">אתר אינטרנט</string>
     <string name="none">ללא</string>
     <string name="search">חיפוש</string>
-    <string name="dynamic_color_desc">החל צבעים מהטפט על ערכת הנושא של האפליקציה</string>
     <string name="all_languages">כל השפות</string>
     <string name="proceed">המשך</string>
     <plurals name="video_count">

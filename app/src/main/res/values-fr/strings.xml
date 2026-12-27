@@ -34,12 +34,10 @@
     <string name="status_downloading">Téléchargement en cours</string>
     <string name="status_canceled">Annulé</string>
     <string name="info_copied">Information copiée dans le presse papier</string>
-    <string name="update">Mettre à jour</string>
     <string name="export_to_clipboard">Exporter vers le Presse-papier</string>
     <string name="import_from_clipboard">Importer à partir du Presse-papier</string>
     <string name="private_mode">Incognito</string>
     <string name="dynamic_color">Couleur dynamique</string>
-    <string name="dynamic_color_desc">Appliquez les couleurs des fonds d\'écran au thème de l\'application</string>
     <string name="file_unavailable">Ce fichier n\'est plus disponible</string>
     <string name="network">Réseau</string>
     <string name="unavailable">Indisponible</string>

@@ -16,14 +16,14 @@
         <item quantity="other">%d fehlen</item>
     </plurals>
     <plurals name="files_not_downloaded">
-        <item quantity="one">%d Datei dieses Beitrags konnte nicht heruntergeladen werden.</item>
-        <item quantity="other">%d Dateien dieses Beitrags konnten nicht heruntergeladen werden.</item>
+        <item quantity="one">%d Datei aus diesem Beitrag fehlt.</item>
+        <item quantity="other">%d Dateien aus diesem Beitrag fehlen.</item>
     </plurals>
     <string name="retry">Nochmal versuchen</string>
     <string name="cancel_all">Alle abbrechen</string>
     <string name="prefer_original_audio">Originalton bevorzugen</string>
-    <string name="prefer_original_audio_desc">Nimmt die Originalsprache, wenn es zu einem Video auch synchronisierte Fassungen gibt</string>
+    <string name="prefer_original_audio_desc">Bei Videos, die es auch synchronisiert gibt</string>
     <string name="use_mobile_data">Mobile Daten verwenden</string>
     <string name="freed_space">%s freigegeben</string>
-    <string name="folder_not_supported">Selkie kann nur in Ordnern auf dem internen Speicher speichern. Für eine SD-Karte gibt es eine eigene Einstellung.</string>
+    <string name="folder_not_supported">Der Ordner liegt nicht im internen Speicher. Für SD-Karten gibt es einen eigenen Schalter.</string>
 </resources>

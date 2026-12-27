@@ -1,25 +1,22 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="command_offer">Befehle anbieten</string>
-    <string name="command_offer_desc">Neben Video und Audio steht dann auch Befehl zur Wahl. Damit startest du yt-dlp mit deinen eigenen Optionen. Unter „Alle Downloads“ stehen diese Downloads nicht.</string>
+    <string name="command_offer">Eigene Befehle für yt-dlp</string>
+    <string name="command_offer_desc">Neben Video und Audio steht dann auch „Befehl“ zur Wahl. „Alle Downloads“ zeigt diese Downloads nicht.</string>
     <string name="command_all_options">Alle Optionen von yt-dlp</string>
-    <string name="command_all_options_desc">In der Dokumentation auf GitHub</string>
-    <string name="command_suggested">Zuerst vorgeschlagen</string>
+    <string name="command_suggested">Standardvorlage</string>
 
     <string name="command_templates">Vorlagen</string>
     <string name="command_empty">Noch keine Vorlagen</string>
-    <string name="command_empty_desc">In einer Vorlage stehen Optionen für yt-dlp. Sobald es eine gibt, kannst du für einen Download auch Befehl wählen.</string>
+    <string name="command_empty_desc">Für einen Befehl brauchst du mindestens eine</string>
     <string name="command_example">Zum Beispiel</string>
     <string name="command_example_name">Ton als WAV</string>
     <string name="command_use_example">Vorlage übernehmen</string>
-    <string name="command_select">Auswählen</string>
 
     <string name="command_add_shortcut">Baustein hinzufügen</string>
-    <string name="command_add_shortcut_desc">Eine Option, die du mit einem Tippen in eine Vorlage einfügst</string>
-    <string name="command_shortcut_exists">Diesen Baustein hast du schon</string>
+    <string name="command_add_shortcut_desc">Damit fügst du eine Option mit einem Tippen ein</string>
+    <string name="command_shortcut_exists">Den Baustein hast du schon</string>
     <string name="command_remove_shortcut">%s entfernen</string>
     <string name="command_shortcut_removed">Baustein entfernt</string>
-    <string name="command_undo">Rückgängig</string>
 
     <string name="command_import_desc">Vorlagen und Bausteine aus Selkie oder Seal</string>
     <string name="command_exported">Vorlagen kopiert</string>
@@ -38,15 +35,14 @@
 
     <string name="command_name">Name</string>
     <string name="command_name_missing">Gib der Vorlage einen Namen</string>
-    <string name="command_missing">Schreib mindestens eine Option</string>
-    <string name="command_open_quote">Dieses Anführungszeichen wird nie geschlossen: %s</string>
+    <string name="command_missing">Gib mindestens eine Option ein</string>
+    <string name="command_open_quote">Das schließende Anführungszeichen fehlt: %s</string>
     <string name="command_nothing_to_paste">In der Zwischenablage ist kein Text</string>
-    <string name="command_hint">Den Link ergänzt Selkie selbst, ebenso Ordner, Cookies und Netzwerkeinstellungen, solange der Befehl nichts anderes sagt.</string>
+    <string name="command_hint">Link, Ordner, Cookies und Netzwerkeinstellungen ergänzt Selkie selbst.</string>
     <plurals name="command_delete">
         <item quantity="one">Vorlage löschen?</item>
         <item quantity="other">%d Vorlagen löschen?</item>
     </plurals>
     <string name="command_delete_desc">Das lässt sich nicht rückgängig machen.</string>
     <string name="command_unsaved">Änderungen verwerfen?</string>
-    <string name="command_unsaved_desc">Was du geschrieben hast, ist noch nicht gespeichert.</string>
 </resources>

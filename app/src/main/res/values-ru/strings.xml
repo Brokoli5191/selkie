@@ -36,10 +36,8 @@
     <string name="copy_link">Скопировать ссылку</string>
     <string name="import_from_clipboard">Импорт из буфера обмена</string>
     <string name="export_to_clipboard">Экспортировать в буфер обмена</string>
-    <string name="update">Обновление</string>
     <string name="private_mode">Инкогнито</string>
     <string name="dynamic_color">Динамические цвета</string>
-    <string name="dynamic_color_desc">Примените цвета из обоев к теме приложения</string>
     <string name="file_unavailable">Этот файл больше недоступен</string>
     <string name="network">Сеть</string>
     <string name="unavailable">Недоступно</string>

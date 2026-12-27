@@ -4,25 +4,19 @@
 
     <string name="share_behavior">Wenn du einen Link teilst</string>
     <string name="share_ask">Zuerst fragen</string>
-    <string name="share_ask_desc">Du suchst dir aus, was du bekommst, dann beginnt der Download</string>
     <string name="share_at_once">Sofort laden</string>
-    <string name="share_at_once_desc">Der Download beginnt gleich und richtet sich nach deinen Einstellungen</string>
-    <string name="look_up_first">Titel und Bild vorab laden</string>
-    <string name="look_up_first_desc">Zeigt schon vor dem Download, was hinter einem Link steckt</string>
+    <string name="look_up_first">Zuerst eine Vorschau zeigen</string>
 
     <string name="while_downloading">Während Downloads laufen</string>
     <string name="downloads_notifications">Benachrichtigungen</string>
-    <string name="downloads_notifications_desc">Melden, wenn ein Download fertig oder fehlgeschlagen ist. Den Fortschritt siehst du in jedem Fall.</string>
-    <string name="downloads_notifications_blocked">Android lässt sie nicht zu. Tippe hier, um das zu ändern.</string>
+    <string name="downloads_notifications_desc">Wenn ein Download fertig ist oder fehlschlägt</string>
     <string name="work_in_background">Im Hintergrund arbeiten</string>
-    <string name="work_in_background_limited">Android stoppt lange Downloads vielleicht, um Strom zu sparen. Tippe hier, um sie zu erlauben.</string>
-    <string name="work_in_background_allowed">Android stoppt lange Downloads nicht</string>
+    <string name="work_in_background_limited">Android bricht lange Downloads vielleicht ab, um Strom zu sparen</string>
 
     <string name="downloads_extras">Extras</string>
-    <string name="create_thumbnail_desc">Als eigenes Bild in deinem Ordner für Bilder</string>
-    <string name="sponsorblock_explained">Schneidet aus YouTube-Videos heraus, was andere dort markiert haben</string>
+    <string name="create_thumbnail_desc">Kommt in deinen Bilder-Ordner</string>
+    <string name="sponsorblock_explained">Schneidet Werbung aus YouTube-Videos</string>
     <string name="sponsor_categories">Was herausgeschnitten wird</string>
-    <string name="sponsor_categories_off">Zählt nur, wenn SponsorBlock eingeschaltet ist</string>
     <string name="sponsor_everything">Alles</string>
     <string name="sponsor_everything_but">Alles außer „%s“</string>
     <plurals name="sponsor_some">
@@ -30,50 +24,40 @@
         <item quantity="other">%1$d von %2$d Arten</item>
     </plurals>
 
-    <string name="sponsor_paid">Werbung</string>
-    <string name="sponsor_paid_desc">Stellen, für die jemand bezahlt hat</string>
+    <string name="sponsor_paid">Bezahlte Werbung</string>
     <string name="sponsor_self">Eigenwerbung</string>
-    <string name="sponsor_self_desc">Der eigene Shop, Spenden, andere Kanäle</string>
-    <string name="sponsor_reminder">Erinnerungen</string>
-    <string name="sponsor_reminder_desc">Bitten um Likes, Abos oder Kommentare</string>
-    <string name="sponsor_intro">Intros</string>
-    <string name="sponsor_intro_desc">Vorspann und Pausen, in denen nichts passiert</string>
+    <string name="sponsor_reminder">Bitten um Likes und Abos</string>
+    <string name="sponsor_intro">Vorspann und Pausen</string>
     <string name="sponsor_outro">Abspann</string>
-    <string name="sponsor_outro_desc">Das Ende mit Namen oder Links zu anderen Videos</string>
-    <string name="sponsor_preview">Vorschau</string>
-    <string name="sponsor_preview_desc">Was noch kommt oder was letztes Mal war</string>
-    <string name="sponsor_hook">Begrüßung</string>
-    <string name="sponsor_hook_desc">Hallo, Tschüss und gesprochene Trailer</string>
+    <string name="sponsor_preview">Vorschau und Rückblick</string>
+    <string name="sponsor_hook">Begrüßung und Abschied</string>
     <string name="sponsor_no_music">Gerede in Musikvideos</string>
-    <string name="sponsor_no_music_desc">Alles in einem Musikvideo, was keine Musik ist</string>
-    <string name="sponsor_filler">Abschweifungen</string>
-    <string name="sponsor_filler_desc">Scherze und Nebensächliches. Dabei fällt oft viel weg.</string>
+    <string name="sponsor_filler">Abschweifungen und Scherze</string>
+    <string name="sponsor_filler_desc">Da fällt oft viel weg</string>
 
-    <string name="what_selkie_remembers">Was Selkie sich merkt</string>
-    <string name="incognito_desc">Downloads hinterlassen keine Spur im Verlauf und im Download-Archiv. Die Dateien werden wie immer gespeichert.</string>
+    <string name="what_selkie_remembers">Verlauf und Archiv</string>
+    <string name="incognito_desc">Downloads kommen weder in den Verlauf noch ins Archiv</string>
     <string name="nothing_twice">Nichts doppelt herunterladen</string>
-    <string name="nothing_twice_desc">Überspringt Videos und Songs, die im Download-Archiv stehen, auch wenn du die Datei gelöscht hast</string>
-    <string name="nothing_twice_incognito">Geht nicht, solange Inkognito eingeschaltet ist</string>
+    <string name="nothing_twice_desc">Überspringt, was im Archiv steht, auch wenn du die Datei gelöscht hast</string>
+    <string name="nothing_twice_incognito">Geht nicht, solange Inkognito an ist</string>
     <string name="archive_title">Download-Archiv</string>
-    <string name="archive_row_desc">Einträge ansehen, importieren und entfernen</string>
 
     <plurals name="archive_count">
         <item quantity="one">%,d Eintrag</item>
         <item quantity="other">%,d Einträge</item>
     </plurals>
-    <string name="archive_empty">Solange „Nichts doppelt herunterladen“ eingeschaltet ist, werden hier fertige Videos und Songs vermerkt. Beiträge mit Bildern nicht.</string>
-    <string name="archive_nothing_found">Zu dieser Suche passt nichts im Archiv.</string>
+    <string name="archive_empty">Solange „Nichts doppelt herunterladen“ an ist, landen fertige Videos und Songs hier.</string>
     <plurals name="archive_imported">
         <item quantity="one">%,d Eintrag hinzugefügt</item>
         <item quantity="other">%,d Einträge hinzugefügt</item>
     </plurals>
-    <string name="archive_no_entries">In der Zwischenablage sind keine Einträge. So sieht einer aus: youtube Zk3vQ8sW0aE</string>
+    <string name="archive_no_entries">In der Zwischenablage sind keine Einträge. So sehen sie aus: youtube Zk3vQ8sW0aE</string>
     <string name="archive_remove_all">Alle entfernen</string>
     <string name="archive_remove_found">Gefundene Einträge entfernen</string>
     <plurals name="archive_remove_question">
         <item quantity="one">%,d Eintrag entfernen?</item>
         <item quantity="other">%,d Einträge entfernen?</item>
     </plurals>
-    <string name="archive_remove_explained">Danach kann Selkie diese Sachen wieder herunterladen. Dateien auf deinem Handy bleiben, wo sie sind.</string>
+    <string name="archive_remove_explained">Selkie kann sie danach wieder herunterladen. Deine Dateien bleiben.</string>
     <string name="archive_not_changed">Das Archiv ließ sich nicht ändern.</string>
 </resources>

@@ -36,10 +36,8 @@
     <string name="copy_error_report">複製報告</string>
     <string name="import_from_clipboard">從剪貼簿匯入</string>
     <string name="export_to_clipboard">匯出到剪貼簿</string>
-    <string name="update">更新</string>
     <string name="private_mode">無痕模式</string>
     <string name="dynamic_color">動態顏色</string>
-    <string name="dynamic_color_desc">將桌布顏色套用至應用程式主題</string>
     <string name="file_unavailable">無法開啟檔案</string>
     <string name="network">網際網路</string>
     <string name="unavailable">不可用</string>

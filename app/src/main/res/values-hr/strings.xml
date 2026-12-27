@@ -25,7 +25,6 @@
     <string name="import_from_clipboard">Uvezi iz međuspremnika</string>
     <string name="private_mode">Inkognito</string>
     <string name="dynamic_color">Dinamička boja</string>
-    <string name="dynamic_color_desc">Primijenite boje s pozadina na temu aplikacije</string>
     <string name="fetch_info_error_msg">Neuspjelo dohvaćanje informacija o videu</string>
     <string name="audio">Zvučni zapis</string>
     <string name="link_copied">Poveznica kopirana u međuspremnik</string>
@@ -39,7 +38,6 @@
     <string name="status_downloading">Preuzimanje</string>
     <string name="status_enqueued">Dodano u red čekanja</string>
     <string name="status_fetching_video_info">Dobavljanje informacija</string>
-    <string name="update">Ažuriraj</string>
     <string name="show_logs">Prikaži bilježnik</string>
     <string name="logs">Bilježnik</string>
     <string name="network">Mreža</string>

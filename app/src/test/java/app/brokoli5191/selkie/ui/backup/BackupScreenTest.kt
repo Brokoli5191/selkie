@@ -63,12 +63,10 @@ class BackupScreenTest {
         row("Settings and folders").assertIsOn()
         row("Commands").assertIsOn().assertTextContains("2 templates and 1 shortcut")
         row("Saved links").assertIsOn().assertTextContains("3 links")
-        row("Download history")
-            .assertIsOn()
-            .assertTextContains("214 downloads, but not their files")
+        row("Download history").assertIsOn().assertTextContains("214 downloads")
         row("Logins")
             .assertIsOff()
-            .assertTextContains("open logins to your accounts on 2 websites", substring = true)
+            .assertTextContains("gets into your accounts on 2 websites", substring = true)
 
         save.performClick()
 
@@ -114,15 +112,15 @@ class BackupScreenTest {
 
         row("Logins").performClick()
 
-        scrollTo(hasText("Necessary because of the logins", substring = true)).assertExists()
+        scrollTo(hasText("Logins require one", substring = true)).assertExists()
         // Nobody can turn it off.
         compose.onNode(hasText("Protect with a password") and hasClickAction()).assertDoesNotExist()
         save.performClick()
-        field("Password").assertTextContains("Take at least 8 characters")
+        field("Password").assertTextContains("At least 8 characters")
         assertEquals(emptyList<String>(), calls)
 
         field("Password").performTextInput("correct horse")
-        field("Repeat the password").assertTextContains("This is not the same password")
+        field("Repeat the password").assertTextContains("The passwords do not match")
         save.performClick()
         assertEquals(emptyList<String>(), calls)
 
@@ -169,7 +167,7 @@ class BackupScreenTest {
     fun `the login for a proxy gets into the file only with a password`() {
         settings[Connection.Proxy] = "http://me:secret@proxy.example:8080"
         show()
-        val warning = "Without the login for your proxy, because the backup has no password"
+        val warning = "Without a password, your proxy login is left out"
         row("Settings and folders").assertTextContains(warning)
 
         row("Protect with a password").performClick()

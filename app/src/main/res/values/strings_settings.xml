@@ -9,14 +9,12 @@
     <string name="settings_audio">Audio: %s</string>
     <!-- What Selkie does with a new download -->
     <string name="settings_asks_first">Asks first</string>
-    <string name="settings_downloads_at_once">Downloads shared links at once</string>
+    <string name="settings_downloads_at_once">Downloads at once</string>
     <string name="settings_only_wifi">Only over Wi-Fi</string>
-    <string name="settings_all_networks">Over Wi-Fi and mobile data</string>
+    <string name="settings_all_networks">Wi-Fi and mobile data</string>
     <!-- What Selkie keeps up to date -->
-    <string name="settings_updates_all">For Selkie and the programs in it</string>
-    <string name="settings_updates_tools">Only for the programs in Selkie</string>
+    <string name="settings_updates_tools">Only for yt-dlp and gallery-dl</string>
     <string name="settings_updates_selkie">Only for Selkie</string>
-    <string name="settings_troubleshooting">If a download does not work</string>
     <!-- %s is a version, for example "1.2.0" -->
     <string name="settings_version">Version %s</string>
 

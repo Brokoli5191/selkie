@@ -27,7 +27,6 @@
     <string name="download_finish_notification">Nedlastning fullført. Klikk for å åpne.</string>
     <string name="new_template">Ny mal</string>
     <string name="info_copied">Info kopiert til utklippstavle</string>
-    <string name="update">Installer</string>
     <string name="copy_link">Kopier lenke</string>
     <string name="export_to_clipboard">Eksporter til utklippstavlen</string>
     <string name="import_from_clipboard">Importer fra utklippstavlen</string>
@@ -39,7 +38,6 @@
     <string name="copy_error_report">Feilrapport</string>
     <string name="private_mode">Privat modus</string>
     <string name="dynamic_color">Dynamisk farge</string>
-    <string name="dynamic_color_desc">Bruk farger fra bakgrunnsbilder i programdrakt</string>
     <string name="network">Nettverk</string>
     <string name="file_unavailable">Filen er ikke lenger tilgjengelig</string>
     <string name="unavailable">Utilgjengelig</string>

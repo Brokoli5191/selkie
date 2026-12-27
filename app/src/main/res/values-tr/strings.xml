@@ -34,12 +34,10 @@
     <string name="status_canceled">İptal edildi</string>
     <string name="status_downloading">İndiriliyor</string>
     <string name="info_copied">Bilgi panoya kopyalandı</string>
-    <string name="update">Güncelle</string>
     <string name="export_to_clipboard">Panoya aktar</string>
     <string name="import_from_clipboard">Panodan aktar</string>
     <string name="private_mode">Gizli</string>
     <string name="dynamic_color">Dinamik renk</string>
-    <string name="dynamic_color_desc">Uygulama tema rengini duvar kağıtlarından uygula</string>
     <string name="unavailable">Kullanım dışı</string>
     <string name="file_unavailable">Bu dosya artık mevcut değil</string>
     <string name="network">Ağ</string>

@@ -32,10 +32,8 @@
     <string name="copy_link">ਲਿੰਕ ਕਾਪੀ ਕਰੋ</string>
     <string name="copy_error_report">ਰਿਪੋਰਟ ਕਾਪੀ ਕਰੋ</string>
     <string name="export_to_clipboard">ਕਲਿੱਪਬੋਰਡ ਵਿੱਚ ਨਿਰਯਾਤ ਕਰੋ</string>
-    <string name="update">ਅੱਪਡੇਟ</string>
     <string name="private_mode">ਗੁੰਮਨਾਮ</string>
     <string name="dynamic_color">ਗਤੀਸ਼ੀਲ ਰੰਗ</string>
-    <string name="dynamic_color_desc">ਵਾਲਪੇਪਰਾਂ ਤੋਂ ਐਪ ਥੀਮ \'ਤੇ ਰੰਗ ਲਾਗੂ ਕਰੋ</string>
     <string name="file_unavailable">ਇਹ ਫ਼ਾਈਲ ਹੁਣ ਉਪਲਬਧ ਨਹੀਂ ਹੈ</string>
     <string name="network">ਨੈੱਟਵਰਕ</string>
     <string name="suggested">ਸੁਝਾਏ ਗਏ</string>
