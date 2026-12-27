@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="create_thumbnail">Miniaturansicht speichern</string>
+    <string name="create_thumbnail">Vorschaubild speichern</string>
     <string name="url_empty">Der Link darf nicht leer sein</string>
     <string name="extract_audio_summary">Audio herunterladen und speichern, statt Video</string>
     <string name="create_thumbnail_summary">Vorschaubild des Videos als Datei speichern</string>

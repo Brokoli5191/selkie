@@ -22,8 +22,11 @@ object FileErrors {
             "Invalid argument",
         )
 
+    private const val MOST_CAUSES = 20
+
     fun categoryOf(exception: Exception): ErrorCategory {
-        val causes = generateSequence<Throwable>(exception) { it.cause }.toList()
+        // Somebody could have made an exception its own cause.
+        val causes = generateSequence<Throwable>(exception) { it.cause }.take(MOST_CAUSES).toList()
         causes
             .firstNotNullOfOrNull { it as? ErrnoException }
             ?.let {
