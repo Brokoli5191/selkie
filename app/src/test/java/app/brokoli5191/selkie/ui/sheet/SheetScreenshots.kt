@@ -8,6 +8,7 @@ import app.brokoli5191.selkie.download.Format
 import app.brokoli5191.selkie.download.PlaylistEntry
 import app.brokoli5191.selkie.download.PlaylistResult
 import app.brokoli5191.selkie.download.VideoInfo
+import app.brokoli5191.selkie.errors.ErrorCategory
 import app.brokoli5191.selkie.settings.Behavior
 import app.brokoli5191.selkie.settings.DownloadKind
 import app.brokoli5191.selkie.settings.Memory
@@ -138,7 +139,15 @@ class SheetScreenshots(look: Look) : ScreenshotTest(look) {
             ),
         )
 
-    @Test fun failure() = sheet("failure", options(Answer.Failed(Samples.failure.error)))
+    private fun failed(category: ErrorCategory) = options(Answer.Failed(Samples.error(category)))
+
+    @Test fun failure() = sheet("failure", failed(ErrorCategory.LoginRequired))
+
+    @Test fun unavailable() = sheet("unavailable", failed(ErrorCategory.Unavailable))
+
+    @Test fun message() = sheet("message", failed(ErrorCategory.LoginRequired), press = "Details")
+
+    @Test fun updating() = sheet("updating", options(Answer.Updating(isWaiting = true)))
 
     @Test
     fun command() {

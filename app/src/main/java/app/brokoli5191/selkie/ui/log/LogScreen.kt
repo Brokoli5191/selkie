@@ -53,7 +53,10 @@ import androidx.compose.ui.unit.dp
 import app.brokoli5191.selkie.R
 import app.brokoli5191.selkie.download.Progress
 import app.brokoli5191.selkie.download.Task
+import app.brokoli5191.selkie.download.TaskError
 import app.brokoli5191.selkie.download.TaskState
+import app.brokoli5191.selkie.errors.Remedy
+import app.brokoli5191.selkie.errors.remedy
 import app.brokoli5191.selkie.service.title
 import app.brokoli5191.selkie.ui.component.DownloadProgress
 import app.brokoli5191.selkie.ui.component.EmptyState
@@ -257,13 +260,14 @@ private fun Progress.numbers(): String =
 private fun TaskAction(state: TaskState, actions: LogActions, modifier: Modifier) {
     when {
         state is TaskState.Completed -> {}
-        state is TaskState.Failed ->
-            StrongButton(
-                text = stringResource(R.string.retry),
-                onClick = actions::restart,
-                modifier = modifier,
-                icon = R.drawable.ic_refresh,
-            )
+        state is TaskState.Failed -> {
+            val retry = stringResource(R.string.retry)
+            if (state.error.isWorthRetrying) {
+                StrongButton(retry, actions::restart, modifier, R.drawable.ic_refresh)
+            } else {
+                QuietButton(retry, actions::restart, modifier, R.drawable.ic_refresh)
+            }
+        }
         state is TaskState.Canceled ->
             StrongButton(
                 text = stringResource(R.string.resume),
@@ -280,6 +284,10 @@ private fun TaskAction(state: TaskState, actions: LogActions, modifier: Modifier
             )
     }
 }
+
+/** Otherwise something else has to be done first, or nothing helps. */
+private val TaskError.isWorthRetrying: Boolean
+    get() = category.remedy.let { it == Remedy.Retry || it == Remedy.ShowDetails }
 
 /** @param bottom what lies above the end of the list, for example the navigation bar */
 @Composable

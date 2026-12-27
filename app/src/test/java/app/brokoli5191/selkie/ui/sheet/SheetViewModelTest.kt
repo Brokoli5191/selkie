@@ -5,6 +5,7 @@ import app.brokoli5191.selkie.cookies.CookieStore
 import app.brokoli5191.selkie.database.CommandDao
 import app.brokoli5191.selkie.database.FakeCommandDao
 import app.brokoli5191.selkie.database.objects.CommandTemplate
+import app.brokoli5191.selkie.download.DownloadPreferences
 import app.brokoli5191.selkie.download.FakeConnections
 import app.brokoli5191.selkie.download.FakeYtDlp
 import app.brokoli5191.selkie.download.FormatChoice
@@ -13,8 +14,10 @@ import app.brokoli5191.selkie.download.Resolution
 import app.brokoli5191.selkie.download.Task
 import app.brokoli5191.selkie.download.TestQueue
 import app.brokoli5191.selkie.download.YtDlpArguments
+import app.brokoli5191.selkie.download.failure
 import app.brokoli5191.selkie.engine.ProcessOutput
 import app.brokoli5191.selkie.errors.ErrorCategory
+import app.brokoli5191.selkie.errors.Remedy
 import app.brokoli5191.selkie.media.MediaType
 import app.brokoli5191.selkie.settings.Behavior
 import app.brokoli5191.selkie.settings.DownloadKind
@@ -107,6 +110,7 @@ class SheetViewModelTest {
                     File(folder.root, "archive"),
                 ),
             commands = commands,
+            repair = queue.repair,
         )
 
     private fun TestScope.open(vararg links: String) {
@@ -209,7 +213,7 @@ class SheetViewModelTest {
         assertEquals(ErrorCategory.Drm, (state.answer as Answer.Failed).error.category)
 
         answers[link] = CompletableDeferred(foundVideo("Otters"))
-        viewModel.ask()
+        viewModel.fix(Remedy.Retry)
         runCurrent()
 
         assertEquals("Otters", title)
@@ -574,7 +578,220 @@ class SheetViewModelTest {
         assertTrue(ytDlp.calls.isEmpty())
     }
 
+    /** The website has changed. What yt-dlp says next comes with another version. */
+    private fun TestScope.failWithOldYtDlp(next: ProcessOutput? = null, url: String = link) {
+        val answer = answerTo(url)
+        if (next == null) answers.remove(url) else answers[url] = CompletableDeferred(next)
+        answer.complete(OUTDATED)
+        runCurrent()
+    }
+
+    private fun TestScope.finishUpdate(version: String?) {
+        queue.repair.finish(version)
+        runCurrent()
+    }
+
+    private val error: Answer.Failed
+        get() = state.answer as Answer.Failed
+
+    @Test
+    fun `asks again with a newer yt-dlp`() = runSheetTest {
+        queue.repair.isAllowed = true
+        open(link)
+
+        failWithOldYtDlp(next = foundVideo("Otters"))
+        assertEquals(Answer.Updating(isWaiting = false), state.answer)
+        finishUpdate("2")
+
+        assertEquals("Otters", title)
+        assertEquals(2, ytDlp.calls.size)
+    }
+
+    @Test
+    fun `gives up if the new yt-dlp does not understand the website either`() = runSheetTest {
+        queue.repair.isAllowed = true
+        open(link)
+
+        failWithOldYtDlp(next = OUTDATED)
+        finishUpdate("2")
+
+        assertEquals(ErrorCategory.ExtractorBroken, error.error.category)
+        assertTrue(error.isNewest)
+        assertEquals(2, ytDlp.calls.size)
+        assertEquals(1, queue.repair.updates)
+    }
+
+    @Test
+    fun `does not ask again if there is no newer yt-dlp`() = runSheetTest {
+        queue.repair.isAllowed = true
+        open(link)
+
+        failWithOldYtDlp(next = foundVideo())
+        finishUpdate("1")
+
+        assertTrue(error.isNewest)
+        assertEquals(1, ytDlp.calls.size)
+    }
+
+    @Test
+    fun `updates only on demand if the settings forbid the rest`() = runSheetTest {
+        open(link)
+        failWithOldYtDlp(next = foundVideo("Otters"))
+        assertFalse(error.isNewest)
+        assertEquals(0, queue.repair.updates)
+
+        viewModel.fix(Remedy.UpdateAndRetry)
+        runCurrent()
+        assertEquals(Answer.Updating(isWaiting = false), state.answer)
+        finishUpdate("2")
+
+        assertEquals("Otters", title)
+    }
+
+    @Test
+    fun `asks again even if the update that was asked for fails`() = runSheetTest {
+        open(link)
+        failWithOldYtDlp(next = OUTDATED)
+
+        viewModel.fix(Remedy.UpdateAndRetry)
+        runCurrent()
+        finishUpdate(null)
+
+        assertEquals(2, ytDlp.calls.size)
+        assertFalse(error.isNewest)
+    }
+
+    @Test
+    fun `says that an update has to wait for running downloads`() = runSheetTest {
+        queue.repair.isAllowed = true
+        queue.enqueue(1)
+        open(link)
+
+        failWithOldYtDlp()
+
+        assertEquals(Answer.Updating(isWaiting = true), state.answer)
+    }
+
+    @Test
+    fun `a sheet that was closed during an update stays closed`() = runSheetTest {
+        queue.repair.isAllowed = true
+        open(link)
+        failWithOldYtDlp(next = foundVideo())
+
+        viewModel.close()
+        finishUpdate("2")
+
+        assertEquals(SheetState(), state)
+        assertEquals(1, ytDlp.calls.size)
+    }
+
+    @Test
+    fun `asks again after a login`() = runSheetTest {
+        open(link)
+        answer(failed("[youtube] 1: Sign in to confirm your age"))
+        answers[link] = CompletableDeferred(foundVideo("Otters"))
+
+        viewModel.showSignIn()
+        assertEquals(Step.SignIn, state.step)
+        viewModel.signedIn()
+        runCurrent()
+
+        assertEquals(Step.Options, state.step)
+        assertEquals("Otters", title)
+    }
+
+    private fun TestScope.failedTask(category: ErrorCategory): Task {
+        val task = Task(link, Task.Job.Media(DownloadPreferences()), id = "1")
+        queue.downloader.enqueue(task)
+        runCurrent()
+        queue.finish(1, failure(category))
+        return queue.taskOf(1)!!
+    }
+
+    @Test
+    fun `another format takes the place of the one that is not there`() = runSheetTest {
+        viewModel.chooseAgain(failedTask(ErrorCategory.FormatUnavailable))
+        assertEquals(Step.Formats, state.step)
+        answer(foundVideo("Otters"))
+
+        viewModel.download(FormatChoice((state.answer as Answer.Media).info.formats.orEmpty()))
+        runCurrent()
+
+        assertEquals("Otters", tasks.single().info.title)
+        assertFalse(tasks.single().id == "1")
+    }
+
+    @Test
+    fun `the failed task stays if nobody chooses another format`() = runSheetTest {
+        viewModel.chooseAgain(failedTask(ErrorCategory.FormatUnavailable))
+
+        viewModel.back()
+
+        assertEquals(SheetState(), state)
+        assertEquals("1", tasks.single().id)
+    }
+
+    @Test
+    fun `chooses from the playlist that nobody has chosen from`() = runSheetTest {
+        viewModel.chooseAgain(failedTask(ErrorCategory.Playlist))
+        assertEquals(Step.Playlist, state.step)
+        assertEquals(Answer.Loading, state.playlist)
+        answer(foundPlaylist())
+
+        viewModel.download(positions = listOf(1, 2))
+        runCurrent()
+
+        assertEquals(listOf("A", "B"), tasks.map { it.info.title })
+    }
+
+    @Test
+    fun `an error on the way to the playlist can be seen`() = runSheetTest {
+        viewModel.chooseAgain(failedTask(ErrorCategory.Playlist))
+
+        answer(failed("[example] 1: Private video"))
+
+        assertTrue(state.playlist is Answer.Failed)
+    }
+
+    @Test
+    fun `a playlist has no formats to choose from`() = runSheetTest {
+        viewModel.chooseAgain(failedTask(ErrorCategory.FormatUnavailable))
+        answer(foundPlaylist())
+
+        assertEquals(Step.Playlist, state.step)
+    }
+
+    @Test
+    fun `a single video has no videos to choose from`() = runSheetTest {
+        viewModel.chooseAgain(failedTask(ErrorCategory.Playlist))
+        answer(foundVideo())
+
+        assertEquals(Step.Options, state.step)
+    }
+
+    @Test
+    fun `says so if there is no playlist around the video`() = runSheetTest {
+        open(link)
+        answer(foundVideo("Otters"))
+
+        viewModel.showPlaylist()
+        runCurrent()
+
+        val failed = state.playlist as Answer.Failed
+        assertEquals(ErrorCategory.Unavailable, failed.error.category)
+        assertEquals(Step.Playlist, state.step)
+        assertEquals("Otters", title)
+    }
+
     private companion object {
+        val OUTDATED =
+            ProcessOutput(
+                1,
+                stderr =
+                    "ERROR: [example] 1: Unable to extract title; please report this issue on " +
+                        "https://github.com/yt-dlp/yt-dlp/issues?q= , filling out the appropriate " +
+                        "issue template. Confirm you are on the latest version using yt-dlp -U\n",
+            )
         const val VIDEO =
             """{"format_id": "18", "ext": "mp4", "vcodec": "avc1", "acodec": "mp4a", "width": 640,
                 "height": 360}"""

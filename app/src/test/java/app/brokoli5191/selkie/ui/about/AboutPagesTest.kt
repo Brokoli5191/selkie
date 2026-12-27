@@ -16,7 +16,7 @@ import androidx.navigation.compose.rememberNavController
 import androidx.test.core.app.ApplicationProvider
 import app.brokoli5191.selkie.BuildConfig
 import app.brokoli5191.selkie.appModule
-import app.brokoli5191.selkie.ui.navigation.Navigator
+import app.brokoli5191.selkie.ui.navigation.PagesOnly
 import app.brokoli5191.selkie.ui.navigation.Route
 import app.brokoli5191.selkie.ui.theme.SelkieTheme
 import kotlinx.coroutines.CoroutineScope
@@ -49,20 +49,10 @@ class AboutPagesTest {
         compose.activityRule.scenario.onActivity { activity ->
             activity.setContent {
                 val controller = rememberNavController()
-                val navigator =
-                    object : Navigator {
-                        override fun open(route: Route) = controller.navigate(route)
-
-                        override fun back() {
-                            controller.popBackStack()
-                        }
-
-                        override fun download(links: List<String>) = error("nobody wants this")
-                    }
                 KoinIsolatedContext(koin) {
                     SelkieTheme {
                         NavHost(controller, startDestination = Route.About) {
-                            aboutPages(navigator)
+                            aboutPages(PagesOnly(controller))
                         }
                     }
                 }

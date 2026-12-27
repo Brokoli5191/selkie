@@ -106,7 +106,7 @@ class YtDlpArguments(private val certificates: String, private val decodesAv1: (
         // yt-dlp takes 0 literally and would wait for ever.
         connection.maxRate?.takeIf { it > 0 }?.let { this += listOf("--limit-rate", "${it}K") }
         connection.archive
-            ?.takeUnless { preferences.incognito }
+            ?.takeUnless { preferences.incognito || preferences.again }
             ?.let { this += listOf("--download-archive", it.path) }
 
         this += listOf("--paths", "home:${staging.media.path}")

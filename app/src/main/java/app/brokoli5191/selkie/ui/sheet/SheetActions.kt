@@ -1,5 +1,6 @@
 package app.brokoli5191.selkie.ui.sheet
 
+import app.brokoli5191.selkie.errors.Remedy
 import app.brokoli5191.selkie.settings.DownloadKind
 
 /** What can be done on the sheet for new downloads. */
@@ -19,7 +20,8 @@ interface SheetActions {
 
     fun choose(kind: DownloadKind)
 
-    fun askAgain()
+    /** Does what helps if nobody could find out what is behind the link. */
+    fun fix(remedy: Remedy)
 
     fun showFormats()
 

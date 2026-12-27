@@ -34,6 +34,7 @@ import androidx.test.core.app.ApplicationProvider
 import app.brokoli5191.selkie.database.FakeCommandDao
 import app.brokoli5191.selkie.database.objects.CommandTemplate
 import app.brokoli5191.selkie.database.objects.OptionShortcut
+import app.brokoli5191.selkie.ui.navigation.RecordingNavigator
 import app.brokoli5191.selkie.ui.theme.SelkieTheme
 import app.brokoli5191.selkie.ui.theme.selkieColors
 import kotlinx.coroutines.flow.first

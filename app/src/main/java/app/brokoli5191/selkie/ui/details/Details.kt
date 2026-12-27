@@ -31,10 +31,12 @@ import app.brokoli5191.selkie.R
 import app.brokoli5191.selkie.download.MediaStream
 import app.brokoli5191.selkie.download.Task
 import app.brokoli5191.selkie.download.TaskState
+import app.brokoli5191.selkie.errors.Remedy
 import app.brokoli5191.selkie.history.HistoryEntry
 import app.brokoli5191.selkie.links.websiteName
 import app.brokoli5191.selkie.media.MediaType
-import app.brokoli5191.selkie.service.message
+import app.brokoli5191.selkie.service.advice
+import app.brokoli5191.selkie.service.label
 import app.brokoli5191.selkie.service.title
 import app.brokoli5191.selkie.ui.component.ActionRow
 import app.brokoli5191.selkie.ui.component.CardDialog
@@ -73,6 +75,9 @@ interface DetailsActions : EntryActions {
     fun cancel(task: Task)
 
     fun restart(task: Task)
+
+    /** Does what helps against the error of [task]. */
+    fun fix(task: Task, remedy: Remedy)
 
     fun showLog(task: Task)
 
@@ -141,7 +146,17 @@ fun TaskDetails(task: Task, actions: DetailsActions, sheet: SheetScope) {
         type = task.types.firstOrNull(),
         title = task.title,
         uploader = info.uploader,
-        problem = (state as? TaskState.Failed)?.error?.let { stringResource(it.step.message) },
+        problem = {
+            if (state is TaskState.Failed) {
+                Notice(
+                    text = stringResource(state.error.advice(task.wasRepaired)),
+                    icon = R.drawable.ic_error,
+                    modifier = Modifier.padding(bottom = 16.dp),
+                    title = stringResource(state.error.title),
+                    kind = NoticeKind.Problem,
+                )
+            }
+        },
         facts =
             factsOf(
                 R.string.website to websiteName(info.extractor, task.url),
@@ -155,17 +170,22 @@ fun TaskDetails(task: Task, actions: DetailsActions, sheet: SheetScope) {
                 state is TaskState.Completed ->
                     if (state.files.isNotEmpty()) FileButtons(sheet, state.files, actions)
 
-                state.isStopped ->
+                state is TaskState.Failed ->
+                    task.remedy?.let { remedy ->
+                        StrongButton(
+                            text = stringResource(remedy.label),
+                            onClick = { sheet.close { actions.fix(task, remedy) } },
+                            modifier = wide,
+                            icon = remedy.icon,
+                        )
+                    }
+
+                state is TaskState.Canceled ->
                     StrongButton(
-                        text =
-                            stringResource(
-                                if (state is TaskState.Failed) R.string.retry else R.string.resume,
-                            ),
+                        text = stringResource(R.string.resume),
                         onClick = { sheet.close { actions.restart(task) } },
                         modifier = wide,
-                        icon =
-                            if (state is TaskState.Failed) R.drawable.ic_refresh
-                            else R.drawable.ic_download,
+                        icon = R.drawable.ic_download,
                     )
 
                 else ->
@@ -178,13 +198,19 @@ fun TaskDetails(task: Task, actions: DetailsActions, sheet: SheetScope) {
             }
         },
     ) {
-        action(sheet, R.string.show_logs, R.drawable.ic_article) { actions.showLog(task) }
+        // Whatever the button above is good for need not be here once more.
+        if (state is TaskState.Failed && task.remedy != Remedy.Retry) {
+            action(sheet, R.string.retry, R.drawable.ic_refresh) { actions.restart(task) }
+        }
+        if (task.remedy != Remedy.ShowDetails) {
+            action(sheet, R.string.show_logs, R.drawable.ic_article) { actions.showLog(task) }
+        }
         if (state is TaskState.Failed) {
             action(sheet, R.string.copy_error_report, R.drawable.ic_content_copy) {
                 actions.copyReport(task)
             }
         }
-        linkActions(sheet, info.webpageUrl.ifEmpty { task.url }, actions)
+        linkActions(sheet, task.pageUrl, actions)
         action(sheet, R.string.remove, R.drawable.ic_delete) { actions.remove(task) }
     }
 }
@@ -212,7 +238,7 @@ private fun DetailsPage(
     uploader: String,
     facts: List<Pair<Int, String>>,
     mainActions: @Composable FlowRowScope.() -> Unit,
-    problem: String? = null,
+    problem: @Composable () -> Unit = {},
     actions: RowGroupScope.() -> Unit,
 ) {
     Column(
@@ -239,14 +265,7 @@ private fun DetailsPage(
                 }
             }
         }
-        if (problem != null) {
-            Notice(
-                text = problem,
-                icon = R.drawable.ic_error,
-                modifier = Modifier.padding(bottom = 16.dp),
-                kind = NoticeKind.Problem,
-            )
-        }
+        problem()
         FlowRow(
             modifier = Modifier.fillMaxWidth().padding(bottom = 12.dp),
             horizontalArrangement = Arrangement.spacedBy(8.dp),

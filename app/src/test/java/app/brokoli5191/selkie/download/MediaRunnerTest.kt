@@ -509,6 +509,17 @@ class MediaRunnerTest {
         assertFalse("--load-info-json" in ytDlp.calls[1])
     }
 
+    // The old answer comes from a yt-dlp that did not understand the website.
+    @Test
+    fun `asks the website again after yt-dlp was updated`() = runTest {
+        known = temporary.newFile("known.json")
+        val ytDlp = FakeYtDlp { _, _ -> ProcessOutput(1) }
+
+        runner(ytDlp).run(task().copy(wasRepaired = true))
+
+        assertFalse("--load-info-json" in ytDlp.calls.single())
+    }
+
     @Test
     fun `nothing is left of a task that is taken out of the list`() = runTest {
         val runner = runner { fail("ERROR: broken") }

@@ -79,6 +79,7 @@ class SharedLinkTest {
             settings = settings,
             downloadSettings = DownloadSettings(settings, CookieStore(application), archive),
             commands = FakeCommandDao(),
+            repair = queue.repair,
         )
     }
 

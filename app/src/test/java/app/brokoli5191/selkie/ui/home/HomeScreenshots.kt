@@ -4,6 +4,7 @@ import androidx.compose.material3.SnackbarHostState
 import app.brokoli5191.selkie.download.Progress
 import app.brokoli5191.selkie.download.Task
 import app.brokoli5191.selkie.download.TaskState
+import app.brokoli5191.selkie.errors.ErrorCategory
 import app.brokoli5191.selkie.history.HistoryEntry
 import app.brokoli5191.selkie.ui.Look
 import app.brokoli5191.selkie.ui.Samples
@@ -60,6 +61,50 @@ class HomeScreenshots(look: Look) : ScreenshotTest(look) {
         home("busy", tasks = running + waiting, newVersion = "1.1.0")
     }
 
+    @Test
+    fun failures() {
+        val categories =
+            listOf(
+                ErrorCategory.LoginRequired,
+                ErrorCategory.ExtractorBroken,
+                ErrorCategory.Network,
+                ErrorCategory.StorageFull,
+                ErrorCategory.Drm,
+                ErrorCategory.Unknown,
+            )
+        val waiting =
+            Samples.task(
+                title = "Tidal clocks",
+                uploader = "Coast and Tide",
+                state = TaskState.UpdatingYtDlp(Samples.failure.error, isWaiting = true),
+            )
+        home(
+            "failures",
+            tasks =
+                categories.mapIndexed { index, category ->
+                    val state = TaskState.Failed(Samples.error(category))
+                    Samples.task("Lesson ${index + 1} of twelve", "Dutch for sailors", state)
+                } + waiting,
+        )
+    }
+
+    @Test
+    fun updating() {
+        val state = TaskState.UpdatingYtDlp(Samples.failure.error)
+        photograph("home/updating") {
+            HomeScreen(
+                state =
+                    HomeState(
+                        homeSections(listOf(Samples.running.copy(state = state)), Samples.done),
+                    ),
+                progressOf = { null },
+                newVersion = null,
+                actions = nobody<HomeActions>(),
+                snackbars = SnackbarHostState(),
+            )
+        }
+    }
+
     @Test fun done() = home("done", history = Samples.done, withoutFiles = setOf("entry 1"))
 
     @Test
@@ -75,11 +120,16 @@ class HomeScreenshots(look: Look) : ScreenshotTest(look) {
             }
         }
 
-    @Test
-    fun failure() =
-        photograph("home/failure") {
-            Sheet(onClosed = {}) { sheet -> TaskDetails(Samples.failed, nobody(), sheet) }
+    private fun details(name: String, category: ErrorCategory) {
+        val task = Samples.failed.copy(state = TaskState.Failed(Samples.error(category)))
+        photograph("home/$name") {
+            Sheet(onClosed = {}) { sheet -> TaskDetails(task, nobody(), sheet) }
         }
+    }
+
+    @Test fun failure() = details("failure", ErrorCategory.StorageFull)
+
+    @Test fun drm() = details("drm", ErrorCategory.Drm)
 
     @Test
     fun remove() =

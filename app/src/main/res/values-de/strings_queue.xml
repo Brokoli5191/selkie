@@ -17,7 +17,5 @@
     <string name="prefer_original_audio_desc">Nimmt die Originalsprache, wenn es zu einem Video auch synchronisierte Fassungen gibt</string>
     <string name="use_mobile_data">Mobile Daten verwenden</string>
     <string name="freed_space">%s freigegeben</string>
-    <string name="error_playlist">Dieser Link führt zu einer Playlist. Such dir aus, was du davon herunterladen willst.</string>
-    <string name="error_already_in_archive">Das steht schon im Download-Archiv, darum hat yt-dlp es übersprungen.</string>
     <string name="folder_not_supported">Selkie kann nur in Ordnern auf dem internen Speicher speichern. Für eine SD-Karte gibt es eine eigene Einstellung.</string>
 </resources>

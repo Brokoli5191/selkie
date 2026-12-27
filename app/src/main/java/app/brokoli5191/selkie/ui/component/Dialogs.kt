@@ -4,6 +4,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
@@ -204,22 +205,22 @@ fun TextDialog(
  * A dialog that can always be left without a change.
  *
  * @param confirm a [DialogButton] that does what the dialog is about
+ * @param leave the label of the other button
  */
 @Composable
 fun CardDialog(
     title: String,
     onDismiss: () -> Unit,
     confirm: (@Composable () -> Unit)? = null,
+    leave: String = stringResource(R.string.cancel),
     content: @Composable () -> Unit,
 ) {
-    val cancel: @Composable () -> Unit = {
-        DialogButton(stringResource(R.string.cancel), onDismiss)
-    }
+    val leaveButton: @Composable () -> Unit = { DialogButton(leave, onDismiss) }
     AlertDialog(
         onDismissRequest = onDismiss,
         modifier = Modifier.padding(24.dp),
-        confirmButton = confirm ?: cancel,
-        dismissButton = if (confirm == null) null else cancel,
+        confirmButton = confirm ?: leaveButton,
+        dismissButton = if (confirm == null) null else leaveButton,
         title = { Text(title, style = LocalTextStyle.current.dividingLongWords(title)) },
         text = content,
         containerColor = MaterialTheme.colorScheme.card,
@@ -245,6 +246,16 @@ fun DialogButton(
     ) {
         Text(text)
     }
+}
+
+/** Stands below a text and begins where that begins, although a button has some space around it. */
+@Composable
+fun InlineButton(
+    text: String,
+    onClick: () -> Unit,
+    color: Color = MaterialTheme.colorScheme.primary,
+) {
+    DialogButton(text, onClick, Modifier.offset(x = (-16).dp), color = color)
 }
 
 /** One of several things to choose from in a dialog. */

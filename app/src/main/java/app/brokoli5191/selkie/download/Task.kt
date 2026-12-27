@@ -2,6 +2,8 @@ package app.brokoli5191.selkie.download
 
 import app.brokoli5191.selkie.database.objects.CommandTemplate
 import app.brokoli5191.selkie.errors.ErrorCategory
+import app.brokoli5191.selkie.errors.Remedy
+import app.brokoli5191.selkie.errors.remedy
 import app.brokoli5191.selkie.media.MediaType
 import java.util.UUID
 import kotlinx.serialization.Serializable
@@ -21,10 +23,31 @@ data class Task(
     val createdAt: Long = System.currentTimeMillis(),
     /** Decides whose turn it is. Later than [createdAt] if the task was started again. */
     val queuedAt: Long = createdAt,
+    /** It has had its second chance with the newest yt-dlp, see [YtDlpRepair]. */
+    val wasRepaired: Boolean = false,
 ) {
     /** Empty if [url] leads to a playlist and not to this one part of it. */
     val ownUrl: String
         get() = if ((job as? Job.Media)?.item?.isPicked == true) "" else url
+
+    /** The page that shows this in a browser, as far as anybody knows. */
+    val pageUrl: String
+        get() = info.webpageUrl.ifEmpty { url.lineSequence().first() }
+
+    /** What helps if it has failed. A command can only be changed where it was written. */
+    val remedy: Remedy?
+        get() {
+            val remedy = (state as? TaskState.Failed)?.error?.category?.remedy
+            val isPossible =
+                when (remedy) {
+                    Remedy.DownloadAnyway -> job is Job.Media
+                    Remedy.ChooseFormat,
+                    Remedy.ChooseVideos -> job is Job.Media && ownUrl.isNotEmpty()
+
+                    else -> true
+                }
+            return if (isPossible) remedy else Remedy.ShowDetails
+        }
 
     /** What came of it, or else what will probably come of it. Nobody can tell for a command. */
     val types: Set<MediaType>
@@ -62,6 +85,15 @@ sealed interface TaskState {
     /** How far it is stands in [Downloader.progress]. */
     @Serializable data object Downloading : TaskState
 
+    /**
+     * Gets a newer yt-dlp and then tries again.
+     *
+     * @param error what the old one could not do
+     * @param isWaiting other downloads still use the old one
+     */
+    @Serializable
+    data class UpdatingYtDlp(val error: TaskError, val isWaiting: Boolean = false) : TaskState
+
     /** Goes on by itself. */
     @Serializable data class WaitingForNetwork(val reason: Reason) : TaskState
 
@@ -80,9 +112,13 @@ sealed interface TaskState {
         MobileData,
     }
 
-    /** A process works on it. */
-    val isRunning: Boolean
+    /** yt-dlp is working on it. */
+    val usesYtDlp: Boolean
         get() = this == LookingUp || this == Downloading
+
+    /** Something is being done for it right now. */
+    val isRunning: Boolean
+        get() = usesYtDlp || this is UpdatingYtDlp
 
     /** It is running or will be without any help. */
     val isActive: Boolean

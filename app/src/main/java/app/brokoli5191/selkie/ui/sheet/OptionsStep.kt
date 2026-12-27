@@ -93,7 +93,7 @@ internal fun OptionsStep(
         }
         val link = state.links.singleOrNull()
         if (link == null) LinkList(state.links, actions)
-        else LinkPreview(link, state.answer, actions::askAgain, isSettingUp = isSettingUp)
+        else LinkPreview(link, state.answer, onFix = actions::fix, isSettingUp = isSettingUp)
 
         val hasCommands = settings[Behavior.Commands] && templates.isNotEmpty()
         KindChoice(state, hasCommands, actions, Modifier.padding(top = 20.dp))

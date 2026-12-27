@@ -22,7 +22,6 @@ import androidx.compose.ui.test.performClick
 import androidx.core.content.IntentCompat
 import androidx.core.content.getSystemService
 import androidx.lifecycle.Lifecycle
-import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.rememberNavController
 import androidx.test.core.app.ApplicationProvider
@@ -33,7 +32,7 @@ import app.brokoli5191.selkie.settings.Settings
 import app.brokoli5191.selkie.settings.Storage
 import app.brokoli5191.selkie.settings.Subtitles
 import app.brokoli5191.selkie.ui.fakeSettings
-import app.brokoli5191.selkie.ui.navigation.Navigator
+import app.brokoli5191.selkie.ui.navigation.PagesOnly
 import app.brokoli5191.selkie.ui.navigation.Route
 import app.brokoli5191.selkie.ui.theme.SelkieTheme
 import java.io.File
@@ -87,7 +86,7 @@ class SettingsPagesTest {
                 val controller = rememberNavController()
                 SelkieTheme(settings) {
                     NavHost(controller, startDestination = Route.Settings) {
-                        settingsPages(PageNavigator(controller))
+                        settingsPages(PagesOnly(controller))
                     }
                 }
             }
@@ -98,16 +97,6 @@ class SettingsPagesTest {
     fun tearDown() {
         stopKoin()
         queue.close()
-    }
-
-    private class PageNavigator(private val controller: NavHostController) : Navigator {
-        override fun open(route: Route) = controller.navigate(route)
-
-        override fun back() {
-            controller.popBackStack()
-        }
-
-        override fun download(links: List<String>) = Unit
     }
 
     private fun letAllFiles(mode: Int) =

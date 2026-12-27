@@ -1,5 +1,6 @@
 package app.brokoli5191.selkie.ui.navigation
 
+import app.brokoli5191.selkie.download.Task
 import kotlinx.serialization.Serializable
 
 /** A page of the app. Its properties say what is on it. */
@@ -27,8 +28,12 @@ sealed interface Route {
 
     @Serializable data object Cookies : Route
 
-    /** The built-in browser, where somebody can sign in. */
-    @Serializable data class SignIn(val url: String) : Route
+    /**
+     * The built-in browser, where somebody can sign in.
+     *
+     * @param taskId a download that needs the login and starts again afterwards
+     */
+    @Serializable data class SignIn(val url: String, val taskId: String? = null) : Route
 
     @Serializable data object Commands : Route
 
@@ -56,4 +61,7 @@ interface Navigator {
 
     /** Opens the sheet for new downloads. It asks for links if there are none. */
     fun download(links: List<String> = emptyList())
+
+    /** Lets somebody choose again for a [task] that has failed because of the first choice. */
+    fun chooseAgain(task: Task)
 }

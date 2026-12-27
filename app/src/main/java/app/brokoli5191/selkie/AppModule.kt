@@ -166,6 +166,7 @@ fun appModule(context: Context, scope: CoroutineScope): Module = module {
             networks = context.networkStates(),
             mobileDataAllowed = get<Settings>().flow(Connection.MobileData),
             isHeld = get<YtDlpUpdater>().holdsTasks,
+            repair = get<YtDlpUpdates>(),
         )
     }
     single {
@@ -190,7 +191,17 @@ fun appModule(context: Context, scope: CoroutineScope): Module = module {
     single { Reports(ytDlp = get()) }
 
     viewModel { HomeViewModel(get(), get(), get(), get(), get(), get(), get()) }
-    viewModel { SheetViewModel(get(), get(), get(), get(), get(), get<EngineSetup>().isSlow) }
+    viewModel {
+        SheetViewModel(
+            get(),
+            get(),
+            get(),
+            get(),
+            get(),
+            get<YtDlpUpdates>(),
+            get<EngineSetup>().isSlow,
+        )
+    }
     viewModel { HistoryViewModel(get(), get(), get(), get()) }
     viewModel { CommandsViewModel(get()) }
     viewModel { (id: Int) -> TemplateViewModel(id, get()) }

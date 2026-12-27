@@ -111,6 +111,8 @@ class MediaRunner(
         suspend fun run() {
             staging.info.delete()
             val item = task.media.item
+            // An old answer has nothing in it that a new yt-dlp has learned.
+            val asksAgain = item?.isPicked == true || task.wasRepaired
             output = connections.use { connection ->
                 val command =
                     arguments.download(
@@ -119,7 +121,7 @@ class MediaRunner(
                         preferences = preferences,
                         connection = connection,
                         staging = staging,
-                        known = if (item?.isPicked == true) null else knownInfo(task.url),
+                        known = if (asksAgain) null else knownInfo(task.url),
                     )
                 ytDlp.run(command, ::follow)
             }

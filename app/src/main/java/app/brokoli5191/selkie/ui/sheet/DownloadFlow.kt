@@ -19,21 +19,25 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.brokoli5191.selkie.R
+import app.brokoli5191.selkie.cookies.loginPageOf
 import app.brokoli5191.selkie.database.objects.CommandTemplate
+import app.brokoli5191.selkie.errors.Remedy
 import app.brokoli5191.selkie.links.linksInClipboard
 import app.brokoli5191.selkie.settings.DownloadKind
 import app.brokoli5191.selkie.settings.Memory
 import app.brokoli5191.selkie.settings.Settings
 import app.brokoli5191.selkie.ui.component.experimental.Sheet
 import app.brokoli5191.selkie.ui.component.experimental.SheetScope
+import app.brokoli5191.selkie.ui.component.openStorageSettings
+import app.brokoli5191.selkie.ui.cookies.SignInPage
 import app.brokoli5191.selkie.ui.format.FormatScreen
 import app.brokoli5191.selkie.ui.navigation.OverlayPages
 import app.brokoli5191.selkie.ui.playlist.PlaylistScreen
 import app.brokoli5191.selkie.ui.sheet.SheetState.Step
 
 /**
- * The way from links to downloads: a sheet, and two pages for those who want to choose more
- * exactly. It lies on top of whatever the window shows.
+ * The way from links to downloads: a sheet, pages for those who want to choose more exactly, and
+ * the built-in browser. It lies on top of whatever the window shows.
  *
  * @param onClosed called when there is nothing left to see
  */
@@ -48,6 +52,13 @@ fun DownloadFlow(viewModel: SheetViewModel, settings: Settings, onClosed: () -> 
         viewModel.close()
         onClosed()
     }
+    fun fix(remedy: Remedy) {
+        when (remedy) {
+            Remedy.SignIn -> viewModel.showSignIn()
+            Remedy.FreeSpace -> context.openStorageSettings()
+            else -> viewModel.fix(remedy)
+        }
+    }
 
     if (state.step.isOnSheet) {
         // The sheet also disappears when one of the pages takes its place.
@@ -55,7 +66,7 @@ fun DownloadFlow(viewModel: SheetViewModel, settings: Settings, onClosed: () -> 
             LeaveWhenDone(state, settings, leave = sheet::close)
             val actions =
                 remember(viewModel, settings, storage, sheet) {
-                    Actions(viewModel, settings, storage, sheet, context)
+                    Actions(viewModel, settings, storage, sheet, context, ::fix)
                 }
             SheetSteps(
                 state = state,
@@ -76,34 +87,40 @@ fun DownloadFlow(viewModel: SheetViewModel, settings: Settings, onClosed: () -> 
         key = SheetState::step,
         onBack = viewModel::back,
     ) { page ->
-        if (page.step == Step.Formats) {
-            AnswerPage(R.string.format_selection, page.answer, viewModel::ask, viewModel::back) {
-                if (it is Answer.Media) {
-                    FormatScreen(
-                        info = it.info,
-                        kind = page.kind,
-                        settings = settings,
-                        onDownload = { choice -> storage.use { viewModel.download(choice) } },
-                        onBack = viewModel::back,
-                        willFit = viewModel.willTakeSuggestion(page),
-                    )
+        when (page.step) {
+            Step.Formats ->
+                AnswerPage(R.string.format_selection, page.answer, ::fix, viewModel::back) {
+                    if (it is Answer.Media) {
+                        FormatScreen(
+                            info = it.info,
+                            kind = page.kind,
+                            settings = settings,
+                            onDownload = { choice -> storage.use { viewModel.download(choice) } },
+                            onBack = viewModel::back,
+                            willFit = viewModel.willTakeSuggestion(page),
+                        )
+                    }
                 }
-            }
-        } else {
-            AnswerPage(
-                title = R.string.choose_videos,
-                answer = page.playlist,
-                onAskAgain = viewModel::askForPlaylist,
-                onBack = viewModel::back,
-            ) {
-                if (it is Answer.Playlist) {
-                    PlaylistScreen(
-                        playlist = it.playlist,
-                        onDownload = { positions -> storage.use { viewModel.download(positions) } },
-                        onBack = viewModel::back,
-                    )
+
+            Step.SignIn ->
+                SignInPage(
+                    url = loginPageOf(page.links.first()),
+                    onDone = viewModel::signedIn,
+                    onBack = viewModel::back,
+                )
+
+            else ->
+                AnswerPage(R.string.choose_videos, page.playlist, ::fix, viewModel::back) {
+                    if (it is Answer.Playlist) {
+                        PlaylistScreen(
+                            playlist = it.playlist,
+                            onDownload = { positions ->
+                                storage.use { viewModel.download(positions) }
+                            },
+                            onBack = viewModel::back,
+                        )
+                    }
                 }
-            }
         }
     }
 }
@@ -161,6 +178,7 @@ private class Actions(
     private val storage: StorageAccess,
     private val sheet: SheetScope,
     private val context: Context,
+    private val fix: (Remedy) -> Unit,
 ) : SheetActions {
     override fun paste(): List<String> = context.linksInClipboard()
 
@@ -176,7 +194,9 @@ private class Actions(
 
     override fun choose(kind: DownloadKind) = viewModel.choose(kind)
 
-    override fun askAgain() = viewModel.ask()
+    override fun fix(remedy: Remedy) {
+        if (remedy == Remedy.SignIn) sheet.close { fix.invoke(remedy) } else fix.invoke(remedy)
+    }
 
     override fun showFormats() = sheet.close(viewModel::showFormats)
 

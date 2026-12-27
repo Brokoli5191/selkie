@@ -49,6 +49,8 @@ data class DownloadPreferences(
     val hiddenFolder: Boolean = false,
     /** Leaves no trace in the history. */
     val incognito: Boolean = false,
+    /** Downloads it even if the archive says that it is there already. */
+    val again: Boolean = false,
 )
 
 /** A part of a video, in seconds from its beginning. */

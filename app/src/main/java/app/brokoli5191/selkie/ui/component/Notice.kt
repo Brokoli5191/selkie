@@ -1,13 +1,16 @@
 package app.brokoli5191.selkie.ui.component
 
 import androidx.annotation.DrawableRes
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -16,9 +19,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import app.brokoli5191.selkie.ui.theme.SelkieShapes
+import app.brokoli5191.selkie.ui.theme.problem
 
 /** What a [Notice] is about. */
 enum class NoticeKind {
@@ -28,7 +31,12 @@ enum class NoticeKind {
     Problem,
 }
 
-/** Something to know before going on, with at most one thing to do about it. */
+/**
+ * Something to know before going on.
+ *
+ * @param action the one thing to do about it
+ * @param quietAction something else for those who want to know more
+ */
 @Composable
 fun Notice(
     text: String,
@@ -38,8 +46,15 @@ fun Notice(
     kind: NoticeKind = NoticeKind.Hint,
     action: String? = null,
     onAction: () -> Unit = {},
+    quietAction: String? = null,
+    onQuietAction: () -> Unit = {},
 ) {
-    Surface(modifier.fillMaxWidth(), shape = SelkieShapes.Card, color = kind.container) {
+    Surface(
+        modifier = modifier.fillMaxWidth(),
+        shape = SelkieShapes.Card,
+        color = kind.container,
+        contentColor = kind.content,
+    ) {
         Row(Modifier.padding(start = 20.dp, top = 18.dp, end = 20.dp, bottom = 14.dp)) {
             Icon(painterResource(icon), contentDescription = null)
             Column(Modifier.padding(start = 16.dp)) {
@@ -55,22 +70,36 @@ fun Notice(
                     modifier = Modifier.padding(bottom = 4.dp),
                     style = MaterialTheme.typography.bodyMedium,
                 )
-                if (action != null) {
-                    Button(
-                        onClick = onAction,
-                        shapes = ButtonDefaults.shapes(),
+                if (action != null || quietAction != null) {
+                    FlowRow(
                         modifier = Modifier.padding(top = 8.dp),
-                        colors =
-                            ButtonDefaults.buttonColors(
-                                containerColor = kind.button,
-                                contentColor = contentColorFor(kind.button),
-                            ),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
                     ) {
-                        Text(action, textAlign = TextAlign.Center)
+                        action?.let { Action(it, onAction, kind) }
+                        val color = LocalContentColor.current
+                        quietAction?.let {
+                            if (action == null) InlineButton(it, onQuietAction, color)
+                            else DialogButton(it, onQuietAction, color = color)
+                        }
                     }
                 }
             }
         }
+    }
+}
+
+@Composable
+private fun Action(text: String, onClick: () -> Unit, kind: NoticeKind) {
+    Button(
+        onClick = onClick,
+        shapes = ButtonDefaults.shapes(),
+        colors =
+            ButtonDefaults.buttonColors(
+                containerColor = kind.button,
+                contentColor = contentColorFor(kind.button),
+            ),
+    ) {
+        Text(text)
     }
 }
 
@@ -79,7 +108,15 @@ private val NoticeKind.container: Color
     get() =
         when (this) {
             NoticeKind.Hint -> MaterialTheme.colorScheme.secondaryContainer
-            NoticeKind.Problem -> MaterialTheme.colorScheme.errorContainer
+            NoticeKind.Problem -> MaterialTheme.colorScheme.problem
+        }
+
+private val NoticeKind.content: Color
+    @Composable
+    get() =
+        when (this) {
+            NoticeKind.Hint -> MaterialTheme.colorScheme.onSecondaryContainer
+            NoticeKind.Problem -> MaterialTheme.colorScheme.onErrorContainer
         }
 
 private val NoticeKind.button: Color

@@ -28,6 +28,7 @@ import app.brokoli5191.selkie.database.objects.CommandTemplate
 import app.brokoli5191.selkie.database.objects.OptionShortcut
 import app.brokoli5191.selkie.settings.Behavior
 import app.brokoli5191.selkie.ui.fakeSettings
+import app.brokoli5191.selkie.ui.navigation.RecordingNavigator
 import app.brokoli5191.selkie.ui.navigation.Route
 import app.brokoli5191.selkie.ui.theme.SelkieTheme
 import app.brokoli5191.selkie.ui.theme.selkieColors

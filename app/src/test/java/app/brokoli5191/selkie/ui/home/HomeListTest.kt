@@ -88,6 +88,16 @@ class HomeListTest {
     }
 
     @Test
+    fun `an update runs or waits like everything else`() {
+        fun updating(isWaiting: Boolean) = TaskState.UpdatingYtDlp(TestQueue.ERROR, isWaiting)
+
+        assertEquals(
+            listOf(Kind.Running to listOf("a"), Kind.Waiting to listOf("b")),
+            sections(listOf(task("a", updating(false)), task("b", updating(true)))),
+        )
+    }
+
+    @Test
     fun `a new day begins at midnight where the user is`() {
         val entries = listOf(entry(2, afterMidnight), entry(1, lateEvening), entry(0, null))
 

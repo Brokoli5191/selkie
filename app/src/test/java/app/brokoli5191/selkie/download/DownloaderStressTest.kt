@@ -116,7 +116,15 @@ class DownloaderStressTest {
         val runner = BusyRunner()
         val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
         val downloader =
-            Downloader(scope, runner, FakeTaskStore(), flowOf(WIFI), flowOf(false), flowOf(false))
+            Downloader(
+                scope = scope,
+                runner = runner,
+                store = FakeTaskStore(),
+                networks = flowOf(WIFI),
+                mobileDataAllowed = flowOf(false),
+                isHeld = flowOf(false),
+                repair = FakeYtDlpRepair(),
+            )
 
         withTimeout(60.seconds) {
             downloader.enqueue(List(300) { task(it) })

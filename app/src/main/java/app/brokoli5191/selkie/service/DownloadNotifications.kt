@@ -14,6 +14,7 @@ import app.brokoli5191.selkie.R
 import app.brokoli5191.selkie.download.Progress
 import app.brokoli5191.selkie.download.Task
 import app.brokoli5191.selkie.download.TaskState
+import app.brokoli5191.selkie.errors.Remedy
 import app.brokoli5191.selkie.storage.SavedFiles
 import java.text.NumberFormat
 import kotlin.math.roundToInt
@@ -109,6 +110,9 @@ class DownloadNotifications(
         if (task.state == TaskState.LookingUp) {
             return texts.getString(R.string.status_fetching_video_info)
         }
+        (task.state as? TaskState.UpdatingYtDlp)?.let {
+            return texts.getString(ytDlpUpdateText(it.isWaiting))
+        }
         if (progress?.stage == Progress.Stage.Processing) {
             return texts.getString(R.string.state_processing)
         }
@@ -136,11 +140,29 @@ class DownloadNotifications(
                     .setContentText(texts.getString(R.string.download_finish_notification))
                     .setContentIntent(state.files.firstOrNull()?.let(::openFile) ?: openApp())
 
-            is TaskState.Failed ->
+            is TaskState.Failed -> {
+                val title = texts.getString(state.error.title)
+                val advice = texts.getString(state.error.advice(task.wasRepaired))
                 builder
-                    .setContentText(texts.getString(state.error.step.message))
+                    .setContentText(title)
+                    .setStyle(NotificationCompat.BigTextStyle().bigText("$title. $advice"))
                     .setContentIntent(openApp())
-                    .addAction(0, texts.getString(R.string.retry), retry(task))
+                when (task.remedy) {
+                    Remedy.Retry,
+                    Remedy.ShowDetails ->
+                        builder.addAction(0, texts.getString(R.string.retry), retry(task))
+
+                    Remedy.UpdateAndRetry ->
+                        builder.addAction(
+                            0,
+                            texts.getString(R.string.update_and_retry),
+                            updateAndRetry(task),
+                        )
+
+                    // Everything else needs the app.
+                    else -> Unit
+                }
+            }
 
             else -> return
         }
@@ -179,6 +201,8 @@ class DownloadNotifications(
     private fun cancelAll() = broadcast(TaskActionReceiver.ACTION_CANCEL_ALL)
 
     private fun retry(task: Task) = broadcast(TaskActionReceiver.ACTION_RETRY, task)
+
+    private fun updateAndRetry(task: Task) = broadcast(TaskActionReceiver.ACTION_UPDATE, task)
 
     private fun broadcast(action: String, task: Task? = null): PendingIntent {
         // Without the ID in the data Android would take the intents of all tasks for the same.

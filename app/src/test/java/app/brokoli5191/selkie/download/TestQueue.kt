@@ -96,6 +96,7 @@ class TestQueue(
     network: NetworkState = WIFI,
 ) {
     val runner = FakeTaskRunner()
+    val repair = FakeYtDlpRepair()
     val networks = MutableStateFlow(network)
     val mobileDataAllowed = MutableStateFlow(false)
     val isHeld = MutableStateFlow(false)
@@ -107,6 +108,7 @@ class TestQueue(
             networks = networks,
             mobileDataAllowed = mobileDataAllowed,
             isHeld = isHeld,
+            repair = repair,
             dispatcher = StandardTestDispatcher(test.testScheduler),
             now = { 1_000_000 + test.currentTime },
         )
@@ -130,5 +132,7 @@ class TestQueue(
         test.runCurrent()
     }
 
-    fun stateOf(id: Int): TaskState? = downloader.tasks.value.find { it.id == "$id" }?.state
+    fun stateOf(id: Int): TaskState? = taskOf(id)?.state
+
+    fun taskOf(id: Int): Task? = downloader.tasks.value.find { it.id == "$id" }
 }

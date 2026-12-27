@@ -5,13 +5,13 @@ import android.content.Context
 import android.os.Looper
 import app.brokoli5191.selkie.download.DownloadPreferences
 import app.brokoli5191.selkie.download.Downloader
+import app.brokoli5191.selkie.download.FakeYtDlpRepair
 import app.brokoli5191.selkie.download.Progress
 import app.brokoli5191.selkie.download.Task
 import app.brokoli5191.selkie.download.TaskError
 import app.brokoli5191.selkie.download.TaskRunner
 import app.brokoli5191.selkie.download.TaskState
 import app.brokoli5191.selkie.download.TaskStore
-import app.brokoli5191.selkie.errors.ErrorCategory
 import app.brokoli5191.selkie.net.NetworkState
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
@@ -30,6 +30,7 @@ class TestQueue(stored: List<Task> = emptyList()) {
     val scope = CoroutineScope(SupervisorJob() + StandardTestDispatcher(scheduler))
     val network = MutableStateFlow(NetworkState(isConnected = true))
     val isHeld = MutableStateFlow(false)
+    val repair = FakeYtDlpRepair()
     private val runs = mutableMapOf<String, Run>()
 
     val downloader =
@@ -40,6 +41,7 @@ class TestQueue(stored: List<Task> = emptyList()) {
             networks = network,
             mobileDataAllowed = MutableStateFlow(false),
             isHeld = isHeld,
+            repair = repair,
             dispatcher = StandardTestDispatcher(scheduler),
         )
 
@@ -59,7 +61,7 @@ class TestQueue(stored: List<Task> = emptyList()) {
     fun complete(task: Task, vararg files: String) =
         end(task, TaskRunner.Result.Completed(files.asList()))
 
-    fun fail(task: Task) = end(task, TaskRunner.Result.Failed(ERROR))
+    fun fail(task: Task, error: TaskError = ERROR) = end(task, TaskRunner.Result.Failed(error))
 
     private fun end(task: Task, result: TaskRunner.Result) {
         runs.getValue(task.id).result.complete(result)
@@ -100,7 +102,7 @@ class TestQueue(stored: List<Task> = emptyList()) {
     }
 
     companion object {
-        val ERROR = TaskError.of(ErrorCategory.Unavailable, "gone", TaskError.Step.Download)
+        val ERROR = TaskError(message = "gone", step = TaskError.Step.Download)
     }
 }
 

@@ -19,7 +19,5 @@
     <string name="use_mobile_data">Use mobile data</string>
     <!-- After deleting unfinished downloads. %s is a size, for example "120 MB" -->
     <string name="freed_space">Freed %s</string>
-    <string name="error_playlist">This link leads to a playlist. Choose what you want to download from it.</string>
-    <string name="error_already_in_archive">This is in the download archive already, so yt-dlp skipped it.</string>
     <string name="folder_not_supported">Selkie can only save in folders on the internal storage. For an SD card there is a setting of its own.</string>
 </resources>

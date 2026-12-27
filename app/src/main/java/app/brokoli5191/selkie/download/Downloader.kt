@@ -38,6 +38,7 @@ import kotlinx.coroutines.withTimeoutOrNull
  *
  * @param mobileDataAllowed the setting for all tasks
  * @param isHeld while true, no new task is started
+ * @param repair for tasks that fail because yt-dlp is too old
  */
 class Downloader(
     private val scope: CoroutineScope,
@@ -46,6 +47,7 @@ class Downloader(
     private val networks: Flow<NetworkState>,
     private val mobileDataAllowed: Flow<Boolean>,
     private val isHeld: Flow<Boolean>,
+    private val repair: YtDlpRepair,
     dispatcher: CoroutineDispatcher = Dispatchers.Default,
     private val now: () -> Long = System::currentTimeMillis,
 ) {
@@ -88,9 +90,25 @@ class Downloader(
         if (state.isActive) copy(state = TaskState.Canceled(progress.value[id]?.fraction)) else this
 
     /** Starts a stopped task again. It continues where it was. */
-    fun restart(id: String) =
+    fun restart(id: String) = change(id) { if (it.state.isStopped) it.startedAgain() else it }
+
+    /** The same for a task that was skipped because the archive knows it already. */
+    fun restartInSpiteOfArchive(id: String) =
         change(id) {
-            if (it.state.isStopped) it.copy(state = TaskState.Queued, queuedAt = now()) else it
+            val job = it.job
+            if (!it.state.isStopped || job !is Task.Job.Media) return@change it
+            it.startedAgain().copy(job = job.copy(preferences = job.preferences.copy(again = true)))
+        }
+
+    private fun Task.startedAgain() =
+        copy(state = TaskState.Queued, queuedAt = now(), wasRepaired = false)
+
+    /** Gets the newest yt-dlp for a failed task and starts it again. */
+    fun updateAndRestart(id: String) =
+        change(id) {
+            val state = it.state
+            if (state is TaskState.Failed) it.copy(state = TaskState.UpdatingYtDlp(state.error))
+            else it
         }
 
     /** Lets a single task use mobile data although the settings forbid it. */
@@ -146,11 +164,17 @@ class Downloader(
     )
 
     private fun arrange(situation: Situation) {
-        mutableTasks.update { tasks -> tasks.map { it.adaptedTo(situation) } }
+        mutableTasks.update { tasks ->
+            val isBusy = tasks.any { it.state.usesYtDlp }
+            tasks.map { it.adaptedTo(situation).waitingFor(isBusy) }
+        }
 
         val tasks = mutableTasks.value
         val running = tasks.filter { it.state.isRunning }.mapTo(mutableSetOf(), Task::id)
         jobs.forEach { (id, job) -> if (id !in running) job.cancel() }
+        tasks
+            .filter { it.state is TaskState.UpdatingYtDlp && it.id !in jobs }
+            .forEach { task -> launchFor(task) { updateYtDlpFor(task) } }
 
         if (situation.isHeld) return
         // A canceled job still counts, its programs may need a moment to end.
@@ -180,6 +204,13 @@ class Downloader(
         }
     }
 
+    /** The new yt-dlp can only take the place of the old one when nobody uses that any more. */
+    private fun Task.waitingFor(isBusy: Boolean): Task {
+        val state = state
+        return if (state !is TaskState.UpdatingYtDlp || state.isWaiting == isBusy) this
+        else copy(state = state.copy(isWaiting = isBusy))
+    }
+
     private fun start(task: Task) {
         val isKnown = task.info.streams.isNotEmpty() || task.job is Task.Job.Command
         change(task.id) {
@@ -187,25 +218,33 @@ class Downloader(
             if (it.state != TaskState.Queued) it
             else it.copy(state = if (isKnown) TaskState.Downloading else TaskState.LookingUp)
         }
-        val job =
-            scope.launch(queue) {
-                val networkAtStart = networkChanges.value
-                val result = run(task)
-                val isInterrupted = result.isNetworkProblem && hasLostNetwork(networkAtStart)
-                // If the connection is gone, the task has to wait for it from now on.
-                if (isInterrupted) network.value = latestNetwork
-                change(task.id) {
-                    when {
-                        // The files are in their place, even if somebody pressed "Cancel" just now.
-                        result is TaskRunner.Result.Completed ->
-                            it.copy(state = TaskState.Completed(result.files))
+        launchFor(task) {
+            val networkAtStart = networkChanges.value
+            val ytDlpAtStart = repair.version
+            val result = run(task)
+            if (result.isOutdated && !task.wasRepaired) {
+                giveSecondChance(task.id, (result as TaskRunner.Result.Failed).error, ytDlpAtStart)
+                return@launchFor
+            }
+            val isInterrupted = result.isNetworkProblem && hasLostNetwork(networkAtStart)
+            // If the connection is gone, the task has to wait for it from now on.
+            if (isInterrupted) network.value = latestNetwork
+            change(task.id) {
+                when {
+                    // The files are in their place, even if somebody pressed "Cancel" just now.
+                    result is TaskRunner.Result.Completed ->
+                        it.copy(state = TaskState.Completed(result.files))
 
-                        !it.state.isRunning -> it
-                        isInterrupted -> it.copy(state = TaskState.Queued)
-                        else -> it.copy(state = result.toState())
-                    }
+                    !it.state.isRunning -> it
+                    isInterrupted -> it.copy(state = TaskState.Queued)
+                    else -> it.copy(state = result.toState())
                 }
             }
+        }
+    }
+
+    private fun launchFor(task: Task, work: suspend CoroutineScope.() -> Unit) {
+        val job = scope.launch(queue, block = work)
         jobs[task.id] = job
         // Not in a finally block, that would be skipped if the job is canceled before it begins.
         job.invokeOnCompletion {
@@ -216,6 +255,41 @@ class Downloader(
             }
         }
     }
+
+    /** Lets a task try again if there is a yt-dlp by now that may understand the website. */
+    private suspend fun giveSecondChance(id: String, error: TaskError, failedVersion: String) {
+        val result =
+            repair.repair(failedVersion) {
+                change(id) {
+                    if (it.state.isRunning) it.copy(state = TaskState.UpdatingYtDlp(error)) else it
+                }
+            }
+        change(id) {
+            when {
+                !it.state.isRunning -> it
+                result == YtDlpRepair.Result.Repaired ->
+                    it.copy(state = TaskState.Queued, wasRepaired = true)
+
+                else ->
+                    it.copy(
+                        state = TaskState.Failed(error),
+                        wasRepaired = result == YtDlpRepair.Result.NothingNewer,
+                    )
+            }
+        }
+    }
+
+    /** The user has asked for it, so the task gets another chance in any case. */
+    private suspend fun updateYtDlpFor(task: Task) {
+        val isNewest = repair.update()
+        change(task.id) {
+            if (it.state !is TaskState.UpdatingYtDlp) it
+            else it.copy(state = TaskState.Queued, queuedAt = now(), wasRepaired = isNewest)
+        }
+    }
+
+    private val TaskRunner.Result.isOutdated: Boolean
+        get() = this is TaskRunner.Result.Failed && error.category == ErrorCategory.ExtractorBroken
 
     private val TaskRunner.Result.isNetworkProblem: Boolean
         get() = this is TaskRunner.Result.Failed && error.category == ErrorCategory.Network
@@ -284,12 +358,16 @@ class Downloader(
      * is not there any more, or the user has closed it on purpose. A task that waits for a network
      * is different, it was told to wait.
      */
-    private fun Task.afterRestart(): Task =
-        if (state.isRunning || state == TaskState.Queued) {
-            copy(state = TaskState.Canceled(isInterrupted = true))
-        } else {
-            this
+    private fun Task.afterRestart(): Task {
+        val state = state
+        return when {
+            state is TaskState.UpdatingYtDlp -> copy(state = TaskState.Failed(state.error))
+            state.isRunning || state == TaskState.Queued ->
+                copy(state = TaskState.Canceled(isInterrupted = true))
+
+            else -> this
         }
+    }
 
     companion object {
         const val MAX_RUNNING = 3

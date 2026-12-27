@@ -12,6 +12,7 @@ import androidx.lifecycle.Lifecycle
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.rememberNavController
+import app.brokoli5191.selkie.download.Task
 import app.brokoli5191.selkie.settings.Memory
 import app.brokoli5191.selkie.settings.Settings
 import app.brokoli5191.selkie.ui.about.aboutPages
@@ -81,4 +82,6 @@ private class PageNavigator(
     }
 
     override fun download(links: List<String>) = sheet.open(links)
+
+    override fun chooseAgain(task: Task) = sheet.chooseAgain(task)
 }

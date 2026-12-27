@@ -1,0 +1,278 @@
+package app.brokoli5191.selkie.download
+
+import app.brokoli5191.selkie.errors.ErrorCategory
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.runCurrent
+import kotlinx.coroutines.test.runTest
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+/** What the queue does when yt-dlp is too old for a website. */
+@OptIn(ExperimentalCoroutinesApi::class)
+class DownloaderRepairTest {
+    private val broken = failure(ErrorCategory.ExtractorBroken)
+    private val updating = TaskState.UpdatingYtDlp(broken.error)
+    private val failed = TaskState.Failed(broken.error)
+
+    private fun TestScope.queueWithRepair() = TestQueue(this).apply { repair.isAllowed = true }
+
+    private fun TestScope.finishUpdate(queue: TestQueue, version: String?) {
+        queue.repair.finish(version)
+        runCurrent()
+    }
+
+    @Test
+    fun `a task tries again with a newer yt-dlp`() = runTest {
+        val queue = queueWithRepair()
+        queue.enqueue(1)
+
+        queue.finish(1, broken)
+        assertEquals(updating, queue.stateOf(1))
+        assertTrue(queue.runner.active.isEmpty())
+
+        finishUpdate(queue, "2")
+        assertEquals(listOf("1"), queue.runner.activeIds)
+        queue.finish(1)
+        assertEquals(TaskState.Completed(listOf("/video.mp4")), queue.stateOf(1))
+    }
+
+    @Test
+    fun `an update has to wait until nobody uses the old yt-dlp`() = runTest {
+        val queue = queueWithRepair()
+        queue.enqueue(1, 2)
+
+        queue.finish(1, broken)
+        assertEquals(updating.copy(isWaiting = true), queue.stateOf(1))
+
+        queue.finish(2)
+        assertEquals(updating, queue.stateOf(1))
+    }
+
+    @Test
+    fun `there is no third attempt`() = runTest {
+        val queue = queueWithRepair()
+        queue.enqueue(1)
+        queue.finish(1, broken)
+        finishUpdate(queue, "2")
+
+        queue.finish(1, broken)
+
+        assertEquals(failed, queue.stateOf(1))
+        assertEquals(2, queue.runner.runs.size)
+        assertEquals(1, queue.repair.updates)
+    }
+
+    @Test
+    fun `without a newer version there is no point in trying again`() = runTest {
+        val queue = queueWithRepair()
+        queue.enqueue(1)
+        queue.finish(1, broken)
+
+        finishUpdate(queue, "1")
+
+        assertEquals(failed, queue.stateOf(1))
+        assertTrue(queue.taskOf(1)!!.wasRepaired)
+        assertEquals(1, queue.runner.runs.size)
+    }
+
+    @Test
+    fun `an update that fails leaves the first error`() = runTest {
+        val queue = queueWithRepair()
+        queue.enqueue(1)
+        queue.finish(1, broken)
+
+        finishUpdate(queue, null)
+
+        assertEquals(failed, queue.stateOf(1))
+        assertFalse(queue.taskOf(1)!!.wasRepaired)
+        assertEquals(1, queue.runner.runs.size)
+    }
+
+    @Test
+    fun `nothing else leads to an update`() = runTest {
+        for (category in ErrorCategory.entries - ErrorCategory.ExtractorBroken) {
+            val queue = queueWithRepair()
+            queue.enqueue(1)
+
+            queue.finish(1, failure(category))
+            testScheduler.advanceTimeBy(5_000)
+
+            assertEquals(TaskState.Failed(failure(category).error), queue.stateOf(1))
+            assertEquals(0, queue.repair.updates)
+        }
+    }
+
+    @Test
+    fun `fails at once if no update is allowed`() = runTest {
+        val queue = TestQueue(this)
+        queue.enqueue(1)
+
+        queue.finish(1, broken)
+
+        assertEquals(failed, queue.stateOf(1))
+        assertFalse(queue.taskOf(1)!!.wasRepaired)
+        assertEquals(0, queue.repair.updates)
+    }
+
+    @Test
+    fun `tasks that fail together wait for the same update`() = runTest {
+        val queue = queueWithRepair()
+        queue.enqueue(1, 2, 3)
+        queue.finish(1, broken)
+        queue.finish(3, broken)
+        assertEquals(listOf("2"), queue.runner.activeIds)
+
+        finishUpdate(queue, "2")
+
+        assertEquals(1, queue.repair.updates)
+        assertEquals(listOf("2", "1", "3"), queue.runner.activeIds)
+    }
+
+    @Test
+    fun `whoever began with the old version needs no update of its own`() = runTest {
+        val queue = TestQueue(this)
+        queue.enqueue(1)
+        queue.repair.version = "2"
+
+        queue.finish(1, broken)
+
+        assertEquals(listOf("1"), queue.runner.activeIds)
+        assertEquals(0, queue.repair.updates)
+        queue.finish(1, broken)
+        assertEquals(failed, queue.stateOf(1))
+    }
+
+    @Test
+    fun `a task that is canceled during the update stays canceled`() = runTest {
+        val queue = queueWithRepair()
+        queue.enqueue(1)
+        queue.finish(1, broken)
+
+        queue.downloader.cancel("1")
+        runCurrent()
+        finishUpdate(queue, "2")
+
+        assertEquals(TaskState.Canceled(), queue.stateOf(1))
+        assertEquals(1, queue.runner.runs.size)
+    }
+
+    @Test
+    fun `a task that is removed during the update is gone`() = runTest {
+        val queue = queueWithRepair()
+        queue.enqueue(1)
+        queue.finish(1, broken)
+
+        queue.downloader.remove("1")
+        runCurrent()
+        finishUpdate(queue, "2")
+
+        assertNull(queue.stateOf(1))
+        assertEquals(listOf("run 1", "stop 1", "clean up 1"), queue.runner.events)
+    }
+
+    @Test
+    fun `goes on after the connection was lost during the update`() = runTest {
+        val queue = queueWithRepair()
+        queue.enqueue(1)
+        queue.finish(1, broken)
+
+        queue.change(OFFLINE)
+        testScheduler.advanceTimeBy(5_000)
+        assertEquals(TaskState.WaitingForNetwork(TaskState.Reason.Offline), queue.stateOf(1))
+        queue.change(WIFI)
+
+        assertEquals(listOf("1"), queue.runner.activeIds)
+    }
+
+    @Test
+    fun `whoever asks for an update gets another attempt in any case`() = runTest {
+        for ((version, isNewest) in listOf("2" to true, "1" to true, null to false)) {
+            val queue = TestQueue(this)
+            queue.enqueue(1)
+            queue.finish(1, broken)
+
+            queue.downloader.updateAndRestart("1")
+            runCurrent()
+            assertEquals(updating, queue.stateOf(1))
+            finishUpdate(queue, version)
+
+            assertEquals(listOf("1"), queue.runner.activeIds)
+            queue.finish(1, broken)
+            assertEquals(failed, queue.stateOf(1))
+            assertEquals(isNewest, queue.taskOf(1)!!.wasRepaired)
+        }
+    }
+
+    @Test
+    fun `an update that somebody asked for begins although no task may start`() = runTest {
+        val queue = TestQueue(this)
+        queue.enqueue(1)
+        queue.finish(1, broken)
+        queue.isHeld.value = true
+        runCurrent()
+
+        queue.downloader.updateAndRestart("1")
+        runCurrent()
+        assertEquals(1, queue.repair.updates)
+
+        finishUpdate(queue, "2")
+        assertEquals(TaskState.Queued, queue.stateOf(1))
+        queue.isHeld.value = false
+        runCurrent()
+        assertEquals(listOf("1"), queue.runner.activeIds)
+    }
+
+    @Test
+    fun `only a failed task can be repaired`() = runTest {
+        val queue = TestQueue(this)
+        queue.enqueue(1, 2)
+        queue.finish(1)
+        queue.downloader.cancel("2")
+        runCurrent()
+
+        queue.downloader.updateAndRestart("1")
+        queue.downloader.updateAndRestart("2")
+        runCurrent()
+
+        assertEquals(0, queue.repair.updates)
+    }
+
+    @Test
+    fun `starting a task by hand gives it a new chance`() = runTest {
+        val queue = queueWithRepair()
+        queue.enqueue(1)
+        queue.finish(1, broken)
+        finishUpdate(queue, "2")
+        queue.finish(1, broken)
+
+        queue.downloader.restart("1")
+        runCurrent()
+
+        assertFalse(queue.runner.latest(1).task.wasRepaired)
+    }
+
+    @Test
+    fun `an update that was cut off by the end of the app has failed`() = runTest {
+        val queue = TestQueue(this, FakeTaskStore(listOf(task(1, updating))))
+
+        assertEquals(failed, queue.stateOf(1))
+        assertTrue(queue.runner.runs.isEmpty())
+    }
+
+    @Test
+    fun `a task can go on in spite of the archive`() = runTest {
+        val queue = TestQueue(this)
+        queue.enqueue(1)
+        queue.finish(1, failure(ErrorCategory.AlreadyInArchive))
+
+        queue.downloader.restartInSpiteOfArchive("1")
+        runCurrent()
+
+        val job = queue.runner.latest(1).task.job as Task.Job.Media
+        assertTrue(job.preferences.again)
+    }
+}

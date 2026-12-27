@@ -21,6 +21,11 @@ class TaskActionReceiver : BroadcastReceiver(), KoinComponent {
                 notifications.hideResult(taskId)
                 downloader.restart(taskId)
             }
+
+            ACTION_UPDATE -> {
+                notifications.hideResult(taskId)
+                downloader.updateAndRestart(taskId)
+            }
         }
     }
 
@@ -28,5 +33,6 @@ class TaskActionReceiver : BroadcastReceiver(), KoinComponent {
         const val ACTION_CANCEL = "app.brokoli5191.selkie.action.CANCEL"
         const val ACTION_CANCEL_ALL = "app.brokoli5191.selkie.action.CANCEL_ALL"
         const val ACTION_RETRY = "app.brokoli5191.selkie.action.RETRY"
+        const val ACTION_UPDATE = "app.brokoli5191.selkie.action.UPDATE"
     }
 }

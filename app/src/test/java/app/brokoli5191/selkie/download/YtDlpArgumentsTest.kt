@@ -115,6 +115,15 @@ class YtDlpArgumentsTest {
         assertEquals("/a.txt", command.valueOf("--download-archive"))
     }
 
+    @Test
+    fun `the archive is left out for whoever wants the same once more`() {
+        val connection = ConnectionSettings(archive = File("/a.txt"))
+
+        val again = download(DownloadPreferences(again = true), connection = connection)
+
+        assertFalse("--download-archive" in again)
+    }
+
     // An archive must not hide a video from somebody who only wants to look at it.
     @Test
     fun `a lookup ignores the archive`() {

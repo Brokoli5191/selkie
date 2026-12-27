@@ -14,7 +14,7 @@ import app.brokoli5191.selkie.settings.StartType
 import app.brokoli5191.selkie.settings.Subtitles
 import app.brokoli5191.selkie.settings.Updates
 import app.brokoli5191.selkie.ui.fakeSettings
-import app.brokoli5191.selkie.ui.navigation.Navigator
+import app.brokoli5191.selkie.ui.navigation.RecordingNavigator
 import app.brokoli5191.selkie.ui.navigation.Route
 import app.brokoli5191.selkie.ui.theme.SelkieTheme
 import org.junit.Assert.assertEquals
@@ -32,17 +32,7 @@ class SettingsScreenTest {
     @get:Rule val compose = createComposeRule()
 
     private val settings = fakeSettings()
-    private val opened = mutableListOf<Route>()
-    private val navigator =
-        object : Navigator {
-            override fun open(route: Route) {
-                opened += route
-            }
-
-            override fun back() = Unit
-
-            override fun download(links: List<String>) = Unit
-        }
+    private val navigator = RecordingNavigator()
 
     @Before
     fun show() {
@@ -78,7 +68,7 @@ class SettingsScreenTest {
 
         for (title in pages.keys) compose.onNodeWithText(title).performClick()
 
-        assertEquals(pages.values.toList(), opened)
+        assertEquals(pages.values.toList(), navigator.opened)
     }
 
     @Test

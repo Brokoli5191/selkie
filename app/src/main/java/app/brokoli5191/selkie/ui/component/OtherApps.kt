@@ -1,11 +1,10 @@
 package app.brokoli5191.selkie.ui.component
 
 import android.content.ActivityNotFoundException
-import android.content.ClipData
-import android.content.ClipboardManager
 import android.content.Context
 import android.content.Intent
-import android.os.Build
+import android.provider.Settings
+import android.widget.Toast
 import androidx.annotation.StringRes
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.Composable
@@ -13,7 +12,6 @@ import androidx.compose.runtime.Stable
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.platform.LocalContext
-import androidx.core.content.getSystemService
 import androidx.core.net.toUri
 import app.brokoli5191.selkie.R
 import app.brokoli5191.selkie.storage.SavedFiles
@@ -47,14 +45,11 @@ class OtherApps(
 
     fun openPage(url: String) = start(Intent(Intent.ACTION_VIEW, url.toUri()))
 
+    fun openStorageSettings() = start(StorageSettings)
+
     /** @param done what to say if Android does not say anything itself */
     fun copy(text: String, @StringRes done: Int) {
-        context
-            .getSystemService<ClipboardManager>()!!
-            .setPrimaryClip(
-                ClipData.newPlainText(null, text),
-            )
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) say(done)
+        if (!context.copyToClipboard(text)) say(done)
     }
 
     /** @param intentOf returns null if the files are gone */
@@ -75,6 +70,18 @@ class OtherApps(
 
     fun say(@StringRes text: Int) {
         scope.launch { snackbars.showSnackbar(context.getString(text)) }
+    }
+}
+
+/** Shows what takes up the space on the phone. */
+private val StorageSettings = Intent(Settings.ACTION_INTERNAL_STORAGE_SETTINGS)
+
+/** For where there is no place for a snackbar. */
+fun Context.openStorageSettings() {
+    try {
+        startActivity(StorageSettings)
+    } catch (_: ActivityNotFoundException) {
+        Toast.makeText(this, R.string.no_app_for_this, Toast.LENGTH_SHORT).show()
     }
 }
 

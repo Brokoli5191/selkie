@@ -38,10 +38,13 @@ import app.brokoli5191.selkie.R
 import app.brokoli5191.selkie.download.Progress
 import app.brokoli5191.selkie.download.Task
 import app.brokoli5191.selkie.download.TaskState
+import app.brokoli5191.selkie.errors.Remedy
+import app.brokoli5191.selkie.service.label
 import app.brokoli5191.selkie.service.title
-import app.brokoli5191.selkie.ui.component.DialogButton
+import app.brokoli5191.selkie.service.ytDlpUpdateText
 import app.brokoli5191.selkie.ui.component.DownloadProgress
 import app.brokoli5191.selkie.ui.component.IconAction
+import app.brokoli5191.selkie.ui.component.InlineButton
 import app.brokoli5191.selkie.ui.component.MediaPreview
 import app.brokoli5191.selkie.ui.component.MediaRow
 import app.brokoli5191.selkie.ui.component.MediaTitle
@@ -69,6 +72,9 @@ interface DownloadActions {
     fun restart(task: Task)
 
     fun allowMobileData(task: Task)
+
+    /** Does what helps against the error of [task]. */
+    fun fix(task: Task, remedy: Remedy)
 }
 
 /** How much space a download gets. */
@@ -173,15 +179,23 @@ private fun RestingDownload(
         pictureModifier = picture,
     ) {
         Status(item, isFileGone)
-        val state = (item as? HomeItem.InQueue)?.task?.state
-        if (state == TaskState.WaitingForNetwork(TaskState.Reason.MobileData)) {
-            DialogButton(
-                text = stringResource(R.string.use_mobile_data),
-                onClick = { actions.allowMobileData(item.task) },
-                modifier = Modifier.offset(x = (-12).dp),
-            )
-        }
+        if (item is HomeItem.InQueue) Suggestion(item.task, actions)
     }
+}
+
+/** What helps if a download cannot go on by itself and trying again is not enough. */
+@Composable
+private fun Suggestion(task: Task, actions: DownloadActions) {
+    val remedy = task.remedy
+    val (label, action) =
+        when {
+            task.state == TaskState.WaitingForNetwork(TaskState.Reason.MobileData) ->
+                R.string.use_mobile_data to { actions.allowMobileData(task) }
+
+            remedy == null || remedy == Remedy.Retry || remedy == Remedy.ShowDetails -> return
+            else -> remedy.label to { actions.fix(task, remedy) }
+        }
+    InlineButton(stringResource(label), action)
 }
 
 @Composable
@@ -218,7 +232,7 @@ private fun ItemAction(item: HomeItem, actions: DownloadActions) {
     val task = (item as? HomeItem.InQueue)?.task
     val state = task?.state
     when {
-        state is TaskState.Failed ->
+        task?.wantsRetry == true ->
             IconAction(
                 R.drawable.ic_refresh,
                 stringResource(R.string.retry),
@@ -232,7 +246,7 @@ private fun ItemAction(item: HomeItem, actions: DownloadActions) {
                 { actions.restart(task) },
             )
 
-        state != null && state !is TaskState.Completed ->
+        state?.isActive == true ->
             IconAction(
                 R.drawable.ic_close,
                 stringResource(R.string.cancel),
@@ -247,6 +261,18 @@ private fun ItemAction(item: HomeItem, actions: DownloadActions) {
             )
     }
 }
+
+/** Whether the next step is another attempt, at once or after something was done elsewhere. */
+private val Task.wantsRetry: Boolean
+    get() =
+        when (remedy) {
+            Remedy.Retry,
+            Remedy.FreeSpace,
+            Remedy.ChooseFolder,
+            Remedy.ShowDetails -> true
+
+            else -> false
+        }
 
 @Composable
 private fun RunningDownload(
@@ -304,6 +330,7 @@ private fun RunningStatus(state: TaskState, progress: () -> Progress?) {
                         when {
                             isProcessing -> R.string.state_processing
                             state == TaskState.LookingUp -> R.string.status_fetching_video_info
+                            state is TaskState.UpdatingYtDlp -> ytDlpUpdateText(state.isWaiting)
                             else -> R.string.status_downloading
                         },
                     ),

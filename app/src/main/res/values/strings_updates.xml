@@ -47,6 +47,8 @@
     <string name="yt_dlp_stable_desc">A new one every few weeks. For those who want things to stay as they are.</string>
     <string name="yt_dlp_automatic">Update by itself</string>
     <string name="yt_dlp_every_month">Every month</string>
+    <string name="yt_dlp_self_healing">Update after an error</string>
+    <string name="yt_dlp_self_healing_desc">If a download fails because a website has changed, Selkie updates yt-dlp and tries once more</string>
 
     <!-- Why an update did not work -->
     <string name="update_problem_offline">GitHub cannot be reached. Check your connection and try again.</string>

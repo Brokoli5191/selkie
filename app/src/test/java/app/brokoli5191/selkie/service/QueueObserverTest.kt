@@ -12,6 +12,7 @@ import androidx.core.net.toUri
 import androidx.test.core.app.ApplicationProvider
 import app.brokoli5191.selkie.download.Task
 import app.brokoli5191.selkie.download.TaskState
+import app.brokoli5191.selkie.errors.ErrorCategory
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -170,6 +171,22 @@ class QueueObserverTest {
         queue.settle()
 
         assertNull(resultOf(task))
+        assertTrue(queue.isRunning(task))
+    }
+
+    @Test
+    fun `the button for an update gets it before the next attempt`() {
+        startApp()
+        val task = queue.add(video())
+        queue.fail(task, TestQueue.ERROR.copy(category = ErrorCategory.ExtractorBroken))
+
+        resultOf(task).press(application)
+        queue.settle()
+        assertNull(resultOf(task))
+        assertFalse(queue.isRunning(task))
+
+        queue.repair.finish("2")
+        queue.settle()
         assertTrue(queue.isRunning(task))
     }
 

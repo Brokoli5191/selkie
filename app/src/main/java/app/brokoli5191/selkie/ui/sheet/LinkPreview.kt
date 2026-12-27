@@ -33,15 +33,15 @@ import androidx.compose.ui.unit.dp
 import app.brokoli5191.selkie.R
 import app.brokoli5191.selkie.download.MediaInfo
 import app.brokoli5191.selkie.download.toMediaInfo
+import app.brokoli5191.selkie.errors.Remedy
 import app.brokoli5191.selkie.links.forDisplay
 import app.brokoli5191.selkie.links.host
 import app.brokoli5191.selkie.media.MediaType
-import app.brokoli5191.selkie.service.message
+import app.brokoli5191.selkie.service.ytDlpUpdateText
 import app.brokoli5191.selkie.ui.component.LengthLabel
 import app.brokoli5191.selkie.ui.component.MediaPreview
-import app.brokoli5191.selkie.ui.component.Notice
-import app.brokoli5191.selkie.ui.component.NoticeKind
 import app.brokoli5191.selkie.ui.component.experimental.Loading
+import app.brokoli5191.selkie.ui.details.ErrorNotice
 
 /**
  * Begins with the bare link and grows as soon as there is more to see.
@@ -52,7 +52,7 @@ import app.brokoli5191.selkie.ui.component.experimental.Loading
 internal fun LinkPreview(
     link: String,
     answer: Answer,
-    onAskAgain: () -> Unit,
+    onFix: (Remedy) -> Unit,
     modifier: Modifier = Modifier,
     isSettingUp: Boolean = false,
 ) {
@@ -66,7 +66,7 @@ internal fun LinkPreview(
                 .using(SizeTransform(clip = false) { _, _ -> motion.defaultSpatialSpec() })
         },
         // The link stays where it is when the question begins.
-        contentKey = { if (it == Answer.Loading) Answer.None::class else it::class },
+        contentKey = { if (it.isOnItsWay) Answer.None::class else it::class },
     ) { shown ->
         when (shown) {
             Answer.None -> BareLink(link)
@@ -78,6 +78,7 @@ internal fun LinkPreview(
                         else R.string.status_fetching_video_info,
                 )
 
+            is Answer.Updating -> BareLink(link, ytDlpUpdateText(shown.isWaiting))
             is Answer.Media ->
                 MediaHeader(shown.info.toMediaInfo(), isSoundOnly = shown.info.isSoundOnly)
 
@@ -93,13 +94,11 @@ internal fun LinkPreview(
             is Answer.Failed ->
                 Column {
                     BareLink(link)
-                    Notice(
-                        text = stringResource(shown.error.step.message),
-                        icon = R.drawable.ic_error,
+                    ErrorNotice(
+                        error = shown.error,
+                        isNewest = shown.isNewest,
+                        onFix = onFix,
                         modifier = Modifier.padding(top = 12.dp),
-                        kind = NoticeKind.Problem,
-                        action = stringResource(R.string.try_again),
-                        onAction = onAskAgain,
                     )
                 }
         }
@@ -128,7 +127,7 @@ private fun BareLink(link: String, @StringRes work: Int? = null) {
                 text = work?.let { stringResource(it) } ?: link.forDisplay,
                 modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
-                maxLines = 1,
+                maxLines = if (work == null) 1 else 3,
                 overflow = TextOverflow.Ellipsis,
                 style = MaterialTheme.typography.bodyMedium,
             )

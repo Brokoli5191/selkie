@@ -34,8 +34,7 @@ import app.brokoli5191.selkie.history.FakeHistoryDao
 import app.brokoli5191.selkie.history.History
 import app.brokoli5191.selkie.service.TestQueue
 import app.brokoli5191.selkie.storage.SavedFiles
-import app.brokoli5191.selkie.ui.navigation.Navigator
-import app.brokoli5191.selkie.ui.navigation.Route
+import app.brokoli5191.selkie.ui.navigation.RecordingNavigator
 import app.brokoli5191.selkie.ui.theme.SelkieTheme
 import java.io.File
 import kotlinx.coroutines.CoroutineScope
@@ -61,7 +60,7 @@ class HistoryPageTest {
     private val queue = TestQueue()
     private val savedFiles = SavedFiles(application)
     private val history = History(FakeHistoryDao(), savedFiles, Dispatchers.Unconfined)
-    private val navigator = FakeNavigator()
+    private val navigator = RecordingNavigator()
 
     @Before
     fun show() {
@@ -351,20 +350,5 @@ class HistoryPageTest {
 
         compose.onNodeWithText("Your downloads show up here.").assertIsDisplayed()
         button("Search").assertDoesNotExist()
-    }
-
-    private class FakeNavigator : Navigator {
-        val downloads = mutableListOf<List<String>>()
-        var timesBack = 0
-
-        override fun open(route: Route) = error("There is no way to $route from here")
-
-        override fun back() {
-            timesBack++
-        }
-
-        override fun download(links: List<String>) {
-            downloads += links
-        }
     }
 }

@@ -15,6 +15,7 @@ import app.brokoli5191.selkie.download.MediaInfo
 import app.brokoli5191.selkie.download.Progress
 import app.brokoli5191.selkie.download.Task
 import app.brokoli5191.selkie.download.TaskState
+import app.brokoli5191.selkie.errors.ErrorCategory
 import java.io.File
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotEquals
@@ -175,6 +176,54 @@ class DownloadNotificationsTest {
         assertNotEquals(first, second)
     }
 
+    private fun resultOf(task: Task): Notification {
+        notifications.showResult(task)
+        return manager.allNotifications.single().also { notifications.hideResult(task.id) }
+    }
+
+    private fun failed(category: ErrorCategory) =
+        video("Otters", TaskState.Failed(TestQueue.ERROR.copy(category = category)))
+
+    @Test
+    fun `says what went wrong and what to do about it`() {
+        notifications.showResult(failed(ErrorCategory.StorageFull))
+
+        val notification = manager.allNotifications.single()
+        assertEquals("No space left", notification.text)
+        val all = notification.extras.getCharSequence(Notification.EXTRA_BIG_TEXT).toString()
+        assertTrue(all, all.startsWith("No space left. Make some room on your phone."))
+    }
+
+    @Test
+    fun `a notification has only the buttons that work without the app`() {
+        val buttons =
+            ErrorCategory.entries.associateWith {
+                resultOf(failed(it)).buttons().singleOrNull()
+            }
+
+        assertEquals(
+            mapOf(
+                ErrorCategory.ExtractorBroken to "Update and retry",
+                ErrorCategory.Network to "Retry",
+                ErrorCategory.Unknown to "Retry",
+            ),
+            buttons.filterValues { it != null },
+        )
+    }
+
+    @Test
+    fun `does not promise anything from an update that has not helped`() {
+        val task = failed(ErrorCategory.ExtractorBroken)
+
+        val (before, after) =
+            listOf(task, task.copy(wasRepaired = true)).map {
+                resultOf(it).extras.getCharSequence(Notification.EXTRA_BIG_TEXT).toString()
+            }
+
+        assertTrue(before, "a newer version usually does" in before)
+        assertTrue(after, "Even the newest yt-dlp" in after)
+    }
+
     @Test
     fun `nobody hears about a download that was canceled`() {
         notifications.showResult(video(state = TaskState.Canceled()))
@@ -237,9 +286,11 @@ class DownloadNotificationsTest {
     fun `says what a download does while its progress is not known`() {
         val looking = video("Otters", TaskState.LookingUp)
         val merging = Progress(Progress.Stage.Processing)
+        val updating = TaskState.UpdatingYtDlp(TestQueue.ERROR)
 
         assertEquals("Fetching info", ongoing(looking).text)
         assertEquals("Downloading", ongoing(downloading).text)
+        assertEquals("Updating yt-dlp", ongoing(video("Otters", updating)).text)
         val processing = ongoing(downloading, progress = mapOf(downloading.id to merging))
         assertEquals("Processing", processing.text)
     }

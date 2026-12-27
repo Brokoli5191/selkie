@@ -16,8 +16,9 @@ import app.brokoli5191.selkie.download.TaskState
 import app.brokoli5191.selkie.history.HistoryEntry
 import app.brokoli5191.selkie.links.host
 import app.brokoli5191.selkie.media.MediaType
-import app.brokoli5191.selkie.service.message
+import app.brokoli5191.selkie.service.title
 import app.brokoli5191.selkie.service.toSizeText
+import app.brokoli5191.selkie.service.ytDlpUpdateText
 import java.text.NumberFormat
 import java.util.Locale
 
@@ -81,9 +82,10 @@ fun Task.status(): String =
         TaskState.Queued -> info.uploader.ifEmpty { url.host }
         TaskState.LookingUp -> stringResource(R.string.status_fetching_video_info)
         TaskState.Downloading -> stringResource(R.string.status_downloading)
+        is TaskState.UpdatingYtDlp -> stringResource(ytDlpUpdateText(state.isWaiting))
         is TaskState.WaitingForNetwork -> stringResource(state.reason.message)
         is TaskState.Canceled -> state.status()
-        is TaskState.Failed -> stringResource(state.error.step.message)
+        is TaskState.Failed -> stringResource(state.error.title)
         is TaskState.Completed -> summary(types, info.size)
     }
 

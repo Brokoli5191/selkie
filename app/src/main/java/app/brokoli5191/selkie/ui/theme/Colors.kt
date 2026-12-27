@@ -13,6 +13,7 @@ import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.platform.LocalContext
 import androidx.core.content.getSystemService
@@ -41,6 +42,13 @@ val ColorScheme.sheet: Color
 /** Something quiet on a [card] or a [sheet], such as a place where a picture is missing. */
 val ColorScheme.inset: Color
     get() = if (isDark) surfaceContainerHighest else surfaceContainerHigh
+
+/**
+ * Behind something that is wrong. In the dark, a large area in the red of Material would be louder
+ * than everything else on the screen.
+ */
+val ColorScheme.problem: Color
+    get() = if (isDark) errorContainer.copy(alpha = 0.55f).compositeOver(card) else errorContainer
 
 internal val ColorScheme.isDark: Boolean
     get() = onSurface.luminance() > 0.5f

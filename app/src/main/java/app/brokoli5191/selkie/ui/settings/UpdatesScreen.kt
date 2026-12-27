@@ -161,6 +161,14 @@ fun UpdatesScreen(
                     label = { stringResource(it.label) },
                 )
             }
+            row(key = Updates.SelfHealing.key) {
+                SwitchRow(
+                    title = stringResource(R.string.yt_dlp_self_healing),
+                    text = stringResource(R.string.yt_dlp_self_healing_desc),
+                    checked = settings[Updates.SelfHealing],
+                    onCheckedChange = { settings[Updates.SelfHealing] = it },
+                )
+            }
         }
     }
 }

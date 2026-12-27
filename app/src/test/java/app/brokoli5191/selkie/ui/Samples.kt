@@ -93,14 +93,14 @@ object Samples {
                 },
         )
 
-    val failure =
-        TaskState.Failed(
-            TaskError.of(
-                ErrorCategory.Unavailable,
-                "[example] 1: This video is not available",
-                TaskError.Step.Download,
-            ),
+    fun error(category: ErrorCategory) =
+        TaskError(
+            category,
+            "[example] 1: This video is not available",
+            TaskError.Step.Download,
         )
+
+    val failure = TaskState.Failed(error(ErrorCategory.Unavailable))
 
     val running =
         task(

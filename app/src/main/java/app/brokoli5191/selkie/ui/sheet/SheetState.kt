@@ -18,6 +18,8 @@ data class SheetState(
     val answer: Answer = Answer.None,
     /** What is in the playlist to which the video behind the link belongs. */
     val wholePlaylist: Answer = Answer.None,
+    /** The task that has failed. The new ones take its place. */
+    val replaces: String? = null,
     /** Everything is said and done, the sheet only has to slide out. */
     val isDone: Boolean = false,
 ) {
@@ -31,11 +33,17 @@ data class SheetState(
         Formats,
         /** All videos of a playlist, on a page of its own. */
         Playlist,
+        /** The website itself, on a page of its own. */
+        SignIn,
     }
 
     /** For the page with the videos. The link can lead to the playlist itself. */
     val playlist: Answer
-        get() = if (answer is Answer.Playlist) answer else wholePlaylist
+        get() = if (isAboutPlaylist) answer else wholePlaylist
+
+    /** Nobody has asked for the playlist around a video. */
+    internal val isAboutPlaylist: Boolean
+        get() = answer is Answer.Playlist || wholePlaylist == Answer.None
 }
 
 /** What a website has to say about a link. */
@@ -45,10 +53,22 @@ sealed interface Answer {
 
     data object Loading : Answer
 
+    /**
+     * Needs a newer yt-dlp first.
+     *
+     * @param isWaiting whether downloads still use the old one
+     */
+    data class Updating(val isWaiting: Boolean) : Answer
+
     /** @param lookedUpFor what yt-dlp has made its suggestion for */
     data class Media(val info: VideoInfo, val lookedUpFor: DownloadPreferences) : Answer
 
     data class Playlist(val playlist: PlaylistResult) : Answer
 
-    data class Failed(val error: TaskError) : Answer
+    /** @param isNewest whether this is all that the newest yt-dlp has to say */
+    data class Failed(val error: TaskError, val isNewest: Boolean = false) : Answer
+
+    /** Whether there is more to come without any help. */
+    val isOnItsWay: Boolean
+        get() = this == Loading || this is Updating
 }

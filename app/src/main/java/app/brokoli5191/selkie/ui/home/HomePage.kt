@@ -11,8 +11,10 @@ import androidx.compose.runtime.setValue
 import androidx.lifecycle.compose.LifecycleStartEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.brokoli5191.selkie.R
+import app.brokoli5191.selkie.cookies.loginPageOf
 import app.brokoli5191.selkie.download.Task
 import app.brokoli5191.selkie.download.TaskState
+import app.brokoli5191.selkie.errors.Remedy
 import app.brokoli5191.selkie.history.HistoryEntry
 import app.brokoli5191.selkie.media.MediaType
 import app.brokoli5191.selkie.ui.component.OtherApps
@@ -147,6 +149,21 @@ private class Actions(
     override fun restart(task: Task) = viewModel.restart(task)
 
     override fun allowMobileData(task: Task) = viewModel.allowMobileData(task)
+
+    override fun fix(task: Task, remedy: Remedy) {
+        when (remedy) {
+            Remedy.SignIn -> navigator.open(Route.SignIn(loginPageOf(task.pageUrl), task.id))
+            Remedy.UpdateAndRetry -> viewModel.updateAndRestart(task)
+            Remedy.ChooseFormat,
+            Remedy.ChooseVideos -> navigator.chooseAgain(task)
+
+            Remedy.Retry -> viewModel.restart(task)
+            Remedy.FreeSpace -> apps.openStorageSettings()
+            Remedy.ChooseFolder -> navigator.open(Route.Folders)
+            Remedy.DownloadAnyway -> viewModel.restartInSpiteOfArchive(task)
+            Remedy.ShowDetails -> navigator.open(Route.Log(task.id))
+        }
+    }
 
     override fun showLog(task: Task) = navigator.open(Route.Log(task.id))
 

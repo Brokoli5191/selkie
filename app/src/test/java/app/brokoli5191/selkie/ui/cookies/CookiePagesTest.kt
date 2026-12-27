@@ -49,7 +49,6 @@ import androidx.compose.ui.window.Dialog
 import androidx.core.app.ActivityOptionsCompat
 import androidx.core.content.getSystemService
 import androidx.core.view.children
-import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.rememberNavController
 import androidx.test.core.app.ApplicationProvider
@@ -61,10 +60,15 @@ import app.brokoli5191.selkie.cookies.NoBrowser
 import app.brokoli5191.selkie.cookies.add
 import app.brokoli5191.selkie.database.CookieProfileDao
 import app.brokoli5191.selkie.database.FakeCookieProfileDao
+import app.brokoli5191.selkie.download.Downloader
+import app.brokoli5191.selkie.download.TaskState
+import app.brokoli5191.selkie.download.TestQueue
+import app.brokoli5191.selkie.download.failure
+import app.brokoli5191.selkie.errors.ErrorCategory
 import app.brokoli5191.selkie.settings.Connection
 import app.brokoli5191.selkie.settings.Settings
 import app.brokoli5191.selkie.ui.fakeSettings
-import app.brokoli5191.selkie.ui.navigation.Navigator
+import app.brokoli5191.selkie.ui.navigation.PagesOnly
 import app.brokoli5191.selkie.ui.navigation.Route
 import app.brokoli5191.selkie.ui.nobody
 import app.brokoli5191.selkie.ui.theme.SelkieTheme
@@ -73,6 +77,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.test.TestScope
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -102,6 +107,7 @@ class CookiePagesTest {
     private val settings = fakeSettings()
     private var profiles = FakeCookieProfileDao()
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+    private val queue = TestQueue(TestScope())
     private val koin = koinApplication {
         allowOverride(true)
         modules(
@@ -109,6 +115,7 @@ class CookiePagesTest {
             module {
                 single<Settings> { settings }
                 single<CookieProfileDao> { profiles }
+                single<Downloader> { queue.downloader }
             },
         )
     }
@@ -138,7 +145,9 @@ class CookiePagesTest {
     }
 
     /** The page with the websites, from which everything else can be reached. */
-    private fun showCookies(vararg websites: String) {
+    private fun showCookies(vararg websites: String) = showPages(Route.Cookies, *websites)
+
+    private fun showPages(start: Route, vararg websites: String) {
         browser.createDatabase {
             add(".instagram.com", "session", "abc")
             add(".patreon.com", "session", "def")
@@ -146,8 +155,8 @@ class CookiePagesTest {
         profiles = FakeCookieProfileDao(*websites)
         show {
             val controller = rememberNavController()
-            NavHost(controller, startDestination = Route.Cookies) {
-                cookiePages(TestNavigator(controller))
+            NavHost(controller, startDestination = start) {
+                cookiePages(PagesOnly(controller))
             }
         }
     }
@@ -201,6 +210,34 @@ class CookiePagesTest {
             ShadowToast.getTextOfLatestToast(),
         )
         assertTrue(shadowOf(view).wasDestroyCalled())
+    }
+
+    @Test
+    fun `a download that has failed for want of a login starts again with it`() {
+        queue.enqueue(1)
+        queue.finish(1, failure(ErrorCategory.LoginRequired))
+        showPages(Route.SignIn(instagram, taskId = "1"))
+
+        val view = waitForWebView()
+        assertTrue(queue.stateOf(1) is TaskState.Failed)
+        view.open(instagram)
+        click("Done")
+
+        waitUntil { queue.stateOf(1) == TaskState.Queued }
+        assertTrue(settings[Connection.Cookies])
+    }
+
+    @Test
+    fun `it does not start again if somebody only closes the browser`() {
+        queue.enqueue(1)
+        queue.finish(1, failure(ErrorCategory.LoginRequired))
+        showPages(Route.SignIn(instagram, taskId = "1"))
+
+        waitForWebView().open(instagram)
+        compose.onNodeWithContentDescription("Close").performClick()
+        compose.waitForIdle()
+
+        assertTrue(queue.stateOf(1) is TaskState.Failed)
     }
 
     @Test
@@ -510,15 +547,5 @@ class CookiePagesTest {
                     )
                 }
             }
-    }
-
-    private class TestNavigator(private val controller: NavHostController) : Navigator {
-        override fun open(route: Route) = controller.navigate(route)
-
-        override fun back() {
-            controller.popBackStack()
-        }
-
-        override fun download(links: List<String>) = error("nobody has asked for it")
     }
 }

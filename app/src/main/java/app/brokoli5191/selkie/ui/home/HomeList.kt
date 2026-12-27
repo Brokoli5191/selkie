@@ -88,13 +88,13 @@ fun homeSections(
             }
     }
     val sections = buildList {
-        add(HomeSection.Kind.Running to unfinished.filter { it.state.isRunning }.toItems())
+        val (running, waiting) =
+            unfinished
+                .filter { it.state.isActive }
+                .partition { it.state.isRunning && !it.waitsForUpdate }
+        add(HomeSection.Kind.Running to running.toItems())
         add(
-            HomeSection.Kind.Waiting to
-                unfinished
-                    .filter { it.state.isActive && !it.state.isRunning }
-                    .sortedBy(Task::queuedAt)
-                    .toItems(),
+            HomeSection.Kind.Waiting to waiting.sortedBy(Task::queuedAt).toItems(),
         )
         add(
             HomeSection.Kind.Stopped to
@@ -117,6 +117,9 @@ fun homeSections(
 }
 
 private fun List<Task>.toItems() = map(HomeItem::InQueue)
+
+private val Task.waitsForUpdate: Boolean
+    get() = (state as? TaskState.UpdatingYtDlp)?.isWaiting == true
 
 private val HomeSection.Kind.filter: HomeFilter.StateFilter
     get() =

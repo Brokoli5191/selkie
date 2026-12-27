@@ -92,6 +92,10 @@ class HomeViewModel(
 
     fun restart(task: Task) = downloader.restart(task.id)
 
+    fun updateAndRestart(task: Task) = downloader.updateAndRestart(task.id)
+
+    fun restartInSpiteOfArchive(task: Task) = downloader.restartInSpiteOfArchive(task.id)
+
     fun allowMobileData(task: Task) = downloader.allowMobileData(task.id)
 
     /** Takes a download out of the list. The user can be gone before the files are. */
