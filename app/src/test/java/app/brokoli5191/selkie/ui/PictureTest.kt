@@ -1,0 +1,67 @@
+package app.brokoli5191.selkie.ui
+
+import android.graphics.Insets
+import android.view.View
+import android.view.WindowInsets
+import androidx.activity.ComponentActivity
+import androidx.activity.compose.setContent
+import androidx.activity.enableEdgeToEdge
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
+import coil3.SingletonImageLoader
+import coil3.annotation.DelicateCoilApi
+import com.github.takahirom.roborazzi.ExperimentalRoborazziApi
+import com.github.takahirom.roborazzi.RoborazziOptions
+import com.github.takahirom.roborazzi.captureScreenRoboImage
+import org.junit.Before
+import org.junit.Rule
+
+/** Shows a screen as it is on a phone, takes a picture and compares it with the stored one. */
+abstract class PictureTest {
+    @get:Rule val compose = createAndroidComposeRule<ComponentActivity>()
+
+    @OptIn(DelicateCoilApi::class)
+    @Before
+    fun loadSamplePictures() {
+        SingletonImageLoader.setUnsafe(sampleImageLoader(compose.activity))
+    }
+
+    protected fun show(content: @Composable () -> Unit) {
+        compose.activityRule.scenario.onActivity { activity ->
+            activity.enableEdgeToEdge()
+            activity.window.decorView.showSystemBars()
+            activity.setContent { content() }
+        }
+        compose.waitForIdle()
+    }
+
+    /**
+     * Takes a picture of what is in view now, with everything that lies on top of it.
+     *
+     * @param path of the picture, beginning at the folder of this module
+     */
+    @OptIn(ExperimentalRoborazziApi::class)
+    protected fun takePicture(path: String) {
+        compose.waitForIdle()
+        captureScreenRoboImage(
+            filePath = path,
+            roborazziOptions =
+                RoborazziOptions(
+                    recordOptions = RoborazziOptions.RecordOptions(resizeScale = 2.0 / 3),
+                ),
+        )
+    }
+}
+
+/** Robolectric has no bars at the top and at the bottom, so nothing would show what hides there. */
+private fun View.showSystemBars() {
+    fun px(dp: Int) = (dp * resources.displayMetrics.density).toInt()
+    val insets =
+        WindowInsets.Builder()
+            .setInsets(WindowInsets.Type.statusBars(), Insets.of(0, px(28), 0, 0))
+            .setInsets(WindowInsets.Type.navigationBars(), Insets.of(0, 0, 0, px(20)))
+            .setVisible(WindowInsets.Type.systemBars(), true)
+            .build()
+    setOnApplyWindowInsetsListener { _, _ -> insets }
+    requestApplyInsets()
+}
