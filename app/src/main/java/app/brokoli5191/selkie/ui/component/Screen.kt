@@ -21,6 +21,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.material3.FabPosition
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
@@ -55,6 +56,8 @@ import app.brokoli5191.selkie.ui.theme.screen
  *
  * @param subtitle one short sentence below the title
  * @param mainAction the one thing to do here, usually a [MainButton]
+ * @param navigation something else than the arrow of [onBack], for example to end a selection
+ * @param bar takes the place of the title in both sizes, for example a field to search in
  */
 @Composable
 fun Screen(
@@ -66,9 +69,12 @@ fun Screen(
     mainAction: (@Composable () -> Unit)? = null,
     snackbars: SnackbarHostState? = null,
     listState: LazyListState = rememberLazyListState(),
+    navigation: @Composable () -> Unit = { if (onBack != null) BackAction(onBack) },
+    mainActionPosition: FabPosition = FabPosition.End,
+    bar: (@Composable () -> Unit)? = null,
     content: LazyListScope.() -> Unit,
 ) {
-    val isAtTop = onBack == null
+    val isAtTop = onBack == null && bar == null
     val showsSmallTitle by
         remember(listState, isAtTop) {
             derivedStateOf { if (isAtTop) listState.isMoved() else listState.isTitleGone() }
@@ -85,19 +91,24 @@ fun Screen(
         },
         mainAction = mainAction,
         snackbars = snackbars,
+        navigation = navigation,
+        mainActionPosition = mainActionPosition,
+        bar = bar,
     ) { padding ->
         LazyColumn(
             modifier = Modifier.fillMaxSize(),
             state = listState,
             contentPadding = padding.forList(hasMainAction = mainAction != null, isAtTop),
         ) {
-            item(key = Title, contentType = Title) {
-                LargeTitle(
-                    title = title,
-                    subtitle = subtitle,
-                    isAtTop = isAtTop,
-                    actionsWidth = with(LocalDensity.current) { actionsWidth.toDp() },
-                )
+            if (bar == null) {
+                item(key = Title, contentType = Title) {
+                    LargeTitle(
+                        title = title,
+                        subtitle = subtitle,
+                        isAtTop = isAtTop,
+                        actionsWidth = with(LocalDensity.current) { actionsWidth.toDp() },
+                    )
+                }
             }
             content()
         }
@@ -110,6 +121,8 @@ fun Screen(
  *
  * @param showsTitle whether the title stands in the bar
  * @param isBarClear whether the content behind the bar can be seen
+ * @param navigation something else than the arrow of [onBack]
+ * @param bar takes the place of the usual one and keeps clear of the edges of the window itself
  */
 @Composable
 fun ScreenFrame(
@@ -121,29 +134,34 @@ fun ScreenFrame(
     actions: @Composable RowScope.() -> Unit = {},
     mainAction: (@Composable () -> Unit)? = null,
     snackbars: SnackbarHostState? = null,
+    navigation: @Composable () -> Unit = { if (onBack != null) BackAction(onBack) },
+    mainActionPosition: FabPosition = FabPosition.End,
+    bar: (@Composable () -> Unit)? = null,
     content: @Composable (PaddingValues) -> Unit,
 ) {
     val background = MaterialTheme.colorScheme.screen
-    val bar = if (isBarClear) background.copy(alpha = 0f) else background
+    val barColor = if (isBarClear) background.copy(alpha = 0f) else background
+    val usualBar: @Composable () -> Unit = {
+        TopAppBar(
+            title = { SmallTitle(title, isVisible = showsTitle) },
+            navigationIcon = navigation,
+            actions = actions,
+            windowInsets =
+                WindowInsets.safeDrawing.only(
+                    WindowInsetsSides.Top + WindowInsetsSides.Horizontal,
+                ),
+            colors =
+                TopAppBarDefaults.topAppBarColors(
+                    containerColor = barColor,
+                    scrolledContainerColor = barColor,
+                ),
+        )
+    }
     Scaffold(
         modifier = modifier,
-        topBar = {
-            TopAppBar(
-                title = { SmallTitle(title, isVisible = showsTitle) },
-                navigationIcon = { if (onBack != null) BackAction(onBack) },
-                actions = actions,
-                windowInsets =
-                    WindowInsets.safeDrawing.only(
-                        WindowInsetsSides.Top + WindowInsetsSides.Horizontal,
-                    ),
-                colors =
-                    TopAppBarDefaults.topAppBarColors(
-                        containerColor = bar,
-                        scrolledContainerColor = bar,
-                    ),
-            )
-        },
+        topBar = bar ?: usualBar,
         floatingActionButton = { mainAction?.invoke() },
+        floatingActionButtonPosition = mainActionPosition,
         snackbarHost = { snackbars?.let { SnackbarHost(it) } },
         containerColor = background,
         contentWindowInsets = WindowInsets.safeDrawing,

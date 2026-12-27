@@ -51,8 +51,8 @@ import app.brokoli5191.selkie.ui.component.experimental.SheetScope
 import app.brokoli5191.selkie.ui.text.lengthText
 import app.brokoli5191.selkie.ui.text.sizeText
 
-/** What can be done with a download, wherever it is shown. */
-interface DetailsActions {
+/** What can be done with something in the history, wherever it is shown. */
+interface EntryActions {
     fun open(file: String)
 
     fun share(files: List<String>)
@@ -63,6 +63,12 @@ interface DetailsActions {
 
     fun download(url: String)
 
+    /** Asks before it does something. */
+    fun remove(entry: HistoryEntry)
+}
+
+/** The same together with what can be done with something in the queue. */
+interface DetailsActions : EntryActions {
     fun cancel(task: Task)
 
     fun restart(task: Task)
@@ -73,9 +79,6 @@ interface DetailsActions {
 
     /** Asks before it does something. */
     fun remove(task: Task)
-
-    /** Asks before it does something. */
-    fun remove(entry: HistoryEntry)
 }
 
 /** Everything about something in the history, for a sheet. */
@@ -83,12 +86,12 @@ interface DetailsActions {
 fun EntryDetails(
     entry: HistoryEntry,
     isFileGone: Boolean,
-    actions: DetailsActions,
+    actions: EntryActions,
     sheet: SheetScope,
 ) {
     val files = entry.files.map { it.path }
     val hasFile = files.isNotEmpty() && !isFileGone
-    val url = entry.url.ifEmpty { entry.sharedUrl }
+    val url = entry.link
     DetailsPage(
         picture = entry.thumbnailUrl,
         type = entry.types.firstOrNull(),
@@ -260,7 +263,7 @@ private fun DetailsPage(
 private fun FlowRowScope.FileButtons(
     sheet: SheetScope,
     files: List<String>,
-    actions: DetailsActions,
+    actions: EntryActions,
 ) {
     StrongButton(
         text = stringResource(R.string.open),
@@ -276,7 +279,7 @@ private fun FlowRowScope.FileButtons(
     )
 }
 
-private fun RowGroupScope.linkActions(sheet: SheetScope, url: String, actions: DetailsActions) {
+private fun RowGroupScope.linkActions(sheet: SheetScope, url: String, actions: EntryActions) {
     action(sheet, R.string.open_page, R.drawable.ic_public) { actions.openPage(url) }
     action(sheet, R.string.copy_link, R.drawable.ic_link) { actions.copyLink(url) }
 }
@@ -307,6 +310,7 @@ private fun String.shortCodec(): String? = substringBefore('.').ifEmpty { null }
  * Asks before something leaves the list.
  *
  * @param fileCount how many finished files belong to it
+ * @param text what happens in any case
  */
 @Composable
 fun RemoveDialog(
@@ -314,6 +318,10 @@ fun RemoveDialog(
     size: Long?,
     onConfirm: (withFiles: Boolean) -> Unit,
     onDismiss: () -> Unit,
+    text: String =
+        stringResource(
+            if (fileCount == 0) R.string.remove_unfinished_msg else R.string.remove_download_msg,
+        ),
 ) {
     var withFiles by rememberSaveable { mutableStateOf(false) }
     CardDialog(
@@ -331,12 +339,7 @@ fun RemoveDialog(
         },
     ) {
         Column(Modifier.verticalScroll(rememberScrollState())) {
-            Text(
-                stringResource(
-                    if (fileCount == 0) R.string.remove_unfinished_msg
-                    else R.string.remove_download_msg,
-                ),
-            )
+            Text(text)
             if (fileCount > 0) {
                 DialogCheck(
                     text = pluralStringResource(R.plurals.delete_files_too, fileCount, fileCount),

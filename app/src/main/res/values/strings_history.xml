@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- All downloads -->
+    <string name="history_empty">Your downloads show up here.</string>
+    <string name="history_nothing_found">No download fits these words.</string>
+    <string name="history_clear_search">Clear search</string>
+
+    <!-- Selection. The first one is what a long press does, for a screen reader. -->
+    <string name="history_select">Select</string>
+    <string name="history_selection">Selection</string>
+    <string name="history_end_selection">End selection</string>
+    <string name="history_copy_links">Copy links</string>
+    <string name="history_links_copied">Links copied to clipboard</string>
+    <string name="history_too_many_files">You can share up to %d files at once.</string>
+    <string name="history_too_many_links">That is too many links to copy at once.</string>
+
+    <!-- Removing -->
+    <plurals name="history_remove_msg">
+        <item quantity="one">Selkie forgets this download.</item>
+        <item quantity="other">Selkie forgets these %d downloads.</item>
+    </plurals>
+    <plurals name="history_removed">
+        <item quantity="one">%d download removed</item>
+        <item quantity="other">%d downloads removed</item>
+    </plurals>
+    <string name="history_undo">Undo</string>
+</resources>

@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="history_empty">Deine Downloads erscheinen hier.</string>
+    <string name="history_nothing_found">Zu diesen Wörtern passt kein Download.</string>
+    <string name="history_clear_search">Suche leeren</string>
+
+    <string name="history_select">Auswählen</string>
+    <string name="history_selection">Auswahl</string>
+    <string name="history_end_selection">Auswahl beenden</string>
+    <string name="history_copy_links">Links kopieren</string>
+    <string name="history_links_copied">Links in die Zwischenablage kopiert</string>
+    <string name="history_too_many_files">Du kannst höchstens %d Dateien auf einmal teilen.</string>
+    <string name="history_too_many_links">Das sind zu viele Links, um sie auf einmal zu kopieren.</string>
+
+    <plurals name="history_remove_msg">
+        <item quantity="one">Selkie vergisst diesen Download.</item>
+        <item quantity="other">Selkie vergisst diese %d Downloads.</item>
+    </plurals>
+    <plurals name="history_removed">
+        <item quantity="one">%d Download entfernt</item>
+        <item quantity="other">%d Downloads entfernt</item>
+    </plurals>
+    <string name="history_undo">Rückgängig</string>
+</resources>
