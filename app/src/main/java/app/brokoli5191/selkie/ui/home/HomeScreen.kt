@@ -25,7 +25,6 @@ import app.brokoli5191.selkie.ui.component.FilterToggle
 import app.brokoli5191.selkie.ui.component.Heading
 import app.brokoli5191.selkie.ui.component.IconAction
 import app.brokoli5191.selkie.ui.component.MainButton
-import app.brokoli5191.selkie.ui.component.Notice
 import app.brokoli5191.selkie.ui.component.RowPlace
 import app.brokoli5191.selkie.ui.component.Screen
 import app.brokoli5191.selkie.ui.component.animatedItem
@@ -35,11 +34,15 @@ import app.brokoli5191.selkie.ui.home.HomeSection.Kind
 import app.brokoli5191.selkie.ui.text.label
 import app.brokoli5191.selkie.ui.theme.SelkieShapes
 import app.brokoli5191.selkie.ui.theme.card
+import app.brokoli5191.selkie.ui.update.AppStatus
+import app.brokoli5191.selkie.ui.update.AppUpdateActions
+import app.brokoli5191.selkie.ui.update.AppUpdateState
+import app.brokoli5191.selkie.ui.update.UpdateCard
 import java.util.TimeZone
 import kotlin.time.Duration.Companion.days
 import kotlin.time.Duration.Companion.hours
 
-interface HomeActions : DownloadActions {
+interface HomeActions : DownloadActions, AppUpdateActions {
     fun addLink()
 
     fun toggle(state: HomeFilter.StateFilter)
@@ -50,6 +53,7 @@ interface HomeActions : DownloadActions {
 
     fun openSettings()
 
+    /** Shows what is new in the next version of Selkie. */
     fun openUpdate()
 }
 
@@ -58,13 +62,14 @@ interface HomeActions : DownloadActions {
  *
  * @param state null as long as nobody knows what there is
  * @param progressOf is asked again and again, but only for what is running
- * @param newVersion a version of Selkie that can be installed
+ * @param canInstall whether Android lets Selkie install a new version of itself
  */
 @Composable
 fun HomeScreen(
     state: HomeState?,
     progressOf: (taskId: String) -> Progress?,
-    newVersion: String?,
+    app: AppUpdateState,
+    canInstall: Boolean,
     actions: HomeActions,
     snackbars: SnackbarHostState,
     modifier: Modifier = Modifier,
@@ -95,14 +100,15 @@ fun HomeScreen(
         snackbars = snackbars,
     ) {
         if (state == null) return@Screen
-        if (newVersion != null) {
+        (app.status as? AppStatus.Outdated)?.let { offer ->
             item(key = "update") {
-                Notice(
-                    text = stringResource(R.string.app_update_available, newVersion),
-                    icon = R.drawable.ic_download,
+                UpdateCard(
+                    app = app,
+                    offer = offer,
+                    canInstall = canInstall,
+                    actions = actions,
                     modifier = animatedItem().padding(bottom = 20.dp),
-                    action = stringResource(R.string.update),
-                    onAction = actions::openUpdate,
+                    onNews = actions::openUpdate,
                 )
             }
         }

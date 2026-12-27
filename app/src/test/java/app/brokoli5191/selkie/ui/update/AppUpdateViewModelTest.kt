@@ -1,4 +1,4 @@
-package app.brokoli5191.selkie.ui.settings
+package app.brokoli5191.selkie.ui.update
 
 import android.app.Application
 import androidx.test.core.app.ApplicationProvider
@@ -22,6 +22,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.TestScope
@@ -59,17 +60,18 @@ class AppUpdateViewModelTest {
     /** As when somebody opens the page. */
     private fun open() =
         AppUpdateViewModel(
-            updates =
-                AppUpdates(
-                    context = context,
-                    settings = settings,
-                    client = ReleaseClient(github.url),
-                    installed = AppVersion(1, 0, 0),
-                ),
-            settings = settings,
-            appScope = scope,
-            downloader = queue.downloader,
-        )
+                updates =
+                    AppUpdates(
+                        context = context,
+                        settings = settings,
+                        client = ReleaseClient(github.url),
+                        installed = AppVersion(1, 0, 0),
+                    ),
+                settings = settings,
+                appScope = scope,
+                downloader = queue.downloader,
+            )
+            .also { it.lookOnce() }
 
     private fun AppUpdateViewModel.await(fits: (AppStatus) -> Boolean): AppUpdateState =
         runBlocking {
@@ -85,7 +87,8 @@ class AppUpdateViewModelTest {
 
     @Test
     fun `without a new version the last check decides`() {
-        fun status(check: Check) = appStatus(check, null, Apk.Missing, lastCheck = 42)
+        fun status(check: Check) =
+            appStatus(check, null, Apk.Missing, lastCheck = 42, skipped = "1.1.0")
 
         assertEquals(AppStatus.NotChecked(lastCheck = 42), status(Check.NotYet))
         assertEquals(AppStatus.Checking, status(Check.Running))
@@ -101,9 +104,59 @@ class AppUpdateViewModelTest {
         for (check in listOf(Check.Running, Check.Done, Check.Failed(UpdateProblem.Refused))) {
             assertEquals(
                 AppStatus.Outdated(update, Apk.Loading(3)),
-                appStatus(check, update, Apk.Loading(3), lastCheck = 0),
+                appStatus(check, update, Apk.Loading(3), lastCheck = 0, skipped = "1.0.9"),
             )
         }
+    }
+
+    @Test
+    fun `only the version that was skipped is not offered`() {
+        fun status(skipped: String) = appStatus(Check.Done, update, Apk.Ready, 0, skipped)
+
+        assertEquals(AppStatus.Skipped(AppVersion(1, 1, 0)), status("1.1.0"))
+        assertEquals(AppStatus.Outdated(update, Apk.Ready), status("1.1.0-rc1"))
+        assertEquals(AppStatus.Outdated(update, Apk.Ready), status(""))
+    }
+
+    @Test
+    fun `a version can be skipped, and that can be taken back`() {
+        github.publish("1.1.0")
+        val page = open()
+        page.await { it is AppStatus.Outdated }
+
+        assertEquals(AppVersion(1, 1, 0), page.skip())
+        page.await { it is AppStatus.Skipped }
+
+        page.undoSkip()
+        page.await { it is AppStatus.Outdated }
+        assertEquals(1, github.checks)
+    }
+
+    @Test
+    fun `whoever looks for updates wants to see the skipped one as well`() {
+        github.publish("1.1.0")
+        settings[Memory.SkippedApp] = "1.1.0"
+        val page = open()
+        page.await { it is AppStatus.Skipped }
+
+        page.look()
+
+        page.await { it is AppStatus.Outdated }
+        assertEquals("", settings[Memory.SkippedApp])
+    }
+
+    @Test
+    fun `the switch for pre-releases does not bring it back`() {
+        github.publish("1.1.0")
+        settings[Memory.SkippedApp] = "1.1.0"
+        val page = open()
+        page.await { it is AppStatus.Skipped }
+
+        page.offerPreReleases(true)
+        runBlocking { withTimeout(20.seconds) { while (github.checks < 2) delay(10) } }
+
+        page.await { it is AppStatus.Skipped }
+        assertEquals("1.1.0", settings[Memory.SkippedApp])
     }
 
     @Test

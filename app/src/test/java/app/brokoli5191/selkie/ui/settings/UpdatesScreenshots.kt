@@ -13,11 +13,12 @@ import app.brokoli5191.selkie.ui.nobody
 import app.brokoli5191.selkie.ui.press
 import app.brokoli5191.selkie.ui.theme.SelkieTheme
 import app.brokoli5191.selkie.ui.theme.selkieColors
+import app.brokoli5191.selkie.ui.update.AppStatus
+import app.brokoli5191.selkie.ui.update.AppUpdateState
+import app.brokoli5191.selkie.ui.update.current
+import app.brokoli5191.selkie.ui.update.outdated
 import app.brokoli5191.selkie.update.AppUpdates.Apk
 import app.brokoli5191.selkie.update.AppVersion
-import app.brokoli5191.selkie.update.AvailableUpdate
-import app.brokoli5191.selkie.update.GitHubRelease
-import app.brokoli5191.selkie.update.ReleaseAsset
 import app.brokoli5191.selkie.update.UpdateProblem
 import org.junit.Test
 
@@ -29,16 +30,15 @@ class UpdatesScreenshots(look: Look) : ScreenshotTest(look) {
     private val lastCheck = 1_797_076_800_000
 
     private fun show(
-        app: AppStatus = AppStatus.Current,
+        app: AppUpdateState = current,
         ytDlp: ToolStatus = ToolStatus.NotChecked(lastCheck),
         version: String? = "2026.12.12",
         galleryDl: ToolState = ToolState("1.32.23", ToolStatus.NotChecked(lastCheck)),
         canInstall: Boolean = true,
-        isDownloading: Boolean = false,
     ) = show {
         SelkieTheme(selkieColors(look.isDark)) {
             UpdatesScreen(
-                app = AppUpdateState("1.0.0", app, isDownloading),
+                app = app,
                 ytDlp = ToolState(version, ytDlp),
                 galleryDl = galleryDl,
                 settings = settings,
@@ -49,20 +49,7 @@ class UpdatesScreenshots(look: Look) : ScreenshotTest(look) {
         }
     }
 
-    private fun outdated(apk: Apk) =
-        AppStatus.Outdated(
-            AvailableUpdate(
-                version = AppVersion(1, 1, 0),
-                release = GitHubRelease(tagName = "v1.1.0", body = NOTES),
-                asset =
-                    ReleaseAsset(
-                        name = "Selkie-1.1.0-arm64-v8a.apk",
-                        size = 61_400_000,
-                        downloadUrl = "https://example.com/selkie.apk",
-                    ),
-            ),
-            apk,
-        )
+    private fun with(status: AppStatus) = AppUpdateState("1.0.0", status)
 
     private fun scrollTo(text: String) {
         compose.onNode(hasScrollToNodeAction()).performScrollToNode(hasText(text))
@@ -71,7 +58,7 @@ class UpdatesScreenshots(look: Look) : ScreenshotTest(look) {
     @Test
     fun `nobody has looked yet`() {
         show(
-            app = AppStatus.NotChecked(lastCheck = 0),
+            app = with(AppStatus.NotChecked(lastCheck = 0)),
             ytDlp = ToolStatus.NotChecked(lastCheck = 0),
             version = null,
             galleryDl = ToolState(null, ToolStatus.NotChecked(lastCheck = 0)),
@@ -81,7 +68,7 @@ class UpdatesScreenshots(look: Look) : ScreenshotTest(look) {
 
     @Test
     fun looking() {
-        show(AppStatus.Checking, ToolStatus.Checking)
+        show(with(AppStatus.Checking), ToolStatus.Checking)
         photograph("settings/updates_looking")
     }
 
@@ -97,7 +84,7 @@ class UpdatesScreenshots(look: Look) : ScreenshotTest(look) {
     @Test
     fun `without a connection`() {
         show(
-            app = AppStatus.CheckFailed(UpdateProblem.Offline),
+            app = with(AppStatus.CheckFailed(UpdateProblem.Offline)),
             ytDlp = ToolStatus.Failed(UpdateProblem.Offline),
         )
         photograph("settings/updates_offline")
@@ -106,7 +93,7 @@ class UpdatesScreenshots(look: Look) : ScreenshotTest(look) {
     @Test
     fun `GitHub refuses`() {
         show(
-            app = AppStatus.CheckFailed(UpdateProblem.Refused),
+            app = with(AppStatus.CheckFailed(UpdateProblem.Refused)),
             ytDlp = ToolStatus.Failed(UpdateProblem.DoesNotStart("No")),
         )
         photograph("settings/updates_refused")
@@ -114,33 +101,39 @@ class UpdatesScreenshots(look: Look) : ScreenshotTest(look) {
 
     @Test
     fun `there is a new version`() {
-        show(outdated(Apk.Missing), ToolStatus.Updated)
+        show(outdated(notes = NOTES), ToolStatus.Updated)
         photograph("settings/updates_new")
         scrollTo("Update after an error")
         photograph("settings/updates_new_end")
     }
 
     @Test
+    fun `the new version was skipped`() {
+        show(with(AppStatus.Skipped(AppVersion(1, 1, 0))))
+        photograph("settings/updates_skipped")
+    }
+
+    @Test
     fun `it is downloaded`() {
-        show(outdated(Apk.Loading(percent = 42)), ToolStatus.Updating)
+        show(outdated(Apk.Loading(percent = 42), NOTES), ToolStatus.Updating)
         photograph("settings/updates_loading")
     }
 
     @Test
     fun `it was not downloaded`() {
-        show(outdated(Apk.Failed(UpdateProblem.PhoneFull)))
+        show(outdated(Apk.Failed(UpdateProblem.PhoneFull), NOTES))
         photograph("settings/updates_not_downloaded")
     }
 
     @Test
     fun `it can be installed`() {
-        show(outdated(Apk.Ready), isDownloading = true)
+        show(outdated(Apk.Ready, NOTES, isDownloading = true))
         photograph("settings/updates_ready")
     }
 
     @Test
     fun `it may not be installed yet`() {
-        show(outdated(Apk.Ready), canInstall = false)
+        show(outdated(Apk.Ready, NOTES), canInstall = false)
         photograph("settings/updates_not_allowed")
     }
 

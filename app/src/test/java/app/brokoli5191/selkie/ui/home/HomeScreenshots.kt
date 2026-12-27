@@ -16,6 +16,10 @@ import app.brokoli5191.selkie.ui.details.EntryDetails
 import app.brokoli5191.selkie.ui.details.RemoveDialog
 import app.brokoli5191.selkie.ui.details.TaskDetails
 import app.brokoli5191.selkie.ui.nobody
+import app.brokoli5191.selkie.ui.update.AppUpdateState
+import app.brokoli5191.selkie.ui.update.current
+import app.brokoli5191.selkie.ui.update.outdated
+import app.brokoli5191.selkie.update.AppUpdates.Apk
 import org.junit.Test
 
 class HomeScreenshots(look: Look) : ScreenshotTest(look) {
@@ -26,7 +30,7 @@ class HomeScreenshots(look: Look) : ScreenshotTest(look) {
         tasks: List<Task> = emptyList(),
         history: List<HistoryEntry> = emptyList(),
         withoutFiles: Set<String> = emptySet(),
-        newVersion: String? = null,
+        app: AppUpdateState = current,
     ) =
         photograph("home/$name") {
             HomeScreen(
@@ -37,7 +41,8 @@ class HomeScreenshots(look: Look) : ScreenshotTest(look) {
                         withoutFiles = withoutFiles,
                     ),
                 progressOf = { progress },
-                newVersion = newVersion,
+                app = app,
+                canInstall = true,
                 actions = nobody<HomeActions>(),
                 snackbars = SnackbarHostState(),
             )
@@ -60,8 +65,14 @@ class HomeScreenshots(look: Look) : ScreenshotTest(look) {
                 Samples.task(it, "Coast and Tide", TaskState.Downloading)
             }
         val waiting = (1..7).map { Samples.task("Lesson $it of twelve", "Dutch for sailors") }
-        home("busy", tasks = running + waiting, newVersion = "1.1.0")
+        home("busy", tasks = running + waiting)
     }
+
+    @Test fun `there is a new version`() = home("update", history = Samples.done, app = outdated())
+
+    @Test
+    fun `the new version is on its way`() =
+        home("update_loading", listOf(Samples.running), app = outdated(Apk.Loading(percent = 42)))
 
     @Test
     fun failures() {
@@ -100,7 +111,8 @@ class HomeScreenshots(look: Look) : ScreenshotTest(look) {
                         homeSections(listOf(Samples.running.copy(state = state)), Samples.done),
                     ),
                 progressOf = { null },
-                newVersion = null,
+                app = current,
+                canInstall = true,
                 actions = nobody<HomeActions>(),
                 snackbars = SnackbarHostState(),
             )

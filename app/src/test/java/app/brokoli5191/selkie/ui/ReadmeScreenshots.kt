@@ -24,6 +24,7 @@ import app.brokoli5191.selkie.ui.sheet.SheetState
 import app.brokoli5191.selkie.ui.sheet.SheetSteps
 import app.brokoli5191.selkie.ui.theme.SelkieTheme
 import app.brokoli5191.selkie.ui.theme.selkieColors
+import app.brokoli5191.selkie.ui.update.current
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.ExternalResource
@@ -66,7 +67,8 @@ class ReadmeScreenshots(private val language: Language) : PictureTest() {
             state =
                 HomeState(homeSections(listOf(Samples.running) + Samples.waiting, Samples.done)),
             progressOf = { progress },
-            newVersion = null,
+            app = current,
+            canInstall = true,
             actions = nobody<HomeActions>(),
             snackbars = SnackbarHostState(),
         )

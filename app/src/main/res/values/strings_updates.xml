@@ -19,7 +19,11 @@
     <!-- %s is a version, for example "1.2.0" -->
     <string name="app_update_out">Selkie %s is out</string>
     <!-- For example "38 MB to download. You have version 1.1.0." -->
-    <string name="app_update_out_desc">%1$s to download. You have version %2$s.</string>
+    <string name="app_update_out_desc">You have version %2$s.\nThe download is %1$s.</string>
+    <string name="skip">Skip</string>
+    <string name="app_update_skipped">You skipped Selkie %s</string>
+    <string name="app_update_undo">Undo</string>
+    <string name="app_update_loading">Loading Selkie %s</string>
     <string name="app_update_not_downloaded">Selkie %s could not be downloaded</string>
     <string name="app_update_ready">Selkie %s can be installed</string>
     <string name="app_update_installed">You have version %s</string>

@@ -20,13 +20,20 @@ import app.brokoli5191.selkie.history.History
 import app.brokoli5191.selkie.net.LocalNetwork
 import app.brokoli5191.selkie.service.TestQueue
 import app.brokoli5191.selkie.service.video
+import app.brokoli5191.selkie.settings.Memory
 import app.brokoli5191.selkie.storage.SavedFiles
 import app.brokoli5191.selkie.ui.FakeUser
 import app.brokoli5191.selkie.ui.fakeSettings
 import app.brokoli5191.selkie.ui.navigation.RecordingNavigator
+import app.brokoli5191.selkie.ui.navigation.Route
 import app.brokoli5191.selkie.ui.theme.SelkieTheme
+import app.brokoli5191.selkie.ui.update.AppUpdateViewModel
 import app.brokoli5191.selkie.update.AppUpdates
+import app.brokoli5191.selkie.update.AppVersion
+import app.brokoli5191.selkie.update.FakeReleases
+import app.brokoli5191.selkie.update.ReleaseClient
 import java.io.File
+import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -41,12 +48,22 @@ import org.robolectric.RobolectricTestRunner
 class HomePageTest {
     @get:Rule val compose = createAndroidComposeRule<ComponentActivity>()
     @get:Rule val folder = TemporaryFolder()
+    @get:Rule val github = FakeReleases()
 
     private val app: Application = ApplicationProvider.getApplicationContext()
     private val database = Room.inMemoryDatabaseBuilder(app, AppDatabase::class.java).build()
     private val user = FakeUser()
     private val blocked = video("Otters", TaskState.Failed(TaskError.ofLocalNetwork()))
     private val queue = TestQueue(listOf(blocked))
+    private val settings = fakeSettings()
+    private val updates =
+        AppUpdates(
+            context = app,
+            settings = settings,
+            client = ReleaseClient(github.url),
+            installed = AppVersion(1, 0, 0),
+        )
+    private val navigator = RecordingNavigator()
 
     private fun show() {
         val savedFiles = SavedFiles(app)
@@ -62,11 +79,18 @@ class HomePageTest {
                         InstalledYtDlp(File(folder.root, "yt-dlp")),
                         InstalledGalleryDl(File(folder.root, "gallery-dl")),
                     ),
-                updates = AppUpdates(app, fakeSettings()),
             )
         compose.setContent {
             CompositionLocalProvider(LocalActivityResultRegistryOwner provides user) {
-                SelkieTheme { HomePage(RecordingNavigator(), viewModel, fakeSettings()) }
+                SelkieTheme {
+                    HomePage(
+                        navigator = navigator,
+                        viewModel = viewModel,
+                        appUpdate =
+                            AppUpdateViewModel(updates, settings, queue.scope, queue.downloader),
+                        settings = settings,
+                    )
+                }
             }
         }
     }
@@ -105,5 +129,21 @@ class HomePageTest {
         tap("Allow")
 
         assertFalse(queue.isRunning(blocked))
+    }
+
+    @Test
+    fun `a new version can be skipped, and the message takes that back`() {
+        github.publish("1.1.0")
+        runBlocking { updates.check() }
+        show()
+
+        tap("Skip")
+        compose.waitUntil { compose.onAllNodes(hasText("Skip")).fetchSemanticsNodes().isEmpty() }
+        assertEquals("1.1.0", settings[Memory.SkippedApp])
+        compose.onNode(hasText("You skipped Selkie 1.1.0")).assertExists()
+
+        tap("Undo")
+        tap("Selkie 1.1.0 is out")
+        assertEquals(listOf<Route>(Route.Updates), navigator.opened)
     }
 }

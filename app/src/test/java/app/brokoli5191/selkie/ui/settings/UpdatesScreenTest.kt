@@ -18,11 +18,11 @@ import app.brokoli5191.selkie.settings.UpdateInterval
 import app.brokoli5191.selkie.settings.Updates
 import app.brokoli5191.selkie.ui.fakeSettings
 import app.brokoli5191.selkie.ui.theme.SelkieTheme
+import app.brokoli5191.selkie.ui.update.AppStatus
+import app.brokoli5191.selkie.ui.update.current
+import app.brokoli5191.selkie.ui.update.outdated
 import app.brokoli5191.selkie.update.AppUpdates.Apk
 import app.brokoli5191.selkie.update.AppVersion
-import app.brokoli5191.selkie.update.AvailableUpdate
-import app.brokoli5191.selkie.update.GitHubRelease
-import app.brokoli5191.selkie.update.ReleaseAsset
 import app.brokoli5191.selkie.update.UpdateProblem
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -38,7 +38,7 @@ class UpdatesScreenTest {
 
     private val settings = fakeSettings()
     private val calls = mutableListOf<String>()
-    private var app by mutableStateOf<AppStatus>(AppStatus.Current)
+    private var app by mutableStateOf(current)
     private var ytDlp by mutableStateOf(ToolState("2026.12.12", ToolStatus.Current))
     private var galleryDl by mutableStateOf(ToolState(null, ToolStatus.NotChecked(0)))
     private var canInstall by mutableStateOf(true)
@@ -48,7 +48,7 @@ class UpdatesScreenTest {
         compose.setContent {
             SelkieTheme(settings) {
                 UpdatesScreen(
-                    app = AppUpdateState("1.0.0", app),
+                    app = app,
                     ytDlp = ytDlp,
                     galleryDl = galleryDl,
                     settings = settings,
@@ -60,16 +60,6 @@ class UpdatesScreenTest {
         }
     }
 
-    private fun outdated(apk: Apk) =
-        AppStatus.Outdated(
-            AvailableUpdate(
-                version = AppVersion(1, 1, 0),
-                release = GitHubRelease("v1.1.0", body = "- Folders\n---\nFiles"),
-                asset = ReleaseAsset("Selkie.apk", size = 5, downloadUrl = "https://example.com"),
-            ),
-            apk,
-        )
-
     private fun row(text: String) =
         compose
             .onNode(hasScrollToNodeAction())
@@ -80,11 +70,11 @@ class UpdatesScreenTest {
     fun `somebody can look for a new Selkie`() {
         row("Look for updates").performClick()
 
-        app = AppStatus.Checking
+        app = current.copy(status = AppStatus.Checking)
         compose.waitForIdle()
         compose.onNodeWithText("Look for updates").assertDoesNotExist()
 
-        app = AppStatus.CheckFailed(UpdateProblem.Offline)
+        app = current.copy(status = AppStatus.CheckFailed(UpdateProblem.Offline))
         compose.waitForIdle()
         row("Version 1.0.0").assertExists()
         row("Look for updates").performClick()
@@ -94,7 +84,7 @@ class UpdatesScreenTest {
 
     @Test
     fun `a new Selkie is downloaded, stopped and repeated`() {
-        app = outdated(Apk.Missing)
+        app = outdated(notes = "- Folders\n---\nFiles")
         compose.waitForIdle()
         row("Folders").assertExists()
         compose.onNodeWithText("Files", substring = true).assertDoesNotExist()
@@ -110,6 +100,22 @@ class UpdatesScreenTest {
         compose.onNodeWithText("Download").performClick()
 
         assertEquals(listOf("downloadApp", "cancelDownload", "downloadApp"), calls)
+    }
+
+    @Test
+    fun `a new Selkie can be skipped, and looking for updates brings it back`() {
+        app = outdated()
+        compose.waitForIdle()
+        compose.onNodeWithText("Look for updates").assertDoesNotExist()
+        compose.onNodeWithText("Skip").performClick()
+
+        app = current.copy(status = AppStatus.Skipped(AppVersion(1, 1, 0)))
+        compose.waitForIdle()
+        compose.onNodeWithText("Skip").assertDoesNotExist()
+        row("You skipped Selkie 1.1.0").assertExists()
+        row("Look for updates").performClick()
+
+        assertEquals(listOf("skipApp", "lookForApp"), calls)
     }
 
     @Test

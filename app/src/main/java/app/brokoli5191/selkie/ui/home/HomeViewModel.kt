@@ -11,8 +11,6 @@ import app.brokoli5191.selkie.history.History
 import app.brokoli5191.selkie.history.HistoryEntry
 import app.brokoli5191.selkie.media.MediaType
 import app.brokoli5191.selkie.storage.SavedFiles
-import app.brokoli5191.selkie.update.AppUpdates
-import app.brokoli5191.selkie.update.AvailableUpdate
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.Dispatchers
@@ -46,7 +44,6 @@ class HomeViewModel(
     private val savedFiles: SavedFiles,
     private val logs: TaskLogs,
     private val reports: Reports,
-    updates: AppUpdates,
 ) : ViewModel() {
     private val filter = MutableStateFlow(HomeFilter())
     private val checks = MutableStateFlow(0)
@@ -67,8 +64,6 @@ class HomeViewModel(
 
     /** By the ID of the task. Changes several times a second. */
     val progress: StateFlow<Map<String, Progress>> = downloader.progress
-
-    val appUpdate: StateFlow<AvailableUpdate?> = updates.available
 
     @OptIn(ExperimentalCoroutinesApi::class)
     private fun latestDownloads(): Flow<Pair<List<HistoryEntry>, Set<String>>> =

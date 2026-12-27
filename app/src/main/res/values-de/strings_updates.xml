@@ -12,7 +12,11 @@
     <string name="app_update_none">Selkie ist aktuell</string>
     <string name="app_update_check_failed">Die Suche nach Updates hat nicht geklappt</string>
     <string name="app_update_out">Selkie %s ist da</string>
-    <string name="app_update_out_desc">%1$s zum Herunterladen. Du hast Version %2$s.</string>
+    <string name="app_update_out_desc">Du hast Version %2$s.\nDer Download hat %1$s.</string>
+    <string name="skip">Überspringen</string>
+    <string name="app_update_skipped">Du hast Selkie %s übersprungen</string>
+    <string name="app_update_undo">Rückgängig</string>
+    <string name="app_update_loading">Selkie %s wird geladen</string>
     <string name="app_update_not_downloaded">Selkie %s konnte nicht heruntergeladen werden</string>
     <string name="app_update_ready">Selkie %s kann installiert werden</string>
     <string name="app_update_installed">Du hast Version %s</string>

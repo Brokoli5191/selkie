@@ -1,6 +1,9 @@
 package app.brokoli5191.selkie.ui.home
 
+import android.content.Context
+import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.SnackbarResult
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -8,6 +11,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.LifecycleStartEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -27,7 +31,12 @@ import app.brokoli5191.selkie.ui.details.RemoveDialog
 import app.brokoli5191.selkie.ui.details.TaskDetails
 import app.brokoli5191.selkie.ui.navigation.Navigator
 import app.brokoli5191.selkie.ui.navigation.Route
+import app.brokoli5191.selkie.ui.settings.canInstallApps
+import app.brokoli5191.selkie.ui.settings.rememberOnResume
 import app.brokoli5191.selkie.ui.sheet.rememberLocalNetworkQuestion
+import app.brokoli5191.selkie.ui.update.AppUpdateActions
+import app.brokoli5191.selkie.ui.update.AppUpdateViewModel
+import app.brokoli5191.selkie.ui.update.OfferActions
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 import org.koin.androidx.compose.koinViewModel
@@ -37,12 +46,13 @@ import org.koin.compose.koinInject
 fun HomePage(
     navigator: Navigator,
     viewModel: HomeViewModel = koinViewModel(),
+    appUpdate: AppUpdateViewModel = koinViewModel(),
     settings: Settings = koinInject(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     // Not read here, otherwise everything would be drawn again several times a second.
     val progress = viewModel.progress.collectAsStateWithLifecycle()
-    val update by viewModel.appUpdate.collectAsStateWithLifecycle()
+    val app by appUpdate.state.collectAsStateWithLifecycle()
     LifecycleStartEffect(viewModel) {
         viewModel.checkFiles()
         onStopOrDispose {}
@@ -53,6 +63,8 @@ fun HomePage(
     val snackbars = remember { SnackbarHostState() }
     val apps = rememberOtherApps(snackbars)
     val scope = rememberCoroutineScope()
+    val context = LocalContext.current
+    val canInstall = rememberOnResume(context::canInstallApps)
     // Selkie may be gone from memory while Android asks.
     var blockedTask by rememberSaveable { mutableStateOf<String?>(null) }
     val askForLocalNetwork =
@@ -62,7 +74,11 @@ fun HomePage(
             onAllowed = { blockedTask?.let(viewModel::restart) },
         )
     val actions =
-        remember(viewModel, navigator, apps, scope) {
+        remember(viewModel, appUpdate, navigator, apps, scope, context) {
+            val offer =
+                OfferActions(appUpdate, apps, context) { version ->
+                    scope.launch { snackbars.saySkipped(version, context, appUpdate::undoSkip) }
+                }
             Actions(
                 viewModel = viewModel,
                 navigator = navigator,
@@ -74,13 +90,15 @@ fun HomePage(
                     blockedTask = it.id
                     askForLocalNetwork()
                 },
+                offer = offer,
             )
         }
 
     HomeScreen(
         state = state,
         progressOf = { progress.value[it] },
-        newVersion = update?.version?.toString(),
+        app = app,
+        canInstall = canInstall,
         actions = actions,
         snackbars = snackbars,
     )
@@ -114,6 +132,21 @@ fun HomePage(
     }
 }
 
+/** The card is gone at once, so this is the only way to take it back. */
+private suspend fun SnackbarHostState.saySkipped(
+    version: String,
+    context: Context,
+    onUndo: () -> Unit,
+) {
+    val answer =
+        showSnackbar(
+            message = context.getString(R.string.app_update_skipped, version),
+            actionLabel = context.getString(R.string.app_update_undo),
+            duration = SnackbarDuration.Long,
+        )
+    if (answer == SnackbarResult.ActionPerformed) onUndo()
+}
+
 private val HomeItem.size: Long?
     get() =
         when (this) {
@@ -129,7 +162,8 @@ private class Actions(
     private val onDetails: (HomeItem) -> Unit,
     private val onRemove: (key: String) -> Unit,
     private val onBlocked: (Task) -> Unit,
-) : HomeActions, DetailsActions {
+    offer: AppUpdateActions,
+) : HomeActions, DetailsActions, AppUpdateActions by offer {
     override fun addLink() = navigator.download()
 
     override fun toggle(state: HomeFilter.StateFilter) = viewModel.toggle(state)

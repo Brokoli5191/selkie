@@ -32,12 +32,12 @@ import app.brokoli5191.selkie.ui.fakeSettings
 import app.brokoli5191.selkie.ui.history.HistoryViewModel
 import app.brokoli5191.selkie.ui.home.HomeViewModel
 import app.brokoli5191.selkie.ui.log.LogViewModel
-import app.brokoli5191.selkie.ui.settings.AppUpdateViewModel
 import app.brokoli5191.selkie.ui.settings.ArchiveViewModel
 import app.brokoli5191.selkie.ui.settings.FoldersViewModel
 import app.brokoli5191.selkie.ui.settings.ToolsViewModel
 import app.brokoli5191.selkie.ui.settings.TroubleshootingViewModel
 import app.brokoli5191.selkie.ui.sheet.SheetViewModel
+import app.brokoli5191.selkie.ui.update.AppUpdateViewModel
 import app.brokoli5191.selkie.update.AppUpdates
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals

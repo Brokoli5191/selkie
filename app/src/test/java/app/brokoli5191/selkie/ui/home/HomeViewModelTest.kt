@@ -16,10 +16,8 @@ import app.brokoli5191.selkie.media.MediaType
 import app.brokoli5191.selkie.service.TestQueue
 import app.brokoli5191.selkie.service.video
 import app.brokoli5191.selkie.storage.SavedFiles
-import app.brokoli5191.selkie.ui.fakeSettings
 import app.brokoli5191.selkie.ui.home.HomeFilter.StateFilter
 import app.brokoli5191.selkie.ui.home.HomeSection.Kind
-import app.brokoli5191.selkie.update.AppUpdates
 import java.io.File
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -60,7 +58,6 @@ class HomeViewModelTest {
                     InstalledYtDlp(File(folder.root, "yt-dlp")),
                     InstalledGalleryDl(File(folder.root, "gallery-dl")),
                 ),
-            updates = AppUpdates(app, fakeSettings()),
         )
     }
 

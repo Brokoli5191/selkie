@@ -41,6 +41,9 @@ import app.brokoli5191.selkie.ui.navigation.Navigators
 import app.brokoli5191.selkie.ui.navigation.Route
 import app.brokoli5191.selkie.ui.navigation.page
 import app.brokoli5191.selkie.ui.sheet.rememberLocalNetworkQuestion
+import app.brokoli5191.selkie.ui.update.AppUpdateActions
+import app.brokoli5191.selkie.ui.update.AppUpdateViewModel
+import app.brokoli5191.selkie.ui.update.OfferActions
 import app.brokoli5191.selkie.util.ProjectLinks
 import java.util.Locale
 import kotlinx.coroutines.CoroutineScope
@@ -195,9 +198,11 @@ private fun UpdatesPage(
     val snackbars = remember { SnackbarHostState() }
     val apps = rememberOtherApps(snackbars)
     val canInstall = rememberOnResume(context::canInstallApps)
+    LaunchedEffect(appUpdate) { appUpdate.lookOnce() }
     val actions =
         remember(navigator, appUpdate, tools, apps, context) {
-            UpdateActions(navigator, appUpdate, tools, apps, context)
+            val offer = OfferActions(appUpdate, apps, context, onSkipped = {})
+            UpdateActions(navigator, appUpdate, tools, apps, offer)
         }
     UpdatesScreen(app, ytDlp, galleryDl, settings, canInstall, actions, snackbars)
 }
@@ -207,25 +212,13 @@ private class UpdateActions(
     private val app: AppUpdateViewModel,
     private val tools: ToolsViewModel,
     private val apps: OtherApps,
-    private val context: Context,
-) : UpdatesActions {
+    offer: AppUpdateActions,
+) : UpdatesActions, AppUpdateActions by offer {
     override fun back() = navigator.back()
 
     override fun lookForApp() = app.look()
 
     override fun offerPreReleases(isOn: Boolean) = app.offerPreReleases(isOn)
-
-    override fun downloadApp() = app.download()
-
-    override fun cancelDownload() = app.cancelDownload()
-
-    override fun installApp() {
-        app.installIntent()?.let(apps::start)
-    }
-
-    override fun allowInstalling() {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) apps.start(context.installSettings())
-    }
 
     override fun openPage(url: String) = apps.openPage(url)
 

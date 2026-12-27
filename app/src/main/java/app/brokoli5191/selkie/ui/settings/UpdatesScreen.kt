@@ -6,10 +6,8 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SnackbarHostState
@@ -41,10 +39,6 @@ import app.brokoli5191.selkie.settings.UpdateInterval
 import app.brokoli5191.selkie.settings.Updates
 import app.brokoli5191.selkie.ui.component.ActionRow
 import app.brokoli5191.selkie.ui.component.ConnectedChoiceRow
-import app.brokoli5191.selkie.ui.component.DownloadProgress
-import app.brokoli5191.selkie.ui.component.IconAction
-import app.brokoli5191.selkie.ui.component.MainButton
-import app.brokoli5191.selkie.ui.component.Notice
 import app.brokoli5191.selkie.ui.component.PickerRow
 import app.brokoli5191.selkie.ui.component.PlainRow
 import app.brokoli5191.selkie.ui.component.QuietButton
@@ -56,27 +50,20 @@ import app.brokoli5191.selkie.ui.component.experimental.Loading
 import app.brokoli5191.selkie.ui.component.group
 import app.brokoli5191.selkie.ui.component.heading
 import app.brokoli5191.selkie.ui.details.MessageDialog
-import app.brokoli5191.selkie.ui.text.percentText
-import app.brokoli5191.selkie.ui.text.sizeText
-import app.brokoli5191.selkie.ui.theme.counting
-import app.brokoli5191.selkie.update.AppUpdates
+import app.brokoli5191.selkie.ui.update.AppStatus
+import app.brokoli5191.selkie.ui.update.AppUpdateActions
+import app.brokoli5191.selkie.ui.update.AppUpdateState
+import app.brokoli5191.selkie.ui.update.GITHUB
+import app.brokoli5191.selkie.ui.update.UpdateCard
+import app.brokoli5191.selkie.ui.update.text
 import app.brokoli5191.selkie.update.UpdateProblem
 
-interface UpdatesActions {
+interface UpdatesActions : AppUpdateActions {
     fun back()
 
     fun lookForApp()
 
     fun offerPreReleases(isOn: Boolean)
-
-    fun downloadApp()
-
-    fun cancelDownload()
-
-    fun installApp()
-
-    /** Opens the page of Android on which the user can let Selkie install apps. */
-    fun allowInstalling()
 
     fun openPage(url: String)
 
@@ -103,36 +90,28 @@ fun UpdatesScreen(
     actions: UpdatesActions,
     snackbars: SnackbarHostState,
 ) {
-    val outdated = app.status as? AppStatus.Outdated
-    val isReady = outdated?.apk == AppUpdates.Apk.Ready
-    val notes = outdated?.let { releaseNotes(it.update.release.body.orEmpty()) }.orEmpty()
+    val offer = app.status as? AppStatus.Outdated
+    val notes = offer?.let { releaseNotes(it.update.release.body.orEmpty()) }.orEmpty()
     Screen(
         title = stringResource(R.string.updates_title),
         subtitle = stringResource(R.string.updates_about),
         onBack = actions::back,
-        mainAction =
-            when {
-                outdated == null || outdated.apk is AppUpdates.Apk.Loading -> null
-                !isReady -> ({ DownloadButton(actions::downloadApp) })
-                canInstall -> ({ InstallButton(actions::installApp) })
-                else -> null
-            },
         snackbars = snackbars,
     ) {
-        if (isReady && !canInstall) {
-            item(key = "not allowed") {
-                Notice(
-                    title = stringResource(R.string.app_update_not_allowed),
-                    text = stringResource(R.string.app_update_not_allowed_desc),
-                    icon = R.drawable.ic_install_mobile,
+        if (offer != null) {
+            item(key = "offer") {
+                UpdateCard(
+                    app = app,
+                    offer = offer,
+                    canInstall = canInstall,
+                    actions = actions,
                     modifier = animatedItem().padding(bottom = 20.dp),
-                    action = stringResource(R.string.open_settings),
-                    onAction = actions::allowInstalling,
+                    isMain = true,
                 )
             }
         }
         group {
-            row(key = "app") { AppRow(app, actions) }
+            if (offer == null) row(key = "app") { AppRow(app, actions::lookForApp) }
             if (notes.isNotEmpty()) {
                 row(key = "notes") { NotesRow(notes, actions::openPage) }
             }
@@ -205,25 +184,11 @@ fun UpdatesScreen(
 }
 
 @Composable
-private fun DownloadButton(onClick: () -> Unit) {
-    MainButton(stringResource(R.string.download), onClick, icon = R.drawable.ic_download)
-}
-
-@Composable
-private fun InstallButton(onClick: () -> Unit) {
-    MainButton(
-        stringResource(R.string.install),
-        onClick,
-        icon = R.drawable.ic_install_mobile,
-    )
-}
-
-@Composable
-private fun RowPlace.AppRow(app: AppUpdateState, actions: UpdatesActions) {
+private fun RowPlace.AppRow(app: AppUpdateState, onLook: () -> Unit) {
     val name = stringResource(R.string.selkie)
     val version = stringResource(R.string.version_number, app.version)
     val look: @Composable () -> Unit = {
-        QuietButton(stringResource(R.string.app_update_look), actions::lookForApp)
+        QuietButton(stringResource(R.string.app_update_look), onLook)
     }
     when (val status = app.status) {
         is AppStatus.NotChecked ->
@@ -240,61 +205,14 @@ private fun RowPlace.AppRow(app: AppUpdateState, actions: UpdatesActions) {
                 text = "${status.problem.text(GITHUB)}\n$version",
                 content = look,
             )
-        is AppStatus.Outdated -> NewVersionRow(app, status, actions)
-    }
-}
-
-@Composable
-private fun RowPlace.NewVersionRow(
-    app: AppUpdateState,
-    status: AppStatus.Outdated,
-    actions: UpdatesActions,
-) {
-    val version = status.update.version.toString()
-    val size =
-        stringResource(
-            R.string.app_update_out_desc,
-            sizeText(status.update.asset.size),
-            app.version,
-        )
-    when (val apk = status.apk) {
-        AppUpdates.Apk.Missing -> StatusRow(stringResource(R.string.app_update_out, version), size)
-        is AppUpdates.Apk.Loading ->
-            StatusRow(stringResource(R.string.app_update_out, version), size) {
-                LoadingApk(apk.percent / 100f, actions::cancelDownload)
-            }
-        is AppUpdates.Apk.Failed ->
+        is AppStatus.Skipped ->
             StatusRow(
-                title = stringResource(R.string.app_update_not_downloaded, version),
-                text = apk.problem.text(GITHUB),
+                title = stringResource(R.string.app_update_skipped, status.version.toString()),
+                text = version,
+                content = look,
             )
-        AppUpdates.Apk.Ready ->
-            StatusRow(
-                title = stringResource(R.string.app_update_ready, version),
-                text =
-                    if (app.isDownloading) stringResource(R.string.app_update_stops_downloads)
-                    else stringResource(R.string.app_update_installed, app.version),
-            )
-    }
-}
-
-@Composable
-private fun LoadingApk(fraction: Float, onCancel: () -> Unit) {
-    Column {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(
-                text = percentText(fraction),
-                modifier = Modifier.weight(1f),
-                style = MaterialTheme.typography.displaySmallEmphasized.counting(),
-            )
-            IconAction(
-                icon = R.drawable.ic_close,
-                label = stringResource(R.string.cancel),
-                onClick = onCancel,
-                modifier = Modifier.offset(x = 12.dp),
-            )
-        }
-        DownloadProgress(fraction, isRunning = true, Modifier.padding(top = 10.dp))
+        // Has a card of its own.
+        is AppStatus.Outdated -> {}
     }
 }
 
@@ -514,19 +432,6 @@ private fun lastCheckText(time: Long): String =
         stringResource(R.string.update_last_check, date)
     }
 
-/** @param server where the update should have come from */
-@Composable
-@ReadOnlyComposable
-private fun UpdateProblem.text(server: String): String =
-    when (this) {
-        UpdateProblem.Offline -> stringResource(R.string.update_problem_offline, server)
-        UpdateProblem.Refused -> stringResource(R.string.update_problem_refused, server)
-        UpdateProblem.Damaged -> stringResource(R.string.update_problem_damaged, server)
-        UpdateProblem.PhoneFull -> stringResource(R.string.update_problem_full)
-        is UpdateProblem.DoesNotStart -> stringResource(R.string.update_problem_does_not_start)
-        is UpdateProblem.Unknown -> stringResource(R.string.update_problem_unknown, message)
-    }
-
 @get:StringRes
 private val YtDlpChannel.label: Int
     get() =
@@ -553,5 +458,4 @@ private val UpdateInterval?.label: Int
             UpdateInterval.Month -> R.string.every_month
         }
 
-private const val GITHUB = "GitHub"
 private const val PYPI = "pypi.org"
