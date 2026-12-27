@@ -1,0 +1,147 @@
+# Checklist for a real phone
+
+Selkie was built without a phone at hand. This list covers what tests on a computer cannot show. It is
+written for a Galaxy S23 and takes about an hour. The most important items come first, so it is fine to
+stop somewhere in the middle.
+
+You need the `arm64-v8a` APK of the newest release, Wi-Fi, mobile data, and an Instagram account that
+you could do without. Instagram sometimes blocks accounts that are used with programs like these.
+
+If a download fails and it should not, tap it and then "Copy report". The report has the versions, the
+link and the output of the program, and it leaves out passwords and cookies. Put it into an
+[issue](https://github.com/Brokoli5191/selkie/issues).
+
+## 0. The first start
+
+- [ ] Install the APK and open Selkie. "Setting up Selkie" is gone after a few seconds, and nothing
+      in the first page looks cut off.
+- [ ] Allow notifications and running in the background, and go on. The start page is empty and says
+      how to share a link.
+
+## 1. gallery-dl starts
+
+This is the biggest unknown. Everything about pictures depends on it, and Python has never run
+gallery-dl on an ARM phone here.
+
+- [ ] Open Settings > Updates and tap "Install" under "gallery-dl is not installed". After less than a
+      minute it says "gallery-dl is installed", with a version below.
+
+If you see "gallery-dl does not run on this phone" instead, tap "Details" and copy the text. Then
+check that items 2 and 3 work all the same.
+
+## 2. A video and a song from YouTube
+
+- [ ] Share a video from the YouTube app, best one with dubbed versions (they are under "Audio track"
+      in the player). The sheet shows its picture and title. Download it.
+- [ ] The video is in the gallery, has sound, and speaks its original language.
+- [ ] Share the same link again and choose "Audio". Selkie does not claim that you already have it,
+      and afterwards the song is in the music app.
+- [ ] Share it a third time as a video. Now it says "You already have this", and "Open" plays it.
+
+## 3. A video from TikTok
+
+- [ ] Share a video from the TikTok app and download it. It is in the gallery.
+
+## 4. A photo post from TikTok
+
+- [ ] Share a post with several photos and music, for example
+      `https://www.tiktok.com/@hullcity/photo/7557376330036153622`. The sheet shows all photos and the
+      music, with a counter.
+- [ ] Leave out one photo and download the rest. The photos are in the gallery, in the album "Selkie".
+      The music is in the music app.
+- [ ] The list of all downloads has one entry for the whole post.
+
+## 5. A post with several images from Instagram
+
+- [ ] Share such a post from the Instagram app. If Selkie says "Sign in needed", tap "Sign in", log in
+      on the page that opens and tap "Done". The sheet goes on by itself and shows the images.
+- [ ] Download them.
+
+## 6. Ten minutes with the screen off
+
+- [ ] Start something large, for example a video of two hours in the best quality. Unplug the phone,
+      turn the screen off and leave it alone for ten minutes.
+- [ ] The download has gone on in the meantime or is done. It does not say "Interrupted".
+
+## 7. From Wi-Fi to mobile data
+
+- [ ] Start a large download over Wi-Fi and turn Wi-Fi off. The download says "Waiting for Wi-Fi" and
+      offers "Use mobile data".
+- [ ] Tap that. It goes on from where it was.
+- [ ] Turn on airplane mode. It says "Waiting for network". Turn airplane mode off again, and it goes
+      on without you.
+
+## 8. A backup with logins
+
+- [ ] Open Settings > Backup, turn on "Logins" and enter a password. Save the backup to Google Drive
+      or to a folder that stays when Selkie goes.
+- [ ] Uninstall Selkie and install it again. Choose "Restore a backup" on its first page and pick the
+      file.
+- [ ] Enter a wrong password first. It says "This is not the right password", and you can try again.
+- [ ] Restore everything with the right one. Your settings and the history are back.
+- [ ] Tap an old download. Either its file opens, or Selkie explains why Android does not allow that.
+- [ ] Install gallery-dl again and share the Instagram post from item 5. Selkie does not ask you to
+      sign in.
+
+## 9. The tile
+
+- [ ] Open Settings > Downloads and tap "Add a quick settings tile". Android asks, and the tile is
+      there.
+- [ ] Copy a link, open the quick settings from any app and tap the tile. The sheet has the link.
+- [ ] Copy a word that is no link and tap the tile again. A short message says that there is no link,
+      and nothing stays open.
+
+## 10. Errors
+
+Share these links with Selkie. The sheet should show the title and the button from the table, and the
+words of the program behind "Details".
+
+| | Link | Title | Button |
+| --- | --- | --- | --- |
+| [ ] | A YouTube video that is only for adults, without being signed in | Sign in needed | Sign in |
+| [ ] | `https://www.youtube.com/watch?v=aaaaaaaaaaa` | Not available | none |
+| [ ] | `https://example.com` | Website not supported | none |
+| [ ] | `https://open.spotify.com/track/4uLU6hMCjMI75M1A2tKUQC` | Copy protection | none |
+| [ ] | Any link, with airplane mode turned on | Connection problem | Retry |
+| [ ] | The link from item 4, after Settings > Updates > Remove gallery-dl | Images need a component | Install component |
+
+The other errors are hard to provoke. Their texts come from yt-dlp and gallery-dl and are covered by
+tests: a website that has changed, a video that is blocked in your country, a format that is gone, a
+full phone and a folder that is gone.
+
+## 11. From one release to the next
+
+This needs a second release, so it is for another day.
+
+- [ ] With `1.0.0-rc1` on the phone, publish `1.0.0-rc2`. Open Settings > Updates and tap "Look for
+      updates". Selkie offers the new version, downloads it and lets Android install it.
+- [ ] Settings, history, logins and gallery-dl are still there.
+
+## If you still feel like it
+
+- [ ] Go back from a few pages with a slow swipe from the edge. The page before shows up under your
+      finger.
+- [ ] Turn the phone sideways while the sheet is open.
+- [ ] Set the font size to the largest in Android's settings and look at the start page, the sheet
+      and the settings.
+- [ ] Turn on TalkBack and add a link with your eyes closed.
+- [ ] Turn on themed icons. Selkie's icon follows, and the head of the seal is easy to make out in the
+      status bar during a download.
+
+## What an S23 cannot show
+
+An S23 has no slot for an SD card, so that mode needs another phone. The same goes for Android 10 and
+earlier, where Selkie asks for the storage permission, and for phones with 32-bit processors.
+
+## What has been checked without a phone
+
+- The unit tests and the screenshot tests run on a computer. Some of them start the real yt-dlp and
+  the real gallery-dl.
+- The release build has run in an emulator with Android 17, on an x86_64 processor. It unpacked
+  Python, installed gallery-dl from pypi.org and saved a picture and a video from a test server. The
+  files were in Android's media library afterwards, and the wake lock was held only as long as
+  something was running.
+- On a computer, gallery-dl has downloaded a photo post from TikTok, a post with a video and pictures
+  from X and a picture from Imgur, with the same arguments that the app uses.
+- YouTube and Instagram refuse the data center in which Selkie was built. So nobody has downloaded
+  anything from them with this app yet.
