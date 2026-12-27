@@ -9,14 +9,12 @@ compileSdkMinor = "1"
 minSdk = "24"
 targetSdk = "37"
 
-accompanist = "0.37.3"
 androidMaterial = "1.14.0"
 androidxActivity = "1.13.1"
 androidxAppCompat = "1.8.0"
 androidxComposeBom = "2026.11.01"
 androidxCore = "1.20.0"
 androidxDocumentFile = "1.1.0"
-androidxGraphicsShapes = "1.1.0"
 androidxLifecycle = "2.11.1"
 androidxNavigation = "2.10.2"
 coil = "3.7.0"
@@ -42,14 +40,12 @@ roborazzi = "1.84.0"
 robolectric = "4.18.1"
 
 [libraries]
-accompanist-permissions = { group = "com.google.accompanist", name = "accompanist-permissions", version.ref = "accompanist" }
 
 android-material = { group = "com.google.android.material", name = "material", version.ref = "androidMaterial" }
 androidx-activity-compose = { group = "androidx.activity", name = "activity-compose", version.ref = "androidxActivity" }
 androidx-appcompat = { group = "androidx.appcompat", name = "appcompat", version.ref = "androidxAppCompat" }
 androidx-core-ktx = { group = "androidx.core", name = "core-ktx", version.ref = "androidxCore" }
 androidx-documentfile = { group = "androidx.documentfile", name = "documentfile", version.ref = "androidxDocumentFile" }
-androidx-graphics-shapes = { group = "androidx.graphics", name = "graphics-shapes", version.ref = "androidxGraphicsShapes" }
 androidx-lifecycle-runtimeCompose = { group = "androidx.lifecycle", name = "lifecycle-runtime-compose", version.ref = "androidxLifecycle" }
 androidx-lifecycle-service = { group = "androidx.lifecycle", name = "lifecycle-service", version.ref = "androidxLifecycle" }
 androidx-navigation-compose = { group = "androidx.navigation", name = "navigation-compose", version.ref = "androidxNavigation" }
@@ -57,9 +53,7 @@ androidx-navigation-compose = { group = "androidx.navigation", name = "navigatio
 androidx-compose-bom = { group = "androidx.compose", name = "compose-bom", version.ref = "androidxComposeBom" }
 androidx-compose-animation = { group = "androidx.compose.animation", name = "animation" }
 androidx-compose-foundation = { group = "androidx.compose.foundation", name = "foundation" }
-androidx-compose-material-iconsExtended = { group = "androidx.compose.material", name = "material-icons-extended" }
 androidx-compose-material3 = { group = "androidx.compose.material3", name = "material3" }
-androidx-compose-material3-windowSizeClass = { group = "androidx.compose.material3", name = "material3-window-size-class" }
 androidx-compose-runtime = { group = "androidx.compose.runtime", name = "runtime" }
 androidx-compose-ui = { group = "androidx.compose.ui", name = "ui" }
 androidx-compose-ui-test-junit4 = { group = "androidx.compose.ui", name = "ui-test-junit4" }
@@ -120,13 +114,10 @@ core = [
 androidxCompose = [
     "androidx-compose-ui",
     "androidx-compose-ui-tooling-preview",
-    "androidx-compose-material-iconsExtended",
     "androidx-compose-material3",
-    "androidx-compose-material3-windowSizeClass",
     "androidx-compose-foundation",
     "androidx-compose-animation",
     "androidx-navigation-compose",
-    "androidx-graphics-shapes",
 ]
 youtubedlAndroid = ["youtubedl-android-library", "youtubedl-android-ffmpeg", "youtubedl-android-aria2c"]
 unitTest = [

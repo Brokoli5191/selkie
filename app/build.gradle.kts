@@ -202,8 +202,6 @@ dependencies {
     debugImplementation(libs.androidx.compose.ui.tooling)
     debugImplementation(libs.androidx.compose.ui.test.manifest)
 
-    implementation(libs.accompanist.permissions)
-
     implementation(libs.coil.compose)
     implementation(libs.coil.network.okhttp)
 
