@@ -149,6 +149,7 @@ fun <T> MultiChoiceDialog(
  * Asks for a text.
  *
  * @param hint what to write, below the field
+ * @param canBeEmpty whether it means something to save nothing
  * @param problemOf says what is wrong with a text, or null if it can be saved
  */
 @Composable
@@ -161,10 +162,12 @@ fun TextDialog(
     placeholder: String? = null,
     keyboardType: KeyboardType = KeyboardType.Text,
     lineLimits: TextFieldLineLimits = TextFieldLineLimits.SingleLine,
+    canBeEmpty: Boolean = true,
     problemOf: @Composable (String) -> String? = { null },
 ) {
     val field = rememberTextFieldState(value)
     val problem = problemOf(field.text.toString())
+    val canSave = problem == null && (canBeEmpty || field.text.isNotBlank())
     val focus = remember { FocusRequester() }
     fun confirm() {
         onDismiss()
@@ -174,7 +177,7 @@ fun TextDialog(
         title = title,
         onDismiss = onDismiss,
         confirm = {
-            DialogButton(stringResource(R.string.save), ::confirm, isEnabled = problem == null)
+            DialogButton(stringResource(R.string.save), ::confirm, isEnabled = canSave)
         },
     ) {
         TextInput(
@@ -185,7 +188,7 @@ fun TextDialog(
             problem = problem,
             keyboardOptions =
                 KeyboardOptions(keyboardType = keyboardType, imeAction = ImeAction.Done),
-            onKeyboardAction = { if (problem == null) confirm() },
+            onKeyboardAction = { if (canSave) confirm() },
             lineLimits = lineLimits,
         )
     }
@@ -212,7 +215,7 @@ fun CardDialog(
     }
     AlertDialog(
         onDismissRequest = onDismiss,
-        modifier = Modifier.padding(horizontal = 24.dp),
+        modifier = Modifier.padding(24.dp),
         confirmButton = confirm ?: cancel,
         dismissButton = if (confirm == null) null else cancel,
         title = { Text(title) },

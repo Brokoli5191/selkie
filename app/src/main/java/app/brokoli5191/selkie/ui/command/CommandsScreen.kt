@@ -374,6 +374,7 @@ private fun ShortcutDialog(
         placeholder = "--no-mtime",
         // The keyboard shall not correct what it takes for a mistake.
         keyboardType = KeyboardType.Uri,
+        canBeEmpty = false,
         problemOf = { text ->
             if (existing.none { it.option == text.trim() }) null
             else stringResource(R.string.command_shortcut_exists)

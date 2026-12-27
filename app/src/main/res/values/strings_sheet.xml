@@ -52,7 +52,7 @@
     <string name="lowest_resolution">Lowest resolution</string>
     <string name="own_sorting">Your own sorting</string>
     <string name="as_on_website">As on the website</string>
-    <string name="as_on_website_desc">The best sound there is, without converting it.</string>
+    <string name="as_on_website_desc">The best sound there is, without converting it</string>
     <string name="only_if_available">If the website has it</string>
     <!-- %s is a format, for example "MP3" -->
     <string name="converted">Takes a little longer and sounds slightly worse</string>

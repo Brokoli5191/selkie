@@ -207,6 +207,7 @@ class CommandsPageTest {
     fun `adds a shortcut only once`() {
         show(songs)
         find("Add shortcut").performClick()
+        compose.onNodeWithText("Save").assertIsNotEnabled()
         val field = compose.onNode(hasSetTextAction())
         field.performTextInput("-k")
         compose.onNodeWithText("Save").performClick()

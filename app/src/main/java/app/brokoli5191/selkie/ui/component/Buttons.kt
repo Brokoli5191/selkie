@@ -15,6 +15,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 
 /** What is most likely wanted next, on a page that has no [MainButton]. */
@@ -63,7 +64,7 @@ private fun Label(text: String, @DrawableRes icon: Int?) {
         Icon(painterResource(icon), contentDescription = null, modifier = Modifier.size(20.dp))
         Spacer(Modifier.width(10.dp))
     }
-    Text(text, style = MaterialTheme.typography.titleSmall)
+    Text(text, textAlign = TextAlign.Center, style = MaterialTheme.typography.titleSmall)
 }
 
 private val ButtonHeight = 52.dp
