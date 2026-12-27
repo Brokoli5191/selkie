@@ -6,6 +6,7 @@ import app.brokoli5191.selkie.errors.ErrorCategory
 import app.brokoli5191.selkie.errors.YtDlpErrors
 import app.brokoli5191.selkie.media.MediaType
 import app.brokoli5191.selkie.storage.MediaLibrary
+import app.brokoli5191.selkie.storage.StagedFile
 import app.brokoli5191.selkie.storage.Staging
 import java.io.File
 import java.io.IOException
@@ -152,8 +153,9 @@ class MediaRunner(
 
         /** Returns null if nobody wants any or if there is no video. */
         suspend fun downloadImages(): PartDownloader.Result? {
-            val info = info ?: return null
             val parts = task.media.images?.ifEmpty { null } ?: return null
+            // With an archive, yt-dlp says nothing about what an earlier attempt has finished.
+            val info = info ?: task.info.takeIf { hasMedia() } ?: return null
             // The bar has been full once, and it would have to begin again.
             updates.progress(Progress())
             return images.download(
@@ -164,6 +166,11 @@ class MediaRunner(
                 areExtras = true,
             )
         }
+
+        private fun hasMedia(): Boolean =
+            StagedFile.listOf(staging, audioOnly = false).any {
+                it.isMedium && it.type != MediaType.Image
+            }
 
         fun failed(category: ErrorCategory, message: String): TaskRunner.Result {
             val step = if (media == null) TaskError.Step.LookUp else TaskError.Step.Download

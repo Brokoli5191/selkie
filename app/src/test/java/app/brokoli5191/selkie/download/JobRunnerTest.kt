@@ -292,6 +292,18 @@ class JobRunnerTest {
         assertEquals("One question and one download each", errors.size * 2, galleryDl.calls.size)
     }
 
+    // Many posts can quote the same video, and each of them has pictures of its own.
+    @Test
+    fun `pictures are new even if the video next to them is in the archive`() {
+        galleryDlHas("jpg", "jpg")
+        media = { fails(ErrorCategory.AlreadyInArchive) }
+
+        assertEquals(2, run(task(tweet)).names().size)
+
+        val seen = run(task(tweet, info = video)).error()
+        assertEquals("Somebody wants this video", ErrorCategory.AlreadyInArchive, seen.category)
+    }
+
     @Test
     fun `an error that says nothing about the post stays`() {
         galleryDlHas("jpg", "jpg")

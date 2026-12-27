@@ -183,6 +183,7 @@ Technology
 - If yt-dlp cannot look up such a post, Selkie takes the pictures alone, also after an unclear error. Many posts have no video, and without this a broken yt-dlp would keep the pictures from everybody.
 - The only picture of a pin is left out if there is a video as well, because it is the still of it.
 - A video is saved even if the pictures next to it cannot be downloaded. The list and the history say how many are missing.
+- The archive is only about videos. If nobody has seen that a post has one, its pictures are downloaded although the video is in there, because many posts can show the same video.
 - Whoever taps "Download" while Selkie is still looking for pictures next to the video gets them too, the task goes on looking. A format chosen by hand is only about the video.
 - Sound without a picture means only on TikTok that yt-dlp has missed the pictures. Elsewhere it is simply sound.
 - The reason for an error of gallery-dl comes from its log. Its exit code adds up everything that went wrong, and one number stands for many reasons, so it only counts if the log says nothing.

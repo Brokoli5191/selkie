@@ -91,7 +91,13 @@ class JobRunner(
         val result = media.run(task.with(beside), updates)
         val error = (result as? TaskRunner.Result.Failed)?.error ?: return result
         val hasNoVideo =
-            if (beside.isEmpty()) posts.mayKnowMore(task.ownUrl, error) else error.mayMeanNoVideo
+            when {
+                beside.isEmpty() -> posts.mayKnowMore(task.ownUrl, error)
+                // The video may come from another post that shows it too, but the pictures are new.
+                // Whoever has seen it here wants to know why it is missing.
+                error.category == ErrorCategory.AlreadyInArchive -> task.info == MediaInfo()
+                else -> error.mayMeanNoVideo
+            }
         return if (hasNoVideo) posts.run(task, updates, takesOver = true, known = post) else result
     }
 

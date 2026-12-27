@@ -275,6 +275,35 @@ class MediaRunnerTest {
         assertEquals(3, oneVideo().run(task(images = images)).names().size)
     }
 
+    private val inArchive = "[download] x1: One has already been recorded in the archive"
+
+    @Test
+    fun `brings the pictures even if the archive hides the video from the first attempt`() =
+        runTest {
+            val staging = library.staging("1", hidden = false).apply { create() }
+            File(staging.media, "One [x1].mp4").writeText("from the first attempt")
+            val info = MediaInfo(id = "x1", title = "One").withImages(images)
+
+            val result = runner {
+                ProcessOutput(0, inArchive)
+            }
+                .run(task(info = info, images = images))
+
+            assertEquals(
+                listOf("One [x1] 1.jpg", "One [x1] 2.jpg", "One [x1].mp4"),
+                result.names(),
+            )
+            assertEquals(info, history.single().first)
+        }
+
+    @Test
+    fun `the pictures do not replace a video from the archive`() = runTest {
+        val result = runner { ProcessOutput(0, inArchive) }.run(task(images = images))
+
+        assertEquals(ErrorCategory.AlreadyInArchive, result.error().category)
+        assertTrue(galleryDl.calls.isEmpty())
+    }
+
     @Test
     fun `a song next to pictures is still a song`() = runTest {
         val runner = runner {
