@@ -227,7 +227,7 @@ Technology
 - Several links without a space between them are separated at commas, emoji, arrows and invisible signs. A `+` does not separate, because it can be part of an address.
 - Links are normalized only when they are compared and never saved that way, so the rules can change at any time. Links with parameters that Selkie does not know stay different: a missing hint does no harm, a wrong one does.
 - An ID counts together with its website. IDs from "Generic" and from embedded players do not count, because they are only the names of files.
-- A post is there only if all its files of the chosen types are. Live streams and cut parts never count, because the next one has something else in it. The history remembers for that what was live (database version 7).
+- A post is there only if all its files of the chosen types are. Live streams, cut parts and the page with all stories of somebody on Instagram never count, because the next one has something else in it. The history remembers for that what was live (database version 7).
 - The main action itself becomes "Download again", because a second button would push everything else around.
 - "Download again" skips yt-dlp's download archive, also for the other type. The archive cannot tell a video from its music.
 - In lists and playlists everything stays chosen, and a second line marks what is there already. Nobody has asked Selkie to leave it out.

@@ -119,6 +119,30 @@ class EarlierDownloadsTest {
     }
 
     @Test
+    fun `somebody shows other stories every day`() {
+        fun saved(page: String, id: String = "") =
+            HistoryEntry(
+                id = 1,
+                title = "Mira",
+                url = page,
+                website = "Instagram",
+                mediaId = id,
+                sharedUrl = page,
+            )
+
+        val all = "https://www.instagram.com/stories/mira/"
+        for (link in listOf(all, "https://instagram.com/stories/mira?igsh=a")) {
+            assertNotFound(Wanted(link), saved(all))
+            assertNotFound(lookedUp("Instagram", "", link), saved(all))
+        }
+        val story = "https://www.instagram.com/stories/mira/3510000000000000001/"
+        assertFound(Wanted(story), saved(story, "DC2Bmc5nwAB"))
+        // These stay as they are.
+        val highlight = "https://www.instagram.com/stories/highlights/17000000000000001/"
+        assertFound(Wanted(highlight), saved(highlight))
+    }
+
+    @Test
     fun `nobody has to know the length of a video`() {
         val page = "https://bsky.app/profile/mira.test/post/3l3vgf77uco2g"
         val video =

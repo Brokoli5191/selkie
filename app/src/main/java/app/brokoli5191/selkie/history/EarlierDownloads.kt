@@ -77,7 +77,11 @@ class EarlierDownloads(entries: List<HistoryEntry>) {
 
     private companion object {
         fun pagesOf(links: Set<String>): Set<String> =
-            links.filter(String::isNotEmpty).mapTo(mutableSetOf(), UrlNormalizer::normalize)
+            links
+                .filter(String::isNotEmpty)
+                .map(UrlNormalizer::normalize)
+                .filterNot(ALL_STORIES::containsMatchIn)
+                .toSet()
 
         /** Null if there is none, or if something else can have the same. */
         fun idOf(website: String, id: String): String? {
@@ -88,5 +92,9 @@ class EarlierDownloads(entries: List<HistoryEntry>) {
 
         /** For these, and for videos embedded in any website, the ID is the name of the file. */
         val WITHOUT_IDS = setOf("", "generic", "unknown", "rtmp", "mms")
+
+        /** Everything that somebody shows on Instagram at the moment, which is new every day. */
+        val ALL_STORIES =
+            Regex("""^https://instagram\.com/stories/(?!highlights/)[^/?#]+(?:[?#]|$)""")
     }
 }
