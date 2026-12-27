@@ -86,6 +86,7 @@ General
 - A number and its unit never stand on two lines.
 - A screen reader says what a link leads to, what went wrong, what else is in a post and that the same is already there, because the sheet changes by itself and nobody would notice otherwise. It says each of these once, when everything has arrived, and stays silent about what goes away.
 - Each page has a navigator of its own, which does nothing any more once the page has led somewhere else. The second tap of a double tap does nothing if the first one has led to another page. All other taps count at once, even while a page is still moving.
+- A new sheet and the pages above it ignore taps for 300 ms, the time that a double tap can take. Its second tap would otherwise close the sheet again or start a download that nobody has seen yet. Whoever scrolls can do so at once.
 - The animation of a page ends when there is nothing left to see. The page that leaves lies on top, and until it is gone it takes the taps that are meant for the one below.
 - What somebody chooses in a sheet happens when the sheet is gone, a quarter of a second later. Another app would open above the sheet otherwise, and it would still be there on the way back.
 - The percentage of a single download is the largest number on the screen. If several run at the same time, none of them is more important, and all have a quiet style.
