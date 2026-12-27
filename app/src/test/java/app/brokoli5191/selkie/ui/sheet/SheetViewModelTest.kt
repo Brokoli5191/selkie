@@ -262,6 +262,29 @@ class SheetViewModelTest {
     }
 
     @Test
+    fun `what slides out leads nowhere any more`() = runSheetTest {
+        open(link)
+        viewModel.showFormats()
+        viewModel.download()
+        val done = state
+
+        viewModel.back()
+        viewModel.showSignIn()
+        viewModel.fix(Remedy.Retry)
+        viewModel.saveForLater()
+        assertEquals(done, state)
+        assertTrue(settings[Memory.SavedLinks].isEmpty())
+
+        viewModel.close()
+        viewModel.back()
+        viewModel.showSignIn()
+        viewModel.fix(Remedy.Retry)
+        viewModel.download()
+        assertEquals(SheetState(), state)
+        assertEquals(1, tasks.size)
+    }
+
+    @Test
     fun `closing the sheet stops the lookup`() = runSheetTest {
         open(link)
 

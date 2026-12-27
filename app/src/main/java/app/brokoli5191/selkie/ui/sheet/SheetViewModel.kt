@@ -69,6 +69,10 @@ class SheetViewModel(
     private var question: Job? = null
     private var playlistQuestion: Job? = null
 
+    /** What slides out can still be touched for a moment, but there is no link in it any more. */
+    private val isOver: Boolean
+        get() = state.value.step == Step.Closed || state.value.isDone
+
     init {
         viewModelScope.launch {
             templates.collect {
@@ -171,6 +175,7 @@ class SheetViewModel(
 
     /** Does what helps against an error, as far as nobody has to leave the sheet for it. */
     fun fix(remedy: Remedy) {
+        if (isOver) return
         val state = state.value
         val isAboutPlaylist = state.step == Step.Playlist && !state.isAboutPlaylist
         val answer = if (isAboutPlaylist) state.wholePlaylist else state.answer
@@ -347,7 +352,9 @@ class SheetViewModel(
         }
     }
 
-    fun showSignIn() = mutableState.update { it.copy(step = Step.SignIn) }
+    fun showSignIn() {
+        if (!isOver) mutableState.update { it.copy(step = Step.SignIn) }
+    }
 
     /** The website may show more than before. */
     fun signedIn() {
@@ -357,12 +364,15 @@ class SheetViewModel(
 
     /** From one of the pages back to where it was opened. */
     fun back() {
+        if (isOver) return
         if (state.value.replaces == null) mutableState.update { it.copy(step = Step.Options) }
         else close()
     }
 
     /** Downloads everything the way the settings say. It does not wait for an answer. */
-    fun download() = finish(newTasks(templates.value.orEmpty()))
+    fun download() {
+        if (!isOver) finish(newTasks(templates.value.orEmpty()))
+    }
 
     /**
      * The same for somebody who does not want to be asked. But if some of it is on the phone
@@ -436,7 +446,7 @@ class SheetViewModel(
 
     private fun finish(tasks: List<Task>) {
         // The sheet needs a moment to slide out, and a second tap in that time does not count.
-        if (tasks.isEmpty() || state.value.isDone) return
+        if (tasks.isEmpty() || isOver) return
         downloader.enqueue(tasks)
         state.value.replaces?.let(downloader::remove)
         settings[Memory.LastType] = state.value.kind
@@ -445,6 +455,7 @@ class SheetViewModel(
     }
 
     fun saveForLater() {
+        if (isOver) return
         settings[Memory.SavedLinks] = (settings[Memory.SavedLinks] + state.value.links).distinct()
         done()
     }
