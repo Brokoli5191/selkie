@@ -5,7 +5,6 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.FabPosition
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SegmentedListItem
 import androidx.compose.material3.SnackbarHostState
@@ -19,7 +18,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
@@ -35,6 +33,7 @@ import app.brokoli5191.selkie.ui.component.ActionRow
 import app.brokoli5191.selkie.ui.component.BackAction
 import app.brokoli5191.selkie.ui.component.EndSelectionAction
 import app.brokoli5191.selkie.ui.component.IconAction
+import app.brokoli5191.selkie.ui.component.LeavesSelkie
 import app.brokoli5191.selkie.ui.component.MainButton
 import app.brokoli5191.selkie.ui.component.PickerRow
 import app.brokoli5191.selkie.ui.component.PlainRow
@@ -233,7 +232,7 @@ internal fun RowPlace.DocumentationRow(onClick: () -> Unit) {
         title = stringResource(R.string.command_all_options),
         onClick = onClick,
         text = stringResource(R.string.command_all_options_desc),
-        trailing = { Icon(painterResource(R.drawable.ic_open_in_new), contentDescription = null) },
+        trailing = { LeavesSelkie() },
     )
 }
 

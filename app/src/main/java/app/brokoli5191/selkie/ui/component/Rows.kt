@@ -340,6 +340,12 @@ fun RowPlace.PlainRow(
     )
 }
 
+/** At the end of a row that leads to another app. */
+@Composable
+fun LeavesSelkie() {
+    Icon(painterResource(R.drawable.ic_open_in_new), contentDescription = null)
+}
+
 /** Something to read. */
 @Composable
 fun RowPlace.TextRow(title: String, text: String, modifier: Modifier = Modifier) {

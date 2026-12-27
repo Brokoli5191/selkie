@@ -1,15 +1,14 @@
 package app.brokoli5191.selkie.ui.settings
 
-import androidx.compose.material3.Icon
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.core.os.LocaleListCompat
 import app.brokoli5191.selkie.R
 import app.brokoli5191.selkie.settings.ownName
 import app.brokoli5191.selkie.ui.component.ActionRow
 import app.brokoli5191.selkie.ui.component.ChoiceRow
+import app.brokoli5191.selkie.ui.component.LeavesSelkie
 import app.brokoli5191.selkie.ui.component.Screen
 import app.brokoli5191.selkie.ui.component.group
 import java.util.Locale
@@ -47,9 +46,7 @@ fun LanguageScreen(
                     ActionRow(
                         title = stringResource(R.string.language_in_android),
                         onClick = onAndroidPage,
-                        trailing = {
-                            Icon(painterResource(R.drawable.ic_open_in_new), null)
-                        },
+                        trailing = { LeavesSelkie() },
                     )
                 }
             }

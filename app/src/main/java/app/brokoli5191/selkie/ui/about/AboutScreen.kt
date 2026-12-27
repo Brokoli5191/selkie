@@ -18,6 +18,7 @@ import androidx.compose.ui.unit.dp
 import app.brokoli5191.selkie.R
 import app.brokoli5191.selkie.ui.component.ActionRow
 import app.brokoli5191.selkie.ui.component.Emblem
+import app.brokoli5191.selkie.ui.component.LeavesSelkie
 import app.brokoli5191.selkie.ui.component.PlainRow
 import app.brokoli5191.selkie.ui.component.Screen
 import app.brokoli5191.selkie.ui.component.TextRow
@@ -79,6 +80,7 @@ fun AboutScreen(
                     title = stringResource(R.string.about_source_code),
                     onClick = actions::openSourceCode,
                     text = stringResource(R.string.about_on_github),
+                    trailing = { LeavesSelkie() },
                 )
             }
             row {
@@ -86,6 +88,7 @@ fun AboutScreen(
                     title = stringResource(R.string.about_report),
                     onClick = actions::reportProblem,
                     text = stringResource(R.string.about_on_github),
+                    trailing = { LeavesSelkie() },
                 )
             }
             row {
@@ -93,6 +96,7 @@ fun AboutScreen(
                     title = stringResource(R.string.about_license),
                     onClick = actions::openLicense,
                     text = stringResource(R.string.about_license_name),
+                    trailing = { LeavesSelkie() },
                 )
             }
             row {

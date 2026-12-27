@@ -12,6 +12,7 @@ import app.brokoli5191.selkie.settings.Behavior
 import app.brokoli5191.selkie.settings.Settings
 import app.brokoli5191.selkie.ui.component.ActionRow
 import app.brokoli5191.selkie.ui.component.ConfirmDialog
+import app.brokoli5191.selkie.ui.component.LeavesSelkie
 import app.brokoli5191.selkie.ui.component.RowPlace
 import app.brokoli5191.selkie.ui.component.Screen
 import app.brokoli5191.selkie.ui.component.SwitchRow
@@ -91,6 +92,7 @@ fun TroubleshootingScreen(
                     title = stringResource(R.string.troubleshooting_report_website),
                     text = stringResource(R.string.troubleshooting_report_website_desc),
                     onClick = actions::reportWebsite,
+                    trailing = { LeavesSelkie() },
                 )
             }
             row {
@@ -98,6 +100,7 @@ fun TroubleshootingScreen(
                     title = stringResource(R.string.troubleshooting_report_app),
                     text = stringResource(R.string.troubleshooting_report_app_desc),
                     onClick = actions::reportApp,
+                    trailing = { LeavesSelkie() },
                 )
             }
         }
