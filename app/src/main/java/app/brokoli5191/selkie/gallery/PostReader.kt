@@ -43,7 +43,12 @@ class PostReader(private val link: String) {
         val first = files.firstOrNull() ?: return null
         val website =
             Websites.nameOf(post.text("category") ?: first.data.text("category").orEmpty())
-        val id = post.id() ?: first.data.id()
+        // gallery-dl says of a story who has posted it, or in which highlight it is, but not which
+        // one it is. All stories of a person would be the same.
+        val isStory = website == "Instagram" && post.text("type") in STORIES
+        val id =
+            if (isStory) files.singleOrNull()?.data?.text("shortcode")
+            else post.id() ?: first.data.id()
         val siblings = files.groupingBy { it.type }.eachCount()
         val positions = mutableMapOf<MediaType, Int>()
         val author = post.author()
@@ -53,7 +58,7 @@ class PostReader(private val link: String) {
             title =
                 post.title()
                     // Without an ID, nothing else would tell its files from those of other posts.
-                    ?: first.data.text("filename").takeIf { id == null }
+                    ?: first.data.text("filename").takeIf { id == null && !isStory }
                     ?: author
                     ?: website,
             author = author.orEmpty(),
@@ -141,6 +146,7 @@ class PostReader(private val link: String) {
         const val PAGE = "selkie_page"
         private const val ADDRESS = "selkie_address"
         private const val SECONDS_PER_DAY = 24 * 60 * 60
+        private val STORIES = setOf("story", "highlight")
 
         private const val ERROR = -1
         private const val POST = 2

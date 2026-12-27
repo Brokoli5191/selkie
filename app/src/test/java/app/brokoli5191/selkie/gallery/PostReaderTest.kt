@@ -249,6 +249,38 @@ class PostReaderTest {
         assertEquals("", post.id)
     }
 
+    /** Both IDs of the post stand for the person, or for the highlight. */
+    private fun stories(type: String, vararg codes: String): Post {
+        val about =
+            """"category": "instagram", "type": "$type", "post_id": "1234567",
+            "post_shortcode": "EtaH", "username": "mira", "user": {"full_name": "Mira"}"""
+        val files = codes.map {
+            """[3, "https://example.invalid/$it.jpg", {$about, "shortcode": "$it",
+            "filename": "3510000000000000001", "extension": "jpg"}]"""
+        }
+        return post("[[2, {$about}], ${files.joinToString()}]")
+    }
+
+    @Test
+    fun `each story of a person is another one`() {
+        for (type in listOf("story", "highlight")) {
+            val first = stories(type, "DC2Bmc5nwAB")
+            val second = stories(type, "DDZjVmpYAAC")
+
+            assertEquals("DC2Bmc5nwAB", first.id)
+            assertEquals("DDZjVmpYAAC", second.id)
+            assertEquals("Mira", first.title)
+        }
+    }
+
+    @Test
+    fun `several stories have no ID in common`() {
+        val post = stories("story", "DC2Bmc5nwAB", "DDZjVmpYAAC")
+
+        assertEquals("", post.id)
+        assertEquals("Mira", post.title)
+    }
+
     @Test
     fun `the address of a picture has the name of the file`() {
         val link = "https://www.example.com/images/Blue%20Bay.jpg?size=large"
