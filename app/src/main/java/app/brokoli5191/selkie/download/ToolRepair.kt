@@ -6,8 +6,12 @@ package app.brokoli5191.selkie.download
  * Websites change all the time, and a new version is mostly there within a day or two.
  */
 interface ToolRepair {
-    /** The version in use. Whoever runs the program notes it before, for [repair]. */
-    val version: String
+    /**
+     * The version that runs from now on. Whoever starts the program notes it before, for [repair].
+     * Waits until the program is there, because the one that came with an update of the app takes
+     * the place of an older one only when somebody needs it.
+     */
+    suspend fun version(): String
 
     /**
      * Updates the program if the user allows that without being asked, and if nobody has tried it

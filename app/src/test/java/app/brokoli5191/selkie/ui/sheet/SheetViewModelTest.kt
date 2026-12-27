@@ -845,6 +845,20 @@ class SheetViewModelTest {
     }
 
     @Test
+    fun `a yt-dlp that was only unpacked is no newer one`() = runSheetTest {
+        queue.repair.isAllowed = true
+        queue.repair.unpacks = "2"
+        open(link)
+
+        failWithOldYtDlp(next = foundVideo("Otters"))
+        assertEquals(false, updating?.isWaiting)
+        finishUpdate("3")
+
+        assertEquals("Otters", title)
+        assertEquals(1, queue.repair.updates)
+    }
+
+    @Test
     fun `updates only on demand if the settings forbid the rest`() = runSheetTest {
         open(link)
         failWithOldYtDlp(next = foundVideo("Otters"))

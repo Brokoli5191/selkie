@@ -244,7 +244,7 @@ class Downloader(
         }
         launchFor(task) {
             val networkAtStart = networkChanges.value
-            val versionsAtStart = Tool.entries.associateWith { repairOf(it).version }
+            val versionsAtStart = Tool.entries.associateWith { repairOf(it).version() }
             val result = run(task)
             if (result.isOutdated && !task.wasRepaired) {
                 val error = (result as TaskRunner.Result.Failed).error

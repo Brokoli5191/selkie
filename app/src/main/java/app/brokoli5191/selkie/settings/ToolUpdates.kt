@@ -29,6 +29,7 @@ import kotlinx.coroutines.flow.update
  * does not stop when nobody waits for it any more.
  *
  * @param installed the version in use, null if the program is not there
+ * @param prepare returns when everything is there that came with the app
  * @param installNewest puts the newest version in its place and returns whether that is another
  * @param isBusy whether somebody would have to wait because of an update
  */
@@ -37,6 +38,7 @@ class ToolUpdates(
     private val scope: CoroutineScope,
     private val settings: Settings,
     private val installed: StateFlow<String?>,
+    private val prepare: suspend () -> Unit = {},
     private val installNewest: suspend () -> Boolean,
     private val isBusy: () -> Boolean,
     private val networks: Flow<NetworkState>,
@@ -65,8 +67,16 @@ class ToolUpdates(
     private var running: Deferred<Result<State>>? = null
     private var isResultWanted = false
 
-    override val version: String
-        get() = installed.value.orEmpty()
+    override suspend fun version(): String {
+        try {
+            prepare()
+        } catch (e: Exception) {
+            currentCoroutineContext().ensureActive()
+            // Whoever runs the program now gets the same problem and can say what it is.
+            Log.w("ToolUpdates", "$tool is not ready", e)
+        }
+        return installed.value.orEmpty()
+    }
 
     /** Updates because the user wants it. It goes on when the user leaves the screen. */
     fun start() {
@@ -107,6 +117,7 @@ class ToolUpdates(
         settings[Memory.lastTry(tool)] = now()
         val wasThere = installed.value != null
         return try {
+            prepare()
             val isNew = installNewest()
             settings[Memory.lastUpdate(tool)] = now()
             Result.success(
@@ -142,7 +153,7 @@ class ToolUpdates(
     override suspend fun repair(failedVersion: String, onUpdate: () -> Unit): ToolRepair.Result {
         if (!settings[Updates.SelfHealing]) return ToolRepair.Result.NotUpdated
         // It was updated for somebody else while this one was still trying.
-        if (version != failedVersion) return ToolRepair.Result.Repaired
+        if (installed.value.orEmpty() != failedVersion) return ToolRepair.Result.Repaired
         // Several downloads can fail at the same time. All of them wait for the same update.
         val isRunning = state.value == State.Running
         val isAllowed = isRunning || hasPassed(Memory.lastTry(tool), 1.days) && mayUseNetwork()
@@ -150,7 +161,7 @@ class ToolUpdates(
         onUpdate()
         return when {
             begin().await().isFailure -> ToolRepair.Result.NotUpdated
-            version == failedVersion -> ToolRepair.Result.NothingNewer
+            installed.value.orEmpty() == failedVersion -> ToolRepair.Result.NothingNewer
             else -> ToolRepair.Result.Repaired
         }
     }

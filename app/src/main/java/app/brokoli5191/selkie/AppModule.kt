@@ -265,10 +265,8 @@ fun appModule(context: Context, scope: CoroutineScope): Module = module {
             scope = scope,
             settings = settings,
             installed = get<InstalledYtDlp>().version,
-            installNewest = {
-                get<EngineSetup>().ensureReady()
-                get<YtDlpUpdater>().update(settings[Updates.Channel])
-            },
+            prepare = { get<EngineSetup>().ensureReady() },
+            installNewest = { get<YtDlpUpdater>().update(settings[Updates.Channel]) },
             isBusy = { get<Downloader>().tasks.value.any { it.state.isRunning } },
             networks = context.networkStates(),
         )

@@ -6,7 +6,10 @@ import kotlinx.coroutines.CompletableDeferred
 
 /** An update goes on until the test ends it with [finish]. */
 class FakeToolRepair(tool: Tool = Tool.YtDlp) : ToolRepair {
-    override var version = "1"
+    var version = "1"
+
+    /** The version that is unpacked when somebody needs the program for the first time. */
+    var unpacks: String? = null
 
     /** Whether the user and the clock allow an update that nobody has asked for. */
     var isAllowed = false
@@ -20,6 +23,11 @@ class FakeToolRepair(tool: Tool = Tool.YtDlp) : ToolRepair {
         TaskError.of(ErrorCategory.Network, "No route to host", TaskError.Step.Install, tool)
 
     private var update: CompletableDeferred<String?>? = null
+
+    override suspend fun version(): String {
+        unpacks?.let { version = it }
+        return version
+    }
 
     override suspend fun repair(failedVersion: String, onUpdate: () -> Unit): ToolRepair.Result {
         if (version != failedVersion) return ToolRepair.Result.Repaired

@@ -213,6 +213,20 @@ class DownloaderRepairTest {
     }
 
     @Test
+    fun `a yt-dlp that was only unpacked is no newer one`() = runTest {
+        val queue = queueWithRepair()
+        queue.repair.unpacks = "2"
+        queue.enqueue(1)
+
+        queue.finish(1, broken)
+        finishUpdate(queue, "2")
+
+        assertEquals(1, queue.repair.updates)
+        assertEquals(failed, queue.stateOf(1))
+        assertEquals(1, queue.runner.runs.size)
+    }
+
+    @Test
     fun `a task that is canceled during the update stays canceled`() = runTest {
         val queue = queueWithRepair()
         queue.enqueue(1)

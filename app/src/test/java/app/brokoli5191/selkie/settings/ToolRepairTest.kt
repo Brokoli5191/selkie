@@ -46,16 +46,18 @@ class ToolRepairTest {
     private var now = 1_800_000_000_000
     private val announcements = AtomicInteger()
 
-    /** Something that has to happen before an update can begin. */
     private var prepare: suspend () -> Unit = {}
     private lateinit var installed: InstalledYtDlp
 
     @Before
     fun setUp() {
         installed = InstalledYtDlp(File(folder.root, "engine/yt-dlp"))
-        installed.replace(folder.newFile().apply { writeText("old") }, OLD)
+        install(OLD)
         publish(NEW)
     }
+
+    private fun install(version: String) =
+        installed.replace(folder.newFile().apply { writeText(version) }, version)
 
     private fun publish(version: String) =
         github.publish(version, "content of $version", YtDlpChannel.Nightly)
@@ -78,10 +80,8 @@ class ToolRepairTest {
                     scope = this,
                     settings = settings,
                     installed = installed.version,
-                    installNewest = {
-                        prepare()
-                        updater.update(settings[Updates.Channel])
-                    },
+                    prepare = { prepare() },
+                    installNewest = { updater.update(settings[Updates.Channel]) },
                     isBusy = { false },
                     networks = network,
                     now = { now },
@@ -107,6 +107,23 @@ class ToolRepairTest {
         publish(OLD)
 
         assertEquals(Result.NothingNewer, repair())
+    }
+
+    @Test
+    fun `the version to note is the one that came with an update of the app`() {
+        prepare = { install(NEW) }
+
+        val version = test { it.version() }
+
+        assertEquals(NEW, version)
+        assertEquals(Result.NothingNewer, repair(version))
+    }
+
+    @Test
+    fun `whoever runs a program that is not ready finds out by himself`() {
+        prepare = { throw IOException("no space left") }
+
+        assertEquals(OLD, test { it.version() })
     }
 
     @Test
