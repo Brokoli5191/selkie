@@ -119,11 +119,11 @@ private fun formatText(settings: Settings): String {
 @Composable
 private fun updatesText(settings: Settings): String {
     val app = settings[Updates.App]
-    val ytDlp = settings[Updates.YtDlp]
+    val tools = settings[Updates.Automatic]
     return stringResource(
         when {
-            app && ytDlp -> R.string.settings_updates_all
-            ytDlp -> R.string.settings_updates_yt_dlp
+            app && tools -> R.string.settings_updates_all
+            tools -> R.string.settings_updates_tools
             app -> R.string.settings_updates_selkie
             else -> R.string.off
         },

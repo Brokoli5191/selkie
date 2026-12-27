@@ -80,7 +80,7 @@ class SettingsScreenTest {
         assertRow("Network", "Only over Wi-Fi")
         assertRow("Cookies", "Off")
         assertRow("Language", "English (United States)")
-        assertRow("Updates", "For Selkie and yt-dlp")
+        assertRow("Updates", "For Selkie and the programs in it")
         assertRow("About", "Version 1.0.0")
 
         settings[Formats.MaxResolution] = Resolution.P1080
@@ -95,7 +95,7 @@ class SettingsScreenTest {
         assertRow("Downloads", "Downloads shared links at once")
         assertRow("Network", "Over Wi-Fi and mobile data")
         assertRow("Cookies", "On")
-        assertRow("Updates", "Only for yt-dlp")
+        assertRow("Updates", "Only for the programs in Selkie")
     }
 
     @Test

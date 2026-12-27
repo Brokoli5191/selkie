@@ -29,10 +29,12 @@ import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.dp
 import app.brokoli5191.selkie.R
+import app.brokoli5191.selkie.engine.Tool
 import app.brokoli5191.selkie.engine.YtDlpChannel
 import app.brokoli5191.selkie.settings.Settings
 import app.brokoli5191.selkie.settings.UpdateInterval
 import app.brokoli5191.selkie.settings.Updates
+import app.brokoli5191.selkie.ui.component.ActionRow
 import app.brokoli5191.selkie.ui.component.ConnectedChoiceRow
 import app.brokoli5191.selkie.ui.component.DownloadProgress
 import app.brokoli5191.selkie.ui.component.IconAction
@@ -47,6 +49,7 @@ import app.brokoli5191.selkie.ui.component.SwitchRow
 import app.brokoli5191.selkie.ui.component.animatedItem
 import app.brokoli5191.selkie.ui.component.experimental.Loading
 import app.brokoli5191.selkie.ui.component.group
+import app.brokoli5191.selkie.ui.component.heading
 import app.brokoli5191.selkie.ui.text.percentText
 import app.brokoli5191.selkie.ui.text.sizeText
 import app.brokoli5191.selkie.ui.theme.counting
@@ -71,20 +74,24 @@ interface UpdatesActions {
 
     fun openPage(url: String)
 
-    fun updateYtDlp()
+    /** Also installs a program that is not there. */
+    fun update(tool: Tool)
 
     fun choose(channel: YtDlpChannel)
+
+    fun removeGalleryDl()
 }
 
 /**
- * Says whether Selkie and yt-dlp are current.
+ * Says whether Selkie and the programs in it are current.
  *
  * @param canInstall whether Android lets Selkie install apps
  */
 @Composable
 fun UpdatesScreen(
     app: AppUpdateState,
-    ytDlp: YtDlpUpdateState,
+    ytDlp: ToolState,
+    galleryDl: ToolState,
     settings: Settings,
     canInstall: Boolean,
     actions: UpdatesActions,
@@ -141,7 +148,7 @@ fun UpdatesScreen(
             }
         }
         group {
-            row(key = "yt-dlp") { YtDlpRow(ytDlp, actions::updateYtDlp) }
+            row(key = "yt-dlp") { YtDlpRow(ytDlp) { actions.update(Tool.YtDlp) } }
             row(key = Updates.Channel.key) {
                 ConnectedChoiceRow(
                     title = stringResource(R.string.yt_dlp_channel),
@@ -152,19 +159,37 @@ fun UpdatesScreen(
                     label = { stringResource(it.label) },
                 )
             }
+        }
+        group {
+            row(key = "gallery-dl") {
+                GalleryDlRow(galleryDl) { actions.update(Tool.GalleryDl) }
+            }
+            if (galleryDl.version != null) {
+                row(key = "remove gallery-dl") {
+                    ActionRow(
+                        title = stringResource(R.string.gallery_dl_remove),
+                        onClick = actions::removeGalleryDl,
+                        text = stringResource(R.string.gallery_dl_remove_desc),
+                        enabled = galleryDl.status != ToolStatus.Checking,
+                    )
+                }
+            }
+        }
+        heading(R.string.tools_both)
+        group {
             row(key = Updates.Interval.key) {
                 PickerRow(
-                    title = stringResource(R.string.yt_dlp_automatic),
+                    title = stringResource(R.string.tools_automatic),
                     options = listOf(null) + UpdateInterval.entries,
-                    selected = settings.ytDlpInterval,
-                    onSelect = { settings.ytDlpInterval = it },
+                    selected = settings.toolInterval,
+                    onSelect = { settings.toolInterval = it },
                     label = { stringResource(it.label) },
                 )
             }
             row(key = Updates.SelfHealing.key) {
                 SwitchRow(
-                    title = stringResource(R.string.yt_dlp_self_healing),
-                    text = stringResource(R.string.yt_dlp_self_healing_desc),
+                    title = stringResource(R.string.self_healing),
+                    text = stringResource(R.string.self_healing_desc),
                     checked = settings[Updates.SelfHealing],
                     onCheckedChange = { settings[Updates.SelfHealing] = it },
                 )
@@ -181,7 +206,7 @@ private fun DownloadButton(onClick: () -> Unit) {
 @Composable
 private fun InstallButton(onClick: () -> Unit) {
     MainButton(
-        stringResource(R.string.app_update_install),
+        stringResource(R.string.install),
         onClick,
         icon = R.drawable.ic_install_mobile,
     )
@@ -206,7 +231,7 @@ private fun RowPlace.AppRow(app: AppUpdateState, actions: UpdatesActions) {
         is AppStatus.CheckFailed ->
             StatusRow(
                 title = stringResource(R.string.app_update_check_failed),
-                text = "${status.problem.text()}\n$version",
+                text = "${status.problem.text(GITHUB)}\n$version",
                 content = look,
             )
         is AppStatus.Outdated -> NewVersionRow(app, status, actions)
@@ -235,7 +260,7 @@ private fun RowPlace.NewVersionRow(
         is AppUpdates.Apk.Failed ->
             StatusRow(
                 title = stringResource(R.string.app_update_not_downloaded, version),
-                text = apk.problem.text(),
+                text = apk.problem.text(GITHUB),
             )
         AppUpdates.Apk.Ready ->
             StatusRow(
@@ -297,43 +322,118 @@ private fun RowPlace.NotesRow(notes: String, onLink: (String) -> Unit) {
     }
 }
 
+/** yt-dlp comes with Selkie, so it is only missing until it is unpacked. */
 @Composable
-private fun RowPlace.YtDlpRow(ytDlp: YtDlpUpdateState, onUpdate: () -> Unit) {
+private fun RowPlace.YtDlpRow(ytDlp: ToolState, onUpdate: () -> Unit) {
     val name = stringResource(R.string.yt_dlp)
-    val installed =
-        if (ytDlp.version.isEmpty()) stringResource(R.string.yt_dlp_not_unpacked)
-        else "$name ${ytDlp.version}"
-    val version = stringResource(R.string.version_number, ytDlp.version)
-    val update: @Composable () -> Unit = {
-        QuietButton(stringResource(R.string.yt_dlp_update_now), onUpdate)
-    }
-    when (val status = ytDlp.status) {
-        is YtDlpStatus.NotChecked ->
-            StatusRow(installed, lastCheckText(status.lastCheck), content = update)
-        YtDlpStatus.Checking ->
-            StatusRow(installed, stringResource(R.string.update_looking)) { Loading() }
-        YtDlpStatus.Updating ->
-            StatusRow(installed, stringResource(R.string.yt_dlp_updating)) { Loading() }
-        YtDlpStatus.Waiting ->
-            StatusRow(
-                title = stringResource(R.string.yt_dlp_waiting),
-                text = "${stringResource(R.string.yt_dlp_waiting_desc)}\n$version",
-            )
-        YtDlpStatus.Current ->
-            StatusRow(stringResource(R.string.yt_dlp_current), version, content = update)
-        YtDlpStatus.Updated ->
-            StatusRow(stringResource(R.string.yt_dlp_updated), version, content = update)
-        is YtDlpStatus.Failed -> {
-            val problem = status.problem.text()
-            StatusRow(
-                title = stringResource(R.string.yt_dlp_not_updated),
-                // Maybe not even the first one could be unpacked.
-                text = if (ytDlp.version.isEmpty()) problem else "$problem\n$version",
-                content = update,
-            )
+    val status = ytDlp.status
+    if (ytDlp.version != null) {
+        ToolRow(name, ytDlp.version, status, GITHUB, onUpdate)
+    } else {
+        StatusRow(
+            title =
+                stringResource(
+                    if (status is ToolStatus.Failed) R.string.tool_not_updated
+                    else R.string.yt_dlp_not_unpacked,
+                ),
+            text = status.text(name, GITHUB),
+        ) {
+            if (status.isBusy) Loading() else UpdateButton(onUpdate)
         }
     }
 }
+
+@Composable
+private fun RowPlace.GalleryDlRow(galleryDl: ToolState, onInstall: () -> Unit) {
+    val name = stringResource(R.string.gallery_dl)
+    val status = galleryDl.status
+    val install: @Composable () -> Unit = {
+        QuietButton(stringResource(R.string.install), onInstall)
+    }
+    when {
+        galleryDl.version != null ->
+            ToolRow(name, galleryDl.version, status, PYPI, onUpdate = onInstall)
+
+        status.isBusy ->
+            StatusRow(
+                title = stringResource(R.string.state_installing_gallery_dl),
+                text = stringResource(R.string.gallery_dl_missing_desc),
+            ) {
+                Loading()
+            }
+
+        status !is ToolStatus.Failed ->
+            StatusRow(
+                title = stringResource(R.string.gallery_dl_missing),
+                text = stringResource(R.string.gallery_dl_missing_desc),
+                content = install,
+            )
+
+        status.problem == UpdateProblem.DoesNotStart ->
+            StatusRow(
+                title = stringResource(R.string.problem_does_not_start),
+                text = stringResource(R.string.problem_does_not_start_msg),
+                content = install,
+            )
+
+        else ->
+            StatusRow(
+                title = stringResource(R.string.problem_not_installed),
+                text = status.problem.text(PYPI),
+                content = install,
+            )
+    }
+}
+
+/** @param server where the updates come from */
+@Composable
+private fun RowPlace.ToolRow(
+    name: String,
+    version: String,
+    status: ToolStatus,
+    server: String,
+    onUpdate: () -> Unit,
+) {
+    val text = status.text(name, server)
+    val versionText = stringResource(R.string.version_number, version)
+    val update: @Composable () -> Unit = { UpdateButton(onUpdate) }
+    when (status) {
+        is ToolStatus.NotChecked -> StatusRow("$name $version", text, content = update)
+        ToolStatus.Checking,
+        ToolStatus.Updating -> StatusRow("$name $version", text) { Loading() }
+        ToolStatus.Waiting ->
+            StatusRow(stringResource(R.string.yt_dlp_waiting), "$text\n$versionText")
+        ToolStatus.Current,
+        ToolStatus.Updated -> StatusRow(text, versionText, content = update)
+        is ToolStatus.Failed ->
+            StatusRow(
+                title = stringResource(R.string.tool_not_updated),
+                text = "$text\n$versionText",
+                content = update,
+            )
+    }
+}
+
+@Composable
+private fun UpdateButton(onClick: () -> Unit) {
+    QuietButton(stringResource(R.string.tool_update_now), onClick)
+}
+
+private val ToolStatus.isBusy: Boolean
+    get() = this == ToolStatus.Checking || this == ToolStatus.Updating
+
+@Composable
+@ReadOnlyComposable
+private fun ToolStatus.text(name: String, server: String): String =
+    when (this) {
+        is ToolStatus.NotChecked -> lastCheckText(lastCheck)
+        ToolStatus.Checking -> stringResource(R.string.update_looking)
+        ToolStatus.Updating -> stringResource(R.string.state_updating_yt_dlp)
+        ToolStatus.Waiting -> stringResource(R.string.yt_dlp_waiting_desc)
+        ToolStatus.Current -> stringResource(R.string.tool_current, name)
+        ToolStatus.Updated -> stringResource(R.string.tool_updated, name)
+        is ToolStatus.Failed -> problem.text(server)
+    }
 
 /**
  * Says whether a program is current. A screen reader says it as well when that changes.
@@ -386,13 +486,14 @@ private fun lastCheckText(time: Long): String =
         stringResource(R.string.update_last_check, date)
     }
 
+/** @param server where the update should have come from */
 @Composable
 @ReadOnlyComposable
-private fun UpdateProblem.text(): String =
+private fun UpdateProblem.text(server: String): String =
     when (this) {
-        UpdateProblem.Offline -> stringResource(R.string.update_problem_offline)
-        UpdateProblem.Refused -> stringResource(R.string.update_problem_refused)
-        UpdateProblem.Damaged -> stringResource(R.string.update_problem_damaged)
+        UpdateProblem.Offline -> stringResource(R.string.update_problem_offline, server)
+        UpdateProblem.Refused -> stringResource(R.string.update_problem_refused, server)
+        UpdateProblem.Damaged -> stringResource(R.string.update_problem_damaged, server)
         UpdateProblem.PhoneFull -> stringResource(R.string.update_problem_full)
         UpdateProblem.DoesNotStart -> stringResource(R.string.update_problem_does_not_start)
         is UpdateProblem.Unknown -> stringResource(R.string.update_problem_unknown, message)
@@ -421,5 +522,8 @@ private val UpdateInterval?.label: Int
             null -> R.string.off
             UpdateInterval.Day -> R.string.every_day
             UpdateInterval.Week -> R.string.every_week
-            UpdateInterval.Month -> R.string.yt_dlp_every_month
+            UpdateInterval.Month -> R.string.every_month
         }
+
+private const val GITHUB = "GitHub"
+private const val PYPI = "pypi.org"

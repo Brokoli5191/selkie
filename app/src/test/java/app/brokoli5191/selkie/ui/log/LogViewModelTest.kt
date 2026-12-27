@@ -85,6 +85,7 @@ class LogViewModelTest {
             runCurrent()
         }
         advanceTimeBy(500)
+        logs.delete("1")
         val log = logs.open("1")
         runCurrent()
         assertEquals(emptyList<String>(), shown)
@@ -92,6 +93,19 @@ class LogViewModelTest {
         log.add("two")
         advanceTimeBy(500)
         assertEquals(listOf("two"), shown)
+    }
+
+    @Test
+    fun `a second program goes on with the log of the first one`() = runLogTest {
+        for (program in listOf("yt-dlp", "gallery-dl")) {
+            logs.open("1").use {
+                it.add(program)
+                runCurrent()
+            }
+            advanceTimeBy(500)
+        }
+
+        assertEquals(listOf("yt-dlp", "gallery-dl"), shown)
     }
 
     @Test

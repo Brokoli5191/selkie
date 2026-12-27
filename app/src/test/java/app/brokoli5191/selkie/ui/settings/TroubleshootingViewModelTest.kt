@@ -5,6 +5,7 @@ import androidx.test.core.app.ApplicationProvider
 import app.brokoli5191.selkie.crash.Reports
 import app.brokoli5191.selkie.download.TestQueue
 import app.brokoli5191.selkie.engine.InstalledYtDlp
+import app.brokoli5191.selkie.gallery.InstalledGalleryDl
 import app.brokoli5191.selkie.storage.DeviceMediaLibrary
 import app.brokoli5191.selkie.storage.Folders
 import java.io.File
@@ -59,7 +60,11 @@ class TroubleshootingViewModelTest {
             TroubleshootingViewModel(
                 library = DeviceMediaLibrary(context) { folders },
                 downloader = queue.downloader,
-                reports = Reports(InstalledYtDlp(File(phone.root, "yt-dlp"))),
+                reports =
+                    Reports(
+                        InstalledYtDlp(File(phone.root, "yt-dlp")),
+                        InstalledGalleryDl(File(phone.root, "gallery-dl")),
+                    ),
                 cache = cache,
                 dispatcher = dispatcher,
             )

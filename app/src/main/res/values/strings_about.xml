@@ -4,7 +4,7 @@
     <string name="about_free_software">It is free software under the GPL-3.0, without ads, trackers or analytics.</string>
     <!-- %1$s is a number such as 1.0.0 -->
     <string name="about_version">Version %1$s</string>
-    <string name="about_version_desc">Copies the versions of Selkie, yt-dlp and Android and the model of your phone</string>
+    <string name="about_version_desc">Copies the versions of Selkie, its programs and Android and the model of your phone</string>
     <string name="about_source_code">Source code</string>
     <string name="about_report">Report a problem</string>
     <string name="about_on_github">On GitHub</string>
@@ -12,7 +12,7 @@
     <string name="about_license_name">GNU General Public License, version 3</string>
     <string name="about_credits_desc">Everybody whose work is in Selkie</string>
     <string name="about_connections">What Selkie connects to</string>
-    <string name="about_connections_desc">The websites that you use, GitHub for updates, SponsorBlock if you turned it on, and PyPI when you install the part for images</string>
+    <string name="about_connections_desc">The websites that you use, GitHub for updates, SponsorBlock if you turned it on, and PyPI if you install gallery-dl for images</string>
 
     <!-- Credits -->
     <string name="credits_subtitle">Selkie exists because of the work of many others</string>

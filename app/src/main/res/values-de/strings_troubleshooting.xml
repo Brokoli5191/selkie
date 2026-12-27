@@ -14,7 +14,7 @@
     <string name="troubleshooting_verbose">Ausführliches Protokoll</string>
     <string name="troubleshooting_verbose_desc">yt-dlp schreibt jeden Schritt mit. Versuch den Download noch einmal und schau dann in sein Protokoll.</string>
     <string name="troubleshooting_versions">Versionen kopieren</string>
-    <string name="troubleshooting_versions_desc">Die von Selkie, yt-dlp und Android, für deine Meldung</string>
+    <string name="troubleshooting_versions_desc">Die von Selkie, seinen Programmen und Android, für deine Meldung</string>
     <string name="troubleshooting_report_website">Problem mit einer Website melden</string>
     <string name="troubleshooting_report_website_desc">Bei den Leuten hinter yt-dlp, auf GitHub</string>
     <string name="troubleshooting_report_app">Problem mit Selkie melden</string>

@@ -227,7 +227,9 @@ class LogScreenTest {
     fun `says why there is nothing`() {
         text = LogText()
         show()
-        compose.onNodeWithText("The log begins as soon as yt-dlp prints something.").assertExists()
+        compose
+            .onNodeWithText("The log begins as soon as there is something to write down.")
+            .assertExists()
         compose.onNodeWithContentDescription("Copy everything").assertDoesNotExist()
 
         // It had not even begun.

@@ -10,6 +10,8 @@ import app.brokoli5191.selkie.ui.ScreenshotTest
 import app.brokoli5191.selkie.ui.fakeSettings
 import app.brokoli5191.selkie.ui.nobody
 import app.brokoli5191.selkie.ui.press
+import app.brokoli5191.selkie.ui.theme.SelkieTheme
+import app.brokoli5191.selkie.ui.theme.selkieColors
 import app.brokoli5191.selkie.update.AppUpdates.Apk
 import app.brokoli5191.selkie.update.AppVersion
 import app.brokoli5191.selkie.update.AvailableUpdate
@@ -24,24 +26,26 @@ class UpdatesScreenshots(look: Look) : ScreenshotTest(look) {
     /** The noon of 12 December 2026. */
     private val lastCheck = 1_797_076_800_000
 
-    private fun updates(
-        name: String,
+    private fun show(
         app: AppStatus = AppStatus.Current,
-        ytDlp: YtDlpStatus = YtDlpStatus.NotChecked(lastCheck),
-        version: String = "2026.12.12",
+        ytDlp: ToolStatus = ToolStatus.NotChecked(lastCheck),
+        version: String? = "2026.12.12",
+        galleryDl: ToolState = ToolState("1.32.23", ToolStatus.NotChecked(lastCheck)),
         canInstall: Boolean = true,
         isDownloading: Boolean = false,
-    ) =
-        photograph("settings/$name") {
+    ) = show {
+        SelkieTheme(selkieColors(look.isDark)) {
             UpdatesScreen(
                 app = AppUpdateState("1.0.0", app, isDownloading),
-                ytDlp = YtDlpUpdateState(version, ytDlp),
+                ytDlp = ToolState(version, ytDlp),
+                galleryDl = galleryDl,
                 settings = settings,
                 canInstall = canInstall,
                 actions = nobody<UpdatesActions>(),
                 snackbars = SnackbarHostState(),
             )
         }
+    }
 
     private fun outdated(apk: Apk) =
         AppStatus.Outdated(
@@ -63,70 +67,117 @@ class UpdatesScreenshots(look: Look) : ScreenshotTest(look) {
     }
 
     @Test
-    fun `nobody has looked yet`() =
-        updates(
-            name = "updates",
+    fun `nobody has looked yet`() {
+        show(
             app = AppStatus.NotChecked(lastCheck = 0),
-            ytDlp = YtDlpStatus.NotChecked(lastCheck = 0),
-            version = "",
+            ytDlp = ToolStatus.NotChecked(lastCheck = 0),
+            version = null,
+            galleryDl = ToolState(null, ToolStatus.NotChecked(lastCheck = 0)),
         )
+        photograph("settings/updates")
+    }
 
     @Test
-    fun looking() =
-        updates("updates_looking", app = AppStatus.Checking, ytDlp = YtDlpStatus.Checking)
+    fun looking() {
+        show(AppStatus.Checking, ToolStatus.Checking)
+        photograph("settings/updates_looking")
+    }
 
     @Test
     fun `everything is current`() {
-        updates("updates_current", ytDlp = YtDlpStatus.Current)
-        scrollTo("Update by itself")
-        compose.onNodeWithText("Update by itself").press()
+        show(ytDlp = ToolStatus.Current)
+        photograph("settings/updates_current")
+        scrollTo("Update automatically")
+        compose.onNodeWithText("Update automatically").press()
         photograph("settings/updates_interval_dialog")
     }
 
     @Test
-    fun `without a connection`() =
-        updates(
-            name = "updates_offline",
+    fun `without a connection`() {
+        show(
             app = AppStatus.CheckFailed(UpdateProblem.Offline),
-            ytDlp = YtDlpStatus.Failed(UpdateProblem.Offline),
+            ytDlp = ToolStatus.Failed(UpdateProblem.Offline),
         )
+        photograph("settings/updates_offline")
+    }
 
     @Test
-    fun `GitHub refuses`() =
-        updates(
-            name = "updates_refused",
+    fun `GitHub refuses`() {
+        show(
             app = AppStatus.CheckFailed(UpdateProblem.Refused),
-            ytDlp = YtDlpStatus.Failed(UpdateProblem.DoesNotStart),
+            ytDlp = ToolStatus.Failed(UpdateProblem.DoesNotStart),
         )
+        photograph("settings/updates_refused")
+    }
 
     @Test
     fun `there is a new version`() {
-        updates("updates_new", outdated(Apk.Missing), YtDlpStatus.Updated)
-        scrollTo("Update by itself")
+        show(outdated(Apk.Missing), ToolStatus.Updated)
+        photograph("settings/updates_new")
+        scrollTo("Update after an error")
         photograph("settings/updates_new_end")
     }
 
     @Test
-    fun `it is downloaded`() =
-        updates("updates_loading", outdated(Apk.Loading(percent = 42)), YtDlpStatus.Updating)
+    fun `it is downloaded`() {
+        show(outdated(Apk.Loading(percent = 42)), ToolStatus.Updating)
+        photograph("settings/updates_loading")
+    }
 
     @Test
-    fun `it was not downloaded`() =
-        updates("updates_not_downloaded", outdated(Apk.Failed(UpdateProblem.PhoneFull)))
+    fun `it was not downloaded`() {
+        show(outdated(Apk.Failed(UpdateProblem.PhoneFull)))
+        photograph("settings/updates_not_downloaded")
+    }
 
     @Test
-    fun `it can be installed`() =
-        updates("updates_ready", outdated(Apk.Ready), isDownloading = true)
+    fun `it can be installed`() {
+        show(outdated(Apk.Ready), isDownloading = true)
+        photograph("settings/updates_ready")
+    }
 
     @Test
-    fun `it may not be installed yet`() =
-        updates("updates_not_allowed", outdated(Apk.Ready), canInstall = false)
+    fun `it may not be installed yet`() {
+        show(outdated(Apk.Ready), canInstall = false)
+        photograph("settings/updates_not_allowed")
+    }
 
     @Test
-    fun `yt-dlp gets a new version`() = updates("updates_yt_dlp", ytDlp = YtDlpStatus.Updating)
+    fun `yt-dlp gets a new version`() {
+        show(ytDlp = ToolStatus.Updating)
+        photograph("settings/updates_yt_dlp")
+    }
 
     @Test
-    fun `yt-dlp has to wait`() = updates("updates_yt_dlp_waiting", ytDlp = YtDlpStatus.Waiting)
+    fun `yt-dlp has to wait`() {
+        show(ytDlp = ToolStatus.Waiting)
+        photograph("settings/updates_yt_dlp_waiting")
+    }
+
+    private fun galleryDl(name: String, version: String?, status: ToolStatus) {
+        show(galleryDl = ToolState(version, status))
+        scrollTo("Update after an error")
+        photograph("settings/$name")
+    }
+
+    @Test
+    fun `gallery-dl is not there`() =
+        galleryDl("updates_gallery_dl_missing", null, ToolStatus.NotChecked(0))
+
+    @Test
+    fun `gallery-dl is on its way`() =
+        galleryDl("updates_gallery_dl_installing", null, ToolStatus.Checking)
+
+    @Test
+    fun `gallery-dl does not start`() =
+        galleryDl(
+            "updates_gallery_dl_does_not_start",
+            null,
+            ToolStatus.Failed(UpdateProblem.DoesNotStart),
+        )
+
+    @Test
+    fun `gallery-dl is there`() = galleryDl("updates_gallery_dl", "1.32.23", ToolStatus.Current)
 
     private companion object {
         val NOTES =

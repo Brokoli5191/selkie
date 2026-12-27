@@ -24,6 +24,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavGraphBuilder
 import androidx.navigation.compose.composable
 import app.brokoli5191.selkie.R
+import app.brokoli5191.selkie.engine.Tool
 import app.brokoli5191.selkie.engine.YtDlpChannel
 import app.brokoli5191.selkie.service.toSizeText
 import app.brokoli5191.selkie.settings.Languages
@@ -138,25 +139,26 @@ private fun UpdatesPage(
     navigator: Navigator,
     settings: Settings = koinInject(),
     appUpdate: AppUpdateViewModel = koinViewModel(),
-    ytDlpUpdate: YtDlpUpdateViewModel = koinViewModel(),
+    tools: ToolsViewModel = koinViewModel(),
 ) {
     val app by appUpdate.state.collectAsStateWithLifecycle()
-    val ytDlp by ytDlpUpdate.state.collectAsStateWithLifecycle()
+    val ytDlp by tools.ytDlp.collectAsStateWithLifecycle()
+    val galleryDl by tools.galleryDl.collectAsStateWithLifecycle()
     val context = LocalContext.current
     val snackbars = remember { SnackbarHostState() }
     val apps = rememberOtherApps(snackbars)
     val canInstall = rememberOnResume(context::canInstallApps)
     val actions =
-        remember(navigator, appUpdate, ytDlpUpdate, apps, context) {
-            UpdateActions(navigator, appUpdate, ytDlpUpdate, apps, context)
+        remember(navigator, appUpdate, tools, apps, context) {
+            UpdateActions(navigator, appUpdate, tools, apps, context)
         }
-    UpdatesScreen(app, ytDlp, settings, canInstall, actions, snackbars)
+    UpdatesScreen(app, ytDlp, galleryDl, settings, canInstall, actions, snackbars)
 }
 
 private class UpdateActions(
     private val navigator: Navigator,
     private val app: AppUpdateViewModel,
-    private val ytDlp: YtDlpUpdateViewModel,
+    private val tools: ToolsViewModel,
     private val apps: OtherApps,
     private val context: Context,
 ) : UpdatesActions {
@@ -180,9 +182,11 @@ private class UpdateActions(
 
     override fun openPage(url: String) = apps.openPage(url)
 
-    override fun updateYtDlp() = ytDlp.update()
+    override fun update(tool: Tool) = tools.update(tool)
 
-    override fun choose(channel: YtDlpChannel) = ytDlp.choose(channel)
+    override fun choose(channel: YtDlpChannel) = tools.choose(channel)
+
+    override fun removeGalleryDl() = tools.removeGalleryDl()
 }
 
 @Composable

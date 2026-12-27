@@ -4,6 +4,7 @@ import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsOn
 import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.hasScrollToNodeAction
@@ -38,8 +39,8 @@ class UpdatesScreenTest {
     private val settings = fakeSettings()
     private val calls = mutableListOf<String>()
     private var app by mutableStateOf<AppStatus>(AppStatus.Current)
-    private var ytDlp by mutableStateOf<YtDlpStatus>(YtDlpStatus.Current)
-    private var ytDlpVersion by mutableStateOf("2026.12.12")
+    private var ytDlp by mutableStateOf(ToolState("2026.12.12", ToolStatus.Current))
+    private var galleryDl by mutableStateOf(ToolState(null, ToolStatus.NotChecked(0)))
     private var canInstall by mutableStateOf(true)
 
     @Before
@@ -48,7 +49,8 @@ class UpdatesScreenTest {
             SelkieTheme(settings) {
                 UpdatesScreen(
                     app = AppUpdateState("1.0.0", app),
-                    ytDlp = YtDlpUpdateState(ytDlpVersion, ytDlp),
+                    ytDlp = ytDlp,
+                    galleryDl = galleryDl,
                     settings = settings,
                     canInstall = canInstall,
                     actions = writingTo(calls),
@@ -141,29 +143,28 @@ class UpdatesScreenTest {
     fun `yt-dlp can be updated unless that is happening already`() {
         row("Update now").performClick()
 
-        for (status in listOf(YtDlpStatus.Checking, YtDlpStatus.Updating, YtDlpStatus.Waiting)) {
-            ytDlp = status
+        for (status in listOf(ToolStatus.Checking, ToolStatus.Updating, ToolStatus.Waiting)) {
+            ytDlp = ytDlp.copy(status = status)
             compose.waitForIdle()
             row("Versions")
             compose.onNodeWithText("Update now").assertDoesNotExist()
         }
 
-        ytDlp = YtDlpStatus.Failed(UpdateProblem.DoesNotStart)
+        ytDlp = ytDlp.copy(status = ToolStatus.Failed(UpdateProblem.DoesNotStart))
         compose.waitForIdle()
         row("Version 2026.12.12").assertExists()
         row("Update now").performClick()
         row("Stable").performClick()
-        assertEquals(listOf("updateYtDlp", "updateYtDlp", "choose Stable"), calls)
+        assertEquals(listOf("update YtDlp", "update YtDlp", "choose Stable"), calls)
     }
 
     @Test
     fun `no version is named as long as yt-dlp is not unpacked`() {
-        ytDlpVersion = ""
-        ytDlp = YtDlpStatus.NotChecked(0)
+        ytDlp = ToolState(null, ToolStatus.NotChecked(0))
         compose.waitForIdle()
         row("yt-dlp is not unpacked yet").assertExists()
 
-        ytDlp = YtDlpStatus.Failed(UpdateProblem.PhoneFull)
+        ytDlp = ToolState(null, ToolStatus.Failed(UpdateProblem.PhoneFull))
         compose.waitForIdle()
         row("There is not enough free space on your phone.")
             .assertTextEquals(
@@ -173,15 +174,49 @@ class UpdatesScreenTest {
     }
 
     @Test
-    fun `yt-dlp is updated as often as somebody wants`() {
-        row("Update by itself").performClick()
+    fun `gallery-dl is installed when somebody wants it`() {
+        row("gallery-dl is not installed").assertExists()
+        compose.onNodeWithText("Remove gallery-dl").assertDoesNotExist()
+        row("Install").performClick()
+
+        galleryDl = ToolState(null, ToolStatus.Checking)
+        compose.waitForIdle()
+        row("Installing gallery-dl").assertExists()
+        compose.onNodeWithText("Install").assertDoesNotExist()
+
+        galleryDl = ToolState(null, ToolStatus.Failed(UpdateProblem.DoesNotStart))
+        compose.waitForIdle()
+        row("gallery-dl does not run on this phone").assertExists()
+        row("Install").performClick()
+
+        assertEquals(listOf("update GalleryDl", "update GalleryDl"), calls)
+    }
+
+    @Test
+    fun `gallery-dl can be updated and removed`() {
+        ytDlp = ytDlp.copy(status = ToolStatus.Checking)
+        galleryDl = ToolState("1.32.23", ToolStatus.NotChecked(0))
+        compose.waitForIdle()
+        row("Update now").performClick()
+        row("Remove gallery-dl").performClick()
+
+        galleryDl = galleryDl.copy(status = ToolStatus.Checking)
+        compose.waitForIdle()
+        row("Remove gallery-dl").assertIsNotEnabled()
+
+        assertEquals(listOf("update GalleryDl", "removeGalleryDl"), calls)
+    }
+
+    @Test
+    fun `both programs are updated as often as somebody wants`() {
+        row("Update automatically").performClick()
         compose.onNodeWithText("Every month").performClick()
         compose.waitForIdle()
-        assertEquals(UpdateInterval.Month, settings.ytDlpInterval)
+        assertEquals(UpdateInterval.Month, settings.toolInterval)
 
-        row("Update by itself").performClick()
+        row("Update automatically").performClick()
         compose.onNodeWithText("Off").performClick()
         compose.waitForIdle()
-        assertEquals(null, settings.ytDlpInterval)
+        assertEquals(null, settings.toolInterval)
     }
 }

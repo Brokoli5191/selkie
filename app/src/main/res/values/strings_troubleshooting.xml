@@ -15,7 +15,7 @@
     <string name="troubleshooting_verbose">Detailed log</string>
     <string name="troubleshooting_verbose_desc">yt-dlp notes every step. Try the download again and then look at its log.</string>
     <string name="troubleshooting_versions">Copy versions</string>
-    <string name="troubleshooting_versions_desc">Those of Selkie, yt-dlp and Android, for your report</string>
+    <string name="troubleshooting_versions_desc">Those of Selkie, its programs and Android, for your report</string>
     <string name="troubleshooting_report_website">Report a problem with a website</string>
     <string name="troubleshooting_report_website_desc">To the people behind yt-dlp, on GitHub</string>
     <string name="troubleshooting_report_app">Report a problem with Selkie</string>

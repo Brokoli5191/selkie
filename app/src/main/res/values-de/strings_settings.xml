@@ -8,8 +8,8 @@
     <string name="settings_downloads_at_once">Lädt geteilte Links sofort herunter</string>
     <string name="settings_only_wifi">Nur über WLAN</string>
     <string name="settings_all_networks">Über WLAN und mobile Daten</string>
-    <string name="settings_updates_all">Für Selkie und yt-dlp</string>
-    <string name="settings_updates_yt_dlp">Nur für yt-dlp</string>
+    <string name="settings_updates_all">Für Selkie und die Programme darin</string>
+    <string name="settings_updates_tools">Nur für die Programme in Selkie</string>
     <string name="settings_updates_selkie">Nur für Selkie</string>
     <string name="settings_troubleshooting">Wenn ein Download nicht klappt</string>
     <string name="settings_version">Version %s</string>
