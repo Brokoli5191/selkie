@@ -127,7 +127,8 @@ class History(
     /** A song can be in a file that has the name of a video, such as "Lanterns.webm". */
     private fun typeOf(path: String, info: MediaInfo): MediaType {
         val type = savedFiles.typeOf(path) ?: MediaType.Video
-        return if (type == MediaType.Video && info.isAudioOnly) MediaType.Audio else type
+        val isSound = info.isAudioOnly || info.isSound
+        return if (type == MediaType.Video && isSound) MediaType.Audio else type
     }
 
     /**

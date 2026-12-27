@@ -2,6 +2,7 @@ package app.brokoli5191.selkie.download
 
 import app.brokoli5191.selkie.errors.ErrorCategory
 import app.brokoli5191.selkie.gallery.PhotoSites
+import app.brokoli5191.selkie.gallery.PostPart
 import app.brokoli5191.selkie.history.SavedMedia
 import app.brokoli5191.selkie.media.MediaType
 
@@ -53,23 +54,69 @@ class JobRunner(
             )
         }
 
-    private suspend fun runMedia(task: Task, updates: TaskRunner.Updates): TaskRunner.Result =
-        when {
-            !task.mayBePost -> media.run(task, updates)
+    private suspend fun runMedia(task: Task, updates: TaskRunner.Updates): TaskRunner.Result {
+        val images = (task.job as Task.Job.Media).images
+        return when {
+            !task.mayBePost || !images.isNullOrEmpty() -> media.run(task, updates)
             task.info.parts.isNotEmpty() -> posts.run(task, updates)
             PhotoSites.isPhotoLink(task.ownUrl) ->
                 // If there are no pictures after all, yt-dlp may know what it is.
                 posts.run(task, updates).orElse { media.run(task, updates) }
 
-            // yt-dlp would take the videos and not say a word about the pictures next to them.
-            // Whoever has looked at the post knows about those and did not want them.
-            task.info == MediaInfo() &&
-                task.wantsPictures &&
-                posts.mayFindPicturesBeside(task.ownUrl) ->
-                posts.runIfPictures(task, updates) ?: runMediaOrPost(task, updates)
+            images == null && task.wantsPictures && posts.mayFindPicturesBeside(task.ownUrl) ->
+                runWithPictures(task, updates)
 
             else -> runMediaOrPost(task, updates)
         }
+    }
+
+    /**
+     * For a post that can have videos and pictures. yt-dlp would take the videos and not say a word
+     * about the pictures, so gallery-dl is asked first. That does not know every video.
+     */
+    private suspend fun runWithPictures(
+        task: Task,
+        updates: TaskRunner.Updates,
+    ): TaskRunner.Result {
+        val post = posts.find(task) ?: return runMediaOrPost(task, updates)
+        val images = post.parts.filter { it.type == MediaType.Image }
+        if (images.isEmpty()) return runMediaOrPost(task.with(images), updates)
+        val hasEveryVideo =
+            post.parts.any { it.type == MediaType.Video } || PhotoSites.showsEveryVideo(task.ownUrl)
+        // Somebody who has seen the video has chosen how yt-dlp shall download it.
+        if (hasEveryVideo && task.info == MediaInfo()) {
+            return posts.run(task, updates, known = post)
+        }
+        val beside = post.parts.picturesBesideVideo(task.ownUrl)
+        val result = media.run(task.with(beside), updates)
+        val error = (result as? TaskRunner.Result.Failed)?.error ?: return result
+        val hasNoVideo =
+            if (beside.isEmpty()) posts.mayKnowMore(task.ownUrl, error) else error.mayMeanNoVideo
+        return if (hasNoVideo) posts.run(task, updates, takesOver = true, known = post) else result
+    }
+
+    /** @param images the pictures next to its video */
+    private fun Task.with(images: List<PostPart>): Task =
+        copy(job = (job as Task.Job.Media).copy(images = images.withoutPreviews()))
+
+    /**
+     * Whether yt-dlp can have failed because there are only pictures. Not every website has a clear
+     * message for that, and then it is better to have the pictures than nothing.
+     */
+    private val TaskError.mayMeanNoVideo: Boolean
+        get() =
+            step == TaskError.Step.LookUp &&
+                when (category) {
+                    ErrorCategory.NoVideoInPost,
+                    ErrorCategory.UnsupportedSite,
+                    ErrorCategory.FormatUnavailable,
+                    ErrorCategory.LoginRequired,
+                    ErrorCategory.Unavailable,
+                    ErrorCategory.ExtractorBroken,
+                    ErrorCategory.Unknown -> true
+
+                    else -> false
+                }
 
     private suspend fun runMediaOrPost(
         task: Task,
@@ -125,10 +172,10 @@ class JobRunner(
      */
     private class MusicWatcher(private val task: Task, private val updates: TaskRunner.Updates) :
         TaskRunner.Updates by updates {
-        override fun found(info: MediaInfo) {
+        override fun found(info: MediaInfo, images: List<PostPart>?) {
             val isPost = info.isAudioOnly && PhotoSites.hasPicturesWithMusic(task.ownUrl)
             if (isPost && task.wantsPictures) throw PicturesAreMissing()
-            updates.found(info)
+            updates.found(info, images)
         }
     }
 
@@ -140,9 +187,9 @@ class JobRunner(
         private val saved: SavedMedia,
         private val updates: TaskRunner.Updates,
     ) : TaskRunner.Updates by updates {
-        override fun found(info: MediaInfo) {
+        override fun found(info: MediaInfo, images: List<PostPart>?) {
             // The list shall show what it is in any case.
-            updates.found(info)
+            updates.found(info, images)
             val type = task.preferences?.type ?: MediaType.Video
             if (saved.has(task.url, info, type)) throw IsSaved()
         }

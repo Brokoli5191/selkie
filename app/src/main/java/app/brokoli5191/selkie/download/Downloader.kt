@@ -3,6 +3,7 @@ package app.brokoli5191.selkie.download
 import app.brokoli5191.selkie.engine.Tool
 import app.brokoli5191.selkie.errors.ErrorCategory
 import app.brokoli5191.selkie.errors.Remedy
+import app.brokoli5191.selkie.gallery.PostPart
 import app.brokoli5191.selkie.net.NetworkState
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
@@ -362,9 +363,13 @@ class Downloader(
         }
 
     private inner class Updates(private val id: String) : TaskRunner.Updates {
-        override fun found(info: MediaInfo) =
+        override fun found(info: MediaInfo, images: List<PostPart>?) =
             change(id) {
-                if (it.state.isRunning) it.copy(state = TaskState.Downloading, info = info) else it
+                if (!it.state.isRunning) it
+                else {
+                    val job = (it.job as? Task.Job.Media)?.copy(images = images) ?: it.job
+                    it.copy(state = TaskState.Downloading, info = info, job = job)
+                }
             }
 
         override fun progress(progress: Progress) = mutableProgress.update { it + (id to progress) }

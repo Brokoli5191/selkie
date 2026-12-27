@@ -1,5 +1,6 @@
 package app.brokoli5191.selkie.download
 
+import app.brokoli5191.selkie.gallery.PostPart
 import app.brokoli5191.selkie.media.MediaType
 import kotlinx.serialization.Serializable
 
@@ -21,21 +22,33 @@ data class MediaInfo(
     val duration: Int? = null,
     /** The streams that belong to the download. */
     val streams: List<MediaStream> = emptyList(),
-    /** The files of a post with pictures. They have no streams. */
+    /** The files of a post with pictures. [streams] knows only what comes from yt-dlp. */
     val parts: List<MediaType> = emptyList(),
     /** How many videos or songs yt-dlp has found in one post. */
     val count: Int = 1,
     /** Whoever downloads it gets what is sent from now on, and tomorrow something else. */
     val isLive: Boolean = false,
 ) {
-    /** In bytes, or null if the size of a stream is not known. */
+    /** In bytes, or null if nobody knows it for all streams and for the pictures next to them. */
     val size: Long?
-        get() = streams.map { it.size ?: return null }.sum().takeIf { it > 0 }
+        get() {
+            if (MediaType.Image in parts) return null
+            return streams.map { it.size ?: return null }.sum().takeIf { it > 0 }
+        }
 
     val isAudioOnly: Boolean
-        get() =
-            if (parts.isNotEmpty()) parts.all { it == MediaType.Audio }
-            else streams.isNotEmpty() && streams.none { it.hasVideo }
+        get() = if (parts.isNotEmpty()) parts.all { it == MediaType.Audio } else isSound
+
+    /** What yt-dlp brings has no picture. There can still be some next to it. */
+    val isSound: Boolean
+        get() = streams.isNotEmpty() && streams.none { it.hasVideo }
+
+    /** @param images what there is next to the videos that yt-dlp has found */
+    fun withImages(images: List<PostPart>): MediaInfo {
+        if (images.isEmpty()) return this
+        val type = if (isSound) MediaType.Audio else MediaType.Video
+        return copy(parts = List(count) { type } + images.map(PostPart::type))
+    }
 }
 
 /** One stream of a download. Video and audio often are separate and get merged afterwards. */

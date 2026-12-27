@@ -45,7 +45,7 @@ data class Task(
         get() {
             val isAll =
                 when (job) {
-                    is Job.Media -> job.item?.isPicked != true
+                    is Job.Media -> job.item?.isPicked != true && job.hasAllImages
                     is Job.Post -> job.isComplete
                     is Job.Command -> true
                 }
@@ -87,12 +87,21 @@ data class Task(
 
     @Serializable
     sealed interface Job {
-        /** @param item the place in the playlist, if there is one */
+        /**
+         * @param item the place in the playlist, if there is one
+         * @param images the pictures next to a video, which yt-dlp does not mention. Empty if there
+         *   are none or nobody wants them, null if nobody has looked for any yet.
+         */
         @Serializable
         data class Media(
             val preferences: DownloadPreferences,
             val item: PlaylistItem? = null,
-        ) : Job
+            val images: List<PostPart>? = null,
+        ) : Job {
+            /** False if somebody has chosen only some of them. */
+            val hasAllImages: Boolean
+                get() = images.isNullOrEmpty() || images.size >= images.first().siblings
+        }
 
         /**
          * Pictures and whatever else is in the same post.

@@ -9,6 +9,7 @@ import app.brokoli5191.selkie.download.FakeYtDlp
 import app.brokoli5191.selkie.download.LookupRetries
 import app.brokoli5191.selkie.download.MediaInfo
 import app.brokoli5191.selkie.download.MediaRunner
+import app.brokoli5191.selkie.download.PartDownloader
 import app.brokoli5191.selkie.download.Progress
 import app.brokoli5191.selkie.download.Task
 import app.brokoli5191.selkie.download.TaskLogs
@@ -16,6 +17,9 @@ import app.brokoli5191.selkie.download.TaskRunner
 import app.brokoli5191.selkie.download.YtDlpArguments
 import app.brokoli5191.selkie.engine.ProcessOutput
 import app.brokoli5191.selkie.errors.ErrorCategory
+import app.brokoli5191.selkie.gallery.FakeGalleryDl
+import app.brokoli5191.selkie.gallery.GalleryDlArguments
+import app.brokoli5191.selkie.gallery.PostPart
 import java.io.File
 import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.launch
@@ -40,7 +44,7 @@ class SavingDownloadsTest {
     }
 
     private object NoUpdates : TaskRunner.Updates {
-        override fun found(info: MediaInfo) = Unit
+        override fun found(info: MediaInfo, images: List<PostPart>?) = Unit
 
         override fun progress(progress: Progress) = Unit
     }
@@ -65,6 +69,13 @@ class SavingDownloadsTest {
             arguments = YtDlpArguments("certificates") { false },
             connections = NoConnections,
             retries = LookupRetries({ true }),
+            images =
+                PartDownloader(
+                    FakeGalleryDl { error("There are no pictures") },
+                    GalleryDlArguments("ffmpeg", File("/cache")),
+                    NoConnections,
+                    isOnline = { true },
+                ),
             library = library,
             logs = TaskLogs(File(phone.root, "logs")),
             knownInfo = { _, _ -> null },

@@ -441,11 +441,16 @@ class SheetViewModel(
         val preferences = preferences(state.kind).againIf(state.hasCopy)
         // Only a single link can have an answer.
         val link = state.links.first()
+        // Whoever is faster than the search for images shall not lose them. The task goes on with
+        // it. If they have been mentioned, nobody has asked for them.
+        val images = if (question?.isActive == true) null else emptyList<PostPart>()
         return when (val answer = state.answer) {
-            is Answer.Media -> listOf(answer.info.toTask(link, preferences, answer.lookedUpFor))
+            is Answer.Media ->
+                listOf(answer.info.toTask(link, preferences, answer.lookedUpFor, images))
+
             is Answer.Playlist ->
                 state.chosenVideos?.let { answer.playlist.toTasks(it, preferences) }
-                    ?: listOf(answer.playlist.toTask(link, preferences))
+                    ?: listOf(answer.playlist.toTask(link, preferences, images))
 
             is Answer.Images ->
                 listOfNotNull(

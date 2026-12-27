@@ -26,33 +26,49 @@ data class FormatChoice(
  *
  * @param lookedUpFor what the suggestion of yt-dlp was made for. If that was something else, nobody
  *   can tell yet which formats it will take.
+ * @param images the pictures next to it, see [Task.Job.Media]
  */
 fun VideoInfo.toTask(
     link: String,
     preferences: DownloadPreferences,
     lookedUpFor: DownloadPreferences,
+    images: List<PostPart>?,
 ): Task {
-    val info = toMediaInfo()
+    val info = toMediaInfo().withImages(images.orEmpty())
     val isStillRight = preferences.choosesLike(lookedUpFor, isSoundOnly)
     return Task(
         url = link,
-        job = Task.Job.Media(preferences),
+        job = Task.Job.Media(preferences, images = images?.withoutPreviews()),
         info = if (isStillRight) info else info.copy(streams = emptyList()),
     )
 }
 
-/** Downloads all videos of a post at once. */
-fun PlaylistResult.toTask(link: String, preferences: DownloadPreferences): Task =
-    Task(link, Task.Job.Media(preferences), info = toMediaInfo())
+/**
+ * Downloads all videos of a post at once.
+ *
+ * @param images the pictures next to them, see [Task.Job.Media]
+ */
+fun PlaylistResult.toTask(
+    link: String,
+    preferences: DownloadPreferences,
+    images: List<PostPart>?,
+): Task =
+    Task(
+        url = link,
+        job = Task.Job.Media(preferences, images = images?.withoutPreviews()),
+        info = toMediaInfo().withImages(images.orEmpty()),
+    )
 
 /** @param chosen the parts that somebody wants, in the order of the post */
 fun Post.toTask(link: String, preferences: DownloadPreferences, chosen: List<PostPart>): Task =
     Task(
         url = link,
-        // Nobody looks at the previews any more, and their addresses can be very long.
-        job = Task.Job.Post(preferences, chosen.map { it.copy(previewUrl = "") }),
+        job = Task.Job.Post(preferences, chosen.withoutPreviews()),
         info = toMediaInfo(chosen),
     )
+
+/** Nobody looks at them any more in a task, and their addresses can be very long. */
+internal fun List<PostPart>.withoutPreviews(): List<PostPart> = map { it.copy(previewUrl = "") }
 
 /**
  * @param preferences the settings, for everything that cannot be chosen on that page. With the ones
@@ -68,24 +84,23 @@ fun VideoInfo.toTask(preferences: DownloadPreferences, choice: FormatChoice): Ta
                 languages = languages.joinToString(","),
                 automatic = choice.automaticSubtitles.isNotEmpty(),
             )
+    val chosen =
+        preferences.copy(
+            type = if (info.isAudioOnly) MediaType.Audio else preferences.type,
+            // yt-dlp makes the same choice again if it is told nothing. And only then do the
+            // settings apply, for example the one that turns music into MP3 files.
+            formatId =
+                if (choice.formats == suggestedFormats) ""
+                else choice.formats.joinToString("+") { it.formatId.orEmpty() },
+            keepAllAudioTracks = info.streams.count { !it.hasVideo } > 1,
+            clips = choice.clips,
+            splitByChapter = choice.splitByChapter,
+            title = choice.title,
+            subtitles = subtitles,
+        )
     return Task(
         url = originalUrl ?: info.webpageUrl,
-        job =
-            Task.Job.Media(
-                preferences.copy(
-                    type = if (info.isAudioOnly) MediaType.Audio else preferences.type,
-                    // yt-dlp makes the same choice again if it is told nothing. And only then do
-                    // the settings apply, for example the one that turns music into MP3 files.
-                    formatId =
-                        if (choice.formats == suggestedFormats) ""
-                        else choice.formats.joinToString("+") { it.formatId.orEmpty() },
-                    keepAllAudioTracks = info.streams.count { !it.hasVideo } > 1,
-                    clips = choice.clips,
-                    splitByChapter = choice.splitByChapter,
-                    title = choice.title,
-                    subtitles = subtitles,
-                ),
-            ),
+        job = Task.Job.Media(chosen, images = emptyList()),
         info = info,
     )
 }

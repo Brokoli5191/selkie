@@ -20,29 +20,13 @@ class PostRunner(
      * Works on a task like every [TaskRunner].
      *
      * @param takesOver yt-dlp has tried it before, and nobody needs what it has downloaded
+     * @param known what is in the post, if somebody has looked already
      */
     suspend fun run(
         task: Task,
         updates: TaskRunner.Updates,
         takesOver: Boolean = false,
-    ): TaskRunner.Result = work(task, updates, takesOver) { find(task, it) }
-
-    /**
-     * Does the same, but only for a post that has pictures.
-     *
-     * @return null if it has none or if nobody can tell, and then nothing has happened
-     */
-    suspend fun runIfPictures(task: Task, updates: TaskRunner.Updates): TaskRunner.Result? {
-        val answer = logs.open(task.id).use { find(task, it) } as? Answer.Found ?: return null
-        if (answer.parts.none { it.type == MediaType.Image }) return null
-        return work(task, updates, takesOver = false) { answer }
-    }
-
-    private suspend fun work(
-        task: Task,
-        updates: TaskRunner.Updates,
-        takesOver: Boolean,
-        find: suspend (TaskLogs.Log) -> Answer,
+        known: Found? = null,
     ): TaskRunner.Result {
         val preferences = task.preferences ?: DownloadPreferences()
         val staging = library.staging(task.id, preferences.hiddenFolder)
@@ -54,14 +38,15 @@ class PostRunner(
         }
         return logs.open(task.id).use { log ->
             val (found, parts) =
-                when (val answer = find(log)) {
-                    is Answer.Found -> answer
-                    is Answer.Failed -> return TaskRunner.Result.Failed(answer.error)
+                when (val answer = known ?: find(task, log)) {
+                    is Found -> answer
+                    is Failed -> return TaskRunner.Result.Failed(answer.error)
                 }
             val info = found.copy(title = preferences.title.ifEmpty { found.title })
             updates.found(info)
             val names = PostNames(info, preferences)
-            val result = downloader.download(parts, names, staging, log, updates::progress)
+            val result =
+                downloader.download(parts, names, staging, log, onProgress = updates::progress)
             if (result.error != null) return TaskRunner.Result.Failed(result.error)
             updates.progress(Progress(Progress.Stage.Processing))
             library.deliver(staging, audioOnly = false, preferences, result.missing) { files ->
@@ -74,31 +59,35 @@ class PostRunner(
 
     fun mayFindPicturesBeside(url: String): Boolean = lookup.mayFindPicturesBeside(url)
 
-    private sealed interface Answer {
-        data class Found(val info: MediaInfo, val parts: List<PostPart>) : Answer
+    private sealed interface Answer
 
-        class Failed(val error: TaskError) : Answer
-    }
+    /** What is in a post, as far as somebody wants it. */
+    data class Found(val info: MediaInfo, val parts: List<PostPart>) : Answer
+
+    private class Failed(val error: TaskError) : Answer
+
+    /** What is behind the link of a task, or null if nobody can tell. */
+    suspend fun find(task: Task): Found? = logs.open(task.id).use { find(task, it) } as? Found
 
     private suspend fun find(task: Task, log: TaskLogs.Log): Answer {
         (task.job as? Task.Job.Post)?.let {
-            return Answer.Found(task.info, it.parts)
+            return Found(task.info, it.parts)
         }
         val post =
             when (val answer = lookup.lookUp(task.ownUrl, onLine = log::add)) {
                 is PostLookup.Result.Found -> answer.post
-                is PostLookup.Result.Failed -> return Answer.Failed(answer.error)
+                is PostLookup.Result.Failed -> return Failed(answer.error)
                 PostLookup.Result.Nothing -> return nothing("gallery-dl has found nothing.")
             }
         val parts =
             if (task.preferences?.type != MediaType.Audio) post.parts
             else post.parts.filter { it.type == MediaType.Audio }
         if (parts.isEmpty()) return nothing("There is no sound in this post.")
-        return Answer.Found(post.toMediaInfo(parts), parts)
+        return Found(post.toMediaInfo(parts), parts)
     }
 
     private fun nothing(message: String) =
-        Answer.Failed(
+        Failed(
             TaskError.of(
                 ErrorCategory.NoVideoInPost,
                 message,

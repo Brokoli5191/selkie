@@ -2,6 +2,8 @@ package app.brokoli5191.selkie.download
 
 import app.brokoli5191.selkie.database.objects.CommandTemplate
 import app.brokoli5191.selkie.errors.ErrorCategory
+import app.brokoli5191.selkie.gallery.PostPart
+import app.brokoli5191.selkie.media.MediaType
 import java.io.IOException
 import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -85,6 +87,18 @@ class DownloaderTest {
 
         queue.finish(1)
         assertEquals(TaskState.Completed(listOf("/video.mp4")), queue.stateOf(1))
+    }
+
+    @Test
+    fun `a task keeps the pictures that were found next to its video`() = runTest {
+        val queue = TestQueue(this)
+        queue.enqueue(1)
+        val picture = PostPart(MediaType.Image, "https://x.com/a/status/1", 2, 1, siblings = 1)
+
+        queue.runner.latest(1).updates.found(streams, listOf(picture))
+
+        val job = queue.downloader.tasks.value.single().job as Task.Job.Media
+        assertEquals(listOf(picture), job.images)
     }
 
     @Test

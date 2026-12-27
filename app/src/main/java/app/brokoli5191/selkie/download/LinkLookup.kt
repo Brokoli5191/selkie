@@ -5,6 +5,7 @@ import app.brokoli5191.selkie.errors.ErrorCategory
 import app.brokoli5191.selkie.gallery.PhotoSites
 import app.brokoli5191.selkie.gallery.Post
 import app.brokoli5191.selkie.gallery.PostLookup
+import app.brokoli5191.selkie.gallery.PostPart
 import app.brokoli5191.selkie.media.MediaType
 
 /**
@@ -116,9 +117,17 @@ class LinkLookup(
     suspend fun lookUpPicturesBeside(url: String): Post? {
         if (!posts.mayFindPicturesBeside(url)) return null
         val answer = posts.lookUp(url) as? PostLookup.Result.Found ?: return null
-        return answer.post.takeIf { it.count(MediaType.Image) > 0 }
+        return answer.post.takeIf { it.parts.picturesBesideVideo(url).isNotEmpty() }
     }
 }
+
+/**
+ * The pictures of a post that has a video as well.
+ *
+ * Pins can show a video from another website, and gallery-dl knows nothing of it but a still.
+ */
+internal fun List<PostPart>.picturesBesideVideo(url: String): List<PostPart> =
+    if (size == 1 && PhotoSites.isPin(url)) emptyList() else filter { it.type == MediaType.Image }
 
 /** All that is there is an empty list, or one whose entries are all gone. */
 private val PlaylistResult.isEmpty: Boolean

@@ -32,23 +32,27 @@ class PartDownloader(
      */
     class Result(val missing: Int, val error: TaskError? = null)
 
-    /** Downloads those [parts] that are not in [staging] yet. */
+    /**
+     * Downloads those [parts] that are not in [staging] yet.
+     *
+     * @param areExtras they belong to a video that is there already, and that is worth saving
+     *   without any of them
+     */
     suspend fun download(
         parts: List<PostPart>,
         names: PostNames,
         staging: Staging,
         log: TaskLogs.Log,
-        onProgress: (Progress) -> Unit,
+        areExtras: Boolean = false,
+        onProgress: (Progress) -> Unit = {},
     ): Result {
-        val attempt = Attempt(parts, names, staging, log, onProgress)
+        val attempt = Attempt(parts, names, staging, log, areExtras, onProgress)
         try {
             attempt.run()
         } catch (e: GalleryDlMissingException) {
             // Somebody has removed it since the preview was there.
-            return Result(
-                attempt.missing,
-                failed(ErrorCategory.ComponentMissing, e.message.orEmpty()),
-            )
+            val error = failed(ErrorCategory.ComponentMissing, e.message.orEmpty())
+            return Result(attempt.missing, error.takeUnless { areExtras })
         }
         val error =
             if (attempt.hasFailed()) {
@@ -65,6 +69,7 @@ class PartDownloader(
         names: PostNames,
         private val staging: Staging,
         private val log: TaskLogs.Log,
+        private val areExtras: Boolean,
         private val onProgress: (Progress) -> Unit,
     ) {
         private val paths = parts.associateWith(names::pathOf)
@@ -166,7 +171,7 @@ class PartDownloader(
         /** False if the files that are there are worth saving, even if some are missing. */
         suspend fun hasFailed(): Boolean {
             if (missing == 0) return false
-            if (finished.isEmpty()) return true
+            if (finished.isEmpty() && !areExtras) return true
             return when (category) {
                 ErrorCategory.StorageFull,
                 ErrorCategory.FolderProblem -> true
@@ -180,7 +185,7 @@ class PartDownloader(
 
                 // The rest is there as soon as the user has signed in or gallery-dl is newer.
                 ErrorCategory.LoginRequired,
-                ErrorCategory.ExtractorBroken -> !hasBegun
+                ErrorCategory.ExtractorBroken -> !hasBegun && !areExtras
 
                 else -> false
             }

@@ -179,6 +179,11 @@ Technology
 - gallery-dl is asked without yt-dlp only for links that are certainly posts with pictures, such as `tiktok.com/@user/photo/…`. Everywhere else yt-dlp comes first.
 - If both programs fail, the more telling error is shown. A login that one of them asks for says more than "not supported" from the other. "Details" has what both of them said, at most the last 20,000 characters.
 - A link that nobody has looked at, one of several for example, goes to gallery-dl first if that is installed and the posts of the website can have pictures next to a video. yt-dlp would take the video and not mention the pictures.
+- gallery-dl does not know every video: on X it leaves out those that a post only quotes, on Pinterest those from another website, on VK all of them. If it mentions none, yt-dlp is asked as well, and then one task has both: the video comes from yt-dlp and the pictures from gallery-dl. Only on Instagram and Weibo is that not necessary.
+- If yt-dlp cannot look up such a post, Selkie takes the pictures alone, also after an unclear error. Many posts have no video, and without this a broken yt-dlp would keep the pictures from everybody.
+- The only picture of a pin is left out if there is a video as well, because it is the still of it.
+- A video is saved even if the pictures next to it cannot be downloaded. The list and the history say how many are missing.
+- Whoever taps "Download" while Selkie is still looking for pictures next to the video gets them too, the task goes on looking. A format chosen by hand is only about the video.
 - Sound without a picture means only on TikTok that yt-dlp has missed the pictures. Elsewhere it is simply sound.
 - The reason for an error of gallery-dl comes from its log. Its exit code adds up everything that went wrong, and one number stands for many reasons, so it only counts if the log says nothing.
 - Cloudflare's bot check stays "unknown", because signing in may not help against it. The same goes for a post with a password of its own.

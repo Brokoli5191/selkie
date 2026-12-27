@@ -3,6 +3,7 @@ package app.brokoli5191.selkie.download
 import app.brokoli5191.selkie.database.objects.CommandTemplate
 import app.brokoli5191.selkie.engine.ProcessOutput
 import app.brokoli5191.selkie.errors.ErrorCategory
+import app.brokoli5191.selkie.gallery.PostPart
 import java.io.File
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.awaitCancellation
@@ -29,7 +30,8 @@ class CommandRunnerTest {
 
     private val updates =
         object : TaskRunner.Updates {
-            override fun found(info: MediaInfo) = error("Nobody looks anything up")
+            override fun found(info: MediaInfo, images: List<PostPart>?) =
+                error("Nobody looks anything up")
 
             override fun progress(progress: Progress) {
                 this@CommandRunnerTest.progress += progress

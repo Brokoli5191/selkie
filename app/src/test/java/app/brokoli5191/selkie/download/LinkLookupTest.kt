@@ -301,6 +301,14 @@ class LinkLookupTest {
     }
 
     @Test
+    fun `the still of a video on Pinterest is not one of them`() = runBlocking {
+        galleryDlFinds("jpg")
+
+        assertNull(lookup.lookUpPicturesBeside("https://at.pinterest.com/pin/422281210695064/"))
+        assertEquals(1, lookup.lookUpPicturesBeside(tweet)?.parts?.size)
+    }
+
+    @Test
     fun `is silent if there are none or nobody can tell`() = runBlocking {
         galleryDlFinds("mp4", "mp4")
         assertNull(lookup.lookUpPicturesBeside(tweet))

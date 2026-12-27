@@ -6,6 +6,7 @@ import androidx.test.core.app.ApplicationProvider
 import app.brokoli5191.selkie.database.AppDatabase
 import app.brokoli5191.selkie.download.MediaInfo
 import app.brokoli5191.selkie.download.MediaStream
+import app.brokoli5191.selkie.gallery.PostPart
 import app.brokoli5191.selkie.media.MediaType
 import app.brokoli5191.selkie.storage.SavedFiles
 import java.io.File
@@ -164,6 +165,22 @@ class HistoryTest {
 
         assertEquals(setOf(MediaType.Audio, MediaType.Image), song.types)
         assertEquals(setOf(MediaType.Video), video.types)
+    }
+
+    @Test
+    fun `a song stays a song next to pictures`() = runTest {
+        val song = MediaInfo(title = "Tide", streams = listOf(MediaStream(audioCodec = "opus")))
+        val cover = PostPart(MediaType.Image, "https://example.com", 2, position = 1, siblings = 1)
+
+        val entry =
+            add(
+                "Tide",
+                file("Tide.webm"),
+                file("Tide 1.jpg"),
+                info = song.withImages(listOf(cover)),
+            )
+
+        assertEquals(listOf(MediaType.Audio, MediaType.Image), entry.files.map { it.type })
     }
 
     @Test

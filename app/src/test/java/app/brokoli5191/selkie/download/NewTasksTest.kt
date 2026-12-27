@@ -100,6 +100,7 @@ class NewTasksTest {
                 link = "https://odd.test/short",
                 preferences = DownloadPreferences(type = MediaType.Audio),
                 lookedUpFor = DownloadPreferences(type = MediaType.Video),
+                images = null,
             )
 
         assertEquals(listOf("140-de"), task.info.streams.map { it.formatId })
@@ -222,10 +223,37 @@ class NewTasksTest {
         assertTrue(playlist(part, part).isPost)
     }
 
+    private fun parts(type: MediaType, count: Int) =
+        (1..count).map { PostPart(type, page = "https://odd.test/7", it, it, siblings = count) }
+
+    @Test
+    fun `the link of a video leads to more than some of the pictures next to it`() {
+        val pictures = parts(MediaType.Image, 3)
+        fun linkWith(images: List<PostPart>?) =
+            Task("https://odd.test/7", Task.Job.Media(DownloadPreferences(), images = images))
+                .ownUrl
+
+        for (images in listOf(null, emptyList(), pictures)) {
+            assertEquals("https://odd.test/7", linkWith(images))
+        }
+        assertEquals("", linkWith(pictures.drop(1)))
+    }
+
+    @Test
+    fun `nobody knows the size of the pictures next to a video`() {
+        val video = MediaInfo(streams = listOf(MediaStream(videoCodec = "h264", size = 7_000)))
+
+        assertEquals(7_000L, video.size)
+        val pictures = parts(MediaType.Image, 1)
+        assertNull(video.withImages(pictures).size)
+        assertEquals(listOf(MediaType.Video, MediaType.Image), video.withImages(pictures).parts)
+        assertEquals("There is nothing to add", video, video.withImages(emptyList()))
+        val videos = MediaInfo(count = 2).withImages(pictures)
+        assertEquals(2, videos.parts.count { it == MediaType.Video })
+    }
+
     @Test
     fun `the link of a post leads to more than what somebody has chosen from it`() {
-        fun parts(type: MediaType, count: Int) =
-            (1..count).map { PostPart(type, page = "https://odd.test/7", it, it, siblings = count) }
         val images = parts(MediaType.Image, 3)
         val sounds = parts(MediaType.Audio, 1)
         val post = Post("Odd", "7", "T", "", "https://odd.test/7", images + sounds)
@@ -244,7 +272,7 @@ class NewTasksTest {
             listOf(Thumbnail("http://cdn.test/small"), Thumbnail("http://cdn.test/large"))
         val post = playlist(PlaylistEntry(title = "A"), PlaylistEntry(thumbnails = pictures))
 
-        val task = post.toTask("https://odd.test/shared", DownloadPreferences())
+        val task = post.toTask("https://odd.test/shared", DownloadPreferences(), images = null)
 
         assertEquals("https://odd.test/shared", task.url)
         assertNull(task.media.item)

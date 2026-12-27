@@ -216,6 +216,7 @@ fun appModule(context: Context, scope: CoroutineScope): Module = module {
                     arguments = get(),
                     connections = get(),
                     retries = get(),
+                    images = get(),
                     library = get(),
                     logs = get(),
                     knownInfo = get<MediaLookup>()::find,

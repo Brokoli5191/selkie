@@ -1,5 +1,7 @@
 package app.brokoli5191.selkie.download
 
+import app.brokoli5191.selkie.gallery.PostPart
+
 /** Does the work of a task. The queue decides when. */
 interface TaskRunner {
     /**
@@ -12,8 +14,13 @@ interface TaskRunner {
     suspend fun cleanUp(task: Task)
 
     interface Updates {
-        /** The website has answered, now the download begins. */
-        fun found(info: MediaInfo)
+        /**
+         * The website has answered, now the download begins.
+         *
+         * @param images the pictures next to a video, or null if nobody has looked for any. The
+         *   task keeps them for a restart.
+         */
+        fun found(info: MediaInfo, images: List<PostPart>? = null)
 
         fun progress(progress: Progress)
     }

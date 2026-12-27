@@ -26,6 +26,7 @@ import app.brokoli5191.selkie.errors.Remedy
 import app.brokoli5191.selkie.gallery.FakeGalleryDl
 import app.brokoli5191.selkie.gallery.GalleryDlArguments
 import app.brokoli5191.selkie.gallery.PostLookup
+import app.brokoli5191.selkie.gallery.PostPart
 import app.brokoli5191.selkie.gallery.postJson
 import app.brokoli5191.selkie.history.FakeHistoryDao
 import app.brokoli5191.selkie.history.History
@@ -46,6 +47,7 @@ import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.resetMain
@@ -92,7 +94,9 @@ class SheetViewModelTest {
     /** What gallery-dl finds in every post, by the endings of the files. */
     private var postFiles = emptyList<String>()
     private var galleryDlError: String? = null
+    private var isSearchSlow = false
     private val galleryDl = FakeGalleryDl {
+        if (isSearchSlow) awaitCancellation()
         galleryDlError?.let(::print)
         answer(if (postFiles.isEmpty()) "[]" else postJson(*postFiles.toTypedArray()))
         end()
@@ -1009,6 +1013,31 @@ class SheetViewModelTest {
 
         assertEquals(3, images.chosen.size)
         assertNull(state.withImages)
+    }
+
+    private val imagesOfTask: List<PostPart>?
+        get() = (tasks.single().job as Task.Job.Media).images
+
+    @Test
+    fun `whoever does not wait for the images leaves the search to the task`() = runSheetTest {
+        openPost("mp4", "jpg", url = tweet)
+        isSearchSlow = true
+        answer(foundVideo("Otters"), tweet)
+        assertEquals("Otters", title)
+
+        viewModel.download()
+
+        assertNull("Nobody knows yet whether there are some", imagesOfTask)
+    }
+
+    @Test
+    fun `images that were mentioned are only there for those who ask for them`() = runSheetTest {
+        openPost("mp4", "jpg", url = tweet)
+        answer(foundVideo("Otters"), tweet)
+
+        viewModel.download()
+
+        assertEquals(emptyList<PostPart>(), imagesOfTask)
     }
 
     @Test

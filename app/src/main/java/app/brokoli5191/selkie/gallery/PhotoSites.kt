@@ -15,12 +15,21 @@ object PhotoSites {
     }
 
     /** Posts on this website can consist of pictures. */
-    fun hasPhotoPosts(url: String): Boolean = url.isOn(PHOTO_HOSTS) || PINTEREST.matches(url.host)
+    fun hasPhotoPosts(url: String): Boolean = url.isOn(PHOTO_HOSTS) || isPin(url)
 
     /** What is behind this link can have videos and pictures at the same time. */
     fun mixesPicturesAndVideos(url: String): Boolean =
-        (url.isOn(MIXED_HOSTS) || PINTEREST.matches(url.host)) &&
+        (url.isOn(MIXED_HOSTS) || isPin(url)) &&
             VIDEO_LINKS.none { it.matchesAt(url.forDisplay, 0) }
+
+    /**
+     * gallery-dl finds every video that belongs to a post here. Elsewhere it leaves out those that
+     * a post only quotes or shows from another website, and on some it knows only the pictures.
+     */
+    fun showsEveryVideo(url: String): Boolean =
+        url.isOn(setOf("instagram.com", "weibo.com", "weibo.cn"))
+
+    fun isPin(url: String): Boolean = url.isOn(setOf("pin.it")) || PINTEREST.matches(url.host)
 
     /**
      * On this website, somebody who sees only the music of a post has missed its pictures. A song
@@ -51,7 +60,7 @@ object PhotoSites {
     // gallery-dl has to know each one of these. Otherwise people would install it for nothing.
     private val PHOTO_HOSTS =
         MIXED_HOSTS +
-            setOf("tiktok.com", "tiktokv.com", "reddit.com", "redd.it", "pin.it", "imgur.com") +
+            setOf("tiktok.com", "tiktokv.com", "reddit.com", "redd.it", "imgur.com") +
             setOf("flickr.com", "flic.kr", "bilibili.com") +
             setOf("newgrounds.com", "vsco.co", "mastodon.social")
 

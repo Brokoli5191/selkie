@@ -2,6 +2,9 @@ package app.brokoli5191.selkie.download
 
 import app.brokoli5191.selkie.engine.ProcessOutput
 import app.brokoli5191.selkie.errors.ErrorCategory
+import app.brokoli5191.selkie.gallery.FakeGalleryDl
+import app.brokoli5191.selkie.gallery.GalleryDlArguments
+import app.brokoli5191.selkie.gallery.PostPart
 import app.brokoli5191.selkie.media.MediaType
 import java.io.File
 import java.io.IOException
@@ -38,6 +41,18 @@ class MediaRunnerTest {
     private val history = mutableListOf<Pair<MediaInfo, List<String>>>()
     private val updates = RecordedUpdates()
     private var attempts = 0
+
+    /** Brings a picture for each part that it is asked for. */
+    private var galleryDl = FakeGalleryDl {
+        for (number in valueOf("--range").split(',')) {
+            val file = File(valueOf("--directory"), "$number.jpg")
+            file.writeText(number)
+            print("@selkie@ begins")
+            print("@selkie@ finished ${file.path}")
+        }
+        end()
+    }
+    private var isOnline = true
 
     @Before
     fun setUp() {
@@ -76,6 +91,12 @@ class MediaRunnerTest {
             YtDlpArguments("") { false },
             connections,
             LookupRetries({ true }),
+            PartDownloader(
+                galleryDl,
+                GalleryDlArguments("ffmpeg", File("/cache")),
+                connections,
+                isOnline = { isOnline },
+            ),
             library,
             logs,
             { _, isSignedIn -> known[isSignedIn] },
@@ -92,7 +113,26 @@ class MediaRunnerTest {
         preferences: DownloadPreferences = DownloadPreferences(),
         item: PlaylistItem? = null,
         info: MediaInfo = MediaInfo(),
-    ) = Task("https://odd.test/x1", Task.Job.Media(preferences, item), info = info, id = "1")
+        images: List<PostPart>? = null,
+    ) =
+        Task(
+            "https://odd.test/x1",
+            Task.Job.Media(preferences, item, images),
+            info = info,
+            id = "1",
+        )
+
+    /** The second and the third file of a post that begins with a video. */
+    private val images =
+        listOf(2, 3).map { number ->
+            PostPart(
+                type = MediaType.Image,
+                page = "https://odd.test/x1",
+                number = number,
+                position = number - 1,
+                siblings = 2,
+            )
+        }
 
     private suspend fun MediaRunner.run(task: Task = task()) = run(task, updates)
 
@@ -162,6 +202,92 @@ class MediaRunnerTest {
         assertEquals("Post", updates.found.single().title)
         assertEquals("Post", history.single().first.title)
         assertEquals(listOf(0.5f, 0.5f, 1f, null), updates.progress.map { it.fraction })
+    }
+
+    private fun oneVideo() = runner {
+        announce(video())
+        finish("One [x1].mp4")
+        ProcessOutput(0)
+    }
+
+    @Test
+    fun `brings the pictures next to a video`() = runTest {
+        val result = oneVideo().run(task(images = images))
+
+        assertEquals("2,3", galleryDl.calls.single().let { it[it.indexOf("--range") + 1] })
+        assertEquals(
+            listOf("One [x1] 1.jpg", "One [x1] 2.jpg", "One [x1].mp4"),
+            result.names(),
+        )
+        val (info, files) = history.single()
+        assertEquals(listOf(MediaType.Video, MediaType.Image, MediaType.Image), info.parts)
+        assertEquals(3, files.size)
+        assertEquals("The list says it from the beginning", listOf(info), updates.found)
+        assertEquals("It does not have to find them again", images, updates.images)
+        // Once the video is there, nobody can tell how much is left.
+        assertEquals(listOf(1f, null, null), updates.progress.map { it.fraction })
+    }
+
+    @Test
+    fun `asks for no pictures if there is no video`() = runTest {
+        val runner = runner { fail("ERROR: [Odd] x1: No video formats found!") }
+
+        val error = runner.run(task(images = images)).error()
+
+        assertEquals(TaskError.Step.LookUp, error.step)
+        assertTrue(galleryDl.calls.isEmpty())
+    }
+
+    @Test
+    fun `a video is worth saving without its pictures`() = runTest {
+        val refused = FakeGalleryDl {
+            print("[twitter][error] AuthRequired: 'authenticated cookies' required")
+            end(16)
+        }
+        val removed = FakeGalleryDl { end() }.apply { version.value = null }
+
+        for (program in listOf(refused, removed)) {
+            galleryDl = program
+            val result = oneVideo().run(task(images = images))
+            assertEquals(listOf("One [x1].mp4"), result.names())
+            assertEquals(2, (result as TaskRunner.Result.Completed).missing)
+        }
+    }
+
+    @Test
+    fun `waits with the video if the connection breaks before the pictures`() = runTest {
+        val works = galleryDl
+        galleryDl = FakeGalleryDl {
+            print("[downloader.http][warning] Connection aborted. (1/1)")
+            print("[download][error] Failed to download 2.jpg")
+            print("@selkie@ failed")
+            end(4)
+        }
+        isOnline = false
+
+        val error = oneVideo().run(task(images = images)).error()
+
+        assertEquals(ErrorCategory.Network, error.category)
+        assertTrue(File(library.staging("1", hidden = false).media, "One [x1].mp4").exists())
+        assertTrue(history.isEmpty())
+
+        galleryDl = works
+        assertEquals(3, oneVideo().run(task(images = images)).names().size)
+    }
+
+    @Test
+    fun `a song next to pictures is still a song`() = runTest {
+        val runner = runner {
+            announce(video().replace(""""ext": "mp4"""", """"ext": "webm", "vcodec": "none""""))
+            finish("One.webm")
+            ProcessOutput(0)
+        }
+
+        runner.run(task(images = images))
+
+        assertEquals(true, library.saysAudioOnly)
+        val types = listOf(MediaType.Audio, MediaType.Image, MediaType.Image)
+        assertEquals(types, updates.found.single().parts)
     }
 
     @Test

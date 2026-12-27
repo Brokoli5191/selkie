@@ -107,6 +107,7 @@ class PhotoSitesTest {
                 "https://www.instagram.com/p/BoHk1haB5tM/",
                 "https://www.instagram.com/stories/somebody/3570766765028588805/",
                 "https://www.pinterest.at/pin/85814690396614/",
+                "https://pin.it/Hvt8hgT",
                 "https://www.facebook.com/somebody/posts/pfbid02mfFRpVkErLQxQ8cpD2f1h",
                 "https://www.facebook.com/share/p/1abcDEF/",
                 "https://vk.com/wall-165740836_281",
@@ -130,6 +131,15 @@ class PhotoSitesTest {
                 "https://vk.com/videos1?section=all&z=video-165740836_456239017",
             )
             .forEach { assertFalse(it, PhotoSites.mixesPicturesAndVideos(it)) }
+    }
+
+    /** On X it leaves out quoted videos, and on VK all of them. */
+    @Test
+    fun `gallery-dl sees every video on a few websites only`() {
+        assertTrue(PhotoSites.showsEveryVideo("https://www.instagram.com/p/BoHk1haB5tM/"))
+        assertTrue(PhotoSites.showsEveryVideo("https://m.weibo.cn/detail/4323047042991618"))
+        assertFalse(PhotoSites.showsEveryVideo("https://x.com/somebody/status/894001459754180609"))
+        assertFalse(PhotoSites.showsEveryVideo("https://vk.com/wall-165740836_281"))
     }
 
     @Test

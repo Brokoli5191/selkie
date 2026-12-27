@@ -5,6 +5,7 @@ import app.brokoli5191.selkie.errors.ErrorCategory
 import app.brokoli5191.selkie.gallery.FakeGalleryDl
 import app.brokoli5191.selkie.gallery.GalleryDlArguments
 import app.brokoli5191.selkie.gallery.PostLookup
+import app.brokoli5191.selkie.gallery.PostPart
 import app.brokoli5191.selkie.gallery.postJson
 import app.brokoli5191.selkie.history.SavedMedia
 import app.brokoli5191.selkie.media.MediaType
@@ -26,6 +27,9 @@ class JobRunnerTest {
         FakeMediaLibrary(File(temporary.root, "staging"), File(temporary.root, "saved"))
     }
 
+    /** The last one that did not go to gallery-dl. */
+    private var task: Task? = null
+
     /** What yt-dlp would do. */
     private var media: suspend (TaskRunner.Updates) -> TaskRunner.Result = { DONE }
     private var galleryDl = FakeGalleryDl { end(64) }
@@ -36,6 +40,7 @@ class JobRunnerTest {
     ) : TaskRunner {
         override suspend fun run(task: Task, updates: TaskRunner.Updates): TaskRunner.Result {
             calls += "$name runs"
+            this@JobRunnerTest.task = task
             logs.open(task.id).use { it.add("from $name") }
             return work(updates)
         }
@@ -82,7 +87,11 @@ class JobRunnerTest {
         preferences: DownloadPreferences = DownloadPreferences(),
         item: PlaylistItem? = null,
         info: MediaInfo = MediaInfo(),
-    ) = Task(url, Task.Job.Media(preferences, item), info = info, id = "1")
+        images: List<PostPart>? = null,
+    ) = Task(url, Task.Job.Media(preferences, item, images), info = info, id = "1")
+
+    /** How many pictures yt-dlp's runner shall bring as well. Null if nobody has told it. */
+    private fun imagesNextToVideo() = (task?.job as Task.Job.Media).images?.size
 
     private fun run(task: Task) = runBlocking { runner.run(task, updates) }
 
@@ -254,12 +263,116 @@ class JobRunnerTest {
     }
 
     @Test
+    fun `a video that gallery-dl does not mention comes from yt-dlp`() {
+        mediaHasVideo()
+        galleryDlHas("jpg", "jpg")
+
+        assertEquals(DONE, run(task(tweet)))
+        assertEquals(2, imagesNextToVideo())
+        assertEquals("Only the question what is there", 1, galleryDl.calls.size)
+    }
+
+    @Test
+    fun `there are only pictures if yt-dlp finds no video next to them`() {
+        val errors =
+            listOf(
+                ErrorCategory.NoVideoInPost,
+                ErrorCategory.FormatUnavailable,
+                ErrorCategory.LoginRequired,
+                ErrorCategory.ExtractorBroken,
+                ErrorCategory.Unknown,
+            )
+        galleryDlHas("jpg", "jpg")
+
+        for (category in errors) {
+            media = { fails(category) }
+            assertEquals("$category", 2, run(task(tweet)).names().size)
+        }
+
+        assertEquals("One question and one download each", errors.size * 2, galleryDl.calls.size)
+    }
+
+    @Test
+    fun `an error that says nothing about the post stays`() {
+        galleryDlHas("jpg", "jpg")
+
+        for (category in listOf(ErrorCategory.Network, ErrorCategory.StorageFull)) {
+            media = { fails(category) }
+            assertEquals(category, run(task(tweet)).error().category)
+        }
+
+        // There is a video, only something went wrong with it.
+        val error = TaskError(ErrorCategory.Unknown, "yt-dlp", TaskError.Step.Download)
+        media = { TaskRunner.Result.Failed(error) }
+        assertEquals(error, run(task(tweet)).error())
+    }
+
+    @Test
+    fun `nobody asks yt-dlp where gallery-dl sees every video`() {
+        galleryDlHas("jpg", "jpg")
+
+        assertEquals(2, run(task("https://www.instagram.com/p/BoHk1haB5tM/")).names().size)
+        assertTrue(calls.isEmpty())
+    }
+
+    private val pin = "https://pin.it/Hvt8hgT"
+
+    @Test
+    fun `the still of a video is not a picture next to it`() {
+        mediaHasVideo()
+        galleryDlHas("jpg")
+
+        assertEquals(DONE, run(task(pin)))
+        assertEquals(0, imagesNextToVideo())
+
+        media = { fails(ErrorCategory.NoVideoInPost) }
+        assertEquals(1, run(task(pin)).names().size)
+
+        // There may be a video, and then the still of it is not what somebody wants.
+        media = { fails(ErrorCategory.ExtractorBroken) }
+        assertEquals(ErrorCategory.ExtractorBroken, run(task(pin)).error().category)
+    }
+
+    @Test
+    fun `several pictures of a pin are more than a still`() {
+        mediaHasVideo()
+        galleryDlHas("jpg", "jpg", "jpg")
+
+        assertEquals(DONE, run(task(pin)))
+        assertEquals(3, imagesNextToVideo())
+    }
+
+    @Test
+    fun `whoever has seen the video gets that one and the pictures`() {
+        mediaHasVideo()
+        // The sheet was still looking for them.
+        galleryDlHas("mp4", "jpg", "jpg")
+
+        assertEquals(DONE, run(task(tweet, info = video)))
+        assertEquals(2, imagesNextToVideo())
+    }
+
+    @Test
+    fun `goes on with both after a restart`() {
+        mediaHasVideo()
+        val pictures = listOf(PostPart(MediaType.Image, tweet, 1, position = 1, siblings = 1))
+
+        assertEquals(
+            DONE,
+            run(task(tweet, info = video.withImages(pictures), images = pictures)),
+        )
+        assertTrue("It is known what is there", galleryDl.calls.isEmpty())
+        assertEquals(1, imagesNextToVideo())
+    }
+
+    @Test
     fun `yt-dlp gets every video without pictures`() {
         mediaHasVideo()
         galleryDlHas("mp4")
 
         assertEquals(DONE, run(task(tweet)))
         assertEquals("Only the question what is there", 1, galleryDl.calls.size)
+        assertEquals("Nobody has to ask again", 0, imagesNextToVideo())
     }
 
     @Test
@@ -287,7 +400,7 @@ class JobRunnerTest {
                 task("https://www.instagram.com/reel/CDg_6Y1pxWu/"),
                 task(tweet, DownloadPreferences(type = MediaType.Audio)),
                 // The sheet has shown that there are pictures, and nobody has asked for them.
-                task(tweet, info = MediaInfo(title = "Two videos")),
+                task(tweet, info = MediaInfo(title = "Two videos"), images = emptyList()),
             )
 
         for (task in tasks) assertEquals(DONE, run(task))

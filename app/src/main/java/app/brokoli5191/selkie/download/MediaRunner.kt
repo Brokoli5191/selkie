@@ -10,12 +10,13 @@ import app.brokoli5191.selkie.storage.Staging
 import java.io.File
 import java.io.IOException
 
-/** Downloads videos and music with yt-dlp. */
+/** Downloads videos and music with yt-dlp, and the pictures next to them with gallery-dl. */
 class MediaRunner(
     private val ytDlp: YtDlp,
     private val arguments: YtDlpArguments,
     private val connections: Connections,
     private val retries: LookupRetries,
+    private val images: PartDownloader,
     private val library: MediaLibrary,
     private val logs: TaskLogs,
     private val knownInfo: (url: String, isSignedIn: Boolean) -> File?,
@@ -25,7 +26,7 @@ class MediaRunner(
     override suspend fun run(task: Task, updates: TaskRunner.Updates): TaskRunner.Result {
         val preferences =
             // Some websites have only sound, and that shall get a cover and tags like all music.
-            if (task.info.isAudioOnly) task.media.preferences.copy(type = MediaType.Audio)
+            if (task.info.isSound) task.media.preferences.copy(type = MediaType.Audio)
             else task.media.preferences
         val staging = library.staging(task.id, preferences.hiddenFolder)
         try {
@@ -58,10 +59,13 @@ class MediaRunner(
     }
 
     private suspend fun save(attempt: Attempt): TaskRunner.Result {
-        val info = attempt.media?.whole ?: attempt.task.info
+        val images = attempt.downloadImages()
+        if (images?.error != null) return TaskRunner.Result.Failed(images.error)
+        val missing = images?.missing ?: 0
+        val info = attempt.info ?: attempt.task.info
         val result =
-            library.deliver(attempt.staging, info.isAudioOnly, attempt.preferences) { files ->
-                remember(attempt.task, info, files, 0)
+            library.deliver(attempt.staging, info.isSound, attempt.preferences, missing) { files ->
+                remember(attempt.task, info, files, missing)
             }
         return result ?: attempt.failed(attempt.output.whyNothingWasDone(), attempt.output.stdout)
     }
@@ -80,9 +84,13 @@ class MediaRunner(
         private var announced = 0
         private var begun = 0
 
-        /** What is downloaded, or null if yt-dlp did not get that far. */
+        /** What yt-dlp is downloading, or null if it did not get that far. */
         var media: AnnouncedMedia? = null
             private set
+
+        /** Everything that is downloaded, including the pictures next to the video. */
+        val info: MediaInfo?
+            get() = media?.whole?.withImages(task.media.images.orEmpty())
 
         lateinit var output: ProcessOutput
             private set
@@ -137,8 +145,24 @@ class MediaRunner(
             val media = MediaInfoReader.read(staging.info, announced) ?: return
             begun = announced
             tracker.begin(media)
-            if (this.media == null) updates.found(media.whole)
+            val isFirst = this.media == null
             this.media = media
+            if (isFirst) info?.let { updates.found(it, task.media.images) }
+        }
+
+        /** Returns null if nobody wants any or if there is no video. */
+        suspend fun downloadImages(): PartDownloader.Result? {
+            val info = info ?: return null
+            val parts = task.media.images?.ifEmpty { null } ?: return null
+            // The bar has been full once, and it would have to begin again.
+            updates.progress(Progress())
+            return images.download(
+                parts,
+                PostNames(info, preferences),
+                staging,
+                log,
+                areExtras = true,
+            )
         }
 
         fun failed(category: ErrorCategory, message: String): TaskRunner.Result {
