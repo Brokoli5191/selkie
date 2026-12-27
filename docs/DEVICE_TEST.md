@@ -90,6 +90,8 @@ check that items 2 and 3 work all the same.
 - [ ] Copy a link, open the quick settings from any app and tap the tile. The sheet has the link.
 - [ ] Copy a word that is no link and tap the tile again. A short message says that there is no link,
       and nothing stays open.
+- [ ] Copy a link, lock the phone and tap the tile there. The phone asks to be unlocked, and then the
+      sheet has the link.
 
 ## 10. Errors
 
@@ -122,6 +124,8 @@ This needs a second release, so it is for another day.
 - [ ] Go back from a few pages with a slow swipe from the edge. The page before shows up under your
       finger.
 - [ ] Turn the phone sideways while the sheet is open.
+- [ ] Turn on Settings > Downloads > "Download at once" and share a link. Only a short message appears,
+      and the download starts.
 - [ ] Set the font size to the largest in Android's settings and look at the start page, the sheet
       and the settings.
 - [ ] Turn on TalkBack and add a link with your eyes closed.

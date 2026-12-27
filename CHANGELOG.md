@@ -8,58 +8,65 @@ All notable changes to Selkie are documented here. The format is based on
 
 ### Added
 
+- Posts with pictures, for example on TikTok and Instagram. Selkie shows what is in a post and saves
+  the images, videos and music that you choose. This needs gallery-dl, which Selkie installs when you
+  want it. It is not part of the app.
 - QuickJS, which yt-dlp needs for YouTube's JavaScript challenges, and yt-dlp 2026.12.12.
-- One notification for everything that is running, which Android 16 and later can also show in the
-  status bar.
-- Setting "Prefer original audio", on by default. Dubbed versions no longer win because of their
-  codec or resolution.
-- Downloads wait when the connection is lost and go on by themselves when it is back.
-- Settings for contrast, animations and vibration, and more colors for phones without dynamic color.
-- Home shows running, waiting, stopped and finished downloads in one list, with filters.
-- A page for all downloads with search, filters and a selection, which can be shared, downloaded
-  again or removed. Removed entries can be brought back.
-- Folders for images, and a check whether Selkie can save in a chosen folder.
-- Release notes, and installing a new version, on a page for updates.
-- A page with steps for when something does not work.
-- A page that shows and edits the download archive.
-- The list of signed-in websites says how many cookies there are and when somebody was there last.
 - Errors in plain language, each with the one button that helps: sign in, update, choose another
   format or folder, make room. What yt-dlp has written stays behind "Details".
 - If a website has changed, Selkie updates yt-dlp by itself and tries the download once more.
-- Posts with pictures: Selkie shows what is in a post and saves the images, videos and music that you
-  choose. This needs gallery-dl, which Selkie installs when you want it. It is not part of the app.
+- Several links at once: paste or share any text, and Selkie finds the links in it.
+- Selkie says if you already have something, and opens it or downloads it again.
+- A quick settings tile that downloads the link in the clipboard. Android 13 and later can add it
+  from the settings.
 - Backups: settings, folders, commands, saved links, the history and logins in one file. Logins are
   left out unless you choose them, and then the backup needs a password. Files that Seal has exported
   can be restored as well.
+- Home shows running, waiting, stopped and finished downloads in one list, with filters.
+- A page for all downloads with search, filters and a selection, which can be shared, downloaded
+  again or removed. Removed entries can be brought back.
+- Downloads wait when the connection is lost and go on by themselves when it is back.
+- Setting "Prefer original audio", on by default. Dubbed versions no longer win because of their
+  codec or resolution.
+- A folder for images, and a check whether Selkie can save in a chosen folder.
+- One notification for everything that is running, which Android 16 and later can also show in the
+  status bar.
+- Settings for contrast, animations and vibration, and more colors for phones without dynamic color.
+- A page for updates of Selkie, yt-dlp and gallery-dl, with release notes.
+- A page with steps for when something does not work, one that shows and edits the download archive,
+  and more about the websites where you are signed in.
 
 ### Changed
 
 - Every page is new. The design follows Material 3 Expressive.
-- Subtitles, formats and names of files have settings that explain themselves, with fewer dialogs.
-- A crash report no longer contains links or names of files.
 - The app is now called Selkie and has its own application ID, so it installs next to Seal.
 - A new app icon and notification icon.
-- The updater looks at Selkie's own releases, picks the file for the device's processor and
-  checks its SHA-256.
+- Subtitles, formats and names of files have settings that explain themselves, with fewer dialogs.
+- Files appear in the download folders only when they are complete.
 - One download engine for everything, including custom commands. Canceling stops ffmpeg and aria2c
   as well.
-- Files appear in the download folders only when they are complete.
 - yt-dlp is only replaced while no download is using it, and a new version is checked before it is
   used.
+- The updater looks at Selkie's own releases, picks the file for the device's processor and
+  checks its SHA-256.
 - Looking up a link waits 15 seconds for an answer and tries three more times.
+- A crash report no longer contains links or names of files.
 - Android's own backup no longer takes cookies and the data of the web view along.
 - The app is built for Android 17 (API 37) with Material 3 1.5.0. It still runs on Android 7.
 
 ### Fixed
 
-- Playlists: the button in the sheet downloads the type that is selected, not the one that was
-  selected first.
+- The phone stays awake while something is downloaded with the screen off.
 - Restarting the app no longer loses the errors of failed downloads.
 - Failed downloads say whether looking up the link or downloading it went wrong. The two texts were
   swapped.
-- The phone stays awake while something is downloaded with the screen off.
-- The list of tasks is no longer written again with every step of the progress.
+- Playlists: the button in the sheet downloads the type that is selected, not the one that was
+  selected first.
 - A link that is shared while the app is closed or while another sheet is open is not lost.
+- Links without a space between them are recognized, and two links to the same video appear only
+  once.
+- Turning the phone right after "Download" no longer opens the sheet again.
+- The list of tasks is no longer written again with every step of the progress.
 - Cookies that belong to a website inside of another one no longer replace its own.
 - Importing command templates adds them. The import compared the wrong list, so it never added
   anything. Shortcuts that are there already are not added twice.

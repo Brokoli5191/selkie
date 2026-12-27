@@ -202,10 +202,26 @@ Technology
 - After Android has restored its own backup, Selkie forgets what was only true for the old phone, such as the last search for updates and the permissions that it has asked for.
 - What Seal has exported can be restored on the same page as Selkie's own backups.
 
+## Milestone 10: tile, several links, what is there already
+
+- The tile opens the activity of the sheet, which reads the clipboard once it has the focus. Android shows everybody else an empty clipboard. The activity keeps the links, so that turning the phone does not read them twice.
+- It is not an "active tile", because those stay grey after a restart on Android 7 to 11 until somebody opens Selkie.
+- A tap on the tile first closes a sheet that is open for other links.
+- After three refusals Android says no to adding the tile without asking anybody. Selkie's answer therefore also says where to find the tile.
+- Several links without a space between them are separated at commas, emoji, arrows and invisible signs. A `+` does not separate, because it can be part of an address.
+- Links are normalized only when they are compared and never saved that way, so the rules can change at any time. Links with parameters that Selkie does not know stay different: a missing hint does no harm, a wrong one does.
+- An ID counts together with its website. IDs from "Generic" and from embedded players do not count, because they are only the names of files.
+- A post is there only if all its files of the chosen types are. Live streams and cut parts never count, because the next one has something else in it.
+- The main action itself becomes "Download again", because a second button would push everything else around.
+- "Download again" skips yt-dlp's download archive, also for the other type. The archive cannot tell a video from its music.
+- In lists and playlists everything stays chosen, and a second line marks what is there already. Nobody has asked Selkie to leave it out.
+- "Download at once" opens the sheet if one of the links is there already. Nobody would see the hint otherwise.
+
 ## Milestone 11: final pass
 
 - Pictures have round corners. The plan had crisp ones, but between everything else that is round they looked like a mistake. The cut corner of the main action is the only sharp edge that is left.
 - What fills a card follows its corners: the inner radius is the outer one less the space between the two (`SelkieShape.within`). Otherwise the space gets wider in the bend. This is why a large picture and the buttons in a card lie 8 dp from its edges and not 20 dp like the text.
 - Buttons and chips that do not fill a card stay pills and line up with the text.
 - A direct link to a picture has the name of its file, and the name of the website is its address. "Directlink", as gallery-dl calls it, says nothing to anybody.
+- The ID of a post is empty if the website has none. Two posts can have a file with the same name, so that does not tell them apart.
 - A list begins below the bar and ends at the keyboard, and what has the focus stays clear of the main action. Otherwise somebody who uses a keyboard, a remote or TalkBack cannot see where they are, and a text field disappears behind the keyboard that it has opened.
