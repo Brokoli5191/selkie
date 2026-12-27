@@ -6,11 +6,27 @@ All notable changes to Selkie are documented here. The format is based on
 
 ## [Unreleased]
 
+### Added
+
+- QuickJS, which yt-dlp needs for YouTube's JavaScript challenges, and yt-dlp 2026.12.12.
+- One notification for everything that is running, which Android 16 and later can also show in the
+  status bar.
+
 ### Changed
 
 - The app is now called Selkie and has its own application ID, so it installs next to Seal.
 - The updater looks at Selkie's own releases, picks the file for the device's processor and
   checks its SHA-256.
+- One download engine for everything, including custom commands. Canceling stops ffmpeg and aria2c
+  as well.
+- Files appear in the download folders only when they are complete.
+- The app is built for Android 17 (API 37) with Material 3 1.5.0. It still runs on Android 7.
+
+### Fixed
+
+- Playlists: the button in the sheet downloads the type that is selected, not the one that was
+  selected first.
+- Restarting the app no longer loses the errors of failed downloads.
 
 ### Removed
 
