@@ -41,6 +41,7 @@
         android:requestLegacyExternalStorage="true"
         android:roundIcon="@mipmap/ic_launcher_round"
         android:supportsRtl="true"
+        android:usesCleartextTraffic="false"
         tools:targetApi="tiramisu">
         <!-- Or else the built-in browser may tell Google how it is doing. -->
         <meta-data
