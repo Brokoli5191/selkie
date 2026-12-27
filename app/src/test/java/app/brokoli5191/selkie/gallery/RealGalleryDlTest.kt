@@ -13,9 +13,8 @@ import app.brokoli5191.selkie.download.Task
 import app.brokoli5191.selkie.download.TaskError
 import app.brokoli5191.selkie.download.TaskLogs
 import app.brokoli5191.selkie.download.TaskRunner
-import app.brokoli5191.selkie.engine.ProcessTree
+import app.brokoli5191.selkie.download.realProcesses
 import app.brokoli5191.selkie.engine.PythonRuntime
-import app.brokoli5191.selkie.engine.SystemProcessRunner
 import app.brokoli5191.selkie.engine.YtDlpGate
 import app.brokoli5191.selkie.errors.ErrorCategory
 import app.brokoli5191.selkie.media.MediaType
@@ -411,12 +410,6 @@ class RealGalleryDlTest {
                     }
                 }
             }
-            val processes =
-                SystemProcessRunner(
-                    ProcessTree(
-                        kill = { pid -> ProcessBuilder("kill", "-9", "$pid").start().waitFor() },
-                    ),
-                )
             val runtime =
                 PythonRuntime(
                     nativeLibraries = native,
@@ -424,7 +417,7 @@ class RealGalleryDlTest {
                     ytDlp = File("yt-dlp"),
                     temporary = temporary.newFolder("tmp"),
                 )
-            plainGalleryDl = PythonGalleryDl(processes, runtime, installed, YtDlpGate()) {}
+            plainGalleryDl = PythonGalleryDl(realProcesses(), runtime, installed, YtDlpGate()) {}
             galleryDl = ForAnyWebsite(plainGalleryDl)
             server.start(InetAddress.getByName("127.0.0.1"), 0)
             proxy = "http://127.0.0.1:${server.port}"

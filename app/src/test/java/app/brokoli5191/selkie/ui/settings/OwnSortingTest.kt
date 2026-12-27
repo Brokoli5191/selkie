@@ -3,16 +3,18 @@ package app.brokoli5191.selkie.ui.settings
 import app.brokoli5191.selkie.download.AudioFormat
 import app.brokoli5191.selkie.download.AudioQuality
 import app.brokoli5191.selkie.download.DownloadPreferences
+import app.brokoli5191.selkie.download.FFMPEG
 import app.brokoli5191.selkie.download.Resolution
 import app.brokoli5191.selkie.download.VideoFormat
+import app.brokoli5191.selkie.download.YT_DLP
 import app.brokoli5191.selkie.download.formatSelector
 import app.brokoli5191.selkie.download.formatSorter
+import app.brokoli5191.selkie.download.need
+import app.brokoli5191.selkie.download.start
 import app.brokoli5191.selkie.media.MediaType
 import java.io.File
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
-import org.junit.Assert.assertTrue
-import org.junit.Assume.assumeTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
@@ -65,13 +67,8 @@ class OwnSortingTest {
     /** Asks the yt-dlp that comes with the app. Without Python or ffmpeg, this is skipped. */
     @Test
     fun `the start picks the formats that the settings pick`() {
-        val hasPrograms =
-            listOf("python3" to "--version", "ffmpeg" to "-version").all { (program, option) ->
-                runCatching { run(program, option) }.isSuccess
-            }
-        // On GitHub nobody would notice that this is skipped.
-        if (System.getenv("CI") != null) assertTrue("Python or ffmpeg is missing", hasPrograms)
-        assumeTrue(hasPrograms)
+        need("Python 3", YT_DLP + "--version")
+        need("ffmpeg", FFMPEG + "-version")
         val info = folder.newFile("info.json").apply { writeText(DUBBED_VIDEO) }
         val picked =
             mapOf(
@@ -95,21 +92,14 @@ class OwnSortingTest {
 
     private fun formatsOf(info: File, preferences: DownloadPreferences): String {
         val options = buildList {
-            addAll(listOf("--ignore-config", "--no-cache-dir", "--no-warnings", "--simulate"))
+            addAll(listOf("--no-warnings", "--simulate"))
             addAll(listOf("--load-info-json", info.path, "--print", "format_id"))
             addAll(listOf("--format-sort", preferences.formatSorter(decodesAv1 = true)))
             val selector = preferences.formatSelector()
             if (selector.isNotEmpty()) addAll(listOf("--format", selector))
             if (preferences.type == MediaType.Audio) add("--extract-audio")
         }
-        return run("python3", System.getProperty("ytDlp")!!, *options.toTypedArray())
-    }
-
-    private fun run(vararg command: String): String {
-        val process = ProcessBuilder(*command).redirectErrorStream(true).start()
-        val output = process.inputStream.bufferedReader().readText().trim()
-        check(process.waitFor() == 0) { "${command.asList()}: $output" }
-        return output
+        return start(YT_DLP + options)
     }
 
     private companion object {

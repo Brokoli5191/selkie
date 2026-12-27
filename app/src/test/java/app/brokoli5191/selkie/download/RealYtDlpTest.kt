@@ -1,8 +1,6 @@
 package app.brokoli5191.selkie.download
 
 import app.brokoli5191.selkie.engine.ProcessOutput
-import app.brokoli5191.selkie.engine.ProcessTree
-import app.brokoli5191.selkie.engine.SystemProcessRunner
 import app.brokoli5191.selkie.errors.ErrorCategory
 import app.brokoli5191.selkie.errors.YtDlpErrors
 import app.brokoli5191.selkie.gallery.PhotoSites
@@ -30,7 +28,6 @@ import org.junit.AfterClass
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
-import org.junit.Assume.assumeTrue
 import org.junit.Before
 import org.junit.BeforeClass
 import org.junit.ClassRule
@@ -43,10 +40,7 @@ import org.junit.rules.TemporaryFolder
  */
 class RealYtDlpTest {
     private val arguments = YtDlpArguments("/etc/cert.pem") { false }
-    private val runner =
-        SystemProcessRunner(
-            ProcessTree(kill = { pid -> ProcessBuilder("kill", "-9", "$pid").start().waitFor() }),
-        )
+    private val runner = realProcesses()
     private lateinit var folder: File
     private lateinit var staging: Staging
 
@@ -100,7 +94,7 @@ class RealYtDlpTest {
         val command = command(url("small.mp4"))
         val job =
             launch(Dispatchers.IO) {
-                runner.run(ytDlp + command, environment) {
+                runner.run(YT_DLP + command, environment) {
                     val line = ProgressParser.parse(it) as? ProgressLine.Transfer
                     if ((line?.fraction ?: 0f) > 0.1f) isUnderWay.complete(Unit)
                     true
@@ -720,7 +714,7 @@ class RealYtDlpTest {
         onLine: (String) -> Unit = {},
     ): ProcessOutput = runBlocking {
         withTimeout(60.seconds) {
-            runner.run(ytDlp + arguments, environment + more) {
+            runner.run(YT_DLP + arguments, environment + more) {
                 onLine(it)
                 true
             }
@@ -883,10 +877,7 @@ class RealYtDlpTest {
 
         private val json = Json { ignoreUnknownKeys = true }
         private val server = MediaServer()
-        private lateinit var ytDlp: List<String>
-
-        // The machine may have a proxy of its own, which cannot reach this server.
-        private val environment = mapOf("no_proxy" to "127.0.0.1", "NO_PROXY" to "127.0.0.1")
+        private val environment = WITHOUT_PROXY
 
         private val SMALL_WITH_SOUND
             get() =
@@ -936,31 +927,13 @@ if '-v' not in arguments:
         private fun RecordedRequest.file(): String =
             requestLine.split(' ')[1].replace(Regex("^http://[^/]+"), "")
 
-        private fun start(command: List<String>): String {
-            val process = ProcessBuilder(command).redirectErrorStream(true).start()
-            val output = process.inputStream.bufferedReader().readText().trim()
-            check(process.waitFor() == 0) { "$command: $output" }
-            return output
-        }
-
-        private fun probe(file: File, entries: String, vararg options: String): List<String> =
-            start(
-                    listOf("ffprobe", "-v", "error", "-of", "default=nw=1:nk=1") +
-                        options +
-                        listOf("-show_entries", entries, file.path),
-                )
-                .lines()
-                .filter(String::isNotEmpty)
-
         @BeforeClass
         @JvmStatic
         fun prepare() {
-            val file = System.getProperty("ytDlp")!!
-            need("Python 3", listOf("python3", file, "--version"))
+            need("Python 3", YT_DLP + "--version")
             // Comes with the Python in the app and writes the tags and covers of songs.
             need("The Python package mutagen", listOf("python3", "-c", "import mutagen"))
             need("ffmpeg", FFMPEG + "-version")
-            ytDlp = listOf("python3", file, "--ignore-config", "--no-cache-dir")
 
             val picture = "testsrc=d=6:r=10:s"
             val sound = listOf("-f", "lavfi", "-i", "sine=d=6")
@@ -998,22 +971,10 @@ if '-v' not in arguments:
             )
         }
 
-        private fun need(program: String, command: List<String>) {
-            val works = runCatching { start(command) }.isSuccess
-            // On GitHub nobody would notice that the tests are skipped.
-            if (System.getenv("CI") != null) assertTrue("$program is missing", works)
-            assumeTrue("$program is missing", works)
-        }
-
-        @AfterClass
-        @JvmStatic
-        fun stop() {
-            if (::ytDlp.isInitialized) server.stop()
-        }
+        @AfterClass @JvmStatic fun stop() = server.stop()
 
         private val VP9 =
             listOf("-c:v", "libvpx-vp9", "-deadline", "realtime", "-cpu-used", "8", "-g", "10")
-        private val FFMPEG = listOf("ffmpeg", "-v", "error", "-y")
 
         private fun lavfi(source: String) = listOf("-f", "lavfi", "-i", source)
 
