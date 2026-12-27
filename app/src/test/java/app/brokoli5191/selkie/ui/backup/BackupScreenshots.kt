@@ -38,11 +38,9 @@ class BackupScreenshots(look: Look) : ScreenshotTest(look) {
     private fun scrollTo(text: String) =
         compose.onNode(hasScrollToNodeAction()).performScrollToNode(hasText(text))
 
-    @Test fun backup() = photograph(BackupState(RestoreSamples.summary), "backup")
-
     @Test
-    fun password() {
-        photograph(BackupState(RestoreSamples.summary), "backup-lists-everything")
+    fun backup() {
+        photograph(BackupState(RestoreSamples.summary), "backup")
         scrollTo("Logins")
         compose.onNode(hasText("Logins") and hasClickAction()).press()
         val first = hasText("Password") and hasSetTextAction()
