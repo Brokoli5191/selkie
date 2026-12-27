@@ -1,134 +1,22 @@
 package app.brokoli5191.selkie
 
-import android.app.Application
 import android.content.ComponentName
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.os.Bundle
 import androidx.core.net.toUri
-import androidx.test.core.app.ApplicationProvider
-import app.brokoli5191.selkie.cookies.CookieStore
-import app.brokoli5191.selkie.database.FakeCommandDao
-import app.brokoli5191.selkie.download.FakeConnections
-import app.brokoli5191.selkie.download.FakeYtDlp
-import app.brokoli5191.selkie.download.LinkLookup
 import app.brokoli5191.selkie.download.MediaInfo
-import app.brokoli5191.selkie.download.MediaLookup
-import app.brokoli5191.selkie.download.YtDlpArguments
-import app.brokoli5191.selkie.gallery.FakeGalleryDl
-import app.brokoli5191.selkie.gallery.GalleryDlArguments
-import app.brokoli5191.selkie.gallery.PostLookup
-import app.brokoli5191.selkie.history.FakeHistoryDao
-import app.brokoli5191.selkie.history.History
-import app.brokoli5191.selkie.service.DownloadNotifications
-import app.brokoli5191.selkie.service.QueueObserver
-import app.brokoli5191.selkie.service.TestQueue
 import app.brokoli5191.selkie.settings.Behavior
-import app.brokoli5191.selkie.settings.DownloadSettings
-import app.brokoli5191.selkie.storage.SavedFiles
-import app.brokoli5191.selkie.ui.fakeSettings
-import app.brokoli5191.selkie.ui.sheet.SheetState
-import app.brokoli5191.selkie.ui.sheet.SheetViewModel
 import java.io.File
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.test.StandardTestDispatcher
-import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
-import org.junit.Before
 import org.junit.Test
-import org.junit.runner.RunWith
-import org.koin.core.context.startKoin
-import org.koin.core.context.stopKoin
-import org.koin.core.module.dsl.viewModel
-import org.koin.dsl.module
-import org.robolectric.Robolectric
-import org.robolectric.RobolectricTestRunner
-import org.robolectric.android.controller.ActivityController
 import org.robolectric.shadows.ShadowToast
 
-@RunWith(RobolectricTestRunner::class)
-class SharedLinkTest {
-    private val application: Application = ApplicationProvider.getApplicationContext()
-    private val queue = TestQueue()
-    private val settings = fakeSettings()
-    private val history =
-        History(
-            FakeHistoryDao(),
-            SavedFiles(application),
-            StandardTestDispatcher(queue.scheduler),
-        )
-    private var viewModel: SheetViewModel? = null
-
-    @Before
-    fun setUp() {
-        // It turns its indicator until there is an answer, and Robolectric waits for the end.
-        settings[Behavior.Preview] = false
-        startKoin {
-            modules(
-                module {
-                    single { settings }
-                    single { QueueObserver(application, queue.downloader, notifications()) }
-                    viewModel { createViewModel().also { viewModel = it } }
-                },
-            )
-        }
-    }
-
-    @After
-    fun tearDown() {
-        stopKoin()
-        queue.close()
-    }
-
-    private fun notifications() = DownloadNotifications(application) { true }
-
-    private fun createViewModel(): SheetViewModel {
-        val archive = File(application.cacheDir, "archive")
-        val media =
-            MediaLookup(
-                ytDlp = FakeYtDlp { _, _ -> error("not here") },
-                arguments = YtDlpArguments("") { false },
-                connections = FakeConnections(),
-                folder = File(application.cacheDir, "lookups"),
-            )
-        val posts =
-            PostLookup(
-                FakeGalleryDl { error("not here") },
-                GalleryDlArguments("ffmpeg", application.cacheDir),
-                FakeConnections(),
-            )
-        return SheetViewModel(
-            lookup = LinkLookup(media, posts),
-            downloader = queue.downloader,
-            settings = settings,
-            downloadSettings = DownloadSettings(settings, CookieStore(application), archive),
-            commands = FakeCommandDao(),
-            history = history,
-            repairOf = { queue.repair },
-        )
-    }
-
-    private fun share(text: String) =
-        Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, text)
-
-    private fun open(
-        intent: Intent,
-        state: Bundle? = null,
-    ): ActivityController<QuickDownloadActivity> =
-        Robolectric.buildActivity(QuickDownloadActivity::class.java, intent).create(state)
-
-    /** The links on the sheet, or null if there is no sheet for them. */
-    private val offered: List<String>?
-        get() {
-            val state = viewModel?.state?.value ?: return null
-            return state.links.takeIf { state.step == SheetState.Step.Options && !state.isDone }
-        }
-
-    private val queued: List<String>
-        get() = queue.downloader.tasks.value.map { it.url }
-
+/** What happens after another app has shared a link. */
+class SharedLinkTest : QuickDownloadTest() {
     @Test
     fun `offers the links out of a shared text`() {
         open(share("Look: https://example.com/a and https://example.com/b"))
@@ -156,6 +44,19 @@ class SharedLinkTest {
         open(share("https://example.com/a"), state = Bundle())
 
         assertEquals(listOf("https://example.com/a"), offered)
+    }
+
+    // The list of recent apps starts an app with the intent that it had the first time.
+    @Test
+    fun `does not offer again what was shared long ago`() {
+        val old = share("https://example.com/a")
+        old.addFlags(Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY)
+
+        val controller = open(old)
+
+        assertEquals(null, offered)
+        assertTrue(controller.get().isFinishing)
+        assertEquals(null, ShadowToast.getLatestToast())
     }
 
     // The activity exists only once. If it is still open behind the other app, Android hands it the

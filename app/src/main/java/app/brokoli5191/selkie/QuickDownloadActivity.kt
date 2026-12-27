@@ -1,10 +1,14 @@
 package app.brokoli5191.selkie
 
+import android.content.Context
 import android.content.Intent
 import android.os.Bundle
 import android.widget.Toast
+import androidx.annotation.StringRes
 import androidx.appcompat.app.AppCompatActivity
 import androidx.lifecycle.lifecycleScope
+import app.brokoli5191.selkie.links.isFromRecentApps
+import app.brokoli5191.selkie.links.linksInClipboard
 import app.brokoli5191.selkie.links.sharedLinks
 import app.brokoli5191.selkie.service.QueueObserver
 import app.brokoli5191.selkie.settings.Behavior
@@ -18,19 +22,26 @@ import kotlinx.coroutines.launch
 import org.koin.android.ext.android.inject
 import org.koin.androidx.viewmodel.ext.android.viewModel
 
-/** Takes what was shared from another app and shows only the sheet on top of that app. */
+/**
+ * Shows only the sheet, on top of whatever app is open. The links are what that app has shared, or
+ * what is in the clipboard if somebody has tapped the tile in the quick settings.
+ */
 class QuickDownloadActivity : AppCompatActivity() {
     private val sheet: SheetViewModel by viewModel()
     private val settings: Settings by inject()
     private val queueObserver: QueueObserver by inject()
 
+    /** Null as long as somebody still has to look into the clipboard. */
+    private var links: List<String>? = null
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        links = savedInstanceState?.getStringArrayList(LINKS)
         val state = sheet.state.value
         // Somebody has turned the phone while the sheet was sliding out.
         if (state.isDone) return finish()
         // After any other rotation the sheet is there already.
-        if (state.step == SheetState.Step.Closed) take(intent)
+        if (state.step == SheetState.Step.Closed) links?.let { take(it) } ?: take(intent)
         setSelkieContent(settings) { DownloadFlow(sheet, settings, onClosed = ::finish) }
     }
 
@@ -46,10 +57,38 @@ class QuickDownloadActivity : AppCompatActivity() {
         take(intent)
     }
 
+    override fun onWindowFocusChanged(hasFocus: Boolean) {
+        super.onWindowFocusChanged(hasFocus)
+        if (hasFocus && links == null) takeFromClipboard()
+    }
+
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        outState.putStringArrayList(LINKS, links?.let { ArrayList(it) })
+    }
+
     private fun take(intent: Intent) {
-        val links = intent.sharedLinks()
         when {
-            links.isEmpty() -> say(R.string.no_link_in_text)
+            // The links in there were taken some time ago.
+            intent.isFromRecentApps -> finish()
+            intent.action != ACTION_CLIPBOARD -> take(intent.sharedLinks())
+            hasWindowFocus() -> takeFromClipboard()
+            else -> {
+                links = null
+                // If a sheet for other links is still open, it has the focus.
+                sheet.close()
+            }
+        }
+    }
+
+    /** Whoever does not have the focus gets nothing but an empty clipboard from Android. */
+    private fun takeFromClipboard() = take(linksInClipboard(), R.string.no_link_in_clipboard)
+
+    /** @param nothing what to say if there is no link */
+    private fun take(links: List<String>, @StringRes nothing: Int = R.string.no_link_in_text) {
+        this.links = links
+        when {
+            links.isEmpty() -> say(nothing)
             settings[Behavior.AskFirst] || !canSaveFiles() -> sheet.open(links)
             else ->
                 lifecycleScope.launch {
@@ -59,8 +98,17 @@ class QuickDownloadActivity : AppCompatActivity() {
     }
 
     /** Says something and disappears. */
-    private fun say(text: Int) {
+    private fun say(@StringRes text: Int) {
         Toast.makeText(this, text, Toast.LENGTH_SHORT).show()
         finish()
+    }
+
+    companion object {
+        private const val ACTION_CLIPBOARD = "app.brokoli5191.selkie.action.CLIPBOARD"
+        private const val LINKS = "links"
+
+        /** For the links that are in the clipboard. */
+        fun forClipboard(context: Context): Intent =
+            Intent(context, QuickDownloadActivity::class.java).setAction(ACTION_CLIPBOARD)
     }
 }

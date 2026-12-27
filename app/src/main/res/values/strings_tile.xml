@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- The tile in the quick settings of Android. There is only room for about 18 letters. -->
+    <string name="tile_label">Download link</string>
+    <!-- A second, smaller line below it. It says where the link comes from. -->
+    <string name="tile_subtitle">From clipboard</string>
+</resources>

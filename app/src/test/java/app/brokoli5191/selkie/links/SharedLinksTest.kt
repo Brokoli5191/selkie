@@ -44,14 +44,6 @@ class SharedLinksTest {
     }
 
     @Test
-    fun `does not download again what was shared long ago`() {
-        // The list of recent apps starts an app with the intent that it had the first time.
-        val intent = sent(link).addFlags(Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY)
-
-        assertEquals(emptyList<String>(), intent.sharedLinks())
-    }
-
-    @Test
     fun `an empty clipboard has no links`() {
         clipboard.clearPrimaryClip()
 

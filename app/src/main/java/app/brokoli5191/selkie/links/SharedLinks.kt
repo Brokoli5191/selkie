@@ -6,16 +6,17 @@ import android.content.Intent
 import androidx.core.content.getSystemService
 
 /** The links that another app has sent. Often there is more text around them. */
-fun Intent.sharedLinks(): List<String> {
-    // Whoever opens the app from the list of recent apps gets the old intent once more.
-    if (flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY != 0) return emptyList()
-    return when (action) {
+fun Intent.sharedLinks(): List<String> =
+    when (action) {
         Intent.ACTION_VIEW -> findLinks(dataString.orEmpty())
         Intent.ACTION_SEND ->
             findLinks(getCharSequenceExtra(Intent.EXTRA_TEXT)?.toString().orEmpty())
         else -> emptyList()
     }
-}
+
+/** Whoever opens the app from the list of recent apps gets the old intent once more. */
+val Intent.isFromRecentApps: Boolean
+    get() = flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY != 0
 
 /** Android tells the user about this, so it is only for when somebody has asked for it. */
 fun Context.linksInClipboard(): List<String> {
