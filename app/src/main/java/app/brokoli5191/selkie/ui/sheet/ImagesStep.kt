@@ -55,6 +55,7 @@ import app.brokoli5191.selkie.ui.component.MainSplitButton
 import app.brokoli5191.selkie.ui.component.MediaPreview
 import app.brokoli5191.selkie.ui.component.RowGroup
 import app.brokoli5191.selkie.ui.component.inCornerOf
+import app.brokoli5191.selkie.ui.component.isLow
 import app.brokoli5191.selkie.ui.text.lengthText
 import app.brokoli5191.selkie.ui.theme.SelkieShapes
 import coil3.network.NetworkHeaders
@@ -80,12 +81,16 @@ internal fun ImagesStep(
     LaunchedEffect(showsMore) {
         if (showsMore) grid.animateScrollToItem(grid.layoutInfo.totalItemsCount - 1)
     }
+    // Above the images the hint could move them away from the finger that chooses them. But where
+    // there is little height, they would have no place at all beside it.
+    val isHintAbove = isLow
     val title = answer.post.toMediaInfo().title
     SheetFrame(
         button = {
             Column {
-                // Above the images it would move them away from the finger that chooses them.
-                SavedHint(savedFile, actions::open, Modifier.padding(bottom = 16.dp))
+                if (!isHintAbove) {
+                    SavedHint(savedFile, actions::open, Modifier.padding(bottom = 16.dp))
+                }
                 DownloadButton(
                     answer = answer,
                     isSaved = savedFile != null,
@@ -105,6 +110,12 @@ internal fun ImagesStep(
             horizontalArrangement = Arrangement.spacedBy(TileGap),
             verticalArrangement = Arrangement.spacedBy(TileGap),
         ) {
+            // It is there from the beginning, so the grid stays where it is when the hint comes in.
+            if (isHintAbove) {
+                wideItem("saved") {
+                    SavedHint(savedFile, actions::open, Modifier.padding(bottom = 12.dp))
+                }
+            }
             if (isStorageClosed) wideItem("storage") { StorageNotice(actions) }
             val only = answer.post.parts.singleOrNull()
             if (only != null) wideItem("header") { OnlyPart(answer.post, only) }

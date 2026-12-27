@@ -13,15 +13,19 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.hasScrollToNodeAction
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performScrollToIndex
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTextReplacement
 import androidx.core.content.FileProvider
 import androidx.lifecycle.Lifecycle
+import app.brokoli5191.selkie.gallery.Post
+import app.brokoli5191.selkie.gallery.PostPart
 import app.brokoli5191.selkie.history.HistoryFile
 import app.brokoli5191.selkie.history.SavedCopy
 import app.brokoli5191.selkie.history.Wanted
@@ -39,6 +43,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows.shadowOf
+import org.robolectric.annotation.Config
 import org.robolectric.shadows.ShadowToast
 import org.robolectric.util.ReflectionHelpers
 
@@ -152,6 +157,25 @@ class SheetTest {
         compose.waitForIdle()
         compose.onNodeWithText("You already have this").assertDoesNotExist()
         compose.onNodeWithText("Download again").assertDoesNotExist()
+    }
+
+    // Only a part of the height of a phone on its side is left for the images.
+    @Config(qualifiers = "w780dp-h360dp-land")
+    @Test
+    fun `in a low window the hint about images scrolls with them`() {
+        val parts = List(30) { PostPart(MediaType.Image, link, it + 1, it + 1, siblings = 30) }
+        val post = Post("Example", "1", "Otters", "Zoo", link, parts)
+        val types = Array(30) { MediaType.Image }
+        val copies = mapOf(Wanted(setOf(link), "Example", "1") to listOf(copy(*types)))
+        show(SheetState(Step.Options, listOf(link), answer = Answer.Images(post, setOf(parts[0]))))
+        state = state.copy(copies = copies)
+        compose.waitForIdle()
+        compose.onNodeWithText("You already have this").assertIsDisplayed()
+
+        compose.onNode(hasScrollToNodeAction()).performScrollToIndex(20)
+
+        compose.onNodeWithText("You already have this").assertDoesNotExist()
+        compose.onNodeWithText("Download again").assertIsDisplayed()
     }
 
     @Test
