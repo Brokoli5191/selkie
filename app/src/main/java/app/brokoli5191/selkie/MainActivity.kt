@@ -37,11 +37,23 @@ class MainActivity : AppCompatActivity() {
             appScope.launch { appUpdates.checkIfDue() }
         }
         sheet.forgetIfDone()
+        // What was written into the sheet comes back if it is there from the start.
+        savedInstanceState?.getBundle(SHEET)?.let(sheet::restore)
         setSelkieContent(settings) { SelkieApp(settings, sheet) }
     }
 
     override fun onStart() {
         super.onStart()
         queueObserver.onAppVisible()
+    }
+
+    /** Whoever collects links in other apps comes back, and Android may have ended this one. */
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        outState.putBundle(SHEET, sheet.save())
+    }
+
+    private companion object {
+        const val SHEET = "sheet"
     }
 }

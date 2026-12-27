@@ -1,5 +1,6 @@
 package app.brokoli5191.selkie.ui.sheet
 
+import android.os.Bundle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import app.brokoli5191.selkie.database.CommandDao
@@ -108,6 +109,24 @@ class SheetViewModel(
             SheetState(Step.Links, kind = firstKind(templates.value), copies = it.copies)
         }
         if (links.isNotEmpty()) take(links)
+    }
+
+    /** For the case that Android ends the app in the background, or null if nothing is open. */
+    fun save(): Bundle? {
+        val state = state.value
+        // A task that has failed is still on Home.
+        if (isOver || state.replaces != null) return null
+        return Bundle().apply {
+            putStringArrayList(LINKS, ArrayList(state.links))
+            putBoolean(IS_EDITING, state.step == Step.Links)
+        }
+    }
+
+    /** Opens the sheet with what [save] has kept. After a mere rotation it is still open. */
+    fun restore(saved: Bundle) {
+        if (state.value.step != Step.Closed) return
+        open(saved.getStringArrayList(LINKS).orEmpty())
+        if (saved.getBoolean(IS_EDITING)) editLinks()
     }
 
     /** Lets somebody choose again for a [task] that has failed because of the first choice. */
@@ -486,6 +505,9 @@ class SheetViewModel(
     }
 
     private companion object {
+        const val LINKS = "links"
+        const val IS_EDITING = "isEditing"
+
         /** yt-dlp leaves out a playlist that it cannot find and takes the video alone. */
         val NO_PLAYLIST =
             Answer.Failed(

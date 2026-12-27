@@ -1,5 +1,6 @@
 package app.brokoli5191.selkie.ui.sheet
 
+import android.os.Bundle
 import androidx.test.core.app.ApplicationProvider
 import app.brokoli5191.selkie.cookies.CookieStore
 import app.brokoli5191.selkie.database.CommandDao
@@ -298,6 +299,49 @@ class SheetViewModelTest {
         viewModel.download()
         assertEquals(SheetState(), state)
         assertEquals(1, tasks.size)
+    }
+
+    @Test
+    fun `the links are still there after Android has ended the app`() = runSheetTest {
+        assertNull(viewModel.save())
+        fun end(): Bundle? {
+            val saved = viewModel.save()
+            viewModel.close()
+            return saved
+        }
+
+        open()
+        viewModel.restore(end()!!)
+        assertEquals(Step.Links, state.step)
+
+        viewModel.take(listOf(link, otherLink))
+        viewModel.restore(end()!!)
+        assertEquals(Step.Options, state.step)
+        assertEquals(listOf(link, otherLink), state.links)
+
+        viewModel.editLinks()
+        viewModel.restore(end()!!)
+        assertEquals(Step.Links, state.step)
+        assertEquals(listOf(link, otherLink), state.links)
+
+        viewModel.take(listOf(link))
+        viewModel.showFormats()
+        viewModel.restore(end()!!)
+        assertEquals(Step.Options, state.step)
+
+        viewModel.download()
+        assertNull(end())
+    }
+
+    @Test
+    fun `turning the phone changes nothing`() = runSheetTest {
+        open(link)
+        answer(foundVideo("Otters"))
+        val before = state
+
+        viewModel.restore(viewModel.save()!!)
+
+        assertEquals(before, state)
     }
 
     @Test
