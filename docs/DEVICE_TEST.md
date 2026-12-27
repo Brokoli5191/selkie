@@ -14,7 +14,7 @@ link and the output of the program, and it leaves out passwords and cookies. Put
 ## 0. The first start
 
 - [ ] Install the APK and open Selkie. Nothing in the first page looks cut off.
-- [ ] Allow notifications and running in the background, and go on. The start page is empty and says
+- [ ] Allow "Notifications" and "Work in the background", and go on. The start page is empty and says
       how to share a link.
 - [ ] Share a link right away. The sheet may say "Setting up Selkie" for a few seconds, and then it
       goes on.
