@@ -8,7 +8,9 @@ Why something is the way it is: `docs/DECISIONS.md`. One line for each new decis
 ## Commands
 
 JDK 21 and the Android SDK (platform 37.1) are needed. `python3`, `mutagen` and `ffmpeg` are only
-needed for the tests that run the real yt-dlp, which are skipped without them.
+needed for the tests that run the real yt-dlp, and gallery-dl for those that run the real gallery-dl.
+`scripts/install-test-tools.sh <folder>` installs the Python packages, and `GALLERY_DL_PACKAGES` has to
+name that folder. Without them these tests are skipped, except in CI.
 
 ```sh
 ./gradlew :app:assembleGenericDebug                    # APKs in app/build/outputs/apk
@@ -32,12 +34,13 @@ Everything below `app/src/main/java/app/brokoli5191/selkie`:
 | Package | What it does |
 | --- | --- |
 | `engine` | Starts Python processes, keeps yt-dlp up to date. `ProcessRunner` is the interface that tests replace |
-| `download` | The queue (`Downloader`), its tasks and states, arguments for yt-dlp, what yt-dlp says about a link |
+| `gallery` | gallery-dl: installing it from PyPI, what it says about a post, its arguments |
+| `download` | The queue (`Downloader`), its tasks and states, arguments for yt-dlp. `LinkLookup` decides which program fits a link, `JobRunner` which one downloads it |
 | `errors` | From the output of a tool to an `ErrorCategory`, as pure functions |
 | `storage` | Unfinished files, moving them to their folders, SD card, what became of saved files |
 | `service` | Foreground service, notifications, wake lock. They only watch the queue |
 | `history`, `database` | Finished downloads, command templates, cookie profiles (Room) |
-| `settings` | Every setting as a typed object, e.g. `settings[Formats.Video]` |
+| `settings` | Every setting as a typed object, e.g. `settings[Formats.Video]`. `ToolUpdates` decides when yt-dlp and gallery-dl are updated |
 | `cookies` | From the store of the web view to `cookies.txt` |
 | `links`, `net`, `media` | Links in a text, HTTP and network state, types of media |
 | `update`, `crash` | New versions of the app, crash reports |
@@ -61,6 +64,13 @@ library, ffmpeg and aria2c are unpacked to `noBackupFilesDir/youtubedl-android/p
   an update cannot swap the file under a running process.
 - stdout and stderr are read separately. The error matcher needs the complete stderr, so never pass
   `--no-warnings` or `-q`.
+- gallery-dl: `libpython.so -m gallery_dl --config-ignore --no-input --no-colors <arguments>` with
+  `PYTHONPATH` set to `<noBackupFilesDir>/gallery-dl/versions/<version>-<n>`. It is GPL-2.0-only, so it is
+  only ever a process of its own: never import it, and never put it into the APK.
+- `InstalledGalleryDl` holds one folder for each installation. An update fills a new one and switches
+  over, and a running process keeps the old one until it ends.
+- What gallery-dl does comes back as lines that begin with `@selkie@` (`--Print` in
+  `GalleryDlArguments`, read by `PostEvents`), what it knows about a post as JSON on stdout.
 - Every process gets its own copy of `cookies.txt`, because yt-dlp writes to it.
 
 ## Conventions

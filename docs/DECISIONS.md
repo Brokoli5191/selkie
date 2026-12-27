@@ -164,3 +164,21 @@ Technology
 - Buttons in notifications are only there for what works without opening the app: trying again, updating and allowing mobile data. A tap on the notification opens Home.
 - After signing in because of an error, the download that needed the login starts again by itself.
 - On an SD card all types share the one folder that was chosen there, because Android gives access folder by folder.
+
+## Milestone 8: images with gallery-dl
+
+- gallery-dl is asked without yt-dlp only for links that are certainly posts with pictures, such as `tiktok.com/@user/photo/…`. Everywhere else yt-dlp comes first.
+- If both programs fail, the more telling error is shown. A login that one of them asks for says more than "not supported" from the other.
+- Nobody is asked to install gallery-dl because of an unclear error, only if a post certainly or very likely has pictures.
+- Installing starts from the text that says what is downloaded and how large it is, never by itself. Updates of what is installed follow the same settings as those of yt-dlp.
+- An update of gallery-dl waits for nobody, because every version has a folder of its own. A running download keeps the old one until it ends.
+- Selkie also installs PySocks (BSD), because gallery-dl needs it for a SOCKS proxy.
+- gallery-dl is removed without a question, because installing it again takes one tap.
+- Everything in a post is chosen at first. Whoever used "Audio" the last time gets only the music.
+- A post with more than 300 files shows the first 300 and says so. Without a limit, a link to a whole profile would load for minutes.
+- The names of files follow the same settings as videos, with a number behind them if a post has several files. Folders for playlists and yt-dlp's download archive do not count for posts.
+- A post is saved even if some of its files could not be downloaded. The list and the details say how many are missing.
+- The parts of a post have a number that belongs to its page. Before downloading, Selkie does not ask again, so a post that was changed in between can give other files.
+- Lists show the image itself and not the preview of the website, because the addresses of previews stop working after some hours.
+- If a post has a video as well as pictures, the sheet offers the video first and mentions the pictures in a row.
+- The tests run a pinned gallery-dl, whose packages are checked by their SHA-256.
