@@ -161,15 +161,11 @@ class RealGalleryDlTest {
         val result = run(task(1, 3, 4))
 
         assertEquals(0, result.missing())
-        val names = saved()
-        assertEquals(3, names.size)
         // The number is that of the picture among all pictures, and not of the file.
-        assertTrue("$names", names.any { it.endsWith(" 1.jpg") })
-        assertTrue("$names", names.any { it.endsWith(" 3.png") })
-        assertTrue("$names", names.any { it.endsWith("].mp4") })
+        assertEquals(listOf("Garden 1.jpg", "Garden 3.png", "Garden.mp4"), saved())
         assertArrayEquals(
             website.contentOf("/one.jpg"),
-            File(library.target, names.single { it.endsWith(" 1.jpg") }).readBytes(),
+            File(library.target, "Garden 1.jpg").readBytes(),
         )
         assertFalse(website.requests.any { "two.jpg" in it.what })
         assertEquals(1f, updates.progress.dropLast(1).last().fraction!!, 0.001f)

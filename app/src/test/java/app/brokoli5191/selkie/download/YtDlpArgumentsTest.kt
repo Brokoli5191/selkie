@@ -164,7 +164,7 @@ class YtDlpArgumentsTest {
         assertFalse("--audio-multistreams" in command)
     }
 
-    // The user looked at the list and chose Opus. In Seal it stayed Opus.
+    // The user looked at the list and chose Opus.
     @Test
     fun `a picked format is not converted`() {
         val command =

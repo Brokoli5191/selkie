@@ -235,7 +235,7 @@ class RealYtDlpTest {
         assertEquals(listOf("137", "140-0", "251-1"), result.formats)
     }
 
-    // Seal treated everything without a picture as music, whatever the user had chosen.
+    // The container is chosen before it is clear that there is no picture.
     @Test
     fun `a song stays a song although videos become MKV`() {
         val result = download(url("en.m4a"), preferences = DownloadPreferences(mergeToMkv = true))
