@@ -45,9 +45,9 @@ jobs:
       - name: Lint
         if: ${{ !cancelled() }}
         run: ./gradlew :app:lintGenericDebug
-      - name: Install what yt-dlp needs in the tests
+      - name: Install yt-dlp's helpers and gallery-dl for the tests
         if: ${{ !cancelled() }}
-        run: sudo apt-get update -qq && sudo apt-get install -y -qq --no-install-recommends ffmpeg python3-mutagen
+        run: scripts/install-test-tools.sh
       - name: Unit tests and screenshots
         if: ${{ !cancelled() }}
         run: ./gradlew :app:verifyRoborazziGenericDebug
