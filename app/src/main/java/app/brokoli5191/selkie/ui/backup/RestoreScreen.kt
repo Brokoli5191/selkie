@@ -2,6 +2,7 @@ package app.brokoli5191.selkie.ui.backup
 
 import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyListScope
@@ -47,6 +48,7 @@ import app.brokoli5191.selkie.ui.component.group
 import app.brokoli5191.selkie.ui.component.heading
 import app.brokoli5191.selkie.ui.settings.explanation
 import app.brokoli5191.selkie.ui.settings.label
+import app.brokoli5191.selkie.ui.theme.CardGap
 
 interface RestoreActions {
     fun back()
@@ -194,7 +196,7 @@ private fun RowPlace.PasswordRow(
 ) {
     var isVisible by remember { mutableStateOf(false) }
     val focus = remember { FocusRequester() }
-    PlainRow {
+    PlainRow(padding = PaddingValues(CardGap)) {
         PasswordInput(
             state = password,
             label = stringResource(R.string.password),

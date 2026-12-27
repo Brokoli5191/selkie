@@ -36,6 +36,8 @@ import app.brokoli5191.selkie.ui.theme.inset
  * top of each other if that leaves too little space for the words.
  *
  * @param accent gives the chosen one the dog-ear, for places without a main action in view
+ * @param isInCard if they fill a card, with [CardGap][app.brokoli5191.selkie.ui.theme.CardGap]
+ *   around them
  */
 @Composable
 fun <T> ConnectedChoice(
@@ -46,9 +48,11 @@ fun <T> ConnectedChoice(
     modifier: Modifier = Modifier,
     icon: ((T) -> Int)? = null,
     accent: Boolean = false,
+    isInCard: Boolean = false,
     enabled: (T) -> Boolean = { true },
 ) {
     val labels = options.map { label(it) }
+    val shapes = if (isInCard) SelkieShapes.ChoiceInCard else SelkieShapes.Choice
     BoxWithConstraints(modifier.fillMaxWidth().selectableGroup()) {
         val needed = widestLabel(labels) + SidePadding * 2
         val isStacked = (needed + Gap) * options.size - Gap > maxWidth
@@ -63,8 +67,8 @@ fun <T> ConnectedChoice(
                 isEnabled = enabled(value),
                 onSelect = { onSelect(value) },
                 shapes =
-                    if (isStacked) SelkieShapes.stacked(index, options.size, accent)
-                    else SelkieShapes.connected(index, options.size, accent),
+                    if (isStacked) shapes.stacked(index, options.size, accent)
+                    else shapes.sideBySide(index, options.size, accent),
                 modifier = optionModifier,
             )
         }

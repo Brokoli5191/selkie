@@ -17,6 +17,8 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import app.brokoli5191.selkie.media.MediaType
+import app.brokoli5191.selkie.ui.theme.SelkieShape
+import app.brokoli5191.selkie.ui.theme.SelkieShapes
 import app.brokoli5191.selkie.ui.theme.hasLargeText
 
 /**
@@ -38,13 +40,15 @@ fun MediaRow(
     details: @Composable ColumnScope.() -> Unit,
 ) {
     Row(
-        modifier = modifier.padding(start = 14.dp, top = 14.dp, end = 4.dp, bottom = 14.dp),
+        modifier =
+            modifier.padding(start = PictureGap, top = PictureGap, end = 4.dp, bottom = PictureGap),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         MediaPreview(
             picture = picture,
             type = type,
             modifier = pictureModifier.width(smallPictureWidth()).aspectRatio(16f / 9),
+            shape = SmallPicture,
         )
         Column(Modifier.weight(1f).padding(horizontal = 14.dp)) {
             MediaTitle(title)
@@ -65,6 +69,12 @@ fun MediaTitle(title: String, modifier: Modifier = Modifier) {
         style = MaterialTheme.typography.bodyLarge,
     )
 }
+
+/** Between the edge of a card and a small picture in it. */
+internal val PictureGap = 14.dp
+
+/** A picture beside a title, in a card. */
+internal val SmallPicture: SelkieShape = SelkieShapes.Card.within(PictureGap)
 
 /** Of a picture beside a title. In a narrow window the title needs the space more. */
 @Composable fun smallPictureWidth(): Dp = if (isNarrow) 72.dp else 104.dp

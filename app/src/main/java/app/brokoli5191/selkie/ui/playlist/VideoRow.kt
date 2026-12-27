@@ -22,7 +22,9 @@ import app.brokoli5191.selkie.R
 import app.brokoli5191.selkie.media.MediaType
 import app.brokoli5191.selkie.ui.component.LengthLabel
 import app.brokoli5191.selkie.ui.component.MediaPreview
+import app.brokoli5191.selkie.ui.component.PictureGap
 import app.brokoli5191.selkie.ui.component.RowPlace
+import app.brokoli5191.selkie.ui.component.SmallPicture
 import app.brokoli5191.selkie.ui.component.isNarrow
 import app.brokoli5191.selkie.ui.text.lengthText
 import app.brokoli5191.selkie.ui.theme.counting
@@ -64,8 +66,9 @@ internal fun RowPlace.VideoRow(
             picture = video.picture,
             type = MediaType.Video,
             modifier = Modifier.width(PictureWidth).aspectRatio(16f / 9),
+            shape = SmallPicture,
         ) {
-            if (!hasLargeText) LengthLabel(video.length, Modifier.align(Alignment.BottomEnd))
+            if (!hasLargeText) LengthLabel(video.length)
         }
     }
     SegmentedListItem(
@@ -93,7 +96,8 @@ internal fun RowPlace.VideoRow(
                 selectedContainerColor = color,
                 selectedContentColor = MaterialTheme.colorScheme.onSurface,
             ),
-        contentPadding = PaddingValues(start = 14.dp, top = 14.dp, end = 20.dp, bottom = 14.dp),
+        contentPadding =
+            PaddingValues(start = PictureGap, top = PictureGap, end = 20.dp, bottom = PictureGap),
     ) {
         Column {
             if (isStacked) Column(Modifier.padding(top = 4.dp, bottom = 8.dp)) { picture() }

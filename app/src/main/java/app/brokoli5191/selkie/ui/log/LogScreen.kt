@@ -69,6 +69,7 @@ import app.brokoli5191.selkie.ui.text.percentText
 import app.brokoli5191.selkie.ui.text.sizeText
 import app.brokoli5191.selkie.ui.text.status
 import app.brokoli5191.selkie.ui.text.timeText
+import app.brokoli5191.selkie.ui.theme.CardGap
 import app.brokoli5191.selkie.ui.theme.SelkieShapes
 import app.brokoli5191.selkie.ui.theme.card
 import app.brokoli5191.selkie.ui.theme.counting
@@ -165,24 +166,23 @@ private fun TaskCard(
         shape = SelkieShapes.Card,
         color = MaterialTheme.colorScheme.card,
     ) {
-        BoxWithConstraints(
-            Modifier.verticalScroll(rememberScrollState())
-                .padding(
-                    start = 20.dp,
-                    top = 16.dp,
-                    end = 20.dp,
-                    bottom = 16.dp,
-                ),
-        ) {
+        BoxWithConstraints(Modifier.verticalScroll(rememberScrollState())) {
+            val text = Modifier.padding(horizontal = 20.dp, vertical = 16.dp)
             if (maxWidth >= SideBySide * LocalDensity.current.fontScale) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    TaskProgress(task.state, task.statusText(), progress, Modifier.weight(1f))
-                    TaskAction(task.state, actions, Modifier.padding(start = 20.dp))
+                    TaskProgress(task.state, task.statusText(), progress, text.weight(1f))
+                    TaskAction(task.state, actions, Modifier.padding(CardGap))
                 }
             } else {
                 Column {
-                    TaskProgress(task.state, task.statusText(), progress)
-                    TaskAction(task.state, actions, Modifier.fillMaxWidth().padding(top = 14.dp))
+                    TaskProgress(task.state, task.statusText(), progress, text)
+                    TaskAction(
+                        state = task.state,
+                        actions = actions,
+                        modifier =
+                            Modifier.fillMaxWidth()
+                                .padding(start = CardGap, end = CardGap, bottom = CardGap),
+                    )
                 }
             }
         }
@@ -258,14 +258,16 @@ private fun Progress.numbers(): String =
 
 @Composable
 private fun TaskAction(state: TaskState, actions: LogActions, modifier: Modifier) {
+    val shapes = SelkieShapes.ButtonInCard
     when {
         state is TaskState.Completed -> {}
         state is TaskState.Failed -> {
             val retry = stringResource(R.string.retry)
+            val icon = R.drawable.ic_refresh
             if (state.error.isWorthRetrying) {
-                StrongButton(retry, actions::restart, modifier, R.drawable.ic_refresh)
+                StrongButton(retry, actions::restart, modifier, icon, shapes = shapes)
             } else {
-                QuietButton(retry, actions::restart, modifier, R.drawable.ic_refresh)
+                QuietButton(retry, actions::restart, modifier, icon, shapes = shapes)
             }
         }
         state is TaskState.Canceled ->
@@ -274,6 +276,7 @@ private fun TaskAction(state: TaskState, actions: LogActions, modifier: Modifier
                 onClick = actions::restart,
                 modifier = modifier,
                 icon = R.drawable.ic_download,
+                shapes = shapes,
             )
         else ->
             QuietButton(
@@ -281,6 +284,7 @@ private fun TaskAction(state: TaskState, actions: LogActions, modifier: Modifier
                 onClick = actions::cancel,
                 modifier = modifier,
                 icon = R.drawable.ic_close,
+                shapes = shapes,
             )
     }
 }
@@ -411,4 +415,4 @@ private fun NoLog(isGone: Boolean) {
 }
 
 /** From here on the button has enough space beside the state. */
-private val SideBySide = 480.dp
+private val SideBySide = 520.dp

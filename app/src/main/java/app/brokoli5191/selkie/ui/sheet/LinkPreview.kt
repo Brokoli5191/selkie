@@ -160,7 +160,7 @@ internal fun MediaHeader(
     val isSmall = type == MediaType.Audio || isLow || info.thumbnailUrl.isEmpty()
     val picture: @Composable (Modifier) -> Unit = { modifier ->
         MediaPreview(info.thumbnailUrl.ifEmpty { null }, type, modifier) {
-            LengthLabel(info.duration, Modifier.align(Alignment.BottomEnd))
+            LengthLabel(info.duration)
         }
     }
     if (isSmall) {

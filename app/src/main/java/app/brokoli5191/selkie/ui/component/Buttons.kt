@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.ButtonShapes
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -19,7 +20,11 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import app.brokoli5191.selkie.ui.theme.dividingLongWords
 
-/** What is most likely wanted next, on a page that has no [MainButton]. */
+/**
+ * What is most likely wanted next, on a page that has no [MainButton].
+ *
+ * @param shapes something else if the button fills a card
+ */
 @Composable
 fun StrongButton(
     text: String,
@@ -27,10 +32,11 @@ fun StrongButton(
     modifier: Modifier = Modifier,
     @DrawableRes icon: Int? = null,
     enabled: Boolean = true,
+    shapes: ButtonShapes = ButtonDefaults.shapes(),
 ) {
     Button(
         onClick = onClick,
-        shapes = ButtonDefaults.shapes(),
+        shapes = shapes,
         modifier = modifier.heightIn(min = ButtonHeight),
         enabled = enabled,
         contentPadding = Space,
@@ -47,10 +53,11 @@ fun QuietButton(
     modifier: Modifier = Modifier,
     @DrawableRes icon: Int? = null,
     enabled: Boolean = true,
+    shapes: ButtonShapes = ButtonDefaults.shapes(),
 ) {
     FilledTonalButton(
         onClick = onClick,
-        shapes = ButtonDefaults.shapes(),
+        shapes = shapes,
         modifier = modifier.heightIn(min = ButtonHeight),
         enabled = enabled,
         contentPadding = Space,

@@ -44,6 +44,7 @@ import androidx.compose.ui.semantics.toggleableState
 import androidx.compose.ui.state.ToggleableState
 import androidx.compose.ui.unit.dp
 import app.brokoli5191.selkie.R
+import app.brokoli5191.selkie.ui.theme.CardGap
 import app.brokoli5191.selkie.ui.theme.counting
 import app.brokoli5191.selkie.ui.theme.dividingLongWords
 import kotlin.math.roundToInt
@@ -295,16 +296,18 @@ fun <T> RowPlace.ConnectedChoiceRow(
     accent: Boolean = false,
     enabled: Boolean = true,
 ) {
-    PlainRow(modifier, enabled) {
+    PlainRow(modifier, enabled, PaddingValues(CardGap)) {
         Column {
-            RowTitle(title, text, enabled)
+            Column(Modifier.padding(start = 12.dp, top = 6.dp, end = 12.dp, bottom = 12.dp)) {
+                RowTitle(title, text, enabled)
+            }
             ConnectedChoice(
                 options = options,
                 selected = selected,
                 onSelect = onSelect,
                 label = label,
-                modifier = Modifier.padding(top = 12.dp, bottom = 4.dp),
                 accent = accent,
+                isInCard = true,
                 enabled = { enabled },
             )
         }
@@ -366,11 +369,16 @@ fun RowPlace.SliderRow(
     }
 }
 
-/** Something to read, or anything that has no row of its own. */
+/**
+ * Something to read, or anything that has no row of its own.
+ *
+ * @param padding `CardGap` for something that fills the row
+ */
 @Composable
 fun RowPlace.PlainRow(
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
+    padding: PaddingValues = RowPadding,
     content: @Composable () -> Unit,
 ) {
     SegmentedListItem(
@@ -379,7 +387,7 @@ fun RowPlace.PlainRow(
         enabled = enabled,
         verticalAlignment = Alignment.CenterVertically,
         colors = rowColors(color),
-        contentPadding = RowPadding,
+        contentPadding = padding,
         content = content,
     )
 }

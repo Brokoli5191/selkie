@@ -17,6 +17,7 @@ import androidx.compose.ui.graphics.Outline
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 
@@ -33,12 +34,18 @@ internal val MaterialShapes =
         extraExtraLarge = RoundedCornerShape(48.dp),
     )
 
+/** The space around something that fills a card, such as a picture. */
+val CardGap = 8.dp
+
 /**
  * Every corner in Selkie. Screens take their shapes from here and never name a corner size.
  *
- * Nearly everything is round, with two exceptions. Pictures have crisp corners. And the one thing
- * on a screen that matters most has its upper corner cut off, like the dog-ear on the icon of a
- * file. More than one dog-ear in view is one too many.
+ * Everything is round, with one exception: the thing on a screen that matters most has its upper
+ * corner cut off, like the dog-ear on the icon of a file. More than one dog-ear in view is one too
+ * many.
+ *
+ * What fills something round is less round than that, by the space between the two
+ * ([SelkieShape.within]).
  */
 object SelkieShapes {
     private val Full = CornerSize(50)
@@ -46,21 +53,31 @@ object SelkieShapes {
     private val Inner = CornerSize(4.dp)
     private val Pressed = CornerSize(16.dp)
 
-    /** Thumbnails, covers and pictures. */
-    val Media: Shape = RoundedCornerShape(2.dp)
+    /** Thumbnails, covers and pictures that do not lie in a card. */
+    val Media: CornerBasedShape = RoundedCornerShape(MediaCorner)
 
-    /** A card or a panel that stands by itself. */
+    /** A card or a panel that stands by itself, and a row that is chosen. */
     val Card: SelkieShape = SelkieShape(all = Outer)
 
     /** A card or a row while a finger is on it. */
     val CardPressed: SelkieShape = SelkieShape(all = CornerSize(20.dp))
+
+    /** Something that fills a card, with [CardGap] around it. */
+    val InCard: SelkieShape = Card.within(CardGap)
+
+    /** A button that fills a card. */
+    val ButtonInCard =
+        ButtonShapes(shape = InCard, pressedShape = SelkieShape(all = CornerSize(12.dp)))
 
     val Sheet: Shape = RoundedCornerShape(topStart = 32.dp, topEnd = 32.dp)
 
     val Pill: CornerBasedShape = SelkieShape(all = Full)
 
     /** A place to write. */
-    val Field: Shape = RoundedCornerShape(18.dp)
+    val Field: Shape = InCard
+
+    /** A message that comes and goes at the lower end of a screen. */
+    val Message: Shape = InCard
 
     /** Behind one of the things to choose from in a dialog, seen while a finger is on it. */
     val Option: Shape = RoundedCornerShape(12.dp)
@@ -97,46 +114,11 @@ object SelkieShapes {
             checkedShape = SelkieShape(all = Full),
         )
 
-    private val connected = groups { isFirst, isLast ->
-        val start = if (isFirst) Full else CornerSize(8.dp)
-        val end = if (isLast) Full else CornerSize(8.dp)
-        choice(SelkieShape(start = start, end = end))
-    }
+    /** A few buttons that belong together, of which one is chosen. */
+    val Choice = ChoiceShapes(Full)
 
-    private val stacked = groups { isFirst, isLast ->
-        val top = if (isFirst) Full else CornerSize(8.dp)
-        val bottom = if (isLast) Full else CornerSize(8.dp)
-        choice(SelkieShape(topStart = top, topEnd = top, bottomEnd = bottom, bottomStart = bottom))
-    }
-
-    private val connectedAccent = connected.map(::withDogEar)
-    private val stackedAccent = stacked.map(::withDogEar)
-
-    private fun choice(shape: SelkieShape) =
-        ToggleButtonShapes(
-            shape = shape,
-            pressedShape = SelkieShape(all = CornerSize(12.dp)),
-            checkedShape = SelkieShape(all = Full),
-        )
-
-    private fun withDogEar(shapes: ToggleButtonShapes) =
-        ToggleButtonShapes(
-            shape = shapes.shape,
-            pressedShape = shapes.pressedShape,
-            checkedShape = SelkieShape(all = Full, dogEar = CornerSize(14.dp)),
-        )
-
-    /**
-     * One of several buttons side by side that belong together.
-     *
-     * @param accent whether the selected one gets the dog-ear, for screens without a main action
-     */
-    fun connected(index: Int, count: Int, accent: Boolean = false): ToggleButtonShapes =
-        (if (accent) connectedAccent else connected)[groupIndex(index, count)]
-
-    /** The same for buttons on top of each other. */
-    fun stacked(index: Int, count: Int, accent: Boolean = false): ToggleButtonShapes =
-        (if (accent) stackedAccent else stacked)[groupIndex(index, count)]
+    /** The same if they fill a card. */
+    val ChoiceInCard = ChoiceShapes(InCard.topStart)
 
     private val restingRows = groups { isFirst, isLast ->
         val top = if (isFirst) Outer else Inner
@@ -147,11 +129,11 @@ object SelkieShapes {
     private val rows = restingRows.map {
         ListItemShapes(
             shape = it,
-            selectedShape = CardPressed,
+            selectedShape = Card,
             pressedShape = CardPressed,
             focusedShape = it,
             hoveredShape = it,
-            draggedShape = CardPressed,
+            draggedShape = Card,
         )
     }
 
@@ -160,13 +142,69 @@ object SelkieShapes {
 
     /** The same for something that is not one of Material's list items. */
     fun restingRow(index: Int, count: Int): SelkieShape = restingRows[groupIndex(index, count)]
+}
 
-    /** The same instances again and again, because components animate when they get a new one. */
-    private fun <T> groups(shapes: (isFirst: Boolean, isLast: Boolean) -> T): List<T> =
-        listOf(shapes(false, false), shapes(true, false), shapes(false, true), shapes(true, true))
+/**
+ * Buttons that belong together: hardly round where they meet, and the chosen one is round all over.
+ *
+ * @param outer the corners of all of them together
+ */
+class ChoiceShapes internal constructor(private val outer: CornerSize) {
+    private val sideBySide = groups { isFirst, isLast ->
+        shapes(SelkieShape(start = corner(isFirst), end = corner(isLast)))
+    }
 
-    private fun groupIndex(index: Int, count: Int): Int =
-        (if (index == 0) 1 else 0) + (if (index == count - 1) 2 else 0)
+    private val stacked = groups { isFirst, isLast ->
+        val top = corner(isFirst)
+        val bottom = corner(isLast)
+        shapes(SelkieShape(topStart = top, topEnd = top, bottomEnd = bottom, bottomStart = bottom))
+    }
+
+    private val sideBySideAccent = sideBySide.map(::withDogEar)
+    private val stackedAccent = stacked.map(::withDogEar)
+
+    /**
+     * One of several buttons side by side.
+     *
+     * @param accent whether the chosen one gets the dog-ear, for screens without a main action
+     */
+    fun sideBySide(index: Int, count: Int, accent: Boolean = false): ToggleButtonShapes =
+        (if (accent) sideBySideAccent else sideBySide)[groupIndex(index, count)]
+
+    /** The same for buttons on top of each other. */
+    fun stacked(index: Int, count: Int, accent: Boolean = false): ToggleButtonShapes =
+        (if (accent) stackedAccent else stacked)[groupIndex(index, count)]
+
+    private fun corner(isOutside: Boolean) = if (isOutside) outer else CornerSize(8.dp)
+
+    private fun shapes(shape: SelkieShape) =
+        ToggleButtonShapes(
+            shape = shape,
+            pressedShape = SelkieShape(all = CornerSize(12.dp)),
+            checkedShape = SelkieShape(all = outer),
+        )
+
+    private fun withDogEar(shapes: ToggleButtonShapes) =
+        ToggleButtonShapes(
+            shape = shapes.shape,
+            pressedShape = shapes.pressedShape,
+            checkedShape = SelkieShape(all = outer, dogEar = CornerSize(14.dp)),
+        )
+}
+
+/** The same instances again and again, because components animate when they get a new one. */
+private fun <T> groups(shapes: (isFirst: Boolean, isLast: Boolean) -> T): List<T> =
+    listOf(shapes(false, false), shapes(true, false), shapes(false, true), shapes(true, true))
+
+private fun groupIndex(index: Int, count: Int): Int =
+    (if (index == 0) 1 else 0) + (if (index == count - 1) 2 else 0)
+
+/**
+ * Grows with the picture, so that a small one is not a pill and a large one does not look sharp.
+ */
+private data object MediaCorner : CornerSize {
+    override fun toPx(shapeSize: Size, density: Density): Float =
+        with(density) { (8.dp.toPx() + shapeSize.minDimension / 10).coerceAtMost(28.dp.toPx()) }
 }
 
 /**
@@ -203,6 +241,18 @@ private constructor(
         end: CornerSize,
         dogEar: CornerSize? = null,
     ) : this(start, dogEar ?: end, end, start, cut = if (dogEar == null) 0f else 1f)
+
+    /**
+     * For something that lies in this shape with a space of [gap] around it. The corners of both
+     * then have the same centers. With equal corners the space would get wider in the bend.
+     */
+    fun within(gap: Dp): SelkieShape =
+        SelkieShape(
+            topStart = Within(topStart, gap),
+            topEnd = Within(topEnd, gap),
+            bottomEnd = Within(bottomEnd, gap),
+            bottomStart = Within(bottomStart, gap),
+        )
 
     override fun createOutline(
         size: Size,
@@ -300,6 +350,14 @@ private constructor(
         override fun toPx(shapeSize: Size, density: Density): Float {
             val start = from.toPx(shapeSize, density)
             return (start + (to.toPx(shapeSize, density) - start) * t).coerceAtLeast(0f)
+        }
+    }
+
+    private data class Within(val outer: CornerSize, val gap: Dp) : CornerSize {
+        override fun toPx(shapeSize: Size, density: Density): Float {
+            val space = with(density) { gap.toPx() }
+            val around = Size(shapeSize.width + 2 * space, shapeSize.height + 2 * space)
+            return (outer.toPx(around, density) - space).coerceAtLeast(0f)
         }
     }
 

@@ -98,10 +98,54 @@ class ShapesTest {
     }
 
     @Test
+    fun `large pictures are rounder than small ones`() {
+        assertEquals(12f, SelkieShapes.Media.radius(72f, 40f), 0.1f)
+        assertEquals(26f, SelkieShapes.Media.radius(328f, 184f), 0.5f)
+        assertEquals(28f, SelkieShapes.Media.radius(1200f, 800f), 0.1f)
+    }
+
+    @Test
+    fun `what lies in something round is less round by the space between them`() {
+        assertEquals(14f, SelkieShapes.Card.within(14.dp).radius(104f, 58f), 0f)
+        assertEquals(20f, SelkieShapes.InCard.radius(312f, 48f), 0f)
+        // Half of 64 dp, and half of the 48 dp that are left inside of it.
+        val pill = SelkieShape(all = CornerSize(50))
+        assertEquals(32f, pill.radius(200f, 64f), 0f)
+        assertEquals(24f, pill.within(8.dp).radius(184f, 48f), 0f)
+        assertEquals(0f, SelkieShapes.Card.within(40.dp).radius(200f, 100f), 0f)
+    }
+
+    @Test
+    fun `buttons that fill a card follow its corners, however high they are`() {
+        val shapes = SelkieShapes.ChoiceInCard.sideBySide(0, 2)
+
+        for (height in listOf(48f, 90f)) {
+            assertEquals(
+                20f,
+                (shapes.shape as CornerBasedShape).radius(150f, height, isEnd = false),
+                0f,
+            )
+            assertEquals(20f, (shapes.checkedShape as CornerBasedShape).radius(150f, height), 0f)
+        }
+    }
+
+    @Test
     fun `the same place always has the same shapes`() {
+        val choice = SelkieShapes.Choice
+
         assertSame(SelkieShapes.row(1, 3), SelkieShapes.row(2, 5))
-        assertSame(SelkieShapes.connected(0, 3), SelkieShapes.connected(0, 4))
-        assertSame(SelkieShapes.stacked(0, 3, true), SelkieShapes.stacked(0, 4, true))
+        assertSame(choice.sideBySide(0, 3), choice.sideBySide(0, 4))
+        assertSame(choice.stacked(0, 3, true), choice.stacked(0, 4, true))
+    }
+
+    private fun CornerBasedShape.radius(
+        width: Float,
+        height: Float,
+        isEnd: Boolean = true,
+    ): Float {
+        val outline = createOutline(Size(width, height), LayoutDirection.Ltr, Density(1f))
+        val rect = (outline as Outline.Rounded).roundRect
+        return (if (isEnd) rect.topRightCornerRadius else rect.topLeftCornerRadius).x
     }
 
     private fun Shape.contains(

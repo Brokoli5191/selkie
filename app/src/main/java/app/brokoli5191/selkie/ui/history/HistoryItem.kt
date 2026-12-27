@@ -64,7 +64,11 @@ internal fun HistoryItem(
         modifier = modifier.fillMaxWidth(),
         shape =
             animatedShape(
-                if (isPressed || isChosen == true) SelkieShapes.CardPressed else corners,
+                when {
+                    isPressed -> SelkieShapes.CardPressed
+                    isChosen == true -> SelkieShapes.Card
+                    else -> corners
+                },
             ),
         color = color,
         contentColor = colors.onSurface,

@@ -82,6 +82,9 @@ library, ffmpeg and aria2c are unpacked to `noBackupFilesDir/youtubedl-android/p
 - Corners come from `SelkieShapes`, colors from the theme (`colorScheme.screen`, `card`, `sheet`,
   `inset`), springs from `MaterialTheme.motionScheme`. No numbers for corners in screens, no
   gradients, no shadows.
+- What fills a card lies `CardGap` from its edges and has `SelkieShapes.InCard`. For any other distance:
+  inner radius = outer radius - space between the two (`SelkieShape.within`). Pictures outside of cards
+  are the rounder the larger they are (`SelkieShapes.Media`).
 - At most one cut corner in view. `MainButton` and `MainSplitButton` have it.
 - Text can be twice as large: no fixed heights around text, no `fontSize`, dialogs scroll.
 - Icons are Material Symbols (Rounded, weight 500) as `ic_<name>.xml`.

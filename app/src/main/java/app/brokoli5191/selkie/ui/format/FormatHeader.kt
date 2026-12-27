@@ -73,7 +73,7 @@ private fun Picture(media: MediaInfo, isSoundOnly: Boolean, onOpen: (address: St
         contentDescription =
             if (address.isEmpty()) null else stringResource(R.string.format_open_picture),
     ) {
-        LengthLabel(media.duration, Modifier.align(Alignment.BottomEnd))
+        LengthLabel(media.duration)
     }
 }
 

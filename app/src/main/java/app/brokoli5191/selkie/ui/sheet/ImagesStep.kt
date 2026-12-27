@@ -53,6 +53,7 @@ import app.brokoli5191.selkie.ui.component.LengthLabel
 import app.brokoli5191.selkie.ui.component.MainSplitButton
 import app.brokoli5191.selkie.ui.component.MediaPreview
 import app.brokoli5191.selkie.ui.component.RowGroup
+import app.brokoli5191.selkie.ui.component.inCornerOf
 import app.brokoli5191.selkie.ui.text.lengthText
 import app.brokoli5191.selkie.ui.theme.SelkieShapes
 import coil3.network.NetworkHeaders
@@ -218,7 +219,7 @@ private fun PartTile(part: PostPart, isChosen: Boolean, onToggle: () -> Unit) {
             modifier = Modifier.fillMaxSize().graphicsLayer { alpha = strength },
         ) {
             if (part.type == MediaType.Video) {
-                LengthLabel(part.duration, Modifier.align(Alignment.BottomEnd))
+                LengthLabel(part.duration)
             }
         }
         if (isChosen) ChosenMark(Modifier.align(Alignment.TopEnd))
@@ -232,7 +233,11 @@ private fun ChosenMark(modifier: Modifier) {
         painterResource(R.drawable.ic_check),
         contentDescription = null,
         modifier =
-            modifier.background(colors.primary, SelkieShapes.Media).padding(3.dp).size(18.dp),
+            modifier
+                .inCornerOf(SelkieShapes.Media)
+                .background(colors.primary, SelkieShapes.Pill)
+                .padding(3.dp)
+                .size(18.dp),
         tint = colors.onPrimary,
     )
 }

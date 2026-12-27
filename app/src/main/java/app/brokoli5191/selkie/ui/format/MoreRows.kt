@@ -3,6 +3,7 @@ package app.brokoli5191.selkie.ui.format
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyListScope
@@ -30,6 +31,7 @@ import app.brokoli5191.selkie.ui.component.RowPlace
 import app.brokoli5191.selkie.ui.component.SwitchRow
 import app.brokoli5191.selkie.ui.component.group
 import app.brokoli5191.selkie.ui.text.lengthText
+import app.brokoli5191.selkie.ui.theme.CardGap
 import app.brokoli5191.selkie.ui.theme.SelkieShapes
 import app.brokoli5191.selkie.ui.theme.counting
 import app.brokoli5191.selkie.ui.theme.inset
@@ -139,19 +141,20 @@ private fun RowPlace.ClipRow(
         )
     LaunchedEffect(clip) { slider.move(clip.start.toFloat(), clip.end.toFloat()) }
     val shown = clipBetween(slider.startValue, slider.endValue, length)
-    PlainRow {
+    PlainRow(padding = PaddingValues(CardGap)) {
         Column {
             RangeSlider(
                 state = slider,
+                modifier = Modifier.padding(start = 12.dp, top = 6.dp, end = 12.dp),
                 onValueChange = { slider.move(it.start, it.endInclusive) },
                 onValueChangeFinished = {
                     onChange(clipBetween(slider.startValue, slider.endValue, length))
                 },
             )
             FlowRow(
-                modifier = Modifier.fillMaxWidth().padding(top = 8.dp, bottom = 4.dp),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp),
+                modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
+                horizontalArrangement = Arrangement.spacedBy(CardGap),
+                verticalArrangement = Arrangement.spacedBy(CardGap),
             ) {
                 TimeButton(
                     label = stringResource(R.string.clip_start),

@@ -201,3 +201,10 @@ Technology
 - Android's own backup gets a list of what it may take: history, commands, download archive and settings. Cookies and the data of the web view are not on it. Android 9 to 11 take the settings along only if the backup is encrypted, and older versions never do, because a proxy can have a password.
 - After Android has restored its own backup, Selkie forgets what was only true for the old phone, such as the last search for updates and the permissions that it has asked for.
 - What Seal has exported can be restored on the same page as Selkie's own backups.
+
+## Milestone 11: final pass
+
+- Pictures have round corners. The plan had crisp ones, but between everything else that is round they looked like a mistake. The cut corner of the main action is the only sharp edge that is left.
+- What fills a card follows its corners: the inner radius is the outer one less the space between the two (`SelkieShape.within`). Otherwise the space gets wider in the bend. This is why a large picture and the buttons in a card lie 8 dp from its edges and not 20 dp like the text.
+- Buttons and chips that do not fill a card stay pills and line up with the text.
+- A direct link to a picture has the name of its file, and the name of the website is its address. "Directlink", as gallery-dl calls it, says nothing to anybody.

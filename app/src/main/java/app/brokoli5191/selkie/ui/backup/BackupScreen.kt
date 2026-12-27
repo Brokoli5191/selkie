@@ -2,6 +2,7 @@ package app.brokoli5191.selkie.ui.backup
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.material3.SnackbarHostState
@@ -18,7 +19,6 @@ import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.ImeAction
-import androidx.compose.ui.unit.dp
 import app.brokoli5191.selkie.R
 import app.brokoli5191.selkie.backup.BackupPart
 import app.brokoli5191.selkie.backup.BackupSummary
@@ -36,6 +36,7 @@ import app.brokoli5191.selkie.ui.component.SwitchRow
 import app.brokoli5191.selkie.ui.component.TextRow
 import app.brokoli5191.selkie.ui.component.group
 import app.brokoli5191.selkie.ui.component.heading
+import app.brokoli5191.selkie.ui.theme.CardGap
 import kotlinx.coroutines.launch
 
 interface BackupActions {
@@ -209,8 +210,8 @@ private fun RowPlace.PasswordRow(
     onDone: () -> Unit,
 ) {
     var isVisible by remember { mutableStateOf(false) }
-    PlainRow {
-        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+    PlainRow(padding = PaddingValues(CardGap)) {
+        Column(verticalArrangement = Arrangement.spacedBy(CardGap)) {
             PasswordInput(
                 state = password.first,
                 label = stringResource(R.string.password),

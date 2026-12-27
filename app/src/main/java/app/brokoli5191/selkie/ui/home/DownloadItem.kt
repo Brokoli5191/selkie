@@ -48,6 +48,8 @@ import app.brokoli5191.selkie.ui.component.InlineButton
 import app.brokoli5191.selkie.ui.component.MediaPreview
 import app.brokoli5191.selkie.ui.component.MediaRow
 import app.brokoli5191.selkie.ui.component.MediaTitle
+import app.brokoli5191.selkie.ui.component.PictureGap
+import app.brokoli5191.selkie.ui.component.SmallPicture
 import app.brokoli5191.selkie.ui.component.animatedShape
 import app.brokoli5191.selkie.ui.component.picture
 import app.brokoli5191.selkie.ui.component.smallPictureWidth
@@ -56,6 +58,7 @@ import app.brokoli5191.selkie.ui.text.sizeText
 import app.brokoli5191.selkie.ui.text.status
 import app.brokoli5191.selkie.ui.text.summary
 import app.brokoli5191.selkie.ui.text.timeText
+import app.brokoli5191.selkie.ui.theme.CardGap
 import app.brokoli5191.selkie.ui.theme.SelkieShape
 import app.brokoli5191.selkie.ui.theme.SelkieShapes
 import app.brokoli5191.selkie.ui.theme.card
@@ -128,7 +131,13 @@ internal fun DownloadItem(
                 },
                 contentKey = { it.form },
             ) { shown ->
-                val picture = Modifier.movingPicture(this@SharedTransitionLayout, this)
+                val picture =
+                    Modifier.movingPicture(
+                        transition = this@SharedTransitionLayout,
+                        visibility = this,
+                        shape =
+                            if (shown.form == ItemForm.LargeCard) LargePicture else SmallPicture,
+                    )
                 val task = (shown.item as? HomeItem.InQueue)?.task
                 if (shown.form == ItemForm.Row || task == null) {
                     RestingDownload(shown.item, shown.isFileGone, actions, picture)
@@ -152,6 +161,7 @@ private data class Shown(val item: HomeItem, val form: ItemForm, val isFileGone:
 private fun Modifier.movingPicture(
     transition: SharedTransitionScope,
     visibility: AnimatedVisibilityScope,
+    shape: SelkieShape,
 ): Modifier {
     val spring = MaterialTheme.motionScheme.defaultSpatialSpec<androidx.compose.ui.geometry.Rect>()
     return with(transition) {
@@ -159,7 +169,7 @@ private fun Modifier.movingPicture(
             sharedContentState = rememberSharedContentState("picture"),
             animatedVisibilityScope = visibility,
             boundsTransform = { _, _ -> spring },
-            clipInOverlayDuringTransition = OverlayClip(SelkieShapes.Media),
+            clipInOverlayDuringTransition = OverlayClip(shape),
         )
     }
 }
@@ -288,27 +298,41 @@ private fun RunningDownload(
     picture: Modifier,
 ) {
     val item = HomeItem.InQueue(task)
-    Column(Modifier.padding(16.dp)) {
+    Column {
         if (isLarge) {
-            ItemPicture(item, picture.fillMaxWidth().aspectRatio(2.1f))
-        }
-        Row(Modifier.padding(top = if (isLarge) 14.dp else 0.dp)) {
-            if (!isLarge) {
-                ItemPicture(
-                    item,
-                    picture.padding(end = 14.dp).width(smallPictureWidth()).aspectRatio(16f / 9),
-                )
-            }
-            MediaTitle(task.title, Modifier.weight(1f))
-            IconAction(
-                icon = R.drawable.ic_close,
-                label = stringResource(R.string.cancel),
-                onClick = onCancel,
-                // The cross lines up with the edge of the picture, not the space around it.
-                modifier = Modifier.offset(x = 12.dp, y = (-12).dp),
+            ItemPicture(
+                item = item,
+                shape = LargePicture,
+                modifier = Modifier.padding(CardGap).then(picture).fillMaxWidth().aspectRatio(2.1f),
             )
         }
-        RunningStatus(task.state, progress)
+        Column(
+            if (isLarge) Modifier.padding(start = 20.dp, top = 8.dp, end = 20.dp, bottom = 20.dp)
+            else Modifier.padding(PictureGap),
+        ) {
+            Row {
+                if (!isLarge) {
+                    ItemPicture(
+                        item = item,
+                        shape = SmallPicture,
+                        modifier =
+                            Modifier.padding(end = 14.dp)
+                                .then(picture)
+                                .width(smallPictureWidth())
+                                .aspectRatio(16f / 9),
+                    )
+                }
+                MediaTitle(task.title, Modifier.weight(1f))
+                IconAction(
+                    icon = R.drawable.ic_close,
+                    label = stringResource(R.string.cancel),
+                    onClick = onCancel,
+                    // The cross lines up with what is below it, not the space around it.
+                    modifier = Modifier.offset(x = 12.dp, y = (-12).dp),
+                )
+            }
+            RunningStatus(task.state, progress)
+        }
     }
 }
 
@@ -378,9 +402,12 @@ private fun Fact(text: String) {
 }
 
 @Composable
-private fun ItemPicture(item: HomeItem, modifier: Modifier) {
-    MediaPreview(item.picture, item.types.firstOrNull(), modifier)
+private fun ItemPicture(item: HomeItem, shape: SelkieShape, modifier: Modifier) {
+    MediaPreview(item.picture, item.types.firstOrNull(), modifier, shape)
 }
+
+/** As wide as the card. */
+private val LargePicture = SelkieShapes.InCard
 
 val HomeItem.title: String
     get() =

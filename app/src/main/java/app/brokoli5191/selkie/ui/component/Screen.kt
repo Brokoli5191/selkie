@@ -26,6 +26,7 @@ import androidx.compose.material3.FabPosition
 import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Snackbar
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
@@ -51,6 +52,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import app.brokoli5191.selkie.R
+import app.brokoli5191.selkie.ui.theme.SelkieShapes
 import app.brokoli5191.selkie.ui.theme.dividingLongWords
 import app.brokoli5191.selkie.ui.theme.hasLargeText
 import app.brokoli5191.selkie.ui.theme.screen
@@ -185,11 +187,19 @@ fun ScreenFrame(
             }
         },
         floatingActionButtonPosition = mainActionPosition,
-        snackbarHost = { snackbars?.let { SnackbarHost(it) } },
+        snackbarHost = { snackbars?.let { Messages(it) } },
         containerColor = background,
         contentWindowInsets = WindowInsets.safeDrawing,
     ) { padding ->
         content(if (mainAction == null) padding else padding.above(MainMargin + mainActionHeight))
+    }
+}
+
+/** As wide as the cards, and as round as what lies in them. */
+@Composable
+private fun Messages(state: SnackbarHostState) {
+    SnackbarHost(state) {
+        Snackbar(it, Modifier.padding(horizontal = 4.dp), shape = SelkieShapes.Message)
     }
 }
 
