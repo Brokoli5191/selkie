@@ -13,6 +13,7 @@ import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
@@ -40,11 +41,14 @@ import app.brokoli5191.selkie.ui.theme.card
 /**
  * All videos of a playlist, to choose some of them.
  *
+ * @param chosen the positions of those that shall be downloaded, or null if nobody has chosen yet
  * @param saved the positions of those that are on the phone already
  */
 @Composable
 fun PlaylistScreen(
     playlist: PlaylistResult,
+    chosen: Set<Int>?,
+    onChoose: (positions: Set<Int>) -> Unit,
     onDownload: (positions: List<Int>) -> Unit,
     onBack: () -> Unit,
     saved: Set<Int> = emptySet(),
@@ -52,10 +56,7 @@ fun PlaylistScreen(
     val pictureWidth = with(LocalDensity.current) { PictureWidth.roundToPx() }
     val videos = remember(playlist, pictureWidth) { PlaylistVideos(playlist, pictureWidth) }
     // Whoever reads it does so in a row of the list, so a tap does not build the whole list again.
-    var chosen by
-        rememberSaveable(playlist, stateSaver = PositionsSaver) {
-            mutableStateOf(videos.firstChoice)
-        }
+    val current by rememberUpdatedState(chosen ?: videos.firstChoice)
     val query = rememberTextFieldState()
     val found by remember(videos) { derivedStateOf { videos.search(query.text.toString()) } }
     var isRangeOpen by rememberSaveable { mutableStateOf(false) }
@@ -64,12 +65,12 @@ fun PlaylistScreen(
         title = stringResource(R.string.choose_videos),
         onBack = onBack,
         mainAction = {
-            val count = chosen.size
+            val count = current.size
             MainButton(
                 text =
                     if (count == 0) stringResource(R.string.download)
                     else pluralStringResource(R.plurals.playlist_download, count, count),
-                onClick = { onDownload(chosen.sorted()) },
+                onClick = { onDownload(current.sorted()) },
                 icon = R.drawable.ic_download,
                 enabled = count > 0,
             )
@@ -106,9 +107,9 @@ fun PlaylistScreen(
                                 if (isSearching) R.string.playlist_select_found
                                 else R.string.select_all,
                             ),
-                        chosen = positions.count { it in chosen },
+                        chosen = positions.count { it in current },
                         count = positions.size,
-                        onToggle = { chosen = chosen.toggleAll(positions) },
+                        onToggle = { onChoose(current.toggleAll(positions)) },
                     )
                 }
                 if (!isSearching && videos.available.size > MOST_WITHOUT_RANGE) {
@@ -126,9 +127,9 @@ fun PlaylistScreen(
             rows(found, key = ListedVideo::position) { video ->
                 VideoRow(
                     video = video,
-                    isChosen = video.position in chosen,
+                    isChosen = video.position in current,
                     isSaved = video.position in saved,
-                    onToggle = { chosen = chosen.toggle(video.position) },
+                    onToggle = { onChoose(current.toggle(video.position)) },
                 )
             }
         }
@@ -137,8 +138,8 @@ fun PlaylistScreen(
     if (isRangeOpen) {
         RangeDialog(
             videos = videos,
-            chosen = chosen,
-            onConfirm = { chosen = it },
+            chosen = current,
+            onConfirm = onChoose,
             onDismiss = { isRangeOpen = false },
         )
     }

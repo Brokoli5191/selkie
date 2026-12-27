@@ -101,7 +101,8 @@ internal val PlaylistResult.videos: List<Wanted?>
 /** The videos of [playlist] that are on the phone in this format, counted from 1. */
 internal fun SheetState.savedVideosOf(playlist: PlaylistResult): Set<Int> {
     val type = kind.type ?: return emptySet()
-    val isWholePostSaved = savedFile != null && answer == Answer.Playlist(playlist)
+    val isWholePost = (answer as? Answer.Playlist)?.playlist == playlist
+    val isWholePostSaved = isWholePost && savedFile != null
     return buildSet {
         playlist.videos.forEachIndexed { i, video ->
             if (isWholePostSaved || copies[video].orEmpty().any { it.has(type) }) add(i + 1)

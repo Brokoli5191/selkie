@@ -1,9 +1,7 @@
 package app.brokoli5191.selkie.ui.playlist
 
-import androidx.compose.runtime.saveable.SaverScope
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
-import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class PositionsTest {
@@ -60,18 +58,5 @@ class PositionsTest {
         assertNull(videos.problemWith(5, null))
         assertNull(videos.problemWith(null, 5))
         assertEquals(RangeProblem.EndsAfterLast, videos.problemWith(null, 480))
-    }
-
-    @Test
-    fun `the choice can be saved and read again`() {
-        fun save(positions: Set<Int>) =
-            with(PositionsSaver) { SaverScope { true }.save(positions) }.orEmpty()
-
-        for (positions in listOf(emptySet(), setOf(7), setOf(9, 1, 2, 3, 11), (1..2000).toSet())) {
-            assertEquals(positions, PositionsSaver.restore(save(positions)))
-        }
-        assertEquals("1-3,9-9,11-11", save(setOf(9, 1, 2, 3, 11)))
-        // Android keeps no more than a megabyte for the whole app.
-        assertTrue(save((1..4000 step 2).toSet()).length < 25_000)
     }
 }

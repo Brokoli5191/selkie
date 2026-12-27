@@ -1,5 +1,9 @@
 package app.brokoli5191.selkie.ui.playlist
 
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.hasScrollToKeyAction
 import androidx.compose.ui.test.hasSetTextAction
@@ -25,7 +29,15 @@ class PlaylistScreenshots(look: Look) : ScreenshotTest(look) {
     ) {
         show {
             SelkieTheme(selkieColors(look.isDark)) {
-                PlaylistScreen(playlist, onDownload = {}, onBack = {}, saved = saved)
+                var chosen by remember { mutableStateOf<Set<Int>?>(null) }
+                PlaylistScreen(
+                    playlist = playlist,
+                    chosen = chosen,
+                    onChoose = { chosen = it },
+                    onDownload = {},
+                    onBack = {},
+                    saved = saved,
+                )
             }
         }
         act()

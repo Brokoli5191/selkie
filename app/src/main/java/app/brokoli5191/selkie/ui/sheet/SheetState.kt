@@ -84,7 +84,8 @@ sealed interface Answer {
         val withoutImages: Failed? = null,
     ) : Answer
 
-    data class Playlist(val playlist: PlaylistResult) : Answer
+    /** @param chosen the videos that somebody wants, counted from 1. Null if nobody has said so. */
+    data class Playlist(val playlist: PlaylistResult, val chosen: Set<Int>? = null) : Answer
 
     /** Images, and maybe videos and music next to them. */
     data class Images(val post: Post, val chosen: Set<PostPart>) : Answer {

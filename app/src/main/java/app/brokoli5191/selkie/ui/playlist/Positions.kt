@@ -1,7 +1,5 @@
 package app.brokoli5191.selkie.ui.playlist
 
-import androidx.compose.runtime.saveable.Saver
-
 /** Adds the video at this [position], or takes it away. */
 internal fun Set<Int>.toggle(position: Int): Set<Int> =
     if (position in this) this - position else this + position
@@ -37,25 +35,3 @@ internal fun PlaylistVideos.problemWith(from: Int?, to: Int?): RangeProblem? =
 
 internal fun PlaylistVideos.positionsBetween(from: Int, to: Int): Set<Int> =
     available.filterTo(LinkedHashSet()) { it in from..to }
-
-/**
- * Writes "1-50,52-52". A list of hundreds of numbers would take too much of what Android can keep.
- */
-internal val PositionsSaver: Saver<Set<Int>, String> =
-    Saver(
-        save = { positions ->
-            val ranges = mutableListOf<IntRange>()
-            positions.sorted().forEach {
-                val last = ranges.lastOrNull()
-                if (last != null && it == last.last + 1) ranges[ranges.lastIndex] = last.first..it
-                else ranges += it..it
-            }
-            ranges.joinToString(",") { "${it.first}-${it.last}" }
-        },
-        restore = { text ->
-            text.split(',').filter(String::isNotEmpty).flatMapTo(LinkedHashSet()) {
-                val (first, last) = it.split('-').map(String::toInt)
-                first..last
-            }
-        },
-    )

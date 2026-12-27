@@ -574,6 +574,39 @@ class SheetViewModelTest {
     }
 
     @Test
+    fun `the chosen videos stay chosen for another type`() = runSheetTest {
+        open(link)
+        answer(foundPlaylist())
+        viewModel.showPlaylist()
+        viewModel.choose(setOf(2))
+        viewModel.back()
+
+        viewModel.choose(DownloadKind.Audio)
+        viewModel.showPlaylist()
+        assertEquals(setOf(2), (state.playlist as Answer.Playlist).chosen)
+
+        viewModel.take(listOf(otherLink))
+        answer(foundPlaylist(), otherLink)
+        assertNull((state.playlist as Answer.Playlist).chosen)
+    }
+
+    @Test
+    fun `the same goes for the playlist around a video`() = runSheetTest {
+        open(link)
+        answer(foundVideo("Otters"))
+        answers[link] = CompletableDeferred(foundPlaylist())
+        viewModel.showPlaylist()
+        runCurrent()
+
+        viewModel.choose(setOf(1))
+        viewModel.back()
+        viewModel.showPlaylist()
+
+        assertEquals(setOf(1), (state.playlist as Answer.Playlist).chosen)
+        assertEquals("Otters", title)
+    }
+
+    @Test
     fun `a post with several videos is downloaded as a whole`() = runSheetTest {
         open(link)
         answer(foundPost())

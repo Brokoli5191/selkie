@@ -116,9 +116,12 @@ fun DownloadFlow(viewModel: SheetViewModel, settings: Settings, onClosed: () -> 
             else ->
                 AnswerPage(R.string.choose_videos, page.playlist, ::fix, viewModel::back) {
                     if (it is Answer.Playlist) {
-                        val saved = remember(page, it.playlist) { page.savedVideosOf(it.playlist) }
+                        val saved =
+                            remember(page.copies, it.playlist) { page.savedVideosOf(it.playlist) }
                         PlaylistScreen(
                             playlist = it.playlist,
+                            chosen = it.chosen,
+                            onChoose = viewModel::choose,
                             onDownload = { positions ->
                                 storage.use { viewModel.download(positions) }
                             },

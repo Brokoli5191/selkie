@@ -1,5 +1,8 @@
 package app.brokoli5191.selkie.ui.playlist
 
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
@@ -39,12 +42,19 @@ import org.robolectric.RobolectricTestRunner
 class PlaylistScreenTest {
     @get:Rule val compose = createComposeRule()
 
+    private var chosen by mutableStateOf<Set<Int>?>(null)
     private val downloads = mutableListOf<List<Int>>()
     private val restoration by lazy { StateRestorationTester(compose) }
 
     private fun show(playlist: PlaylistResult) = restoration.setContent {
         SelkieTheme(fakeSettings()) {
-            PlaylistScreen(playlist, onDownload = { downloads += it }, onBack = {})
+            PlaylistScreen(
+                playlist = playlist,
+                chosen = chosen,
+                onChoose = { chosen = it },
+                onDownload = { downloads += it },
+                onBack = {},
+            )
         }
     }
 
@@ -216,7 +226,7 @@ class PlaylistScreenTest {
     }
 
     @Test
-    fun `the choice stays when the phone is turned`() {
+    fun `the search stays when the phone is turned`() {
         show(playlist(60))
         pressRow(3, "Otters holding hands")
         toTheTop()

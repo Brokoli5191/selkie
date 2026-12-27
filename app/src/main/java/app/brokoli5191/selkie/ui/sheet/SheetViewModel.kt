@@ -211,6 +211,16 @@ class SheetViewModel(
         it.copy(answer = Answer.Images.of(post, DownloadKind.Video), withImages = null)
     }
 
+    /** @param positions the videos of the playlist that somebody wants, counted from 1 */
+    fun choose(positions: Set<Int>) = mutableState.update {
+        val answer = (it.playlist as? Answer.Playlist)?.copy(chosen = positions)
+        when {
+            answer == null -> it
+            it.isAboutPlaylist -> it.copy(answer = answer)
+            else -> it.copy(wholePlaylist = answer)
+        }
+    }
+
     fun toggle(part: PostPart) = changeChoice { it.toggled(part) }
 
     fun toggleAll() = changeChoice(Answer.Images::allToggled)
