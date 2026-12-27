@@ -13,7 +13,10 @@ object Languages {
     /** Null if Selkie follows Android. */
     var chosen: Locale?
         get() = AppCompatDelegate.getApplicationLocales()[0]
-        set(value) = AppCompatDelegate.setApplicationLocales(LocaleListCompat.create(value))
+        set(value) {
+            val list = value?.let { LocaleListCompat.create(it) }
+            AppCompatDelegate.setApplicationLocales(list ?: LocaleListCompat.getEmptyLocaleList())
+        }
 
     /** Everything there is a translation for, sorted by the names that the languages have. */
     fun all(context: Context): List<Locale> {

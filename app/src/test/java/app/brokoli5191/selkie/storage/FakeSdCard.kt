@@ -11,6 +11,7 @@ import android.provider.DocumentsContract
 import android.provider.DocumentsContract.Document
 import android.provider.DocumentsProvider
 import java.io.File
+import java.io.FileNotFoundException
 import org.robolectric.Robolectric
 import org.robolectric.annotation.Implementation
 import org.robolectric.annotation.Implements
@@ -57,8 +58,11 @@ class FakeSdCard : DocumentsProvider() {
 
     override fun queryRoots(projection: Array<String>?): Cursor = MatrixCursor(emptyArray())
 
-    override fun queryDocument(id: String, projection: Array<String>?): Cursor =
-        cursorOf(listOf(fileOf(id)), projection)
+    override fun queryDocument(id: String, projection: Array<String>?): Cursor {
+        val file = fileOf(id)
+        if (!file.exists()) throw FileNotFoundException("Missing file for $id")
+        return cursorOf(listOf(file), projection)
+    }
 
     override fun queryChildDocuments(
         parentId: String,
@@ -67,14 +71,14 @@ class FakeSdCard : DocumentsProvider() {
     ): Cursor = cursorOf(fileOf(parentId).listFiles().orEmpty().asList(), projection)
 
     private fun cursorOf(files: List<File>, projection: Array<String>?): Cursor {
-        val columns = projection ?: arrayOf(Document.COLUMN_DOCUMENT_ID)
-        val cursor = MatrixCursor(columns)
+        val cursor = MatrixCursor(projection ?: COLUMNS)
         for (file in files) {
             val row = cursor.newRow()
             row.add(Document.COLUMN_DOCUMENT_ID, idOf(file))
             row.add(Document.COLUMN_DISPLAY_NAME, file.name)
             val type = if (file.isDirectory) Document.MIME_TYPE_DIR else "video/mp4"
             row.add(Document.COLUMN_MIME_TYPE, type)
+            row.add(Document.COLUMN_SIZE, file.length())
         }
         return cursor
     }
@@ -112,6 +116,13 @@ class FakeSdCard : DocumentsProvider() {
     companion object {
         private const val AUTHORITY = "app.brokoli5191.selkie.test.sdcard"
         private const val ROOT = "root"
+        private val COLUMNS =
+            arrayOf(
+                Document.COLUMN_DOCUMENT_ID,
+                Document.COLUMN_DISPLAY_NAME,
+                Document.COLUMN_MIME_TYPE,
+                Document.COLUMN_SIZE,
+            )
 
         fun insert(folder: File): FakeSdCard {
             val info =

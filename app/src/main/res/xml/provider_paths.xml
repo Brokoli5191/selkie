@@ -3,4 +3,8 @@
     <external-path
         name="external_files"
         path="." />
+    <!-- SD cards and sticks, where people can choose a folder as well -->
+    <root-path
+        name="storage"
+        path="storage/" />
 </paths>
