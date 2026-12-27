@@ -7,7 +7,10 @@ internal object Websites {
         listOf("ArtStation", "BiliBili", "Bluesky", "DeviantArt", "Facebook", "Flickr", "Imgur") +
             listOf("Instagram", "Newgrounds", "Pinterest", "Reddit", "TikTok", "Tumblr") +
             listOf("Twitter", "VK", "Weibo")
-    private val BY_CATEGORY = NAMES.associateBy(String::lowercase)
+    private val BY_CATEGORY = NAMES.associateBy(String::lowercase) + ("directlink" to NOWHERE)
+
+    /** For the address of a file. It says nothing about the website that it is on. */
+    const val NOWHERE = "Generic"
 
     /** @param category the name that gallery-dl has for the website */
     fun nameOf(category: String): String =

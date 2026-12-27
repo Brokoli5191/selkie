@@ -1,5 +1,6 @@
 package app.brokoli5191.selkie.gallery
 
+import app.brokoli5191.selkie.links.websiteName
 import app.brokoli5191.selkie.media.MediaType
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
@@ -245,6 +246,18 @@ class PostReaderTest {
         assertEquals("upjtjcx2npzz", post.id)
         assertEquals("Reddit", post.title)
         assertEquals("Reddit", post.website)
+    }
+
+    @Test
+    fun `the address of a picture has the name of the file`() {
+        val link = "https://www.example.com/images/Blue%20Bay.jpg?size=large"
+        val data =
+            """{"category": "directlink", "subcategory": "example.com", "path": "images",
+            "domain": "www.example.com", "filename": "Blue Bay", "extension": "jpg"}"""
+        val post = post("""[[2, $data], [3, "$link", $data]]""", link)
+
+        assertEquals("Blue Bay", post.title)
+        assertEquals("example.com", websiteName(post.website, link))
     }
 
     @Test

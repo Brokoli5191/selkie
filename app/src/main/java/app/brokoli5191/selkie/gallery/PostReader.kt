@@ -41,14 +41,20 @@ class PostReader(private val link: String) {
     /** The post, or null if there is nothing in it that can be downloaded. */
     fun result(): Post? {
         val first = files.firstOrNull() ?: return null
-        val website = post.text("category") ?: first.data.text("category").orEmpty()
+        val website =
+            Websites.nameOf(post.text("category") ?: first.data.text("category").orEmpty())
+        val fileName = first.data.text("filename")
         val siblings = files.groupingBy { it.type }.eachCount()
         val positions = mutableMapOf<MediaType, Int>()
         val author = post.author()
         return Post(
-            website = Websites.nameOf(website),
-            id = post.id() ?: first.data.id() ?: first.data.text("filename").orEmpty(),
-            title = post.title() ?: author ?: Websites.nameOf(website),
+            website = website,
+            id = post.id() ?: first.data.id() ?: fileName.orEmpty(),
+            title =
+                post.title()
+                    ?: author
+                    ?: fileName.takeIf { website == Websites.NOWHERE }
+                    ?: website,
             author = author.orEmpty(),
             url = files.map { it.page }.distinct().singleOrNull() ?: link,
             parts =
