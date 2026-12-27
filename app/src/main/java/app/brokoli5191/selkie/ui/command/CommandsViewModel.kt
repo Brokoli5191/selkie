@@ -2,6 +2,7 @@ package app.brokoli5191.selkie.ui.command
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import app.brokoli5191.selkie.backup.SavedCommands
 import app.brokoli5191.selkie.backup.SealBackup
 import app.brokoli5191.selkie.database.CommandDao
 import app.brokoli5191.selkie.database.objects.CommandTemplate
@@ -38,7 +39,7 @@ class CommandsViewModel(private val commands: CommandDao) : ViewModel() {
             .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
     fun add(template: CommandTemplate) {
-        viewModelScope.launch { addNew(SealBackup(listOf(template), shortcuts = emptyList())) }
+        viewModelScope.launch { addNew(SavedCommands(listOf(template), shortcuts = emptyList())) }
     }
 
     fun delete(ids: Set<Int>) {
@@ -72,17 +73,16 @@ class CommandsViewModel(private val commands: CommandDao) : ViewModel() {
      * @return null if there are no templates and no shortcuts in [text]
      */
     suspend fun import(text: String): Imported? {
-        val backup = withContext(Dispatchers.Default) { SealBackup.read(text) } ?: return null
-        if (backup.templates == null && backup.shortcuts == null) return null
-        return addNew(backup)
+        val backup = withContext(Dispatchers.Default) { SealBackup.read(text) }
+        return backup?.commands?.let { addNew(it) }
     }
 
     /** Nobody wants the half of it, and tapping twice shall not add everything twice. */
-    private suspend fun addNew(backup: SealBackup): Imported =
+    private suspend fun addNew(more: SavedCommands): Imported =
         withContext(NonCancellable) {
             adding.withLock {
-                val templates = backup.newTemplates(commands.templates().first())
-                val shortcuts = backup.newShortcuts(commands.shortcuts().first())
+                val templates = more.newTemplates(commands.templates().first())
+                val shortcuts = more.newShortcuts(commands.shortcuts().first())
                 templates.forEach { commands.save(it) }
                 shortcuts.forEach { commands.add(it) }
                 Imported(templates.size, shortcuts.size)

@@ -114,8 +114,31 @@ class Settings(private val store: SettingStore) {
 
     operator fun <T> set(setting: Setting<T>, value: T) {
         store.write(setting.key, setting.write(value))
+        changed()
+    }
+
+    private fun changed() {
         composedChanges++
         changes.update { it + 1 }
+    }
+
+    /** The stored texts of those [settings] that somebody has changed, by their keys. */
+    fun textsOf(settings: Collection<Setting<*>>): Map<String, String> = buildMap {
+        for (setting in settings) store.read(setting.key)?.let { put(setting.key, it) }
+    }
+
+    /**
+     * Brings all [settings] at once to the state in which somebody else had them.
+     *
+     * @param texts from [textsOf]. What is missing there gets its usual value again, and so does
+     *   what makes no sense.
+     */
+    fun replace(settings: Collection<Setting<*>>, texts: Map<String, String>) {
+        for (setting in settings) store.write(
+            setting.key,
+            texts[setting.key]?.takeIf(setting::accepts),
+        )
+        changed()
     }
 
     /** The setting now and whenever it changes. */

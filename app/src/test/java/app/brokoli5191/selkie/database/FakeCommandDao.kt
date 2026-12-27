@@ -28,6 +28,8 @@ class FakeCommandDao(vararg templates: CommandTemplate) : CommandDao {
         all.filter { it.id !in ids }
     }
 
+    override suspend fun clearTemplates() = templates.update { emptyList() }
+
     override fun shortcuts(): Flow<List<OptionShortcut>> = shortcuts
 
     override suspend fun add(shortcut: OptionShortcut) = shortcuts.update { it + shortcut }
@@ -35,4 +37,6 @@ class FakeCommandDao(vararg templates: CommandTemplate) : CommandDao {
     override suspend fun deleteShortcut(option: String) = shortcuts.update { all ->
         all.filter { it.option != option }
     }
+
+    override suspend fun clearShortcuts() = shortcuts.update { emptyList() }
 }

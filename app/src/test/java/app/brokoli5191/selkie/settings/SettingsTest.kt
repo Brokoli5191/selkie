@@ -1,6 +1,7 @@
 package app.brokoli5191.selkie.settings
 
 import app.brokoli5191.selkie.ui.fakeSettings
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
@@ -72,6 +73,44 @@ class SettingsTest {
         settings[Sample.Number] = 5
 
         assertEquals(listOf(8, 4, 5), heard)
+    }
+
+    @Test
+    fun `settings can move to another phone`() {
+        val there = mutableMapOf("number" to "3", "choice" to "Dark", "else" to "1")
+        val other = fakeSettings(there)
+        settings[Sample.Switch] = false
+        settings[Sample.Choice] = ThemeMode.Light
+
+        val texts = settings.textsOf(Sample.all)
+        other.replace(Sample.all, texts)
+
+        assertEquals(mapOf("switch" to "false", "choice" to "Light"), texts)
+        // A setting that nobody has changed follows the default, whatever that will be.
+        assertEquals(mapOf("switch" to "false", "choice" to "Light", "else" to "1"), there.toMap())
+    }
+
+    @Test
+    fun `nonsense from another phone counts as the default`() {
+        settings[Sample.Number] = 3
+
+        settings.replace(Sample.all, mapOf("number" to "many", "text" to "new", "switch" to "7"))
+
+        assertEquals(mapOf("text" to "new"), stored.toMap())
+    }
+
+    @Test
+    fun `whoever listens hears of many changes once`() = runTest {
+        val heard = mutableListOf<Pair<Int, String>>()
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
+            combine(settings.flow(Sample.Number), settings.flow(Sample.Text), ::Pair).toList(heard)
+        }
+
+        settings.replace(Sample.all, mapOf("number" to "4", "text" to "new"))
+
+        assertEquals(8 to "default", heard.first())
+        assertEquals(4 to "new", heard.last())
+        assertEquals(4, settings[Sample.Number])
     }
 
     @Test

@@ -14,10 +14,14 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.withContext
+import kotlinx.serialization.Serializable
+import kotlinx.serialization.Transient
 
-/** Something that was downloaded, and the files that came of it. */
+/** Something that was downloaded, and the files that came of it. A backup holds it as well. */
+@Serializable
 data class HistoryEntry(
-    val id: Int,
+    /** Every phone has its own. */
+    @Transient val id: Int = 0,
     val title: String,
     val uploader: String = "",
     /** The page of the video or post. */
@@ -55,7 +59,7 @@ data class HistoryEntry(
 }
 
 /** @param path a path, or a `content:` link if the file is on an SD card */
-data class HistoryFile(val path: String, val type: MediaType, val size: Long = 0)
+@Serializable data class HistoryFile(val path: String, val type: MediaType, val size: Long = 0)
 
 /** Remembers what was downloaded. */
 class History(
@@ -130,6 +134,17 @@ class History(
     suspend fun restore(entries: Collection<HistoryEntry>) =
         withContext(dispatcher) { dao.restore(entries.map { it.toStored() }) }
 
+    /** Adds [entries] from somewhere else, the latest first. They get IDs of their own. */
+    suspend fun addAll(entries: List<HistoryEntry>) =
+        withContext(dispatcher) { dao.addAll(entries.asReversed().map { it.toStored() }) }
+
+    /** Forgets everything and takes these [entries] instead, the latest first. */
+    suspend fun replaceWith(entries: List<HistoryEntry>) =
+        withContext(dispatcher) {
+            dao.clear()
+            addAll(entries.newTo(emptyList()))
+        }
+
     /** The files of some entries, without those that somebody has deleted. */
     suspend fun filesOf(entries: Collection<HistoryEntry>): List<String> =
         withContext(dispatcher) {
@@ -143,6 +158,28 @@ class History(
                 .filter { entry -> entry.files.none { savedFiles.exists(it.path) } }
                 .mapTo(mutableSetOf(), HistoryEntry::id)
         }
+}
+
+/**
+ * What is not among the [existing] entries, and each of them only once. It is the same download if
+ * the same task did it or if it is the same file. Without both, only the link and the title are
+ * left to compare.
+ */
+internal fun List<HistoryEntry>.newTo(existing: List<HistoryEntry>): List<HistoryEntry> {
+    val tasks = hashSetOf<String>()
+    val paths = hashSetOf<String>()
+    val others = hashSetOf<Pair<String, String>>()
+    fun isNew(entry: HistoryEntry): Boolean {
+        val isKnown =
+            if (entry.taskId == null && entry.files.isEmpty()) entry.link to entry.title in others
+            else entry.taskId in tasks || entry.files.any { it.path in paths }
+        entry.taskId?.let(tasks::add)
+        entry.files.mapTo(paths, HistoryFile::path)
+        others += entry.link to entry.title
+        return !isKnown
+    }
+    existing.forEach(::isNew)
+    return filter(::isNew)
 }
 
 private fun StoredEntry.toEntry() =

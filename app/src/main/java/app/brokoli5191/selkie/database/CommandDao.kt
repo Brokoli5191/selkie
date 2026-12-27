@@ -23,6 +23,8 @@ interface CommandDao {
     @Query("DELETE FROM CommandTemplate WHERE id IN (:ids)")
     suspend fun deleteTemplates(ids: List<Int>)
 
+    @Query("DELETE FROM CommandTemplate") suspend fun clearTemplates()
+
     @Query("SELECT * FROM OptionShortcut ORDER BY option COLLATE NOCASE")
     fun shortcuts(): Flow<List<OptionShortcut>>
 
@@ -30,4 +32,6 @@ interface CommandDao {
 
     @Query("DELETE FROM OptionShortcut WHERE option = :option")
     suspend fun deleteShortcut(option: String)
+
+    @Query("DELETE FROM OptionShortcut") suspend fun clearShortcuts()
 }

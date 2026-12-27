@@ -2,6 +2,9 @@ package app.brokoli5191.selkie.backup
 
 import app.brokoli5191.selkie.database.objects.CommandTemplate
 import app.brokoli5191.selkie.database.objects.OptionShortcut
+import app.brokoli5191.selkie.history.HistoryEntry
+import app.brokoli5191.selkie.history.HistoryFile
+import app.brokoli5191.selkie.media.MediaType
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
@@ -218,36 +221,88 @@ class SealBackupTest {
     @Test
     fun `only what is not there yet is new`() {
         val existing = listOf(songs.copy(id = 7), CommandTemplate(8, "Größe zuerst", "-S size"))
-
-        val new = templates.newTemplates(existing)
+        val commands = templates.commands!!
 
         // The same name with another command is another template.
-        assertEquals(listOf(sorting.copy(id = 0)), new)
+        assertEquals(listOf(sorting.copy(id = 0)), commands.newTemplates(existing))
         assertEquals(
             listOf("--no-mtime"),
-            templates
-                .newShortcuts(listOf(OptionShortcut(1, "--output \"%(title)s.%(ext)s\"")))
-                .map { it.option },
+            commands.newShortcuts(listOf(OptionShortcut(1, "--output \"%(title)s.%(ext)s\""))).map {
+                it.option
+            },
         )
     }
 
     @Test
     fun `nothing is new twice`() {
-        val backup =
-            SealBackup(
+        val commands =
+            SavedCommands(
                 templates = listOf(songs, songs.copy(id = 2), songs.copy(name = "Music")),
                 shortcuts = listOf(OptionShortcut(1, "-k"), OptionShortcut(2, "-k")),
             )
 
-        assertEquals(listOf("Songs", "Music"), backup.newTemplates(emptyList()).map { it.name })
-        assertEquals(listOf(OptionShortcut(0, "-k")), backup.newShortcuts(emptyList()))
+        assertEquals(listOf("Songs", "Music"), commands.newTemplates(emptyList()).map { it.name })
+        assertEquals(listOf(OptionShortcut(0, "-k")), commands.newShortcuts(emptyList()))
     }
 
     @Test
-    fun `an export of the history has no templates`() {
-        val backup = SealBackup.read(historyExport)!!
+    fun `can be restored like one of Selkie's own backups`() {
+        assertEquals(
+            Backup(commands = SavedCommands(listOf(songs, sorting), templates.shortcuts!!)),
+            templates.toBackup(),
+        )
+        assertEquals(
+            Backup(
+                history =
+                    SavedHistory(
+                        listOf(
+                            HistoryEntry(
+                                title = "First snow",
+                                uploader = "Marta Holub",
+                                url = "https://example.com/watch?v=2",
+                                thumbnailUrl = "https://example.com/2.jpg",
+                                website = "Example",
+                                files =
+                                    listOf(
+                                        HistoryFile(
+                                            "/storage/emulated/0/Download/Seal/First snow [2].mp4",
+                                            MediaType.Video,
+                                        ),
+                                    ),
+                            ),
+                            HistoryEntry(
+                                title = "Otters",
+                                uploader = "Harbour Cam",
+                                url = "https://example.com/watch?v=1",
+                                website = "Unknown",
+                                files =
+                                    listOf(
+                                        HistoryFile(
+                                            "content://com.android.externalstorage.documents/document/1",
+                                            MediaType.Video,
+                                        ),
+                                    ),
+                            ),
+                        ),
+                    ),
+            ),
+            history.toBackup(),
+        )
+    }
 
-        assertEquals(emptyList<CommandTemplate>(), backup.newTemplates(emptyList()))
-        assertEquals(emptyList<OptionShortcut>(), backup.newShortcuts(emptyList()))
+    @Test
+    fun `knows a song by its file`() {
+        fun typeOf(path: String) =
+            SealBackup(downloadHistory = listOf(SealDownload(1, "", "", "", "", path)))
+                .toBackup()
+                .history!!
+                .entries
+                .single()
+                .types
+
+        assertEquals(setOf(MediaType.Audio), typeOf("/storage/emulated/0/Music/a.opus"))
+        assertEquals(setOf(MediaType.Audio), typeOf("content://sd/tree/1/document/1%3Aa%20b.m4a"))
+        // Seal writes nothing if it does not know where the file is.
+        assertEquals(emptySet<MediaType>(), typeOf(""))
     }
 }

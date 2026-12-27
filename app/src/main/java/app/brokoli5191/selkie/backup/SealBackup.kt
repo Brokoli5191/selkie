@@ -2,6 +2,9 @@ package app.brokoli5191.selkie.backup
 
 import app.brokoli5191.selkie.database.objects.CommandTemplate
 import app.brokoli5191.selkie.database.objects.OptionShortcut
+import app.brokoli5191.selkie.history.HistoryEntry
+import app.brokoli5191.selkie.history.HistoryFile
+import app.brokoli5191.selkie.media.MediaType
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.SerializationException
 import kotlinx.serialization.json.Json
@@ -28,22 +31,18 @@ data class SealBackup(
 ) {
     fun write(): String = Format.encodeToString(this)
 
-    /**
-     * The templates that are not among the [existing] ones, each of them once and without an ID.
-     */
-    fun newTemplates(existing: List<CommandTemplate>): List<CommandTemplate> {
-        val known = existing.mapTo(mutableSetOf()) { it.name to it.template }
-        return templates
-            .orEmpty()
-            .filter { known.add(it.name to it.template) }
-            .map { it.copy(id = 0) }
-    }
+    /** Null if there is nothing about commands in it. */
+    val commands: SavedCommands?
+        get() =
+            if (templates == null && shortcuts == null) null
+            else SavedCommands(templates.orEmpty(), shortcuts.orEmpty())
 
-    /** The same for shortcuts. */
-    fun newShortcuts(existing: List<OptionShortcut>): List<OptionShortcut> {
-        val known = existing.mapTo(mutableSetOf(), OptionShortcut::option)
-        return shortcuts.orEmpty().filter { known.add(it.option) }.map { it.copy(id = 0) }
-    }
+    /** The same as one of Selkie's own backups. */
+    fun toBackup(): Backup =
+        Backup(
+            commands = commands,
+            history = downloadHistory?.let { all -> SavedHistory(all.map { it.toEntry() }) },
+        )
 
     companion object {
         private val Format = Json { prettyPrint = true }
@@ -91,6 +90,24 @@ data class SealDownload(
     /** The name that yt-dlp has for the website. */
     val extractor: String = "Unknown",
 )
+
+private fun SealDownload.toEntry() =
+    HistoryEntry(
+        title = videoTitle,
+        uploader = videoAuthor,
+        url = videoUrl,
+        thumbnailUrl = thumbnailUrl,
+        website = extractor,
+        files =
+            if (videoPath.isEmpty()) emptyList()
+            else
+                listOf(
+                    HistoryFile(
+                        path = videoPath,
+                        type = MediaType.ofFile(videoPath) ?: MediaType.Video,
+                    ),
+                ),
+    )
 
 private fun <T : Any> JsonObject.list(name: String, read: (JsonObject) -> T?): List<T>? =
     (get(name) as? JsonArray)?.entries(read)

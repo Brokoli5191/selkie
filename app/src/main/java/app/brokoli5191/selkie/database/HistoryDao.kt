@@ -41,6 +41,17 @@ interface HistoryDao {
         insert(entry.files.map { it.copy(entryId = id) })
     }
 
+    /** Adds entries that come from somewhere else. The last one is the latest. */
+    @Transaction
+    suspend fun addAll(entries: List<StoredEntry>) {
+        for (entry in entries) {
+            val id = insert(entry.info.copy(id = 0)).toInt()
+            insert(entry.files.map { it.copy(id = 0, entryId = id) })
+        }
+    }
+
+    @Query("DELETE FROM DownloadedVideoInfo") suspend fun clear()
+
     /** Puts back what was deleted a moment ago, with the IDs that it had. */
     @Transaction
     suspend fun restore(entries: List<StoredEntry>) {

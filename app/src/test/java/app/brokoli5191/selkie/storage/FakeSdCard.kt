@@ -47,6 +47,12 @@ class FakeSdCard : DocumentsProvider() {
 
     val tree: Uri = DocumentsContract.buildTreeDocumentUri(AUTHORITY, ROOT)
 
+    /** What the file picker gives back for a file. */
+    fun newDocument(name: String, content: ByteArray = ByteArray(0)): Uri {
+        File(folder, name).writeBytes(content)
+        return DocumentsContract.buildDocumentUriUsingTree(tree, "$ROOT/$name")
+    }
+
     fun paths(): Set<String> =
         folder.walk().filter(File::isFile).map { it.relativeTo(folder).path }.toSet()
 

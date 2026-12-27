@@ -29,6 +29,8 @@ class FakeHistoryDao : HistoryDao {
         return id.toLong()
     }
 
+    override suspend fun clear() = entries.update { emptyList() }
+
     override suspend fun insertAll(infos: List<DownloadedVideoInfo>) = infos.forEach { insert(it) }
 
     override suspend fun insert(files: List<DownloadedFile>) {

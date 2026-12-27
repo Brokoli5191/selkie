@@ -49,6 +49,61 @@ class HistoryTest {
 
     private suspend fun entries() = history.entries.first()
 
+    private fun foreign(title: String, taskId: String? = null, vararg paths: String) =
+        HistoryEntry(
+            title = title,
+            url = "https://example.com/$title",
+            taskId = taskId,
+            files = paths.map { HistoryFile(it, MediaType.Video) },
+        )
+
+    @Test
+    fun `entries of another phone get their own IDs here`() = runTest {
+        add("Lanterns", file("Lanterns.mp4"))
+        val other =
+            listOf(
+                foreign("Kestrel", "2", "/storage/emulated/0/a.mp4", "/storage/emulated/0/b.mp4"),
+                foreign("Otters", "1"),
+            )
+
+        history.addAll(other)
+
+        // Nobody knows when they were downloaded, but which one came first.
+        assertEquals(listOf("Lanterns", "Kestrel", "Otters"), titles())
+        assertEquals(other, entries().drop(1).map { it.copy(id = 0) })
+        assertEquals(3, entries().map { it.id }.toSet().size)
+    }
+
+    @Test
+    fun `other entries can take the place of everything`() = runTest {
+        add("Lanterns", file("Lanterns.mp4"))
+        val other = listOf(foreign("Kestrel", "2"), foreign("Otters", "1"))
+
+        history.replaceWith(other + other)
+
+        assertEquals(other, entries().map { it.copy(id = 0) })
+        history.replaceWith(emptyList())
+        assertEquals(emptyList<String>(), titles())
+    }
+
+    @Test
+    fun `knows a download from another phone by its task or its file`() {
+        val existing =
+            listOf(foreign("a", "1", "/a.mp4"), foreign("b", null, "/b.mp4"), foreign("c"))
+        fun isNew(entry: HistoryEntry) = listOf(entry).newTo(existing).isNotEmpty()
+
+        assertFalse(isNew(foreign("another name", "1", "/another.mp4")))
+        assertFalse(isNew(foreign("another name", "2", "/b.mp4")))
+        assertFalse(isNew(foreign("c")))
+        // Somebody has downloaded it again.
+        assertTrue(isNew(foreign("a", "2", "/another.mp4")))
+        assertTrue(isNew(foreign("d")))
+        assertEquals(
+            listOf("d"),
+            listOf(foreign("d"), foreign("d")).newTo(existing).map { it.title },
+        )
+    }
+
     private suspend fun titles() = entries().map { it.title }
 
     @Test
