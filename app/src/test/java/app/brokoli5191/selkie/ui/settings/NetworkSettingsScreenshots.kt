@@ -10,6 +10,7 @@ import app.brokoli5191.selkie.settings.Connection
 import app.brokoli5191.selkie.ui.Look
 import app.brokoli5191.selkie.ui.ScreenshotTest
 import app.brokoli5191.selkie.ui.fakeSettings
+import app.brokoli5191.selkie.ui.press
 import app.brokoli5191.selkie.ui.theme.SelkieTheme
 import app.brokoli5191.selkie.ui.theme.selkieColors
 import org.junit.Before

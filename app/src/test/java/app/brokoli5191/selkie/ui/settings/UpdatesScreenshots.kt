@@ -9,6 +9,7 @@ import app.brokoli5191.selkie.ui.Look
 import app.brokoli5191.selkie.ui.ScreenshotTest
 import app.brokoli5191.selkie.ui.fakeSettings
 import app.brokoli5191.selkie.ui.nobody
+import app.brokoli5191.selkie.ui.press
 import app.brokoli5191.selkie.update.AppUpdates.Apk
 import app.brokoli5191.selkie.update.AppVersion
 import app.brokoli5191.selkie.update.AvailableUpdate

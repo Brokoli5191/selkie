@@ -11,6 +11,7 @@ import app.brokoli5191.selkie.ui.Look
 import app.brokoli5191.selkie.ui.ScreenshotTest
 import app.brokoli5191.selkie.ui.fakeSettings
 import app.brokoli5191.selkie.ui.nobody
+import app.brokoli5191.selkie.ui.press
 import app.brokoli5191.selkie.ui.theme.SelkieTheme
 import app.brokoli5191.selkie.ui.theme.selkieColors
 import java.util.Locale

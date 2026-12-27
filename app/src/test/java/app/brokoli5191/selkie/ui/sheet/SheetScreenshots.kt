@@ -2,7 +2,6 @@ package app.brokoli5191.selkie.ui.sheet
 
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
-import androidx.compose.ui.test.performClick
 import app.brokoli5191.selkie.database.objects.CommandTemplate
 import app.brokoli5191.selkie.download.DownloadPreferences
 import app.brokoli5191.selkie.download.Format
@@ -18,6 +17,7 @@ import app.brokoli5191.selkie.ui.ScreenshotTest
 import app.brokoli5191.selkie.ui.component.experimental.Sheet
 import app.brokoli5191.selkie.ui.fakeSettings
 import app.brokoli5191.selkie.ui.nobody
+import app.brokoli5191.selkie.ui.press
 import app.brokoli5191.selkie.ui.sheet.SheetState.Step
 import app.brokoli5191.selkie.ui.theme.SelkieTheme
 import app.brokoli5191.selkie.ui.theme.selkieColors
@@ -77,8 +77,8 @@ class SheetScreenshots(look: Look) : ScreenshotTest(look) {
                 }
             }
         }
-        if (isOpen) compose.onNodeWithContentDescription("More options").performClick()
-        if (press != null) compose.onNodeWithText(press).performClick()
+        if (isOpen) compose.onNodeWithContentDescription("More options").press()
+        if (press != null) compose.onNodeWithText(press).press()
         photograph("sheet/$name")
     }
 

@@ -15,6 +15,10 @@ import java.lang.reflect.Proxy
 /** Downloads for the pictures. Nobody has ever made any of these videos. */
 object Samples {
     private const val MB = 1_000_000L
+    private const val DAY = 24 * 60 * 60 * 1000L
+
+    /** Today at noon, because at midnight every picture would depend on the moment. */
+    private val noon = System.currentTimeMillis().let { it - it % DAY + DAY / 2 }
 
     fun task(
         title: String,
@@ -64,7 +68,7 @@ object Samples {
         uploader: String,
         type: MediaType = MediaType.Video,
         megabytes: Int = 84,
-        finishedAt: Long? = System.currentTimeMillis(),
+        finishedAt: Long? = noon - id,
         picture: String = if (type == MediaType.Audio) "cover $title" else "wide $title",
         files: Int = 1,
     ) =
@@ -121,7 +125,7 @@ object Samples {
                 title = "Sourdough without a scale",
                 uploader = "Kitchen Table",
                 megabytes = 131,
-                finishedAt = System.currentTimeMillis() - 24 * 60 * 60 * 1000,
+                finishedAt = noon - DAY,
             ),
         )
 }
