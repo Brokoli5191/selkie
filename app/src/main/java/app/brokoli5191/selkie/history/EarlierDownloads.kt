@@ -84,17 +84,22 @@ class EarlierDownloads(entries: List<HistoryEntry>) {
                 .toSet()
 
         /** Null if there is none, or if something else can have the same. */
-        fun idOf(website: String, id: String): String? {
-            val name = website.lowercase()
-            val isUnique = name !in WITHOUT_IDS && !name.endsWith("embed") && id.isNotEmpty()
-            return if (isUnique) "$name $id" else null
-        }
-
-        /** For these, and for videos embedded in any website, the ID is the name of the file. */
-        val WITHOUT_IDS = setOf("", "generic", "unknown", "rtmp", "mms")
+        fun idOf(website: String, id: String): String? =
+            if (hasIds(website) && id.isNotEmpty()) "${website.lowercase()} $id" else null
 
         /** Everything that somebody shows on Instagram at the moment, which is new every day. */
         val ALL_STORIES =
             Regex("""^https://instagram\.com/stories/(?!highlights/)[^/?#]+(?:[?#]|$)""")
     }
 }
+
+/**
+ * Whether the videos of a [website] have IDs of its own. For all others, and for videos embedded in
+ * any website, yt-dlp takes the name of the file.
+ */
+internal fun hasIds(website: String): Boolean {
+    val name = website.lowercase()
+    return name !in WITHOUT_IDS && !name.endsWith("embed")
+}
+
+private val WITHOUT_IDS = setOf("", "generic", "unknown", "rtmp", "mms")

@@ -134,6 +134,21 @@ class DownloadArchiveTest {
     }
 
     @Test
+    fun `the name of a file can stand for an ID`() {
+        val lines =
+            listOf(
+                "archiveorg music-of-russia_a-askaryan/disc1/01.01. Bells Of Rostov.mp3",
+                "html5mediaembed My Holiday Trip-1",
+                "rtmp Evening News",
+            )
+
+        assertEquals(
+            entries(*lines.toTypedArray()).asReversed(),
+            archiveEntriesIn(lines.joinToString("\n")),
+        )
+    }
+
+    @Test
     fun `other lines are no entries`() {
         val lines =
             listOf(
