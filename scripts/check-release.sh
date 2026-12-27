@@ -28,6 +28,10 @@ for abi in universal armeabi-v7a arm64-v8a x86 x86_64; do
   package=${badging%%$'\n'*}
   expected="package: name='app.brokoli5191.selkie' versionCode='$((base + index))' versionName='$version'"
   [[ $package == "$expected"* ]] || fail "$apk says $package, expected $expected"
+  processors=$abi
+  [[ $abi == universal ]] && processors="arm64-v8a armeabi-v7a x86 x86_64"
+  code=$(grep "^native-code:" <<< "$badging" | tr -d "'") || fail "$apk has no native code"
+  [[ $code == "native-code: $processors" ]] || fail "$apk has $code, expected $processors"
   echo "$apk: $((base + index)), $(grep -m1 "certificate SHA-256" <<< "$certificates")"
   index=$((index + 1))
 done
