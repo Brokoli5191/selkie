@@ -55,10 +55,8 @@ class SystemProcessRunner(private val processTree: ProcessTree = ProcessTree()) 
                 try {
                     awaitCancellation()
                 } finally {
-                    if (process.isRunning()) {
-                        processTree.stop(marker)
-                        process.destroy()
-                    }
+                    processTree.stop(marker)
+                    if (process.isRunning()) process.destroy()
                 }
             }
 
@@ -70,6 +68,10 @@ class SystemProcessRunner(private val processTree: ProcessTree = ProcessTree()) 
             val stdout = async(Dispatchers.IO) { process.inputStream.collect(keep) }
             val stderr = async(Dispatchers.IO) { process.errorStream.collect(keep) }
             val exitCode = withContext(Dispatchers.IO) { process.waitFor() }
+            // Its helpers can outlive it, for example if Android stops only the program itself.
+            // They
+            // also hold its output open, so there would be no end of it.
+            withContext(Dispatchers.IO) { processTree.stop(marker) }
             ProcessOutput(exitCode, stdout.await(), stderr.await())
         } finally {
             stopper.cancel()

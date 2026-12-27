@@ -1,6 +1,8 @@
 package app.brokoli5191.selkie.net
 
+import app.brokoli5191.selkie.storage.sync
 import java.io.File
+import java.io.FileOutputStream
 import java.io.IOException
 import java.security.MessageDigest
 import kotlinx.coroutines.Dispatchers
@@ -30,7 +32,7 @@ suspend fun OkHttpClient.download(
         val partial = File(target.path + ".part")
         try {
             val digest = MessageDigest.getInstance("SHA-256")
-            newCall(Request.Builder().url(url).build()).execute().use { response ->
+            send(Request.Builder().url(url).build()) { response ->
                 if (!response.isSuccessful) {
                     throw IOException("${response.request.url.host} answered ${response.code}")
                 }
@@ -38,7 +40,7 @@ suspend fun OkHttpClient.download(
                 var written = 0L
                 var percent = 0
                 partial.parentFile?.mkdirs()
-                partial.outputStream().use { output ->
+                FileOutputStream(partial).use { output ->
                     val input = response.body.byteStream()
                     val buffer = ByteArray(BUFFER_SIZE)
                     while (true) {
@@ -54,6 +56,7 @@ suspend fun OkHttpClient.download(
                             onProgress(percent)
                         }
                     }
+                    output.sync()
                 }
                 val expected = size ?: total
                 if (expected > 0 && written != expected) {
@@ -64,7 +67,6 @@ suspend fun OkHttpClient.download(
             if (sha256 != null && !sha256.equals(actual, ignoreCase = true)) {
                 throw IOException("The checksum of ${target.name} does not match")
             }
-            target.delete()
             if (!partial.renameTo(target)) throw IOException("Could not write $target")
         } finally {
             partial.delete()

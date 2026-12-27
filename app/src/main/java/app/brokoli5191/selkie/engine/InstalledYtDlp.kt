@@ -1,6 +1,9 @@
 package app.brokoli5191.selkie.engine
 
+import app.brokoli5191.selkie.storage.sync
+import app.brokoli5191.selkie.storage.writeAtomically
 import java.io.File
+import java.io.FileOutputStream
 import java.io.IOException
 import java.io.InputStream
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -19,8 +22,9 @@ class InstalledYtDlp(private val file: File) {
     fun replace(candidate: File, version: String) {
         file.parentFile?.mkdirs()
         if (!candidate.renameTo(file)) throw IOException("Could not replace $file")
-        versionFile.writeText(version)
         mutableVersion.value = version
+        // If this fails, the same version is downloaded a second time some day, and that is all.
+        runCatching { versionFile.writeAtomically(version) }
     }
 
     /**
@@ -31,7 +35,12 @@ class InstalledYtDlp(private val file: File) {
         if (file.exists() && compareYtDlpVersions(version.value, bundledVersion) >= 0) return
         val candidate = File(file.path + ".new")
         candidate.parentFile?.mkdirs()
-        open().use { input -> candidate.outputStream().use(input::copyTo) }
+        open().use { input ->
+            FileOutputStream(candidate).use { output ->
+                input.copyTo(output)
+                output.sync()
+            }
+        }
         replace(candidate, bundledVersion)
     }
 

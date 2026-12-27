@@ -1,8 +1,7 @@
 package app.brokoli5191.selkie.engine
 
+import app.brokoli5191.selkie.net.send
 import java.io.IOException
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.withContext
 import okhttp3.OkHttpClient
 import okhttp3.Request
 import okhttp3.Response
@@ -26,20 +25,19 @@ class YtDlpReleases(
     private val project: String = "https://github.com/yt-dlp",
 ) {
     /** @throws IOException if there is no answer or none that makes sense */
-    suspend fun latest(channel: YtDlpChannel): YtDlpRelease =
-        withContext(Dispatchers.IO) {
-            val releases = "$project/${channel.repository}/releases"
-            val request = Request.Builder().url("$releases/latest/download/$CHECKSUMS").build()
-            http.newCall(request).execute().use { response ->
-                if (!response.isSuccessful) throw IOException("GitHub answered ${response.code}")
-                val version = response.version() ?: throw IOException("No version in the answer")
-                val sha256 =
-                    response.body.string().lineSequence().firstNotNullOfOrNull { line ->
-                        CHECKSUM.matchEntire(line.trim())?.groupValues?.get(1)
-                    } ?: throw IOException("No checksum for $FILE in the answer")
-                YtDlpRelease(version, "$releases/download/$version/$FILE", sha256)
-            }
+    suspend fun latest(channel: YtDlpChannel): YtDlpRelease {
+        val releases = "$project/${channel.repository}/releases"
+        val request = Request.Builder().url("$releases/latest/download/$CHECKSUMS").build()
+        return http.send(request) { response ->
+            if (!response.isSuccessful) throw IOException("GitHub answered ${response.code}")
+            val version = response.version() ?: throw IOException("No version in the answer")
+            val sha256 =
+                response.body.string().lineSequence().firstNotNullOfOrNull { line ->
+                    CHECKSUM.matchEntire(line.trim())?.groupValues?.get(1)
+                } ?: throw IOException("No checksum for $FILE in the answer")
+            YtDlpRelease(version, "$releases/download/$version/$FILE", sha256)
         }
+    }
 
     /** GitHub redirects from `latest` to the release, whose address contains its tag. */
     private fun Response.version(): String? =

@@ -1,0 +1,166 @@
+package app.brokoli5191.selkie.engine
+
+import java.io.File
+import java.io.IOException
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.async
+import kotlinx.coroutines.cancelAndJoin
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.runCurrent
+import kotlinx.coroutines.test.runTest
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+@OptIn(ExperimentalCoroutinesApi::class)
+class PythonYtDlpTest {
+    private val runtime =
+        PythonRuntime(File("/native"), File("/packages"), File("/engine/yt-dlp"), File("/tmp"))
+    private val gate = YtDlpGate()
+    private val processes = FakeProcessRunner { command, _ -> answer(command) }
+
+    private var answer: suspend (command: List<String>) -> ProcessOutput = { ProcessOutput(0) }
+    private var prepare: suspend () -> Unit = {}
+
+    private val ytDlp =
+        PythonYtDlp(processes, runtime, gate, File("/data/cache/yt-dlp")) { prepare() }
+
+    /** The value that follows an option on the command line. */
+    private fun List<String>.valueOf(option: String): String {
+        assertEquals("$option stands there once", 1, count { it == option })
+        return this[indexOf(option) + 1]
+    }
+
+    @Test
+    fun `starts the installed file with Python and the environment for it`() = runTest {
+        ytDlp.run(listOf("--dump-json", "https://example.invalid"))
+
+        assertEquals(
+            listOf("/native/libpython.so", "/engine/yt-dlp"),
+            processes.commands[0].take(2),
+        )
+        assertEquals(runtime.environment, processes.environments.single())
+    }
+
+    @Test
+    fun `every request gets the cache folder and the programs that help yt-dlp`() = runTest {
+        ytDlp.run(listOf("https://example.invalid/1"))
+        ytDlp.run(emptyList())
+
+        assertEquals(2, processes.commands.size)
+        processes.commands.forEach { command ->
+            assertEquals("/data/cache/yt-dlp", command.valueOf("--cache-dir"))
+            assertEquals("quickjs:/native/libqjs.so", command.valueOf("--js-runtimes"))
+            assertEquals("/native/libffmpeg.so", command.valueOf("--ffmpeg-location"))
+        }
+    }
+
+    @Test
+    fun `never reads a configuration that another app could have written`() = runTest {
+        ytDlp.run(listOf("-P", "/sdcard/Download"))
+
+        assertTrue("--ignore-config" in processes.commands.single())
+    }
+
+    @Test
+    fun `the arguments of the caller come last and unchanged`() = runTest {
+        // What stands later wins, so a custom command can replace what is added here.
+        val arguments = listOf("--no-cache-dir", "-o", "%(title)s \"x\".%(ext)s", "--", "-abc")
+
+        ytDlp.run(arguments)
+
+        assertEquals(arguments, processes.commands.single().takeLast(arguments.size))
+    }
+
+    @Test
+    fun `a new process waits while yt-dlp is being replaced`() = runTest {
+        val copied = CompletableDeferred<Unit>()
+        launch { gate.replace { copied.await() } }
+        runCurrent()
+
+        val run = async { ytDlp.run(emptyList()) }
+        runCurrent()
+        assertTrue(processes.commands.isEmpty())
+
+        copied.complete(Unit)
+        assertTrue(run.await().succeeded)
+    }
+
+    @Test
+    fun `yt-dlp is not replaced before its process has ended`() = runTest {
+        val process = CompletableDeferred<ProcessOutput>()
+        answer = { process.await() }
+        launch { ytDlp.run(emptyList()) }
+        runCurrent()
+
+        var replaced = false
+        launch { gate.replace { replaced = true } }
+        runCurrent()
+        assertFalse(replaced)
+
+        process.complete(ProcessOutput(1))
+        runCurrent()
+        assertTrue(replaced)
+    }
+
+    @Test
+    fun `a program that cannot be started does not block updates`() = runTest {
+        answer = { throw IOException("Cannot run program") }
+
+        assertTrue(runCatching { ytDlp.run(emptyList()) }.exceptionOrNull() is IOException)
+
+        assertEquals("replaced", gate.replace { "replaced" })
+    }
+
+    @Test
+    fun `nothing starts before the programs are unpacked`() = runTest {
+        val unpacked = CompletableDeferred<Unit>()
+        prepare = { unpacked.await() }
+
+        val run = launch { ytDlp.run(emptyList()) }
+        runCurrent()
+        assertTrue(processes.commands.isEmpty())
+
+        unpacked.complete(Unit)
+        run.join()
+        assertEquals(1, processes.commands.size)
+    }
+
+    @Test
+    fun `canceling while the programs are unpacked starts nothing`() = runTest {
+        prepare = { CompletableDeferred<Unit>().await() }
+        val run = launch { ytDlp.run(emptyList()) }
+        runCurrent()
+
+        run.cancelAndJoin()
+
+        assertTrue(processes.commands.isEmpty())
+        assertEquals("replaced", gate.replace { "replaced" })
+    }
+
+    @Test
+    fun `another file can be checked while a download is running`() = runTest {
+        answer = { command ->
+            if ("--version" in command) ProcessOutput(0, "2026.12.12")
+            else CompletableDeferred<ProcessOutput>().await()
+        }
+        val download = launch { ytDlp.run(listOf("https://example.invalid")) }
+        runCurrent()
+
+        assertTrue(ytDlp.starts(File("/cache/candidate")))
+
+        val expected = listOf("/native/libpython.so", "/cache/candidate", "--version")
+        assertEquals(expected, processes.commands.last())
+        assertEquals(runtime.environment, processes.environments.last())
+        download.cancel()
+    }
+
+    @Test
+    fun `a file that ends with an error does not start`() = runTest {
+        answer = { ProcessOutput(1, stderr = "ImportError: You are using an unsupported version") }
+
+        assertFalse(ytDlp.starts(File("/cache/candidate")))
+    }
+}
