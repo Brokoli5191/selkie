@@ -60,6 +60,7 @@ class PythonGalleryDl(
     ): ProcessOutput {
         prepare()
         return installed.use { packages ->
+            installed.home.mkdirs()
             // gallery-dl leaves some videos to yt-dlp, which it reads from the file in use.
             gate.use {
                 supervise(limit, onLine) { python(packages, MODULE + arguments, answer, it) }

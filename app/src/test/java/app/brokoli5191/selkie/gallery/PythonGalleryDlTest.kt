@@ -68,6 +68,15 @@ class PythonGalleryDlTest {
     }
 
     @Test
+    fun `gallery-dl has a home of its own to write to`() = runTest {
+        assertFalse(installed.home.exists())
+
+        galleryDl.run(emptyList())
+
+        assertTrue(installed.home.isDirectory)
+    }
+
+    @Test
     fun `without an installation nothing is started`() = runTest {
         installed.remove()
 

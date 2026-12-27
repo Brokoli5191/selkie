@@ -1,5 +1,7 @@
 package app.brokoli5191.selkie.gallery
 
+import app.brokoli5191.selkie.net.DamagedException
+import app.brokoli5191.selkie.net.RefusedException
 import app.brokoli5191.selkie.net.send
 import java.io.IOException
 import kotlinx.serialization.SerialName
@@ -70,11 +72,11 @@ class PyPi(private val http: OkHttpClient, private val address: String = "https:
     ): T {
         val request = Request.Builder().url(url).header("Accept", accept).build()
         return http.send(request) { response ->
-            if (!response.isSuccessful) throw IOException("PyPI answered ${response.code}")
+            if (!response.isSuccessful) throw RefusedException("pypi.org", response.code)
             try {
                 json.decodeFromString<T>(response.body.string())
             } catch (e: SerializationException) {
-                throw IOException("PyPI sent something unexpected", e)
+                throw DamagedException("pypi.org has sent something unexpected: ${e.message}")
             }
         }
     }

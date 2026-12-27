@@ -1,5 +1,6 @@
 package app.brokoli5191.selkie.gallery
 
+import app.brokoli5191.selkie.update.UpdateProblem
 import java.io.IOException
 import kotlinx.coroutines.runBlocking
 import okhttp3.OkHttpClient
@@ -143,13 +144,17 @@ class PyPiTest {
 
     @Test
     fun `a broken answer is an error like a missing one`() {
-        assertThrows(IOException::class.java) { resolve("gallery-dl") }
+        fun problem() = UpdateProblem.of(failureOf { resolve("gallery-dl") })
+        assertEquals(UpdateProblem.Refused, problem())
 
         publishAll()
         pyPi.intercept = { MockResponse().setBody("<html>Sign in to this hotspot</html>") }
-        assertThrows(IOException::class.java) { resolve("gallery-dl") }
+        assertEquals(UpdateProblem.Damaged, problem())
 
         pyPi.goOffline()
-        assertThrows(IOException::class.java) { resolve("gallery-dl") }
+        assertEquals(UpdateProblem.Offline, problem())
     }
+
+    private fun failureOf(block: () -> Unit): IOException =
+        assertThrows(IOException::class.java) { block() }
 }
