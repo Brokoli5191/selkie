@@ -1,0 +1,123 @@
+package app.brokoli5191.selkie.links
+
+import org.junit.Assert.assertEquals
+import org.junit.Test
+
+class LinkDetectorTest {
+    private fun check(text: String, vararg links: String) =
+        assertEquals(links.asList(), findLinks(text))
+
+    @Test
+    fun `finds a single link`() {
+        check("https://youtu.be/dQw4w9WgXcQ", "https://youtu.be/dQw4w9WgXcQ")
+        check("  http://example.com \n", "http://example.com")
+    }
+
+    @Test
+    fun `finds links between words, spaces and lines`() {
+        check(
+            """
+            Look at this: https://vm.tiktok.com/ZMabc/ and
+            https://www.instagram.com/p/Cabc_-1/?img_index=2	https://x.com/user/status/1
+            """
+                .trimIndent(),
+            "https://vm.tiktok.com/ZMabc/",
+            "https://www.instagram.com/p/Cabc_-1/?img_index=2",
+            "https://x.com/user/status/1",
+        )
+    }
+
+    @Test
+    fun `every link comes once`() {
+        check(
+            "https://example.com/a https://example.com/b https://example.com/a",
+            "https://example.com/a",
+            "https://example.com/b",
+        )
+    }
+
+    @Test
+    fun `leaves the sentence alone`() {
+        check("Watch https://example.com/a.", "https://example.com/a")
+        check("Really (https://example.com/a)?!", "https://example.com/a")
+        check("„https://example.com/a“, she said", "https://example.com/a")
+        check("[text](https://example.com/a)", "https://example.com/a")
+        check(
+            "<https://example.com/a>; <https://example.com/b>",
+            "https://example.com/a",
+            "https://example.com/b",
+        )
+        check("*https://example.com/a*", "https://example.com/a")
+        check("https://example.com/a...", "https://example.com/a")
+        check("7.89 复制打开抖音 https://v.douyin.com/iRNBho5m/ 复制此链接", "https://v.douyin.com/iRNBho5m/")
+        check("看看 http://xhslink.com/abcD，复制本条信息", "http://xhslink.com/abcD")
+    }
+
+    @Test
+    fun `keeps what belongs to a link`() {
+        check(
+            "https://en.wikipedia.org/wiki/Seal_(disambiguation)",
+            "https://en.wikipedia.org/wiki/Seal_(disambiguation)",
+        )
+        check(
+            "https://de.wikipedia.org/wiki/Österreich",
+            "https://de.wikipedia.org/wiki/Österreich",
+        )
+        check(
+            "https://example.com/a?b=c,d;e&f=%20!g#h:i",
+            "https://example.com/a?b=c,d;e&f=%20!g#h:i",
+        )
+        check("https://user:secret@example.com:8080/", "https://user:secret@example.com:8080/")
+        check("http://[2001:db8::1]:8080/a", "http://[2001:db8::1]:8080/a")
+        check("HTTPS://Example.com/A", "HTTPS://Example.com/A")
+    }
+
+    @Test
+    fun `a link in a link is one link`() {
+        check(
+            "https://web.archive.org/web/2020/https://example.com/a",
+            "https://web.archive.org/web/2020/https://example.com/a",
+        )
+        check("https://example.com/?u=https://a.com/b", "https://example.com/?u=https://a.com/b")
+    }
+
+    @Test
+    fun `takes links apart that have nothing in between`() {
+        check(
+            "https://youtu.be/dQw4w9WgXcQhttps://youtu.be/9bZkp7q19f0",
+            "https://youtu.be/dQw4w9WgXcQ",
+            "https://youtu.be/9bZkp7q19f0",
+        )
+    }
+
+    @Test
+    fun `understands links without a beginning`() {
+        check("www.youtube.com/watch?v=abc", "https://www.youtube.com/watch?v=abc")
+        check(
+            "youtu.be/abc, youtube.com/shorts/x",
+            "https://youtu.be/abc",
+            "https://youtube.com/shorts/x",
+        )
+        check("www.example.com", "https://www.example.com")
+    }
+
+    @Test
+    fun `finds nothing where there is no link`() {
+        check("")
+        check("Hello, how are you?")
+        check("https://")
+        check("http:// example")
+        check("somebody@example.com/abc")
+        check("ftp://example.com/a")
+        check("1.5/2 and/or z.B./etc file.txt")
+        check("example.com")
+    }
+
+    @Test
+    fun `copes with a very long text`() {
+        val links = (1..5000).map { "https://example.com/$it" }
+        val text = links.joinToString(" and then ")
+        assertEquals(links, findLinks(text + "(".repeat(50_000)))
+        assertEquals(links, findLinks(text + ")".repeat(50_000)))
+    }
+}

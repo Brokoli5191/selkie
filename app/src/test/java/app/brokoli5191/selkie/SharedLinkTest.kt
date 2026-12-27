@@ -1,26 +1,30 @@
 package app.brokoli5191.selkie
 
-import android.app.Activity
 import android.app.Application
+import android.content.ComponentName
 import android.content.Intent
+import android.content.pm.PackageManager
 import android.os.Bundle
 import androidx.core.net.toUri
 import androidx.test.core.app.ApplicationProvider
-import app.brokoli5191.selkie.download.ConnectionSettings
-import app.brokoli5191.selkie.download.Connections
+import app.brokoli5191.selkie.cookies.CookieStore
+import app.brokoli5191.selkie.database.FakeCommandDao
+import app.brokoli5191.selkie.download.FakeConnections
 import app.brokoli5191.selkie.download.FakeYtDlp
 import app.brokoli5191.selkie.download.MediaLookup
 import app.brokoli5191.selkie.download.YtDlpArguments
+import app.brokoli5191.selkie.service.DownloadNotifications
+import app.brokoli5191.selkie.service.QueueObserver
 import app.brokoli5191.selkie.service.TestQueue
+import app.brokoli5191.selkie.settings.Behavior
+import app.brokoli5191.selkie.settings.DownloadSettings
 import app.brokoli5191.selkie.ui.fakeSettings
-import app.brokoli5191.selkie.ui.page.download.configure.DownloadDialogViewModel
-import app.brokoli5191.selkie.ui.page.download.configure.DownloadDialogViewModel.Action
-import app.brokoli5191.selkie.ui.page.download.configure.DownloadDialogViewModel.SheetState
+import app.brokoli5191.selkie.ui.sheet.SheetState
+import app.brokoli5191.selkie.ui.sheet.SheetViewModel
 import java.io.File
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Job
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
@@ -33,22 +37,20 @@ import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.android.controller.ActivityController
 
-/** The activities are only created here. What they show needs settings that do not load on a PC. */
 @RunWith(RobolectricTestRunner::class)
 class SharedLinkTest {
     private val application: Application = ApplicationProvider.getApplicationContext()
     private val queue = TestQueue()
-    private var viewModel: DownloadDialogViewModel? = null
+    private val settings = fakeSettings()
+    private var viewModel: SheetViewModel? = null
 
     @Before
     fun setUp() {
-        App.context = application
-        // Canceled, so that nobody looks for updates.
-        App.applicationScope = CoroutineScope(Job().apply { cancel() })
         startKoin {
             modules(
                 module {
-                    single { fakeSettings() }
+                    single { settings }
+                    single { QueueObserver(application, queue.downloader, notifications()) }
                     viewModel { createViewModel().also { viewModel = it } }
                 },
             )
@@ -61,57 +63,58 @@ class SharedLinkTest {
         queue.close()
     }
 
-    private fun createViewModel(): DownloadDialogViewModel {
-        val connections =
-            object : Connections {
-                override suspend fun <T> use(block: suspend (ConnectionSettings) -> T): T =
-                    block(ConnectionSettings())
-            }
-        val lookup =
-            MediaLookup(
-                ytDlp = FakeYtDlp { _, _ -> error("not here") },
-                arguments = YtDlpArguments("") { false },
-                connections = connections,
-                folder = File(application.cacheDir, "lookups"),
-            )
-        return DownloadDialogViewModel(queue.downloader, lookup)
+    private fun notifications() = DownloadNotifications(application) { true }
+
+    private fun createViewModel(): SheetViewModel {
+        val archive = File(application.cacheDir, "archive")
+        return SheetViewModel(
+            lookup =
+                MediaLookup(
+                    ytDlp = FakeYtDlp { _, _ -> error("not here") },
+                    arguments = YtDlpArguments("") { false },
+                    connections = FakeConnections(),
+                    folder = File(application.cacheDir, "lookups"),
+                ),
+            downloader = queue.downloader,
+            settings = settings,
+            downloadSettings = DownloadSettings(settings, CookieStore(application), archive),
+            commands = FakeCommandDao(),
+        )
     }
 
     private fun share(text: String) =
         Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, text)
 
-    private inline fun <reified T : Activity> open(
+    private fun open(
         intent: Intent,
         state: Bundle? = null,
-    ): ActivityController<T> = Robolectric.buildActivity(T::class.java, intent).create(state)
+    ): ActivityController<QuickDownloadActivity> =
+        Robolectric.buildActivity(QuickDownloadActivity::class.java, intent).create(state)
 
     /** The links on the sheet, or null if there is no sheet for them. */
     private val offered: List<String>?
-        get() =
-            viewModel
-                ?.takeUnless { it.isIdle }
-                ?.let { it.sheetStateFlow.value as? SheetState.Configure }
-                ?.urlList
+        get() = viewModel?.state?.value?.takeIf { it.step == SheetState.Step.Options }?.links
+
+    private val queued: List<String>
+        get() = queue.downloader.tasks.value.map { it.url }
 
     @Test
-    fun `offers the link out of a shared text`() {
-        open<QuickDownloadActivity>(share("Look at this: https://example.com/a"))
+    fun `offers the links out of a shared text`() {
+        open(share("Look: https://example.com/a and https://example.com/b"))
 
-        assertEquals(listOf("https://example.com/a"), offered)
+        assertEquals(listOf("https://example.com/a", "https://example.com/b"), offered)
     }
 
     @Test
     fun `offers a link that was opened`() {
-        open<QuickDownloadActivity>(
-            Intent(Intent.ACTION_VIEW, "https://example.com/a.mp4".toUri()),
-        )
+        open(Intent(Intent.ACTION_VIEW, "https://example.com/a.mp4".toUri()))
 
         assertEquals(listOf("https://example.com/a.mp4"), offered)
     }
 
     @Test
     fun `closes at once if there is no link in the text`() {
-        val controller = open<QuickDownloadActivity>(share("Hello"))
+        val controller = open(share("Hello"))
 
         assertTrue(controller.get().isFinishing)
         assertEquals(null, offered)
@@ -119,7 +122,7 @@ class SharedLinkTest {
 
     @Test
     fun `offers the link again if Android killed the process behind the sheet`() {
-        open<QuickDownloadActivity>(share("https://example.com/a"), state = Bundle())
+        open(share("https://example.com/a"), state = Bundle())
 
         assertEquals(listOf("https://example.com/a"), offered)
     }
@@ -128,7 +131,7 @@ class SharedLinkTest {
     // second link through onNewIntent().
     @Test
     fun `offers the second link if the sheet for the first one is still open`() {
-        val controller = open<QuickDownloadActivity>(share("https://example.com/a"))
+        val controller = open(share("https://example.com/a"))
 
         controller.newIntent(share("https://example.com/b"))
 
@@ -136,38 +139,54 @@ class SharedLinkTest {
     }
 
     @Test
-    fun `the main screen offers a link while it is open`() {
-        val controller = open<MainActivity>(Intent(Intent.ACTION_MAIN))
+    fun `downloads at once if the user does not want to be asked`() {
+        settings[Behavior.AskFirst] = false
 
-        controller.newIntent(share("https://example.com/a"))
+        val controller = open(share("https://example.com/a"))
+        queue.settle()
 
-        assertEquals(listOf("https://example.com/a"), offered)
+        assertEquals(listOf("https://example.com/a"), queued)
+        assertTrue(controller.get().isFinishing)
     }
 
     @Test
-    fun `the main screen offers a link that opened the app`() {
-        open<MainActivity>(share("https://example.com/a"))
+    fun `asks before it downloads unless the user wants something else`() {
+        val controller = open(share("https://example.com/a"))
+        queue.settle()
 
-        assertEquals(listOf("https://example.com/a"), offered)
+        assertTrue(queued.isEmpty())
+        assertFalse(controller.get().isFinishing)
     }
 
+    // Two entries with the same name in the list of apps would only confuse.
     @Test
-    fun `the main screen offers nothing if there is no link in the text`() {
-        val controller = open<MainActivity>(Intent(Intent.ACTION_MAIN))
+    fun `there is one entry for shared links and it has the name of the app`() {
+        val packages = application.packageManager
+        val entries =
+            packages.queryIntentActivities(share("https://example.com/a"), 0).filter {
+                it.activityInfo.packageName == application.packageName
+            }
 
-        controller.newIntent(share("Hello"))
-
-        assertEquals(null, offered)
+        val activity = entries.single().activityInfo
+        assertEquals(QuickDownloadActivity::class.java.name, activity.name)
+        assertEquals(
+            application.getString(R.string.app_name),
+            activity.loadLabel(packages).toString(),
+        )
     }
 
+    // A transparent page that stays in the task of the app would bring the whole app to the front.
     @Test
-    fun `a new link replaces the one on the sheet`() {
-        val controller = open<MainActivity>(Intent(Intent.ACTION_MAIN))
-        controller.newIntent(share("https://example.com/a"))
-        viewModel?.postAction(Action.HideSheet)
+    fun `the sheet is not part of the app's own task`() {
+        val packages = application.packageManager
+        fun taskOf(activity: Class<*>) =
+            packages
+                .getActivityInfo(
+                    ComponentName(application, activity),
+                    PackageManager.GET_META_DATA,
+                )
+                .taskAffinity
 
-        controller.newIntent(share("https://example.com/b"))
-
-        assertEquals(listOf("https://example.com/b"), offered)
+        assertFalse(taskOf(QuickDownloadActivity::class.java) == taskOf(MainActivity::class.java))
     }
 }
