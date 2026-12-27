@@ -50,7 +50,10 @@ Everything below `app/src/main/java/app/brokoli5191/selkie`:
 | `ui/navigation` | `Route`, `Navigator`, transitions |
 | `ui/<area>` | One package for each area: `XxxScreen` draws a state, `XxxPages.kt` connects the screens with the rest of the app |
 
-`:color` turns a seed color into a color scheme. `AppModule.kt` puts everything together (Koin).
+`MainActivity` is the app. `QuickDownloadActivity` takes what other apps share and what the quick
+settings tile finds in the clipboard, and shows nothing but the sheet. `AppModule.kt` puts everything
+together (Koin). `util/ProjectLinks` has the addresses of the project. `:color` turns a seed color into
+a color scheme.
 
 ## How the Python tools are started
 
