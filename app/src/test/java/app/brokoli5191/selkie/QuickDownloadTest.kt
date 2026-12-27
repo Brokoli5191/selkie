@@ -3,7 +3,6 @@ package app.brokoli5191.selkie
 import android.app.Application
 import android.content.Intent
 import android.os.Bundle
-import android.os.Looper
 import androidx.test.core.app.ApplicationProvider
 import app.brokoli5191.selkie.cookies.CookieStore
 import app.brokoli5191.selkie.database.FakeCommandDao
@@ -37,7 +36,6 @@ import org.koin.core.module.dsl.viewModel
 import org.koin.dsl.module
 import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
-import org.robolectric.Shadows.shadowOf
 import org.robolectric.android.controller.ActivityController
 
 /** The sheet on top of another app, with everything behind it that it needs. */
@@ -85,10 +83,6 @@ abstract class QuickDownloadTest {
     @After
     fun stopApp() {
         opened.forEach(ActivityController<*>::close)
-        // Compose has one queue for all tests. Robolectric throws away what still waits in there,
-        // and
-        // after that no activity in the tests that follow is drawn again.
-        shadowOf(Looper.getMainLooper()).idle()
         stopKoin()
         queue.close()
     }
