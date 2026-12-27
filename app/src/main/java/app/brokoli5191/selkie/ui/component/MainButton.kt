@@ -2,13 +2,9 @@ package app.brokoli5191.selkie.ui.component
 
 import androidx.annotation.DrawableRes
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.size
@@ -26,12 +22,14 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.dp
 import app.brokoli5191.selkie.R
 import app.brokoli5191.selkie.ui.theme.SelkieShapes
@@ -83,16 +81,12 @@ fun MainSplitButton(
     enabled: Boolean = true,
 ) {
     val haptics = LocalHapticFeedback.current
-    Row(
-        modifier = modifier.height(IntrinsicSize.Min).heightIn(min = MainHeight),
-        horizontalArrangement = Arrangement.spacedBy(SplitButtonDefaults.Spacing),
-    ) {
+    SplitRow(modifier) {
         SplitButtonDefaults.LeadingButton(
             onClick = {
                 haptics.performHapticFeedback(HapticFeedbackType.Confirm)
                 onClick()
             },
-            modifier = Modifier.weight(1f).fillMaxHeight(),
             enabled = enabled,
             shapes = SelkieShapes.MainActionStart,
             colors = mainColors(),
@@ -104,7 +98,7 @@ fun MainSplitButton(
             checked = isOpen,
             onCheckedChange = onOpenChange,
             modifier =
-                Modifier.width(72.dp).fillMaxHeight().semantics {
+                Modifier.semantics {
                     contentDescription = moreLabel
                     role = Role.DropdownList
                 },
@@ -127,13 +121,42 @@ fun MainSplitButton(
     }
 }
 
+/** Makes the second part as high as the first one, which can have several lines. */
+@Composable
+private fun SplitRow(modifier: Modifier, content: @Composable () -> Unit) {
+    Layout(content, modifier) { (first, second), constraints ->
+        val space = SplitButtonDefaults.Spacing.roundToPx()
+        val secondWidth = 72.dp.roundToPx()
+        val firstWidth = constraints.maxWidth - space - secondWidth
+        val firstPart =
+            first.measure(
+                Constraints(
+                    minWidth = firstWidth,
+                    maxWidth = firstWidth,
+                    minHeight = MainHeight.roundToPx(),
+                ),
+            )
+        val secondPart = second.measure(Constraints.fixed(secondWidth, firstPart.height))
+        layout(constraints.maxWidth, firstPart.height) {
+            firstPart.placeRelative(0, 0)
+            secondPart.placeRelative(firstWidth + space, 0)
+        }
+    }
+}
+
 @Composable
 private fun RowScope.MainLabel(text: String, @DrawableRes icon: Int?) {
     if (icon != null) {
         Icon(painterResource(icon), contentDescription = null, modifier = Modifier.size(24.dp))
         Spacer(Modifier.width(12.dp))
     }
-    Text(text, Modifier.weight(1f, fill = false), style = MaterialTheme.typography.titleMedium)
+    val style = MaterialTheme.typography.titleMedium
+    Text(
+        text = text,
+        modifier = Modifier.weight(1f, fill = false),
+        autoSize = style.wholeWords,
+        style = style,
+    )
 }
 
 /** The usual color of a button that is off lets the list below shine through. */
