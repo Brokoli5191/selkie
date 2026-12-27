@@ -1,0 +1,96 @@
+package app.brokoli5191.selkie.cookies
+
+import app.brokoli5191.selkie.database.CookieProfileDao
+import app.brokoli5191.selkie.database.objects.CookieProfile
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+
+/** A website that somebody has opened in the built-in browser to sign in there. */
+data class Website(
+    /** For example `instagram.com`, see [websiteOf]. */
+    val name: String,
+    /** Where to sign in again. */
+    val address: String,
+    /** Only those that are still valid. Without any, nobody is signed in. */
+    val cookieCount: Int = 0,
+    /** In milliseconds since 1970, or null if nobody knows. */
+    val lastVisit: Long? = null,
+)
+
+/** Keeps a list of the websites whose cookies are in the [store]: one profile for each of them. */
+class Websites(private val store: CookieStore, private val profiles: CookieProfileDao) {
+    private val remembering = Mutex()
+
+    /**
+     * Puts the websites of these [addresses] on the list. Those that have not left a cookie are not
+     * worth an entry.
+     *
+     * @return whether there are cookies of any of them
+     */
+    suspend fun remember(addresses: Collection<String>): Boolean = remembering.withLock {
+        val withCookies = store.export().mapTo(mutableSetOf()) { websiteOf(it.host) }
+        val signedIn = addresses.byWebsite().filterKeys { it in withCookies }
+        val known = profiles.all().first().mapNotNullTo(mutableSetOf()) { it.website }
+        for (address in (signedIn - known).values) {
+            profiles.save(CookieProfile(id = 0, url = homeOf(address), content = ""))
+        }
+        signedIn.isNotEmpty()
+    }
+
+    /**
+     * Signs out of one website and takes it off the list. It stays there as long as it has cookies,
+     * because nobody could see them otherwise.
+     *
+     * @return how many of its cookies are still there because Android could not delete them
+     */
+    suspend fun remove(website: Website): Int {
+        val (own, others) = profiles.all().first().partition { it.website == website.name }
+        // Whoever removes the last one does not expect that anything stays behind.
+        val isLast = others.all { it.website == null }
+        val left = if (isLast) 0.also { store.clear() } else store.remove(website.name)
+        if (left == 0) own.forEach { profiles.delete(it) }
+        return left
+    }
+
+    /** Signs out everywhere. */
+    suspend fun removeAll() {
+        store.clear()
+        profiles.all().first().forEach { profiles.delete(it) }
+    }
+}
+
+/**
+ * What there is to say about the websites on the list, in the order of their names.
+ *
+ * @param now in milliseconds since 1970
+ */
+fun describeWebsites(
+    profiles: List<CookieProfile>,
+    cookies: List<Cookie>,
+    now: Long,
+): List<Website> {
+    val valid = cookies.filter { it.expiresAt == null || it.expiresAt > now / 1000 }
+    val cookiesOf = valid.groupBy { websiteOf(it.host) }
+    return profiles
+        .map { it.url }
+        .byWebsite()
+        .map { (name, address) ->
+            val own = cookiesOf[name].orEmpty()
+            Website(
+                name = name,
+                address = address,
+                cookieCount = own.size,
+                lastVisit = own.mapNotNull { it.usedAt }.maxOrNull()?.times(1000),
+            )
+        }
+        .sortedBy { it.name }
+}
+
+/** The first address of each website, by the name of the website. */
+private fun Collection<String>.byWebsite(): Map<String, String> =
+    mapNotNull(::findWebAddress).groupBy { websiteOf(hostOf(it)) }.mapValues { it.value.first() }
+
+/** Null if there is no address in it. */
+private val CookieProfile.website: String?
+    get() = findWebAddress(url)?.let { websiteOf(hostOf(it)) }

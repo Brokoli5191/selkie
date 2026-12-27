@@ -45,6 +45,8 @@ import app.brokoli5191.selkie.storage.SavedFiles
 import app.brokoli5191.selkie.ui.command.CommandsViewModel
 import app.brokoli5191.selkie.ui.command.TemplateViewModel
 import app.brokoli5191.selkie.ui.history.HistoryViewModel
+import app.brokoli5191.selkie.ui.cookies.CookiesViewModel
+import app.brokoli5191.selkie.ui.cookies.SignInViewModel
 import app.brokoli5191.selkie.ui.home.HomeViewModel
 import app.brokoli5191.selkie.ui.log.LogViewModel
 import app.brokoli5191.selkie.ui.settings.AppUpdateViewModel
@@ -205,4 +207,6 @@ fun appModule(context: Context, scope: CoroutineScope): Module = module {
     viewModel { AppUpdateViewModel(get(), get(), get(), get()) }
     viewModel { YtDlpUpdateViewModel(get(), get(), get(), get(), get()) }
     viewModel { TroubleshootingViewModel(get(), get(), get(), get<PythonYtDlp>().cache) }
+    viewModel { CookiesViewModel(get(), get(), get(), get()) }
+    viewModel { (url: String) -> SignInViewModel(url, get(), get(), get(), get()) }
 }

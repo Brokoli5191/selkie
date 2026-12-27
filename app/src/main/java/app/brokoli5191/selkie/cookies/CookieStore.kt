@@ -3,8 +3,12 @@ package app.brokoli5191.selkie.cookies
 import android.content.Context
 import android.database.Cursor
 import android.database.sqlite.SQLiteDatabase
+import android.net.Uri
 import android.util.Log
 import android.webkit.CookieManager
+import android.webkit.WebSettings
+import android.webkit.WebStorage
+import android.webkit.WebView
 import app.brokoli5191.selkie.storage.writeAtomically
 import java.io.File
 import java.util.UUID
@@ -22,6 +26,9 @@ import kotlinx.coroutines.withContext
 class CookieStore(private val context: Context) {
     private val file = File(context.noBackupFilesDir, "cookies.txt")
     private val writing = Mutex()
+
+    /** Where WebView keeps everything. */
+    private val browserFolder = File(context.dataDir, "app_webview")
 
     private val allCopies = File(context.cacheDir, "cookies")
 
@@ -43,15 +50,76 @@ class CookieStore(private val context: Context) {
             }
         }
 
-    /** Logs out everywhere. */
+    /**
+     * Whether this device has a WebView. It can be missing or turned off, and while it is updated
+     * there is none for a moment.
+     */
+    suspend fun hasBrowser(): Boolean = withContext(Dispatchers.IO) { cookieManager() != null }
+
+    /** What the browser calls itself, or null if there is none. */
+    suspend fun userAgent(): String? =
+        withContext(Dispatchers.IO) {
+            runCatching { WebSettings.getDefaultUserAgent(context) }.getOrNull()
+        }
+
+    /** Signs out everywhere and deletes whatever else the websites have stored in the browser. */
     suspend fun clear() {
-        withContext(Dispatchers.Main) {
-            suspendCancellableCoroutine { continuation ->
-                CookieManager.getInstance().removeAllCookies { continuation.resume(Unit) }
+        if (hasBrowser()) {
+            withContext(Dispatchers.Main) {
+                WebStorage.getInstance().deleteAllData()
+                // Only a view can empty the cache.
+                WebView(context).run {
+                    clearCache(true)
+                    destroy()
+                }
+                suspendCancellableCoroutine<Unit> { continuation ->
+                    CookieManager.getInstance().removeAllCookies { continuation.resume(Unit) }
+                }
             }
+        } else {
+            withContext(Dispatchers.IO) { browserFolder.deleteRecursively() }
         }
         withContext(Dispatchers.IO) { writing.withLock { write(emptyList()) } }
     }
+
+    /**
+     * Signs out of one website.
+     *
+     * @param website see [websiteOf]
+     * @return how many of its cookies are still there. Without a browser that is all of them.
+     */
+    suspend fun remove(website: String): Int =
+        withContext(Dispatchers.IO) {
+            fun List<Cookie>.own() = filter { websiteOf(it.host) == website }
+            val manager = cookieManager()
+            if (manager != null) {
+                export().own().flatMap(Cookie::deletions).forEach { (address, cookie) ->
+                    manager.setCookie(address, cookie)
+                }
+            }
+            export().own().size
+        }
+
+    /**
+     * Writes the cookies to a file outside of Selkie, for other programs.
+     *
+     * @return whether that has worked
+     */
+    suspend fun saveTo(document: Uri): Boolean =
+        withContext(Dispatchers.IO) {
+            val cookies = export()
+            // An empty file would only look like a login.
+            if (cookies.isEmpty()) return@withContext false
+            try {
+                // The file can be there already, and nothing of it may stay behind the cookies.
+                val stream = context.contentResolver.openOutputStream(document, "wt")
+                stream?.use { it.write(cookies.toNetscapeFile().toByteArray()) } != null
+            } catch (e: Exception) {
+                // Each app that offers places for files has its own way to fail.
+                Log.w(TAG, "Could not save the cookies", e)
+                false
+            }
+        }
 
     private fun write(cookies: List<Cookie>) = file.writeAtomically(cookies.toNetscapeFile())
 
@@ -80,19 +148,24 @@ class CookieStore(private val context: Context) {
 
     // CookieManager tells only names and values, so ask its database for the rest.
     private fun read(): List<Cookie>? {
-        val database = File(context.dataDir, "app_webview/Default/Cookies")
+        val database = File(browserFolder, "Default/Cookies")
         return try {
-            CookieManager.getInstance().flush()
+            // Without a browser there is nothing new that it could write down.
+            cookieManager()?.flush()
             if (!database.exists()) return emptyList()
             // Without an own handler, Android deletes a database in which it finds a mistake.
             SQLiteDatabase.openDatabase(database.path, null, SQLiteDatabase.OPEN_READONLY) {}
                 .use { it.query("cookies", null, null, null, null, null, null).use(::readRows) }
         } catch (e: Exception) {
-            // There may be no WebView on this device, or one that keeps its cookies elsewhere.
+            // Other versions of WebView may have another table.
             Log.w(TAG, "Could not read the cookies", e)
             null
         }
     }
+
+    /** Android has a different exception for each reason why there is no WebView. */
+    private fun cookieManager(): CookieManager? =
+        runCatching(CookieManager::getInstance).getOrNull()
 
     private fun readRows(rows: Cursor): List<Cookie> {
         val host = rows.getColumnIndexOrThrow("host_key")
@@ -101,6 +174,7 @@ class CookieStore(private val context: Context) {
         val path = rows.getColumnIndexOrThrow("path")
         val isSecure = rows.getColumnIndexOrThrow("is_secure")
         val expires = rows.getColumnIndexOrThrow("expires_utc")
+        val used = rows.getColumnIndex("last_access_utc")
         // Older versions do not have this one.
         val topFrame = rows.getColumnIndex("top_frame_site_key")
         return buildList {
@@ -113,6 +187,7 @@ class CookieStore(private val context: Context) {
                         path = rows.getString(path),
                         isSecure = rows.getInt(isSecure) == 1,
                         expiresAt = rows.getLong(expires).toUnixTime(),
+                        usedAt = if (used >= 0) rows.getLong(used).toUnixTime() else null,
                     )
                 val site = if (topFrame >= 0) rows.getString(topFrame) else ""
                 if (cookie.isFor(site)) add(cookie)
