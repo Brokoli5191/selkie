@@ -123,8 +123,19 @@ sealed interface Answer {
         }
     }
 
-    /** @param isNewest whether this is all that the newest version has to say */
-    data class Failed(val error: TaskError, val isNewest: Boolean = false) : Answer
+    /**
+     * @param isNewest whether this is all that the newest version has to say
+     * @param log everything that the programs have said about it
+     */
+    data class Failed(
+        val error: TaskError,
+        val isNewest: Boolean = false,
+        val log: String = "",
+    ) : Answer {
+        /** For whoever wants to know more than the short explanation. */
+        val details: String
+            get() = log.ifEmpty { error.message }
+    }
 
     /** Whether there is more to come without any help. */
     val isOnItsWay: Boolean

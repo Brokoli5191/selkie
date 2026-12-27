@@ -122,19 +122,24 @@ class PythonGalleryDl(
                 }
             }
         }
-        var isStalled = false
+        var reason = ""
         val supervisor = launch {
-            withTimeoutOrNull(limit) {
-                do {
-                    val sign = withTimeoutOrNull(patience) { signs.receive() }
-                } while (sign != null)
-            }
-            isStalled = true
+            val silence =
+                withTimeoutOrNull(limit) {
+                    do {
+                        val sign = withTimeoutOrNull(patience) { signs.receive() }
+                    } while (sign != null)
+                    "has said nothing for ${patience.inWholeSeconds} seconds"
+                }
+            reason = silence ?: "was not done after ${limit.inWholeSeconds} seconds"
             process.cancel()
         }
         process.join()
         supervisor.cancel()
-        if (isStalled && process.isCancelled) {
+        if (reason.isNotEmpty() && process.isCancelled) {
+            // Without this there would be no word about it anywhere.
+            val end = "[selkie][info] gallery-dl $reason, so Selkie has stopped it"
+            if (onLine(end)) lastWords += end
             ProcessOutput(GalleryDlErrors.STALLED, stderr = lastWords.joinToString("\n"))
         } else process.await()
     }

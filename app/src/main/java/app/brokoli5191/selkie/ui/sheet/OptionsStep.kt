@@ -160,6 +160,7 @@ private fun AboutImages(state: SheetState, actions: SheetActions) {
     Arrival((state.answer as? Answer.Media)?.withoutImages) { problem ->
         ErrorNotice(
             error = problem.error,
+            details = problem.details,
             isNewest = problem.isNewest,
             onFix = actions::fix,
             modifier = Modifier.padding(top = 16.dp),

@@ -22,44 +22,47 @@ class LinkLookup(
         /**
          * @param problem why only the music of a post is there, although it has pictures as well
          */
-        data class Media(val info: VideoInfo, val problem: TaskError? = null) : Result
+        data class Media(val info: VideoInfo, val problem: Failed? = null) : Result
 
         data class Playlist(val playlist: PlaylistResult) : Result
 
         data class Pictures(val post: Post) : Result
 
-        data class Failed(val error: TaskError) : Result
+        /** @param log everything that the programs have said about it */
+        data class Failed(val error: TaskError, val log: String = "") : Result
     }
 
     suspend fun lookUp(url: String, preferences: DownloadPreferences): Result {
         if (isBlocked(url)) return Result.Failed(TaskError.ofLocalNetwork())
-        if (!PhotoSites.isPhotoLink(url)) {
-            return when (val answer = lookUpVideo(url, preferences)) {
-                is Result.Media -> withPictures(url, answer.info)
-                is Result.Failed ->
-                    if (posts.mayKnowMore(url, answer.error)) {
-                        lookUpPictures(url).orElse { answer }
-                    } else answer
-
-                else -> answer
-            }
+        if (PhotoSites.isPhotoLink(url)) {
+            val pictures = lookUpPictures(url)
+            // If there are no pictures after all, yt-dlp may know what it is.
+            if (pictures !is Result.Failed || pictures.error.isCertain) return pictures
+            val video = lookUpVideo(url, preferences)
+            if (video !is Result.Failed) return video
+            return Result.Failed(
+                error = moreTelling(video.error, pictures.error),
+                log = joined(pictures.log, video.log),
+            )
         }
-        // If there are no pictures after all, yt-dlp may know what it is.
-        return lookUpPictures(url).orElse { lookUpVideo(url, preferences) }
+        val video = lookUpVideo(url, preferences)
+        if (video is Result.Media) return withPictures(url, video.info)
+        if (video !is Result.Failed || !posts.mayKnowMore(url, video.error)) return video
+        val pictures = lookUpPictures(url)
+        if (pictures !is Result.Failed) return pictures
+        return Result.Failed(
+            error = moreTelling(video.error, pictures.error),
+            log = joined(video.log, pictures.log),
+        )
     }
 
-    /** @param other is asked if this is an error that leaves something open */
-    private suspend fun Result.orElse(other: suspend () -> Result): Result {
-        if (this !is Result.Failed || error.isCertain) return this
-        val second = other()
-        return if (second is Result.Failed) Result.Failed(moreTelling(second.error, error))
-        else second
-    }
+    /** What both programs have said, one after the other. */
+    private fun joined(vararg logs: String) = logs.filter(String::isNotEmpty).joinToString("\n")
 
     private suspend fun lookUpVideo(url: String, preferences: DownloadPreferences): Result =
         when (val answer = media.lookUp(url, preferences)) {
             is MediaLookup.Result.Media -> Result.Media(answer.info)
-            is MediaLookup.Result.Failed -> Result.Failed(answer.error)
+            is MediaLookup.Result.Failed -> Result.Failed(answer.error, answer.log)
             is MediaLookup.Result.Playlist ->
                 if (answer.playlist.isEmpty) noVideo() else Result.Playlist(answer.playlist)
 
@@ -71,7 +74,7 @@ class LinkLookup(
     private suspend fun lookUpPictures(url: String): Result =
         when (val answer = posts.lookUp(url)) {
             is PostLookup.Result.Found -> Result.Pictures(answer.post)
-            is PostLookup.Result.Failed -> Result.Failed(answer.error)
+            is PostLookup.Result.Failed -> Result.Failed(answer.error, answer.log)
             PostLookup.Result.Nothing -> nothing("gallery-dl has found nothing.", Tool.GalleryDl)
         }
 
@@ -88,7 +91,9 @@ class LinkLookup(
                 if (answer.post.count(MediaType.Image) > 0) Result.Pictures(answer.post)
                 else Result.Media(info)
 
-            is PostLookup.Result.Failed -> Result.Media(info, problem = answer.error)
+            is PostLookup.Result.Failed ->
+                Result.Media(info, problem = Result.Failed(answer.error, answer.log))
+
             PostLookup.Result.Nothing -> Result.Media(info)
         }
     }
@@ -100,7 +105,7 @@ class LinkLookup(
             is MediaLookup.Result.Media -> Result.Media(answer.info)
             is MediaLookup.Result.Playlist -> Result.Playlist(answer.playlist)
             MediaLookup.Result.Nothing -> noVideo()
-            is MediaLookup.Result.Failed -> Result.Failed(answer.error)
+            is MediaLookup.Result.Failed -> Result.Failed(answer.error, answer.log)
         }
     }
 

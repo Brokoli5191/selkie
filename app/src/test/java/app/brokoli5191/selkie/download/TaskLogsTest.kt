@@ -134,6 +134,18 @@ class TaskLogsTest {
     }
 
     @Test
+    fun `a dialog gets the end of an endless log without half a line`() {
+        val lines = List(3000) { "[debug] line $it" }
+        val shown = ("\n" + lines.joinToString("\n") + "\n").asLog().lines()
+
+        assertEquals(lines.takeLast(shown.size), shown)
+        assertTrue(shown.size in 1000..1200)
+        assertEquals("via http://***@proxy.test", "via http://me:secret@proxy.test\n".asLog())
+        // Half of a password would not look like one.
+        assertEquals("", ("cookie: " + "secret".repeat(5000)).asLog())
+    }
+
+    @Test
     fun `secrets do not even get into the file`() {
         logs.open("1").use { it.add("header: Set-Cookie: SID=secret; path=/") }
 

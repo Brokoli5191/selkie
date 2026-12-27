@@ -4,6 +4,7 @@ import app.brokoli5191.selkie.engine.FakeProcessRunner
 import app.brokoli5191.selkie.engine.ProcessOutput
 import app.brokoli5191.selkie.engine.PythonRuntime
 import app.brokoli5191.selkie.engine.YtDlpGate
+import app.brokoli5191.selkie.errors.ErrorCategory
 import app.brokoli5191.selkie.errors.GalleryDlErrors
 import java.io.File
 import java.io.IOException
@@ -138,7 +139,14 @@ class PythonGalleryDlTest {
 
         assertTrue(isStopped)
         assertEquals(GalleryDlErrors.STALLED, output.exitCode)
-        assertEquals("[site][warning] first\n[site][warning] second", output.stderr)
+        assertEquals(
+            listOf(
+                "[site][warning] first",
+                "[site][warning] second",
+                "[selkie][info] gallery-dl has said nothing for 90 seconds, so Selkie has stopped it",
+            ),
+            output.stderr.lines(),
+        )
         assertEquals((80 + 80 + 90) * 1000L, currentTime)
     }
 
@@ -167,9 +175,13 @@ class PythonGalleryDlTest {
             @Suppress("UNREACHABLE_CODE") ProcessOutput(0)
         }
 
-        val output = galleryDl.run(emptyList(), limit = 2.minutes)
+        val lines = mutableListOf<String>()
+        val output = galleryDl.run(emptyList(), limit = 2.minutes) { lines.add(it) }
 
         assertEquals(GalleryDlErrors.STALLED, output.exitCode)
+        assertEquals(output.stderr.lines(), lines)
+        assertTrue("was not done after 120 seconds" in lines.last())
+        assertEquals(ErrorCategory.Network, GalleryDlErrors.categoryOf(lines.last(), 124))
         assertEquals(120_000L, currentTime)
     }
 

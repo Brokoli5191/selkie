@@ -205,13 +205,28 @@ class MediaLookupTest {
         val stderr =
             "WARNING: [generic] Falling back on generic information extractor\n" +
                 "ERROR: Unsupported URL: https://odd.test/x1"
-        val lookup = lookup(ytDlp = FakeYtDlp { _, _ -> ProcessOutput(1, "null", stderr) })
+        val lookup = lookup(ytDlp = FakeYtDlp { _, _ -> ProcessOutput(1, "null", "$stderr\n") })
 
-        val error = lookup.lookUp(url, preferences).error()
+        val result = lookup.lookUp(url, preferences) as MediaLookup.Result.Failed
 
-        assertEquals(ErrorCategory.UnsupportedSite, error.category)
-        assertEquals(TaskError.Step.LookUp, error.step)
-        assertEquals("Unsupported URL: https://odd.test/x1", error.message)
+        assertEquals(ErrorCategory.UnsupportedSite, result.error.category)
+        assertEquals(TaskError.Step.LookUp, result.error.step)
+        assertEquals("Unsupported URL: https://odd.test/x1", result.error.message)
+        assertEquals("Nothing is left out", stderr, result.log)
+    }
+
+    @Test
+    fun `cookies and passwords are in no log`() = runTest {
+        val stderr =
+            "[debug] Proxy map: {'all': 'http://mira:tulip7@proxy.test:8080'}\n" +
+                "WARNING: Cookie: sessionid=5e11\nERROR: odd"
+        val lookup = lookup(ytDlp = FakeYtDlp { _, _ -> ProcessOutput(1, stderr = stderr) })
+
+        val log = (lookup.lookUp(url, preferences) as MediaLookup.Result.Failed).log
+
+        assertEquals(3, log.lines().size)
+        assertFalse("tulip7" in log)
+        assertFalse("5e11" in log)
     }
 
     @Test

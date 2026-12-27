@@ -268,13 +268,20 @@ class PostRunnerTest {
     fun `the error of the lookup is the error of the task`() {
         val result =
             run(unknownTask()) {
-                print("[instagram][error] AuthRequired: 'authenticated cookies' required")
-                answer("[]")
+                print("[instagram][warning] No session")
+                // It tells the reason here and nowhere else.
+                answer("""[[-1, {"error": "AuthRequired", "message": "cookies needed"}]]""")
                 end()
             }
 
         assertEquals(ErrorCategory.LoginRequired, result.error().category)
-        assertTrue(logs.read("1").any { "authenticated cookies" in it })
+        assertEquals(
+            listOf(
+                "[instagram][warning] No session",
+                "[gallery-dl][error] AuthRequired: cookies needed",
+            ),
+            logs.read("1"),
+        )
     }
 
     @Test

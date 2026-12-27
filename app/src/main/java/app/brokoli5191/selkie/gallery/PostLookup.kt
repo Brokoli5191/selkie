@@ -2,6 +2,7 @@ package app.brokoli5191.selkie.gallery
 
 import app.brokoli5191.selkie.download.Connections
 import app.brokoli5191.selkie.download.TaskError
+import app.brokoli5191.selkie.download.asLog
 import app.brokoli5191.selkie.engine.Tool
 import app.brokoli5191.selkie.errors.ErrorCategory
 import app.brokoli5191.selkie.errors.GalleryDlErrors
@@ -24,7 +25,7 @@ class PostLookup(
         get() = galleryDl.version.value != null
 
     /**
-     * @param onLine gets what gallery-dl says in the meantime
+     * @param onLine gets what gallery-dl says in the meantime, and at last what went wrong
      * @return what was found. Canceling the coroutine stops the lookup.
      */
     suspend fun lookUp(url: String, onLine: (String) -> Unit = {}): Result =
@@ -39,7 +40,9 @@ class PostLookup(
                 }
                 val post = reader.result()
                 // It reports most problems within its answer and calls that a success.
-                val log = output.stderr + "\n" + reader.errors
+                val errors = reader.errors.lines().filter(String::isNotEmpty)
+                errors.forEach(onLine)
+                val log = (output.stderr.lines() + errors).joinToString("\n")
                 when {
                     post != null -> Result.Found(post)
                     output.succeeded && !GalleryDlErrors.areIn(log) -> Result.Nothing
@@ -47,6 +50,7 @@ class PostLookup(
                         failed(
                             GalleryDlErrors.categoryOf(log, output.exitCode),
                             GalleryDlErrors.messageOf(log),
+                            log,
                         )
                 }
             } catch (e: GalleryDlMissingException) {
@@ -57,8 +61,11 @@ class PostLookup(
             }
         }
 
-    private fun failed(category: ErrorCategory, message: String) =
-        Result.Failed(TaskError.of(category, message, TaskError.Step.LookUp, Tool.GalleryDl))
+    private fun failed(category: ErrorCategory, message: String, log: String = "") =
+        Result.Failed(
+            TaskError.of(category, message, TaskError.Step.LookUp, Tool.GalleryDl),
+            log.asLog(),
+        )
 
     sealed interface Result {
         data class Found(val post: Post) : Result
@@ -66,7 +73,8 @@ class PostLookup(
         /** The page is there, but it has neither pictures nor anything else to download. */
         data object Nothing : Result
 
-        data class Failed(val error: TaskError) : Result
+        /** @param log everything that gallery-dl has said, without passwords and the like */
+        data class Failed(val error: TaskError, val log: String = "") : Result
     }
 
     private companion object {

@@ -58,6 +58,7 @@ internal fun AnswerPage(
                 item {
                     ErrorNotice(
                         error = answer.error,
+                        details = answer.details,
                         isNewest = answer.isNewest,
                         onFix = onFix,
                         modifier = Modifier.padding(bottom = 16.dp),

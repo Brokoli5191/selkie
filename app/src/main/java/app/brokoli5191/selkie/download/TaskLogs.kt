@@ -138,3 +138,15 @@ private val SECRETS =
 /** Takes out what would let somebody else use an account of the user. */
 fun String.withoutSecrets(): String =
     SECRETS.fold(this) { text, (secret, replacement) -> text.replace(secret, replacement) }
+
+/** What a program has said, for a dialog. If it was a lot, the last lines say the most. */
+fun String.asLog(): String {
+    val text = trim()
+    // Without the beginning of its line, nobody could tell that something is a password.
+    val end =
+        if (text.length <= LONGEST_LOG) text
+        else text.takeLast(LONGEST_LOG).substringAfter('\n', missingDelimiterValue = "")
+    return end.withoutSecrets()
+}
+
+private const val LONGEST_LOG = 20_000

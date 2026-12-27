@@ -38,12 +38,14 @@ import app.brokoli5191.selkie.ui.theme.inset
  * Says why a link could not be looked up and offers what helps. What the program has written stays
  * one tap away.
  *
+ * @param details everything that the program has written
  * @param isNewest whether this has happened with the newest version there is
  * @param onFix gets everything except [Remedy.ShowDetails]
  */
 @Composable
 fun ErrorNotice(
     error: TaskError,
+    details: String,
     isNewest: Boolean,
     onFix: (Remedy) -> Unit,
     modifier: Modifier = Modifier,
@@ -63,7 +65,7 @@ fun ErrorNotice(
         quietAction = stringResource(if (isUnknown) R.string.retry else R.string.details),
         onQuietAction = { if (isUnknown) onFix(Remedy.Retry) else showsMessage = true },
     )
-    if (showsMessage) MessageDialog(error.message, onDismiss = { showsMessage = false })
+    if (showsMessage) MessageDialog(details, onDismiss = { showsMessage = false })
 }
 
 /** Nothing is chosen and nothing is saved yet. Trying again is all that is left. */

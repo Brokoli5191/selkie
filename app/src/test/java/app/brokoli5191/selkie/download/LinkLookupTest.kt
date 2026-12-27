@@ -143,7 +143,7 @@ class LinkLookupTest {
         val result = lookUp(tikTok) as LinkLookup.Result.Media
 
         assertEquals("T", result.info.title)
-        assertEquals(ErrorCategory.ComponentMissing, result.problem?.category)
+        assertEquals(ErrorCategory.ComponentMissing, result.problem?.error?.category)
     }
 
     @Test
@@ -231,6 +231,23 @@ class LinkLookupTest {
         ytDlpFails("[twitter] 20: No video could be found in this tweet")
         galleryDlFails("[twitter][error] AuthRequired: 'authenticated cookies' required", 16)
         assertEquals(ErrorCategory.LoginRequired, lookUp(tweet).error().category)
+    }
+
+    @Test
+    fun `both have said something that can help`() {
+        val unknown = "ERROR: Unsupported URL: "
+        ytDlp = FakeYtDlp { arguments, _ ->
+            ProcessOutput(1, stderr = "WARNING: odd\n$unknown${arguments.last()}")
+        }
+        galleryDlFails("[tiktok][error] HttpError: '403 Forbidden' for 'https://odd.test'")
+
+        val first = (lookUp(other) as LinkLookup.Result.Failed).log.lines()
+        val second = (lookUp(photo) as LinkLookup.Result.Failed).log.lines()
+
+        val ofGalleryDl = "[tiktok][error] HttpError: '403 Forbidden' for 'https://odd.test'"
+        assertEquals(listOf("WARNING: odd", "$unknown$other", ofGalleryDl), first)
+        // Here gallery-dl was the first to be asked.
+        assertEquals(listOf(ofGalleryDl, "WARNING: odd", "$unknown$photo"), second)
     }
 
     @Test

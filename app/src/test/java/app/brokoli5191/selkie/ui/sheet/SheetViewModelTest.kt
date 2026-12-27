@@ -841,7 +841,19 @@ class SheetViewModelTest {
         finishUpdate("1")
 
         assertTrue(error.isNewest)
+        assertEquals(OUTDATED.stderr.trim(), error.details)
         assertEquals(1, ytDlp.calls.size)
+    }
+
+    @Test
+    fun `the details have everything that yt-dlp has said`() = runSheetTest {
+        val log = "WARNING: [odd] Some formats may be missing\nERROR: [odd] 1: Unable to extract x"
+        open(link)
+
+        answer(ProcessOutput(1, stderr = log))
+
+        assertEquals("[odd] 1: Unable to extract x", error.error.message)
+        assertEquals(log, error.details)
     }
 
     @Test

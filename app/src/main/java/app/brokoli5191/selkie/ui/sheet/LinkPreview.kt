@@ -112,6 +112,7 @@ internal fun LinkPreview(
                     BareLink(link)
                     ErrorNotice(
                         error = shown.error,
+                        details = shown.details,
                         isNewest = shown.isNewest,
                         onFix = onFix,
                         modifier = Modifier.padding(top = 12.dp),

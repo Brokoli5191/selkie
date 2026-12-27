@@ -1,8 +1,8 @@
 package app.brokoli5191.selkie.download
 
 import android.content.Context
+import app.brokoli5191.selkie.engine.ProcessOutput
 import app.brokoli5191.selkie.engine.YtDlp
-import app.brokoli5191.selkie.errors.ErrorCategory
 import app.brokoli5191.selkie.errors.YtDlpErrors
 import app.brokoli5191.selkie.storage.writeAtomically
 import java.io.File
@@ -47,8 +47,7 @@ class MediaLookup(
                             ytDlp.run(arguments.lookUp(url, preferences, connection, wholePlaylist))
                         }
                     }
-                if (output.succeeded) read(url, isSignedIn, output.stdout)
-                else failed(YtDlpErrors.categoryOf(output.stderr), output.errorMessage())
+                if (output.succeeded) read(url, isSignedIn, output.stdout) else failed(output)
             } catch (e: Exception) {
                 currentCoroutineContext().ensureActive()
                 // yt-dlp could not be started, or its answer makes no sense.
@@ -98,8 +97,16 @@ class MediaLookup(
         return File(folder, if (isSignedIn) "$name-signed-in.json" else "$name.json")
     }
 
-    private fun failed(category: ErrorCategory, message: String) =
-        Result.Failed(TaskError.of(category, message, TaskError.Step.LookUp))
+    private fun failed(output: ProcessOutput) =
+        Result.Failed(
+            error =
+                TaskError.of(
+                    category = YtDlpErrors.categoryOf(output.stderr),
+                    message = output.errorMessage(),
+                    step = TaskError.Step.LookUp,
+                ),
+            log = output.stderr.asLog(),
+        )
 
     @Serializable private class Kind(@SerialName("_type") val type: String? = null)
 
@@ -111,7 +118,8 @@ class MediaLookup(
         /** yt-dlp knows the website, but there is no video. It does not call that an error. */
         data object Nothing : Result
 
-        data class Failed(val error: TaskError) : Result
+        /** @param log everything that yt-dlp has said, without passwords and the like */
+        data class Failed(val error: TaskError, val log: String = "") : Result
     }
 
     companion object {

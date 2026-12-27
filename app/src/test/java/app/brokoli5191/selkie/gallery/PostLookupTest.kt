@@ -66,6 +66,27 @@ class PostLookupTest {
 
         assertEquals(ErrorCategory.Unavailable, result.error().category)
         assertEquals("NotFoundError: Requested pin could not be found", result.error().message)
+        // gallery-dl does not print it, so there would be no word about it in the log.
+        assertEquals(
+            listOf("[gallery-dl][error] NotFoundError: Requested pin could not be found"),
+            lines,
+        )
+    }
+
+    @Test
+    fun `everything that was said is there for whoever wants to know more`() {
+        val result = lookUp {
+            print("[site][warning] No cookies")
+            print("[site][debug] Proxy-Authorization: Basic c2Vjcm")
+            answer("""[[-1, {"error": "AuthRequired", "message": "Log in"}]]""")
+            end()
+        }
+
+        val log = (result as PostLookup.Result.Failed).log
+        assertEquals(lines.first(), log.lines().first())
+        assertEquals("[gallery-dl][error] AuthRequired: Log in", log.lines().last())
+        assertFalse("c2Vjcm" in log)
+        assertEquals("AuthRequired: Log in", result.error.message)
     }
 
     @Test

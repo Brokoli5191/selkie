@@ -310,10 +310,11 @@ class SheetViewModel(
         }
         val versions = Tool.entries.associateWith { repairOf(it).version() }
         val answer = lookUp(wholePlaylist, isNewest)
-        val error = answer.problem?.error
-        if (error?.category != ErrorCategory.ExtractorBroken || problem != null) {
+        val failure = answer.problem
+        if (failure?.error?.category != ErrorCategory.ExtractorBroken || problem != null) {
             return show(answer)
         }
+        val error = failure.error
         val result =
             repairOf(error.tool).repair(versions.getValue(error.tool)) { show(updating(error)) }
         when (result) {
@@ -322,8 +323,7 @@ class SheetViewModel(
                 show(lookUp(wholePlaylist, isNewest = true))
             }
 
-            ToolRepair.Result.NothingNewer ->
-                show(answer.with(Answer.Failed(error, isNewest = true)))
+            ToolRepair.Result.NothingNewer -> show(answer.with(failure.copy(isNewest = true)))
 
             ToolRepair.Result.NotUpdated -> show(answer)
         }
@@ -349,15 +349,18 @@ class SheetViewModel(
                 Answer.Media(
                     info = result.info,
                     lookedUpFor = preferences,
-                    withoutImages = result.problem?.let { Answer.Failed(it, isNewest) },
+                    withoutImages = result.problem?.toAnswer(isNewest),
                 )
 
             is LinkLookup.Result.Playlist -> Answer.Playlist(result.playlist)
             // Somebody may have chosen another type in the meantime.
             is LinkLookup.Result.Pictures -> Answer.Images.of(result.post, state.value.kind)
-            is LinkLookup.Result.Failed -> Answer.Failed(result.error, isNewest)
+            is LinkLookup.Result.Failed -> result.toAnswer(isNewest)
         }
     }
+
+    private fun LinkLookup.Result.Failed.toAnswer(isNewest: Boolean) =
+        Answer.Failed(error, isNewest, log)
 
     /** Whether yt-dlp will take what it has suggested. The settings can have changed since then. */
     fun willTakeSuggestion(state: SheetState): Boolean {
