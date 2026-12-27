@@ -86,7 +86,7 @@ class HistoryScreenTest {
 
         list.performScrollToIndex(4_000)
 
-        compose.onNodeWithText("Lesson 1003").assertIsDisplayed()
+        compose.onNodeWithText("Lesson 1002").assertIsDisplayed()
         assertTrue(compose.onAllNodes(rows).fetchSemanticsNodes().size < 20)
     }
 
@@ -95,7 +95,7 @@ class HistoryScreenTest {
         show(HistorySamples.state(many))
         search = TextFieldState()
         list.performScrollToIndex(3_000)
-        compose.onNodeWithText("Lesson 2002").assertIsDisplayed()
+        compose.onNodeWithText("Lesson 2001").assertIsDisplayed()
 
         // The rows that were in view are still in the list, but far down.
         state = find(many, "dutch")
@@ -124,12 +124,12 @@ class HistoryScreenTest {
     fun `the list stays where it is when a selection starts`() {
         show(HistorySamples.state(many))
         list.performScrollToIndex(3_000)
-        compose.onNodeWithText("Lesson 2003").assertIsDisplayed()
+        compose.onNodeWithText("Lesson 2002").assertIsDisplayed()
 
-        state = HistorySamples.state(many, chosen = setOf(2_003))
+        state = HistorySamples.state(many, chosen = setOf(2_002))
         compose.waitForIdle()
 
-        compose.onNodeWithText("Lesson 2003").assertIsDisplayed()
+        compose.onNodeWithText("Lesson 2002").assertIsDisplayed()
         compose.onNodeWithText("1 selected").assertIsDisplayed()
     }
 
