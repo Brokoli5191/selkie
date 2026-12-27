@@ -144,6 +144,12 @@ internal fun PostLookup.mayKnowMore(url: String, error: TaskError): Boolean =
         ErrorCategory.FormatUnavailable,
         ErrorCategory.Unknown -> PhotoSites.hasPhotoPosts(url) && isPossible
 
+        // Facebook has this for posts without a video, but only if somebody is signed in. It can
+        // also mean that yt-dlp is too old for a video, and that is still the reason if gallery-dl
+        // finds nothing.
+        ErrorCategory.ExtractorBroken ->
+            mayFindPicturesBeside(url) && "No video found" in error.message
+
         else -> false
     }
 

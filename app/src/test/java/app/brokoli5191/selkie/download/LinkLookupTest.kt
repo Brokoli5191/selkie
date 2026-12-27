@@ -197,6 +197,28 @@ class LinkLookupTest {
         assertEquals(1, lookUp(story).pictures().parts.size)
     }
 
+    private fun facebookHasNoVideo() =
+        ytDlpFails("[facebook] 1: No video found; please report this issue on  https://github.com")
+
+    @Test
+    fun `a post on Facebook goes to gallery-dl although yt-dlp takes itself for broken`() {
+        facebookHasNoVideo()
+        galleryDlFinds("jpg", "jpg")
+
+        assertEquals(2, lookUp("https://www.facebook.com/mira/posts/1").pictures().parts.size)
+    }
+
+    @Test
+    fun `a video on Facebook that nobody finds needs a newer yt-dlp`() {
+        facebookHasNoVideo()
+
+        for (page in listOf("mira/posts/1", "watch/?v=1")) {
+            val error = lookUp("https://www.facebook.com/$page").error()
+            assertEquals(page, ErrorCategory.ExtractorBroken, error.category)
+        }
+        assertEquals("There are no pictures next to a video", 1, galleryDl.calls.size)
+    }
+
     @Test
     fun `an error that has nothing to do with pictures stays`() {
         ytDlpFails("[twitter] 20: Unable to download JSON metadata: HTTP Error 503: X (caused by)")
