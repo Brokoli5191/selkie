@@ -35,6 +35,10 @@ data class HistoryEntry(
     val taskId: String? = null,
     val files: List<HistoryFile> = emptyList(),
 ) {
+    /** Where to get it again, or nothing if nobody knows. */
+    val link: String
+        get() = url.ifEmpty { sharedUrl }
+
     val types: Set<MediaType>
         get() = files.mapTo(mutableSetOf(), HistoryFile::type)
 
@@ -102,8 +106,17 @@ class History(
     suspend fun remove(entries: Collection<HistoryEntry>, withFiles: Boolean) =
         withContext(dispatcher) {
             if (withFiles) savedFiles.delete(entries.flatMap { it.files }.map { it.path })
-            // SQLite takes only 999 values in one statement on older phones.
-            entries.map { it.id }.chunked(500).forEach { dao.delete(it) }
+            dao.deleteAll(entries.map { it.id })
+        }
+
+    /** Takes back what [remove] did, as long as the files are still there. */
+    suspend fun restore(entries: Collection<HistoryEntry>) =
+        withContext(dispatcher) { dao.restore(entries.map { it.toStored() }) }
+
+    /** The files of some entries, without those that somebody has deleted. */
+    suspend fun filesOf(entries: Collection<HistoryEntry>): List<String> =
+        withContext(dispatcher) {
+            entries.flatMap { it.files }.map { it.path }.filter(savedFiles::exists)
         }
 
     /** The IDs of those entries of which no file is left. */
@@ -129,4 +142,26 @@ private fun StoredEntry.toEntry() =
         finishedAt = info.finishedAt.takeIf { it > 0 },
         taskId = info.taskId,
         files = files.sortedBy { it.id }.map { HistoryFile(it.path, it.type, it.size) },
+    )
+
+private fun HistoryEntry.toStored() =
+    StoredEntry(
+        info =
+            DownloadedVideoInfo(
+                id = id,
+                videoTitle = title,
+                videoAuthor = uploader,
+                videoUrl = url,
+                thumbnailUrl = thumbnailUrl,
+                extractor = website,
+                mediaId = mediaId,
+                sharedUrl = sharedUrl,
+                duration = duration,
+                finishedAt = finishedAt ?: 0,
+                taskId = taskId,
+            ),
+        files =
+            files.map {
+                DownloadedFile(entryId = id, path = it.path, type = it.type, size = it.size)
+            },
     )

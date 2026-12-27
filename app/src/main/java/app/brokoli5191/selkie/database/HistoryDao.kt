@@ -29,6 +29,8 @@ interface HistoryDao {
 
     @Insert suspend fun insert(info: DownloadedVideoInfo): Long
 
+    @Insert suspend fun insertAll(infos: List<DownloadedVideoInfo>)
+
     @Insert suspend fun insert(files: List<DownloadedFile>)
 
     /** Adds an entry. If another one had a file at the same place, it loses it. */
@@ -37,6 +39,13 @@ interface HistoryDao {
         entry.files.forEach { forget(it.path) }
         val id = insert(entry.info).toInt()
         insert(entry.files.map { it.copy(entryId = id) })
+    }
+
+    /** Puts back what was deleted a moment ago, with the IDs that it had. */
+    @Transaction
+    suspend fun restore(entries: List<StoredEntry>) {
+        insertAll(entries.map { it.info })
+        insert(entries.flatMap { it.files })
     }
 
     @Transaction
@@ -55,4 +64,7 @@ interface HistoryDao {
     @Query("DELETE FROM DownloadedFile WHERE path = :path") suspend fun deleteFile(path: String)
 
     @Query("DELETE FROM DownloadedVideoInfo WHERE id IN (:ids)") suspend fun delete(ids: List<Int>)
+
+    /** SQLite takes only 999 values in one statement on older phones. */
+    @Transaction suspend fun deleteAll(ids: List<Int>) = ids.chunked(500).forEach { delete(it) }
 }

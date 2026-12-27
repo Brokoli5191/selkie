@@ -1,0 +1,224 @@
+package app.brokoli5191.selkie.history
+
+import android.content.Context
+import androidx.room.Room
+import androidx.test.core.app.ApplicationProvider
+import app.brokoli5191.selkie.database.AppDatabase
+import app.brokoli5191.selkie.download.MediaInfo
+import app.brokoli5191.selkie.media.MediaType
+import app.brokoli5191.selkie.storage.SavedFiles
+import java.io.File
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.test.runTest
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Rule
+import org.junit.Test
+import org.junit.rules.TemporaryFolder
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+
+/** With a real database, but in memory. */
+@RunWith(RobolectricTestRunner::class)
+class HistoryTest {
+    @get:Rule val folder = TemporaryFolder()
+
+    private val context: Context = ApplicationProvider.getApplicationContext()
+    private val database = Room.inMemoryDatabaseBuilder(context, AppDatabase::class.java).build()
+    private var time = 1_000L
+    private val history = History(database.history(), SavedFiles(context), now = { time })
+
+    @After fun tearDown() = database.close()
+
+    private fun file(name: String, bytes: Int = 3): File =
+        folder.root.resolve(name).apply { writeBytes(ByteArray(bytes)) }
+
+    /** Every download is a second younger than the one before. */
+    private suspend fun add(
+        title: String,
+        vararg files: File,
+        info: MediaInfo = MediaInfo(title = title),
+    ): HistoryEntry {
+        time += 1_000
+        history.add(info, files.map { it.path }, sharedUrl = "https://t.co/$title", taskId = title)
+        return entries().first()
+    }
+
+    private suspend fun entries() = history.entries.first()
+
+    private suspend fun titles() = entries().map { it.title }
+
+    @Test
+    fun `remembers everything there is to know about a download`() = runTest {
+        val song = file("Lanterns.m4a", bytes = 5)
+        val cover = file("Lanterns.jpg", bytes = 2)
+
+        add(
+            title = "Lanterns",
+            song,
+            cover,
+            info =
+                MediaInfo(
+                    id = "abc",
+                    extractor = "Youtube",
+                    title = "Lanterns",
+                    uploader = "Marta Holub",
+                    webpageUrl = "https://example.com/abc",
+                    thumbnailUrl = "https://example.com/abc.jpg",
+                    duration = 180,
+                ),
+        )
+
+        val entry = entries().single()
+        assertEquals(
+            HistoryEntry(
+                id = entry.id,
+                title = "Lanterns",
+                uploader = "Marta Holub",
+                url = "https://example.com/abc",
+                thumbnailUrl = "https://example.com/abc.jpg",
+                website = "Youtube",
+                mediaId = "abc",
+                sharedUrl = "https://t.co/Lanterns",
+                duration = 180,
+                finishedAt = 2_000,
+                taskId = "Lanterns",
+                files =
+                    listOf(
+                        HistoryFile(song.path, MediaType.Audio, size = 5),
+                        HistoryFile(cover.path, MediaType.Image, size = 2),
+                    ),
+            ),
+            entry,
+        )
+        assertEquals(setOf(MediaType.Audio, MediaType.Image), entry.types)
+        assertEquals(7L, entry.size)
+    }
+
+    @Test
+    fun `without a page the shared link takes its place`() = runTest {
+        val entry = add("a", file("a.mp4"))
+
+        assertEquals("https://t.co/a", entry.url)
+        assertEquals("https://t.co/a", entry.link)
+        assertEquals("https://t.co/b", HistoryEntry(1, "b", sharedUrl = "https://t.co/b").link)
+        assertEquals("", HistoryEntry(1, "c").link)
+    }
+
+    @Test
+    fun `the latest one comes first`() = runTest {
+        listOf("a", "b", "c").forEach { add(it, file("$it.mp4")) }
+
+        assertEquals(listOf("c", "b", "a"), titles())
+        assertEquals(listOf("c", "b"), history.latest(2).first().map { it.title })
+    }
+
+    @Test
+    fun `a file belongs to the last download that wrote it`() = runTest {
+        val shared = file("shared.mp4")
+        add("alone", shared)
+        add("with another", shared, file("another.mp4"))
+        add("last", shared)
+
+        val files =
+            entries().associate { entry ->
+                entry.title to entry.files.map { File(it.path).name }
+            }
+        assertEquals(
+            mapOf("last" to listOf("shared.mp4"), "with another" to listOf("another.mp4")),
+            files,
+        )
+    }
+
+    @Test
+    fun `forgets a download and leaves its files alone`() = runTest {
+        val files = listOf(file("a1.jpg"), file("a2.jpg"))
+        val entry = add("a", *files.toTypedArray())
+        add("b", file("b.mp4"))
+
+        history.remove(listOf(entry), withFiles = false)
+
+        assertEquals(listOf("b"), titles())
+        assertTrue(files.all { it.exists() })
+    }
+
+    @Test
+    fun `deletes the files as well if the user wants that`() = runTest {
+        val files = listOf(file("a1.jpg"), file("a2.jpg"))
+        val entry = add("a", *files.toTypedArray())
+        val other = file("b.mp4")
+        add("b", other)
+
+        history.remove(listOf(entry), withFiles = true)
+
+        assertEquals(listOf("b"), titles())
+        assertFalse(files.any { it.exists() })
+        assertTrue(other.exists())
+    }
+
+    @Test
+    fun `brings back what was removed a moment ago`() = runTest {
+        add("a", file("a1.jpg"), file("a2.jpg"))
+        add("b", file("b.mp4"))
+        add("c", file("c.mp4"))
+        val before = entries()
+
+        history.remove(before.drop(1), withFiles = false)
+        assertEquals(listOf("c"), titles())
+        history.restore(before.drop(1))
+
+        assertEquals(before, entries())
+    }
+
+    @Test
+    fun `a download without a date is still without one after it came back`() = runTest {
+        val old =
+            HistoryEntry(id = 7, title = "old", files = listOf(HistoryFile("/a", MediaType.Video)))
+
+        history.restore(listOf(old))
+
+        assertNull(entries().single().finishedAt)
+        assertEquals(old, entries().single())
+    }
+
+    @Test
+    fun `thousands can be removed and brought back at once`() = runTest {
+        val many =
+            (1..2_500).map {
+                HistoryEntry(
+                    id = it,
+                    title = "$it",
+                    finishedAt = 10_000L - it,
+                    files = listOf(HistoryFile("/$it.mp4", MediaType.Video)),
+                )
+            }
+        history.restore(many)
+        assertEquals(many, entries())
+
+        history.remove(many.drop(1), withFiles = false)
+
+        assertEquals(many.take(1), entries())
+    }
+
+    @Test
+    fun `an entry is without files once all of them are gone`() = runTest {
+        val first = file("a1.jpg")
+        val second = file("a2.jpg")
+        add("a", first, second)
+        add("b", file("b.mp4"))
+        val entries = entries()
+        val pictures = entries.single { it.title == "a" }
+
+        assertEquals(emptySet<Int>(), history.withoutFiles(entries))
+        assertTrue(first.delete())
+        assertEquals(emptySet<Int>(), history.withoutFiles(entries))
+        assertEquals(listOf(second.path), history.filesOf(listOf(pictures)))
+
+        assertTrue(second.delete())
+        assertEquals(setOf(pictures.id), history.withoutFiles(entries))
+        assertEquals(emptyList<String>(), history.filesOf(listOf(pictures)))
+    }
+}
