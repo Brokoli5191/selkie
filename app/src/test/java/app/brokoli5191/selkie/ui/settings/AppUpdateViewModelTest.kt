@@ -134,7 +134,9 @@ class AppUpdateViewModelTest {
     fun `it shows a version again that was downloaded before a restart`() {
         settings[Updates.App] = false
         github.publish("1.1.0")
-        File(context.getExternalFilesDir("apk"), "latest.apk").writeBytes(github.apk)
+        val file = File(context.cacheDir, "apk/latest.apk")
+        file.parentFile!!.mkdirs()
+        file.writeBytes(github.apk)
 
         val status = open().await { it is AppStatus.Outdated }.status as AppStatus.Outdated
 

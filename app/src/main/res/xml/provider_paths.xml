@@ -3,6 +3,10 @@
     <external-path
         name="external_files"
         path="." />
+    <!-- New versions of Selkie, for the installer of Android -->
+    <cache-path
+        name="apk"
+        path="apk/" />
     <!-- SD cards and sticks, where people can choose a folder as well -->
     <root-path
         name="storage"

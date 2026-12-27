@@ -69,8 +69,8 @@ class AppUpdates(
     private val mutableApk = MutableStateFlow<Apk>(Apk.Missing)
     val apk: StateFlow<Apk> = mutableApk.asStateFlow()
 
-    private val file: File
-        get() = File(context.getExternalFilesDir("apk"), "latest.apk")
+    // Up to Android 10, other apps could replace it in the storage that all of them share.
+    private val file = File(context.cacheDir, "apk/latest.apk")
 
     // The page and the start of the app work in different threads.
     @Volatile private var loading: Job? = null

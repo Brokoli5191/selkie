@@ -36,7 +36,6 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.shadows.ShadowBuild
-import org.robolectric.shadows.ShadowEnvironment
 import org.robolectric.util.ReflectionHelpers
 
 @RunWith(RobolectricTestRunner::class)
@@ -50,7 +49,7 @@ class AppUpdatesTest {
     private var updates = updates()
 
     private val apkFile: File
-        get() = File(context.getExternalFilesDir("apk"), "latest.apk")
+        get() = File(context.cacheDir, "apk/latest.apk")
 
     /** As after a start of the app. */
     private fun updates() =
@@ -62,13 +61,7 @@ class AppUpdatesTest {
             now = { now },
         )
 
-    /** On a phone, the folder of an app is a part of the shared storage. */
-    @Before
-    fun setUp() {
-        val folder = context.getExternalFilesDir(null)!!
-        ShadowEnvironment.setExternalStorageDirectory(folder.toPath())
-        forgetFolders()
-    }
+    @Before fun setUp() = forgetFolders()
 
     @After
     fun tearDown() {
@@ -354,6 +347,7 @@ class AppUpdatesTest {
 
     @Test
     fun `a file that is no new version is deleted at the start`() {
+        apkFile.parentFile!!.mkdirs()
         apkFile.writeText("not an APK")
 
         updates.deleteOutdatedApk()
