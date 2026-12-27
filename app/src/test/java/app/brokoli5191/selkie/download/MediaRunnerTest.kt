@@ -78,7 +78,10 @@ class MediaRunnerTest {
         }
     }
 
-    private fun runner(ytDlp: FakeYtDlp, remember: suspend (MediaInfo, List<String>) -> Unit) =
+    private fun runner(
+        ytDlp: FakeYtDlp,
+        remember: suspend (Task, MediaInfo, List<String>) -> Unit,
+    ) =
         MediaRunner(
             ytDlp,
             YtDlpArguments("") { false },
@@ -89,7 +92,8 @@ class MediaRunnerTest {
             remember,
         )
 
-    private fun runner(ytDlp: FakeYtDlp) = runner(ytDlp) { info, files -> history += info to files }
+    private fun runner(ytDlp: FakeYtDlp) =
+        runner(ytDlp) { _, info, files -> history += info to files }
 
     private fun runner(play: suspend Run.() -> ProcessOutput) =
         runner(FakeYtDlp { arguments, onLine -> Run(arguments, onLine).play() })
@@ -434,7 +438,7 @@ class MediaRunnerTest {
             }
         }
         val runner =
-            runner(ytDlp) { info, files ->
+            runner(ytDlp) { _, info, files ->
                 isRemembering.complete(Unit)
                 database.await()
                 history += info to files

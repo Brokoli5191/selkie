@@ -54,6 +54,10 @@ data class VideoInfo(
     val suggestedFormats: List<Format>
         get() = requestedFormats ?: if (formatId == null) emptyList() else listOf(ownFormat)
 
+    /** Whether there certainly is no picture. Many websites do not say anything about it. */
+    val isSoundOnly: Boolean
+        get() = formats.orEmpty().ifEmpty { listOf(ownFormat) }.all { it.vcodec == "none" }
+
     val ownFormat: Format
         get() =
             Format(
@@ -122,7 +126,14 @@ data class PlaylistResult(
     @SerialName("extractor_key") val extractorKey: String? = null,
     /** Null stands for something that is gone. It still has its place, so it counts. */
     val entries: List<PlaylistEntry?>? = null,
-)
+) {
+    /**
+     * Whether these are the parts of one post, which can be downloaded together. In a playlist
+     * every video has a page of its own.
+     */
+    val isPost: Boolean
+        get() = entries.orEmpty().none { it?.type == "url" || it?.type == "url_transparent" }
+}
 
 @Serializable
 data class PlaylistEntry(

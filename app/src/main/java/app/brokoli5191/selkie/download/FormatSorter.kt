@@ -29,6 +29,13 @@ fun DownloadPreferences.formatSelector(): String =
     if (type == MediaType.Audio || !preferOriginalAudio || customSorting.isNotEmpty()) ""
     else "bv+ba[language_preference>0]/bv*+ba/b"
 
+/** Whether yt-dlp takes the same formats for both. */
+fun DownloadPreferences.choosesLike(other: DownloadPreferences): Boolean =
+    type == other.type &&
+        formatId == other.formatId &&
+        formatSelector() == other.formatSelector() &&
+        formatSorter(decodesAv1 = true) == other.formatSorter(decodesAv1 = true)
+
 private fun DownloadPreferences.videoFields(decodesAv1: Boolean): List<String> =
     when (videoFormat) {
         VideoFormat.Compatible -> listOfNotNull("proto", "vcodec:h264", "ext", resolution.sorting)

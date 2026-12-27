@@ -14,7 +14,7 @@ import app.brokoli5191.selkie.R
 import app.brokoli5191.selkie.download.Progress
 import app.brokoli5191.selkie.download.Task
 import app.brokoli5191.selkie.download.TaskState
-import app.brokoli5191.selkie.util.FileUtil
+import app.brokoli5191.selkie.storage.SavedFiles
 import java.text.NumberFormat
 import kotlin.math.roundToInt
 
@@ -169,7 +169,7 @@ class DownloadNotifications(
         activity(Intent(context, MainActivity::class.java).setAction(Intent.ACTION_MAIN))
 
     private fun openFile(path: String): PendingIntent? =
-        FileUtil.createIntentForOpeningFile(path)?.let(::activity)
+        SavedFiles(context).viewIntent(path)?.let(::activity)
 
     private fun activity(intent: Intent): PendingIntent =
         PendingIntent.getActivity(context, 0, intent, FLAGS)

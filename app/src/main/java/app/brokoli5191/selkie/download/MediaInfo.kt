@@ -44,6 +44,10 @@ data class MediaStream(
     /** In bytes, often only an estimate. */
     val size: Long? = null,
 ) {
+    /** The shorter side of the picture, the number in front of the p in "1080p". */
+    val resolution: Int?
+        get() = listOfNotNull(width, height).minOrNull()?.takeIf { hasVideo }
+
     val hasVideo: Boolean
         get() = videoCodec != null
 

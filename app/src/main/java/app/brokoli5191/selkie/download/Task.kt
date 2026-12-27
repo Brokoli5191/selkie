@@ -2,6 +2,7 @@ package app.brokoli5191.selkie.download
 
 import app.brokoli5191.selkie.database.objects.CommandTemplate
 import app.brokoli5191.selkie.errors.ErrorCategory
+import app.brokoli5191.selkie.media.MediaType
 import java.util.UUID
 import kotlinx.serialization.Serializable
 
@@ -21,6 +22,22 @@ data class Task(
     /** Decides whose turn it is. Later than [createdAt] if the task was started again. */
     val queuedAt: Long = createdAt,
 ) {
+    /** Empty if [url] leads to a playlist and not to this one part of it. */
+    val ownUrl: String
+        get() = if ((job as? Job.Media)?.item?.isPicked == true) "" else url
+
+    /** What came of it, or else what will probably come of it. Nobody can tell for a command. */
+    val types: Set<MediaType>
+        get() {
+            val files = (state as? TaskState.Completed)?.files
+            return when {
+                files != null -> files.mapNotNull(MediaType::ofFile).toSet()
+                job is Job.Command -> emptySet()
+                info.isAudioOnly -> setOf(MediaType.Audio)
+                else -> setOf((job as Job.Media).preferences.type)
+            }
+        }
+
     @Serializable
     sealed interface Job {
         /** @param item the place in the playlist, if there is one */

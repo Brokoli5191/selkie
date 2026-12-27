@@ -21,7 +21,7 @@ class MediaRunner(
     private val library: MediaLibrary,
     private val logs: TaskLogs,
     private val knownInfo: (url: String) -> File?,
-    private val remember: suspend (MediaInfo, files: List<String>) -> Unit,
+    private val remember: suspend (Task, MediaInfo, files: List<String>) -> Unit,
 ) : TaskRunner {
 
     override suspend fun run(task: Task, updates: TaskRunner.Updates): TaskRunner.Result {
@@ -78,7 +78,7 @@ class MediaRunner(
         }
         attempt.staging.delete()
         // The file is there. That counts more than a history that cannot be written.
-        if (!preferences.incognito) runCatching { remember(info, files) }
+        if (!preferences.incognito) runCatching { remember(attempt.task, info, files) }
         return TaskRunner.Result.Completed(files)
     }
 

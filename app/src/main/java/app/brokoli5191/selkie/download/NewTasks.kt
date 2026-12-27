@@ -1,7 +1,7 @@
 package app.brokoli5191.selkie.download
 
 import app.brokoli5191.selkie.media.MediaType
-import app.brokoli5191.selkie.util.toHttpsUrl
+import app.brokoli5191.selkie.net.toHttpsUrl
 import kotlin.math.roundToInt
 
 /** What the user picked on the page that shows all formats of a video. */
@@ -14,6 +14,30 @@ data class FormatChoice(
     val subtitles: List<String> = emptyList(),
     val automaticSubtitles: List<String> = emptyList(),
 )
+
+/**
+ * Downloads what is behind [link] the way [preferences] say.
+ *
+ * @param lookedUpFor what the suggestion of yt-dlp was made for. If that was something else, nobody
+ *   can tell yet which formats it will take.
+ */
+fun VideoInfo.toTask(
+    link: String,
+    preferences: DownloadPreferences,
+    lookedUpFor: DownloadPreferences,
+): Task {
+    val info = toMediaInfo()
+    val isStillRight = preferences.choosesLike(lookedUpFor)
+    return Task(
+        url = link,
+        job = Task.Job.Media(preferences),
+        info = if (isStillRight) info else info.copy(streams = emptyList()),
+    )
+}
+
+/** Downloads all parts of a post at once. */
+fun PlaylistResult.toTask(link: String, preferences: DownloadPreferences): Task =
+    Task(link, Task.Job.Media(preferences), info = toMediaInfo())
 
 /** @param preferences the settings, for everything that cannot be chosen on that page */
 fun VideoInfo.toTask(preferences: DownloadPreferences, choice: FormatChoice): Task {
@@ -75,6 +99,19 @@ private val PlaylistEntry.pageUrl: String?
             (it.startsWith("https://") || it.startsWith("http://"))
     }
 
+fun PlaylistResult.toMediaInfo(): MediaInfo =
+    MediaInfo(
+        extractor = extractorKey.orEmpty(),
+        title = title.orEmpty(),
+        uploader = uploader ?: channel.orEmpty(),
+        webpageUrl = webpageUrl ?: originalUrl.orEmpty(),
+        thumbnailUrl = entries.orEmpty().firstNotNullOfOrNull { it?.thumbnailUrl }.orEmpty(),
+    )
+
+/** The last one is the largest. */
+private val PlaylistEntry.thumbnailUrl: String?
+    get() = thumbnails?.lastOrNull()?.url.toHttpsUrl().ifEmpty { null }
+
 private fun PlaylistResult.describe(entry: PlaylistEntry, position: Int) =
     MediaInfo(
         id = entry.id.orEmpty(),
@@ -82,6 +119,6 @@ private fun PlaylistResult.describe(entry: PlaylistEntry, position: Int) =
         title = entry.title ?: "${title.orEmpty()} – $position",
         uploader = entry.uploader ?: entry.channel ?: uploader ?: channel.orEmpty(),
         webpageUrl = entry.pageUrl ?: webpageUrl.orEmpty(),
-        thumbnailUrl = entry.thumbnails?.lastOrNull()?.url.toHttpsUrl(),
+        thumbnailUrl = entry.thumbnailUrl.orEmpty(),
         duration = entry.duration?.takeIf { it > 0 }?.roundToInt(),
     )

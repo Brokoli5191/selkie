@@ -151,7 +151,7 @@ class QueueObserverTest {
     fun `announces results as they come`() {
         startApp()
         val good = queue.add(video("Otters"))
-        val bad = queue.add(video("Seals"))
+        val bad = queue.add(video("Puffins"))
 
         queue.complete(good)
         assertEquals("Otters", manager.allNotifications.single().title)

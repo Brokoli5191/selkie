@@ -6,9 +6,9 @@ import android.app.NotificationManager
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.os.Environment
 import androidx.core.content.getSystemService
 import androidx.test.core.app.ApplicationProvider
-import app.brokoli5191.selkie.App
 import app.brokoli5191.selkie.MainActivity
 import app.brokoli5191.selkie.database.objects.CommandTemplate
 import app.brokoli5191.selkie.download.MediaInfo
@@ -20,7 +20,6 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
-import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
@@ -39,11 +38,6 @@ class DownloadNotificationsTest {
 
     private val downloading = video("Otters", TaskState.Downloading)
     private val failed = video("Otters", TaskState.Failed(TestQueue.ERROR))
-
-    @Before
-    fun setUp() {
-        App.context = context
-    }
 
     private fun ongoing(vararg tasks: Task, progress: Map<String, Progress> = emptyMap()) =
         notifications.ongoing(tasks.asList(), progress)
@@ -81,7 +75,7 @@ class DownloadNotificationsTest {
 
     @Test
     fun `several downloads share one bar`() {
-        val other = video("Seals", TaskState.Downloading)
+        val other = video("Puffins", TaskState.Downloading)
         val unknown = video("Whales", TaskState.LookingUp)
         val progress =
             mapOf(
@@ -92,7 +86,7 @@ class DownloadNotificationsTest {
         val notification = ongoing(downloading, other, unknown, progress = progress)
 
         assertEquals("3 downloads running", notification.title)
-        assertEquals("Otters, Seals, Whales", notification.text)
+        assertEquals("Otters, Puffins, Whales", notification.text)
         assertEquals(50, notification.percent)
     }
 
@@ -141,14 +135,15 @@ class DownloadNotificationsTest {
     @Test
     fun `every finished download gets its own notification`() {
         notifications.showResult(video("Otters", TaskState.Completed(emptyList())))
-        notifications.showResult(video("Seals", TaskState.Completed(emptyList())))
+        notifications.showResult(video("Puffins", TaskState.Completed(emptyList())))
 
-        assertEquals(setOf("Otters", "Seals"), manager.allNotifications.map { it.title }.toSet())
+        assertEquals(setOf("Otters", "Puffins"), manager.allNotifications.map { it.title }.toSet())
     }
 
     @Test
     fun `a finished download opens its file`() {
-        val file = File(context.cacheDir, "otters.mp4").apply { writeText("video") }
+        val file = File(Environment.getExternalStorageDirectory(), "otters.mp4")
+        file.writeText("video")
 
         notifications.showResult(video(state = TaskState.Completed(listOf(file.path))))
 
@@ -168,7 +163,7 @@ class DownloadNotificationsTest {
 
     @Test
     fun `the buttons of two failed downloads do not get mixed up`() {
-        val other = video("Seals", TaskState.Failed(TestQueue.ERROR))
+        val other = video("Puffins", TaskState.Failed(TestQueue.ERROR))
 
         notifications.showResult(failed)
         notifications.showResult(other)
@@ -210,13 +205,13 @@ class DownloadNotificationsTest {
 
     @Test
     fun `hiding one result leaves the others alone`() {
-        val other = video("Seals", TaskState.Failed(TestQueue.ERROR))
+        val other = video("Puffins", TaskState.Failed(TestQueue.ERROR))
         notifications.showResult(failed)
         notifications.showResult(other)
 
         notifications.hideResult(failed.id)
 
-        assertEquals("Seals", manager.allNotifications.single().title)
+        assertEquals("Puffins", manager.allNotifications.single().title)
         assertNull(manager.getNotification(DownloadNotifications.ONGOING_ID))
     }
 
@@ -224,7 +219,7 @@ class DownloadNotificationsTest {
 
     @Test
     fun `several downloads can be canceled together`() {
-        val waiting = video("Seals")
+        val waiting = video("Puffins")
 
         assertEquals(listOf("Cancel"), ongoing(downloading).buttons())
         assertEquals(listOf("Cancel", "Cancel all"), ongoing(downloading, waiting).buttons())

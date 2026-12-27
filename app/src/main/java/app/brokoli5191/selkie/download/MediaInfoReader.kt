@@ -1,7 +1,7 @@
 package app.brokoli5191.selkie.download
 
 import app.brokoli5191.selkie.media.MediaType
-import app.brokoli5191.selkie.util.toHttpsUrl
+import app.brokoli5191.selkie.net.toHttpsUrl
 import java.io.File
 import kotlin.math.roundToInt
 import kotlinx.serialization.SerialName
