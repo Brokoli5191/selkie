@@ -14,7 +14,6 @@ import androidx.compose.ui.graphics.vector.path
 import androidx.compose.ui.graphics.vector.rememberVectorPainter
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import app.brokoli5191.selkie.ui.common.LocalFixedColorRoles
 import app.brokoli5191.selkie.ui.svg.DynamicColorImageVectors
 
 @Composable
@@ -104,7 +103,7 @@ fun DynamicColorImageVectors.download(): ImageVector {
                 close()
             }
             path(
-                fill = SolidColor(LocalFixedColorRoles.current.primaryFixedDim),
+                fill = SolidColor(MaterialTheme.colorScheme.primaryFixedDim),
                 stroke = null,
                 strokeLineWidth = 0.0f,
                 strokeLineCap = Butt,
@@ -118,7 +117,7 @@ fun DynamicColorImageVectors.download(): ImageVector {
                 arcToRelative(84.446f, 84.446f, 0.0f, true, true, -168.892f, 0.0f)
             }
             path(
-                fill = SolidColor(LocalFixedColorRoles.current.onPrimaryFixedVariant),
+                fill = SolidColor(MaterialTheme.colorScheme.onPrimaryFixedVariant),
                 stroke = null,
                 strokeLineWidth = 0.0f,
                 strokeLineCap = Butt,

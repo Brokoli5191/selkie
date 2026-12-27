@@ -58,7 +58,7 @@
     <string name="video_directory">Videoverzeichnis</string>
     <string name="settings">Einstellungen</string>
     <string name="yt_dlp_update_fail">Die neueste Version von yt-dlp konnte nicht installiert werden. Bitte stelle sicher, dass du mit dem Internet verbunden bist.</string>
-    <string name="language">Angezeigte Sprache</string>
+    <string name="language">Sprache</string>
     <string name="paste_fail_msg">Link in der Zwischenablage konnte nicht gefunden werden</string>
     <string name="ytdlp_version">Yt-dlp-Version</string>
     <string name="ytdlp_update">Klicke hier, um die neueste Version von yt-dlp zu installieren</string>
@@ -181,8 +181,8 @@
     <string name="multiselect_mode">Mehrfachauswahl-Modus</string>
     <string name="private_mode_desc">Download-Verlauf deaktivieren</string>
     <string name="private_mode">Inkognito</string>
-    <string name="dynamic_color">Dynamische Farbe</string>
-    <string name="dynamic_color_desc">Farben von Hintergrundbildern auf das Farbschema anwenden</string>
+    <string name="dynamic_color">Dynamische Farben</string>
+    <string name="dynamic_color_desc">Farben aus deinem Hintergrundbild</string>
     <string name="download_with_cellular">Herunterladen über Mobilfunk</string>
     <string name="download_with_cellular_desc">Herunterladen von Medien erlauben, wenn du mit gebührenpflichtigen Netzwerken verbunden bist</string>
     <string name="download_disabled_with_cellular">Das Herunterladen über das Mobilfunknetz ist gemäß deinen Einstellungen deaktiviert</string>
@@ -362,7 +362,7 @@
     <string name="search">Suchen</string>
     <string name="subtitle_language_desc">Sprachen der herunterzuladenen Untertitel in automatischer Formatauswahl, kommagetrennt aufgelistet.</string>
     <string name="remember_for_next_download">Für den nächsten Download speichern</string>
-    <string name="look_and_feel">Aussehen &amp; Gefühl</string>
+    <string name="look_and_feel">Darstellung</string>
     <string name="use_previous_selection">Vorherige Auswahl übernehmen</string>
     <string name="none">Nichts</string>
     <string name="auto_translated_subtitles">Automatisch übersetzte Untertitel</string>

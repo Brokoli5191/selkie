@@ -1,0 +1,242 @@
+package app.brokoli5191.selkie.ui.component
+
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.calculateEndPadding
+import androidx.compose.foundation.layout.calculateStartPadding
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.only
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListScope
+import androidx.compose.foundation.lazy.LazyListState
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.Text
+import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.TopAppBarDefaults
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.derivedStateOf
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.platform.LocalWindowInfo
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
+import app.brokoli5191.selkie.R
+import app.brokoli5191.selkie.ui.theme.screen
+
+/**
+ * A screen that is one list. Its title is large and scrolls away with the list, then a small one
+ * appears at the top. Without a way back the large one stands at the top itself.
+ *
+ * @param subtitle one short sentence below the title
+ * @param mainAction the one thing to do here, usually a [MainButton]
+ */
+@Composable
+fun Screen(
+    title: String,
+    modifier: Modifier = Modifier,
+    onBack: (() -> Unit)? = null,
+    subtitle: String? = null,
+    actions: @Composable RowScope.() -> Unit = {},
+    mainAction: (@Composable () -> Unit)? = null,
+    snackbars: SnackbarHostState? = null,
+    listState: LazyListState = rememberLazyListState(),
+    content: LazyListScope.() -> Unit,
+) {
+    val isAtTop = onBack == null
+    val showsSmallTitle by
+        remember(listState, isAtTop) {
+            derivedStateOf { if (isAtTop) listState.isMoved() else listState.isTitleGone() }
+        }
+    var actionsWidth by remember { mutableIntStateOf(0) }
+    ScreenFrame(
+        title = title,
+        modifier = modifier,
+        onBack = onBack,
+        showsTitle = showsSmallTitle,
+        isBarClear = isAtTop && !showsSmallTitle,
+        actions = {
+            Row(Modifier.onSizeChanged { actionsWidth = it.width }, content = actions)
+        },
+        mainAction = mainAction,
+        snackbars = snackbars,
+    ) { padding ->
+        LazyColumn(
+            modifier = Modifier.fillMaxSize(),
+            state = listState,
+            contentPadding = padding.forList(hasMainAction = mainAction != null, isAtTop),
+        ) {
+            item(key = Title, contentType = Title) {
+                LargeTitle(
+                    title = title,
+                    subtitle = subtitle,
+                    isAtTop = isAtTop,
+                    actionsWidth = with(LocalDensity.current) { actionsWidth.toDp() },
+                )
+            }
+            content()
+        }
+    }
+}
+
+/**
+ * The bar at the top, the main action and the messages of a screen, around a content that is not
+ * just a list.
+ *
+ * @param showsTitle whether the title stands in the bar
+ * @param isBarClear whether the content behind the bar can be seen
+ */
+@Composable
+fun ScreenFrame(
+    title: String,
+    modifier: Modifier = Modifier,
+    onBack: (() -> Unit)? = null,
+    showsTitle: Boolean = true,
+    isBarClear: Boolean = false,
+    actions: @Composable RowScope.() -> Unit = {},
+    mainAction: (@Composable () -> Unit)? = null,
+    snackbars: SnackbarHostState? = null,
+    content: @Composable (PaddingValues) -> Unit,
+) {
+    val background = MaterialTheme.colorScheme.screen
+    val bar = if (isBarClear) background.copy(alpha = 0f) else background
+    Scaffold(
+        modifier = modifier,
+        topBar = {
+            TopAppBar(
+                title = { SmallTitle(title, isVisible = showsTitle) },
+                navigationIcon = { if (onBack != null) BackAction(onBack) },
+                actions = actions,
+                windowInsets =
+                    WindowInsets.safeDrawing.only(
+                        WindowInsetsSides.Top + WindowInsetsSides.Horizontal,
+                    ),
+                colors =
+                    TopAppBarDefaults.topAppBarColors(
+                        containerColor = bar,
+                        scrolledContainerColor = bar,
+                    ),
+            )
+        },
+        floatingActionButton = { mainAction?.invoke() },
+        snackbarHost = { snackbars?.let { SnackbarHost(it) } },
+        containerColor = background,
+        contentWindowInsets = WindowInsets.safeDrawing,
+        content = content,
+    )
+}
+
+@Composable
+fun BackAction(onBack: () -> Unit) {
+    IconAction(R.drawable.ic_arrow_back, stringResource(R.string.back), onClick = onBack)
+}
+
+@Composable
+private fun SmallTitle(title: String, isVisible: Boolean) {
+    val motion = MaterialTheme.motionScheme
+    AnimatedVisibility(
+        visible = isVisible,
+        enter = fadeIn(motion.defaultEffectsSpec()),
+        exit = fadeOut(motion.fastEffectsSpec()),
+    ) {
+        Text(
+            text = title,
+            modifier = Modifier.semantics { heading() },
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
+    }
+}
+
+/** @param actionsWidth what the actions in the bar need if the title stands beside them */
+@Composable
+private fun LargeTitle(title: String, subtitle: String?, isAtTop: Boolean, actionsWidth: Dp) {
+    Column(
+        Modifier.padding(
+            start = 8.dp,
+            top = if (isAtTop) 0.dp else 8.dp,
+            end = 8.dp,
+            bottom = 24.dp,
+        ),
+    ) {
+        Box(
+            modifier =
+                if (isAtTop) Modifier.heightIn(min = BarHeight).padding(end = actionsWidth)
+                else Modifier,
+            contentAlignment = Alignment.CenterStart,
+        ) {
+            Text(
+                text = title,
+                modifier = Modifier.semantics { heading() },
+                style = MaterialTheme.typography.displaySmallEmphasized,
+            )
+        }
+        if (subtitle != null) {
+            Text(
+                text = subtitle,
+                modifier = Modifier.padding(top = 4.dp),
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                style = MaterialTheme.typography.bodyLarge,
+            )
+        }
+    }
+}
+
+private const val Title = "title"
+private val BarHeight = 64.dp
+
+private fun LazyListState.isMoved(): Boolean =
+    firstVisibleItemIndex > 0 || firstVisibleItemScrollOffset > 0
+
+/** Whether the bar at the top covers the large title. */
+private fun LazyListState.isTitleGone(): Boolean {
+    if (firstVisibleItemIndex > 0) return true
+    val title = layoutInfo.visibleItemsInfo.firstOrNull { it.key == Title } ?: return false
+    return title.offset + title.size / 2 < 0
+}
+
+/** Keeps rows readable on a wide screen, while the list still scrolls from edge to edge. */
+@Composable
+private fun PaddingValues.forList(hasMainAction: Boolean, isAtTop: Boolean): PaddingValues {
+    val direction = LocalLayoutDirection.current
+    val margin = contentMargin()
+    return PaddingValues(
+        start = calculateStartPadding(direction) + margin,
+        top = calculateTopPadding() - if (isAtTop) BarHeight else 0.dp,
+        end = calculateEndPadding(direction) + margin,
+        // The last row has to come out from behind the main action.
+        bottom = calculateBottomPadding() + if (hasMainAction) 104.dp else 24.dp,
+    )
+}
+
+/** Free space beside the content of a screen. */
+@Composable
+fun contentMargin(): Dp {
+    val width = LocalWindowInfo.current.containerDpSize.width
+    return ((width - 680.dp) / 2).coerceAtLeast(16.dp)
+}

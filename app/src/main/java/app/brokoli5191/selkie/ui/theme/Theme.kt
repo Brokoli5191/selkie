@@ -1,100 +1,119 @@
 package app.brokoli5191.selkie.ui.theme
 
-import android.os.Build
-import android.view.WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS
+import android.database.ContentObserver
+import android.graphics.Color.TRANSPARENT
+import android.os.Handler
+import android.os.Looper
+import android.provider.Settings.Global
+import androidx.activity.ComponentActivity
+import androidx.activity.SystemBarStyle
+import androidx.activity.compose.LocalActivity
+import androidx.activity.compose.setContent
+import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.isSystemInDarkTheme
-import androidx.compose.material3.LocalTextStyle
-import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ColorScheme
+import androidx.compose.material3.MaterialExpressiveTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.ReadOnlyComposable
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.toArgb
-import androidx.compose.ui.platform.LocalView
-import androidx.compose.ui.text.style.LineBreak
-import androidx.compose.ui.text.style.TextDirection
-import app.brokoli5191.selkie.ui.common.LocalFixedColorRoles
-import com.google.android.material.color.MaterialColors
-import com.kyant.monet.LocalTonalPalettes
-import com.kyant.monet.dynamicColorScheme
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.hapticfeedback.HapticFeedback
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.platform.createLifecycleAwareWindowRecomposer
+import app.brokoli5191.selkie.settings.Appearance
+import app.brokoli5191.selkie.settings.Settings
+import app.brokoli5191.selkie.settings.ThemeMode
 
-fun Color.applyOpacity(enabled: Boolean): Color {
-    return if (enabled) this else this.copy(alpha = 0.62f)
+/** Shows [content] from edge to edge and in the look that the user chose. */
+fun ComponentActivity.setSelkieContent(settings: Settings, content: @Composable () -> Unit) {
+    val recomposer =
+        window.decorView.createLifecycleAwareWindowRecomposer(
+            coroutineContext = MotionSpeed(settings) { readAnimationScale() },
+            lifecycle = lifecycle,
+        )
+    setContent(parent = recomposer) {
+        SelkieTheme(settings) {
+            SystemBars(isDark = settings.isDark())
+            content()
+        }
+    }
+}
+
+/** The look that the user chose. */
+@Composable
+fun SelkieTheme(settings: Settings, content: @Composable () -> Unit) {
+    SelkieTheme(
+        colors = settings.colors(settings.isDark()),
+        motion = motion(settings[Appearance.Animations], systemAnimationScale()),
+        hasHaptics = settings[Appearance.Haptics],
+        content = content,
+    )
 }
 
 @Composable
-@ReadOnlyComposable
-fun Color.harmonizeWith(other: Color) =
-    Color(MaterialColors.harmonize(this.toArgb(), other.toArgb()))
-
-@Composable
-@ReadOnlyComposable
-fun Color.harmonizeWithPrimary(): Color =
-    this.harmonizeWith(other = MaterialTheme.colorScheme.primary)
-
-@Composable
 fun SelkieTheme(
-    darkTheme: Boolean = isSystemInDarkTheme(),
-    isHighContrastModeEnabled: Boolean = false,
+    colors: ColorScheme = selkieColors(isSystemInDarkTheme()),
+    motion: Motion = Motion.Full,
+    hasHaptics: Boolean = true,
     content: @Composable () -> Unit,
 ) {
-    val view = LocalView.current
-
-    LaunchedEffect(darkTheme) {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
-            if (darkTheme) {
-                view.windowInsetsController?.setSystemBarsAppearance(
-                    0,
-                    APPEARANCE_LIGHT_STATUS_BARS,
-                )
-            } else {
-                view.windowInsetsController?.setSystemBarsAppearance(
-                    APPEARANCE_LIGHT_STATUS_BARS,
-                    APPEARANCE_LIGHT_STATUS_BARS,
-                )
-            }
-        }
-    }
-
-    val colorScheme =
-        dynamicColorScheme(!darkTheme).run {
-            if (isHighContrastModeEnabled && darkTheme)
-                copy(
-                    surface = Color.Black,
-                    background = Color.Black,
-                    surfaceContainerLowest = Color.Black,
-                    surfaceContainerLow = surfaceContainerLowest,
-                    surfaceContainer = surfaceContainerLow,
-                    surfaceContainerHigh = surfaceContainerLow,
-                    surfaceContainerHighest = surfaceContainer,
-                )
-            else this
-        }
-
-    val textStyle =
-        LocalTextStyle.current.copy(
-            lineBreak = LineBreak.Paragraph,
-            textDirection = TextDirection.Content,
-        )
-
-    val tonalPalettes = LocalTonalPalettes.current
-
     CompositionLocalProvider(
-        LocalFixedColorRoles provides FixedColorRoles.fromTonalPalettes(tonalPalettes),
-        LocalTextStyle provides textStyle,
+        LocalMotion provides motion,
+        LocalHapticFeedback provides if (hasHaptics) LocalHapticFeedback.current else NoHaptics,
     ) {
-        MaterialTheme(
-            colorScheme = colorScheme,
-            typography = Typography,
-            shapes = Shapes,
+        MaterialExpressiveTheme(
+            colorScheme = colors,
+            motionScheme = motion.scheme,
+            shapes = MaterialShapes,
+            typography = SelkieTypography,
             content = content,
         )
     }
 }
 
 @Composable
-@Deprecated("Use SelkieTheme instead", replaceWith = ReplaceWith("SelkieTheme(content)"))
-fun PreviewThemeLight(content: @Composable () -> Unit) {
-    SelkieTheme(darkTheme = false, content = content)
+private fun Settings.isDark(): Boolean =
+    when (this[Appearance.Theme]) {
+        ThemeMode.System -> isSystemInDarkTheme()
+        ThemeMode.Light -> false
+        ThemeMode.Dark -> true
+    }
+
+/** The icons in the bars have to follow the theme of the app, not that of Android. */
+@Composable
+private fun SystemBars(isDark: Boolean) {
+    val activity = LocalActivity.current as? ComponentActivity ?: return
+    LaunchedEffect(activity, isDark) {
+        val style = SystemBarStyle.auto(TRANSPARENT, TRANSPARENT) { isDark }
+        activity.enableEdgeToEdge(statusBarStyle = style, navigationBarStyle = style)
+    }
+}
+
+/** Follows the setting of Android that removes animations. */
+@Composable
+private fun systemAnimationScale(): Float {
+    val context = LocalContext.current
+    var scale by remember(context) { mutableFloatStateOf(context.readAnimationScale()) }
+    DisposableEffect(context) {
+        val observer =
+            object : ContentObserver(Handler(Looper.getMainLooper())) {
+                override fun onChange(selfChange: Boolean) {
+                    scale = context.readAnimationScale()
+                }
+            }
+        val setting = Global.getUriFor(Global.ANIMATOR_DURATION_SCALE)
+        context.contentResolver.registerContentObserver(setting, false, observer)
+        onDispose { context.contentResolver.unregisterContentObserver(observer) }
+    }
+    return scale
+}
+
+private object NoHaptics : HapticFeedback {
+    override fun performHapticFeedback(hapticFeedbackType: HapticFeedbackType) = Unit
 }

@@ -74,7 +74,6 @@ import app.brokoli5191.selkie.ui.component.OutlinedButtonWithIcon
 import app.brokoli5191.selkie.ui.component.OutlinedDismissButton
 import app.brokoli5191.selkie.ui.component.SelkieDialog
 import app.brokoli5191.selkie.ui.page.download.configure.DownloadDialogViewModel.Action
-import app.brokoli5191.selkie.ui.theme.ErrorTonalPalettes
 import app.brokoli5191.selkie.util.findURLsFromString
 
 @Composable
@@ -500,7 +499,7 @@ private fun SavedUrlDialogImpl(
                             animateColorAsState(
                                 when (dismissState.targetValue) {
                                     SwipeToDismissBoxValue.EndToStart ->
-                                        ErrorTonalPalettes.accent1(80.0)
+                                        MaterialTheme.colorScheme.errorContainer
                                     else -> MaterialTheme.colorScheme.surfaceContainerHigh
                                 },
                             )
@@ -509,7 +508,7 @@ private fun SavedUrlDialogImpl(
                                 when (dismissState.targetValue) {
                                     SwipeToDismissBoxValue.Settled ->
                                         MaterialTheme.colorScheme.onSurface
-                                    else -> ErrorTonalPalettes.accent1(10.0)
+                                    else -> MaterialTheme.colorScheme.onErrorContainer
                                 },
                             )
                         SwipeToDismissBox(

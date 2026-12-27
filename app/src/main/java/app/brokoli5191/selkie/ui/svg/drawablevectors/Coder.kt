@@ -12,7 +12,6 @@ import androidx.compose.ui.graphics.vector.ImageVector.Builder
 import androidx.compose.ui.graphics.vector.path
 import androidx.compose.ui.unit.dp
 import app.brokoli5191.selkie.ui.svg.DynamicColorImageVectors
-import app.brokoli5191.selkie.ui.theme.FixedAccentColors
 
 @Composable
 fun DynamicColorImageVectors.coder(): ImageVector {
@@ -1078,7 +1077,7 @@ fun DynamicColorImageVectors.coder(): ImageVector {
                 close()
             }
             path(
-                fill = SolidColor(FixedAccentColors.tertiaryFixedDim),
+                fill = SolidColor(MaterialTheme.colorScheme.tertiaryFixedDim),
                 stroke = null,
                 strokeLineWidth = 0.0f,
                 strokeLineCap = Butt,

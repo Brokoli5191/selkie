@@ -1,0 +1,131 @@
+package app.brokoli5191.selkie.ui.component
+
+import androidx.annotation.DrawableRes
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.material3.ToggleButton
+import androidx.compose.material3.ToggleButtonDefaults
+import androidx.compose.material3.ToggleButtonShapes
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.rememberTextMeasurer
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.dp
+import app.brokoli5191.selkie.ui.theme.SelkieShapes
+import app.brokoli5191.selkie.ui.theme.inset
+
+/**
+ * A few buttons that belong together, of which one is always chosen. They stand side by side, or on
+ * top of each other if that leaves too little space for the words.
+ *
+ * @param accent gives the chosen one the dog-ear, for places without a main action in view
+ */
+@Composable
+fun <T> ConnectedChoice(
+    options: List<T>,
+    selected: T,
+    onSelect: (T) -> Unit,
+    label: @Composable (T) -> String,
+    modifier: Modifier = Modifier,
+    icon: ((T) -> Int)? = null,
+    accent: Boolean = false,
+    enabled: (T) -> Boolean = { true },
+) {
+    val labels = options.map { label(it) }
+    BoxWithConstraints(modifier.fillMaxWidth().selectableGroup()) {
+        val needed = widestLabel(labels) + SidePadding * 2 + if (icon == null) 0.dp else IconSpace
+        val isStacked = (needed + Gap) * options.size - Gap > maxWidth
+        val option: @Composable (Int, Modifier) -> Unit = { index, optionModifier ->
+            val value = options[index]
+            Option(
+                text = labels[index],
+                icon = icon?.invoke(value),
+                isSelected = value == selected,
+                isEnabled = enabled(value),
+                onSelect = { onSelect(value) },
+                shapes =
+                    if (isStacked) SelkieShapes.stacked(index, options.size, accent)
+                    else SelkieShapes.connected(index, options.size, accent),
+                modifier = optionModifier,
+            )
+        }
+        if (isStacked) {
+            Column(verticalArrangement = Arrangement.spacedBy(Gap)) {
+                options.indices.forEach { option(it, Modifier.fillMaxWidth()) }
+            }
+        } else {
+            Row(horizontalArrangement = Arrangement.spacedBy(Gap)) {
+                options.indices.forEach { option(it, Modifier.weight(1f)) }
+            }
+        }
+    }
+}
+
+@Composable
+private fun Option(
+    text: String,
+    @DrawableRes icon: Int?,
+    isSelected: Boolean,
+    isEnabled: Boolean,
+    onSelect: () -> Unit,
+    shapes: ToggleButtonShapes,
+    modifier: Modifier,
+) {
+    val haptics = LocalHapticFeedback.current
+    val colors = MaterialTheme.colorScheme
+    ToggleButton(
+        checked = isSelected,
+        onCheckedChange = {
+            if (!isSelected) {
+                haptics.performHapticFeedback(HapticFeedbackType.SegmentTick)
+                onSelect()
+            }
+        },
+        modifier = modifier.heightIn(min = 48.dp).semantics { role = Role.RadioButton },
+        enabled = isEnabled,
+        icon =
+            icon?.let {
+                { Icon(painterResource(it), contentDescription = null, Modifier.size(20.dp)) }
+            },
+        shapes = shapes,
+        colors =
+            ToggleButtonDefaults.colors(
+                containerColor = colors.inset,
+                contentColor = colors.onSurface,
+                checkedContainerColor = colors.secondary,
+                checkedContentColor = colors.onSecondary,
+            ),
+        contentPadding = PaddingValues(horizontal = SidePadding, vertical = 8.dp),
+    ) {
+        Text(text, textAlign = TextAlign.Center, style = MaterialTheme.typography.labelLarge)
+    }
+}
+
+@Composable
+private fun widestLabel(labels: List<String>) =
+    with(LocalDensity.current) {
+        val measurer = rememberTextMeasurer(labels.size)
+        val style = MaterialTheme.typography.labelLarge
+        labels.maxOf { measurer.measure(it, style, maxLines = 1).size.width }.toDp()
+    }
+
+private val Gap = 2.dp
+private val SidePadding = 12.dp
+private val IconSpace = 28.dp

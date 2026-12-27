@@ -1,0 +1,98 @@
+package app.brokoli5191.selkie.ui.component
+
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.FilterChipDefaults
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.layout.layout
+import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.offset
+import app.brokoli5191.selkie.R
+import app.brokoli5191.selkie.ui.theme.SelkieShapes
+import app.brokoli5191.selkie.ui.theme.card
+
+/**
+ * One line of filters. If they do not fit, they scroll sideways up to the edges of the screen.
+ *
+ * @param margin free space beside the list that the filters are in
+ */
+@Composable
+fun FilterChips(
+    modifier: Modifier = Modifier,
+    margin: Dp = contentMargin(),
+    chips: @Composable RowScope.() -> Unit,
+) {
+    Row(
+        modifier =
+            modifier
+                .reachInto(margin)
+                .horizontalScroll(rememberScrollState())
+                .padding(horizontal = margin),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        content = chips,
+    )
+}
+
+/** Uses the free space on both sides as well. */
+private fun Modifier.reachInto(margin: Dp): Modifier = layout { measurable, constraints ->
+    val extra = margin.roundToPx()
+    val row = measurable.measure(constraints.offset(horizontal = 2 * extra))
+    layout(row.width - 2 * extra, row.height) { row.place(-extra, 0) }
+}
+
+/** Narrows a list down while it is selected. */
+@Composable
+fun FilterToggle(
+    text: String,
+    selected: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val haptics = LocalHapticFeedback.current
+    val colors = MaterialTheme.colorScheme
+    FilterChip(
+        selected = selected,
+        onClick = {
+            haptics.performHapticFeedback(HapticFeedbackType.SegmentTick)
+            onClick()
+        },
+        label = { Text(text) },
+        shapes = SelkieShapes.Filter,
+        modifier = modifier,
+        leadingIcon =
+            if (selected) {
+                {
+                    Icon(
+                        painterResource(R.drawable.ic_check),
+                        contentDescription = null,
+                        modifier = Modifier.size(FilterChipDefaults.IconSize),
+                    )
+                }
+            } else {
+                null
+            },
+        colors =
+            FilterChipDefaults.filterChipColors(
+                containerColor = colors.card,
+                labelColor = colors.onSurface,
+                selectedContainerColor = colors.inverseSurface,
+                selectedLabelColor = colors.inverseOnSurface,
+                selectedLeadingIconColor = colors.inverseOnSurface,
+            ),
+        border = null,
+    )
+}

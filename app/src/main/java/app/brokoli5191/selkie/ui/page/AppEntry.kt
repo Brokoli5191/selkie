@@ -48,8 +48,6 @@ import app.brokoli5191.selkie.ui.page.settings.SettingsPage
 import app.brokoli5191.selkie.ui.page.settings.about.AboutPage
 import app.brokoli5191.selkie.ui.page.settings.about.CreditsPage
 import app.brokoli5191.selkie.ui.page.settings.about.UpdatePage
-import app.brokoli5191.selkie.ui.page.settings.appearance.AppearancePreferences
-import app.brokoli5191.selkie.ui.page.settings.appearance.DarkThemePreferences
 import app.brokoli5191.selkie.ui.page.settings.appearance.LanguagePage
 import app.brokoli5191.selkie.ui.page.settings.command.TemplateEditPage
 import app.brokoli5191.selkie.ui.page.settings.command.TemplateListPage
@@ -64,8 +62,10 @@ import app.brokoli5191.selkie.ui.page.settings.network.NetworkPreferences
 import app.brokoli5191.selkie.ui.page.settings.network.WebViewPage
 import app.brokoli5191.selkie.ui.page.settings.troubleshooting.TroubleShootingPage
 import app.brokoli5191.selkie.ui.page.videolist.VideoListPage
+import app.brokoli5191.selkie.ui.settings.AppearanceScreen
 import kotlinx.coroutines.launch
 import org.koin.androidx.compose.koinViewModel
+import org.koin.compose.koinInject
 
 private const val TAG = "HomeEntry"
 
@@ -213,7 +213,11 @@ fun NavGraphBuilder.settingsGraph(
         animatedComposable(Route.CREDITS) { CreditsPage(onNavigateBack) }
         animatedComposable(Route.AUTO_UPDATE) { UpdatePage(onNavigateBack) }
         animatedComposable(Route.APPEARANCE) {
-            AppearancePreferences(onNavigateBack = onNavigateBack, onNavigateTo = onNavigateTo)
+            AppearanceScreen(
+                settings = koinInject(),
+                onBack = onNavigateBack,
+                onLanguage = { onNavigateTo(Route.LANGUAGES) },
+            )
         }
         animatedComposable(Route.INTERACTION) { InteractionPreferencePage(onBack = onNavigateBack) }
         animatedComposable(Route.LANGUAGES) { LanguagePage { onNavigateBack() } }
@@ -231,7 +235,6 @@ fun NavGraphBuilder.settingsGraph(
         ) {
             TemplateEditPage(onNavigateBack, it.arguments?.getInt(Route.TEMPLATE_ID) ?: -1)
         }
-        animatedComposable(Route.DARK_THEME) { DarkThemePreferences { onNavigateBack() } }
         animatedComposable(Route.NETWORK_PREFERENCES) {
             NetworkPreferences(
                 navigateToCookieProfilePage = { onNavigateTo(Route.COOKIE_PROFILE) },

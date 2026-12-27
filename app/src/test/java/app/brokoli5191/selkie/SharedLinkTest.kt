@@ -12,6 +12,7 @@ import app.brokoli5191.selkie.download.FakeYtDlp
 import app.brokoli5191.selkie.download.MediaLookup
 import app.brokoli5191.selkie.download.YtDlpArguments
 import app.brokoli5191.selkie.service.TestQueue
+import app.brokoli5191.selkie.ui.fakeSettings
 import app.brokoli5191.selkie.ui.page.download.configure.DownloadDialogViewModel
 import app.brokoli5191.selkie.ui.page.download.configure.DownloadDialogViewModel.Action
 import app.brokoli5191.selkie.ui.page.download.configure.DownloadDialogViewModel.SheetState
@@ -44,7 +45,14 @@ class SharedLinkTest {
         App.context = application
         // Canceled, so that nobody looks for updates.
         App.applicationScope = CoroutineScope(Job().apply { cancel() })
-        startKoin { modules(module { viewModel { createViewModel().also { viewModel = it } } }) }
+        startKoin {
+            modules(
+                module {
+                    single { fakeSettings() }
+                    viewModel { createViewModel().also { viewModel = it } }
+                },
+            )
+        }
     }
 
     @After

@@ -6,17 +6,16 @@ import android.os.Build
 import android.os.Bundle
 import android.view.WindowManager
 import androidx.activity.ComponentActivity
-import androidx.activity.compose.setContent
-import androidx.activity.enableEdgeToEdge
 import androidx.compose.material3.windowsizeclass.ExperimentalMaterial3WindowSizeClassApi
 import androidx.compose.material3.windowsizeclass.calculateWindowSizeClass
+import androidx.compose.runtime.CompositionLocalProvider
 import app.brokoli5191.selkie.service.QueueObserver
-import app.brokoli5191.selkie.ui.common.LocalDarkTheme
-import app.brokoli5191.selkie.ui.common.SettingsProvider
+import app.brokoli5191.selkie.settings.Settings
+import app.brokoli5191.selkie.ui.common.LocalWindowWidthState
 import app.brokoli5191.selkie.ui.page.download.DownloadSheets
 import app.brokoli5191.selkie.ui.page.download.configure.DownloadDialogViewModel
 import app.brokoli5191.selkie.ui.page.download.configure.DownloadDialogViewModel.Action
-import app.brokoli5191.selkie.ui.theme.SelkieTheme
+import app.brokoli5191.selkie.ui.theme.setSelkieContent
 import app.brokoli5191.selkie.util.PreferenceUtil
 import app.brokoli5191.selkie.util.setLanguage
 import kotlinx.coroutines.runBlocking
@@ -26,6 +25,7 @@ import org.koin.androidx.viewmodel.ext.android.viewModel
 /** Takes a link that was shared from another app and shows only the sheet on top of that app. */
 class QuickDownloadActivity : ComponentActivity() {
     private val viewModel: DownloadDialogViewModel by viewModel()
+    private val settings: Settings by inject()
     private val queueObserver: QueueObserver by inject()
 
     @OptIn(ExperimentalMaterial3WindowSizeClassApi::class)
@@ -37,7 +37,6 @@ class QuickDownloadActivity : ComponentActivity() {
             return
         }
 
-        enableEdgeToEdge()
         window.setBackgroundDrawable(ColorDrawable(0))
         window.setLayout(
             WindowManager.LayoutParams.MATCH_PARENT,
@@ -49,14 +48,10 @@ class QuickDownloadActivity : ComponentActivity() {
 
         // After a rotation the sheet is there already.
         if (viewModel.isIdle) viewModel.postAction(Action.ShowSheet(listOf(link)))
-        setContent {
-            SettingsProvider(calculateWindowSizeClass(this).widthSizeClass) {
-                SelkieTheme(
-                    darkTheme = LocalDarkTheme.current.isDarkTheme(),
-                    isHighContrastModeEnabled = LocalDarkTheme.current.isHighContrastModeEnabled,
-                ) {
-                    DownloadSheets(viewModel, onClosed = ::finish)
-                }
+        setSelkieContent(settings) {
+            val width = calculateWindowSizeClass(this).widthSizeClass
+            CompositionLocalProvider(LocalWindowWidthState provides width) {
+                DownloadSheets(viewModel, onClosed = ::finish)
             }
         }
     }

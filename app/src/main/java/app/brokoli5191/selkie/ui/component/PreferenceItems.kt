@@ -22,7 +22,6 @@ import androidx.compose.foundation.selection.toggleable
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Check
 import androidx.compose.material.icons.outlined.Info
-import androidx.compose.material.icons.outlined.TipsAndUpdates
 import androidx.compose.material.icons.outlined.ToggleOn
 import androidx.compose.material.icons.outlined.Translate
 import androidx.compose.material.icons.outlined.Update
@@ -36,7 +35,6 @@ import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.VerticalDivider
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -57,11 +55,8 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import app.brokoli5191.selkie.R
-import app.brokoli5191.selkie.ui.theme.FixedAccentColors
 import app.brokoli5191.selkie.ui.theme.SelkieTheme
 import app.brokoli5191.selkie.ui.theme.applyOpacity
-import com.kyant.monet.LocalTonalPalettes
-import com.kyant.monet.TonalPalettes.Companion.toTonalPalettes
 
 private const val horizontal = 8
 private const val vertical = 12
@@ -507,27 +502,13 @@ fun PreferenceSwitchWithDivider(
     }
 }
 
-@Preview
-@Composable
-fun PreferencesHintCardPreview() {
-    CompositionLocalProvider(LocalTonalPalettes provides Color.Green.toTonalPalettes()) {
-        PreferencesHintCard(
-            title = "Explore new features",
-            icon = Icons.Outlined.TipsAndUpdates,
-            description = "Find out what's new in this version",
-            containerColor = FixedAccentColors.primaryFixed,
-            contentColor = FixedAccentColors.onPrimaryFixed,
-        )
-    }
-}
-
 @Composable
 fun PreferencesHintCard(
     title: String = "Title ".repeat(2),
     description: String? = "Description text ".repeat(3),
     icon: ImageVector? = Icons.Outlined.Translate,
-    containerColor: Color = FixedAccentColors.secondaryFixed,
-    contentColor: Color = FixedAccentColors.onSecondaryFixed,
+    containerColor: Color = MaterialTheme.colorScheme.secondaryFixed,
+    contentColor: Color = MaterialTheme.colorScheme.onSecondaryFixed,
     onClick: () -> Unit = {},
 ) {
     Row(

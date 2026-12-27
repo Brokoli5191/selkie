@@ -33,7 +33,6 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.windowsizeclass.WindowWidthSizeClass
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -41,7 +40,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.semantics
@@ -51,20 +49,14 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import app.brokoli5191.selkie.R
 import app.brokoli5191.selkie.ui.common.AsyncImageImpl
-import app.brokoli5191.selkie.ui.common.LocalDarkTheme
 import app.brokoli5191.selkie.ui.common.LocalWindowWidthState
-import app.brokoli5191.selkie.ui.theme.PreviewThemeLight
-import app.brokoli5191.selkie.ui.theme.harmonizeWith
-import app.brokoli5191.selkie.ui.theme.harmonizeWithPrimary
-import com.kyant.monet.LocalTonalPalettes
-import com.kyant.monet.TonalPalettes.Companion.toTonalPalettes
-import com.kyant.monet.dynamicColorScheme
+import app.brokoli5191.selkie.ui.theme.SelkieTheme
 
 @Composable
 // @Preview
 fun PlaylistPreview() {
     var selected by remember { mutableStateOf(false) }
-    Column() { PreviewThemeLight { PlaylistItem(selected = selected) { selected = !selected } } }
+    Column() { SelkieTheme { PlaylistItem(selected = selected) { selected = !selected } } }
 }
 
 @Composable
@@ -128,7 +120,7 @@ fun PlaylistItem(
 @Composable
 @Preview
 fun TaskItemPreview() {
-    PreviewThemeLight {
+    SelkieTheme {
         Surface {
             LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 item { CustomCommandTaskItem(status = TaskStatus.RUNNING) }
@@ -146,8 +138,6 @@ enum class TaskStatus {
     CANCELED,
     FINISHED,
 }
-
-val GreenTonalPalettes = Color.Green.toTonalPalettes()
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -169,40 +159,17 @@ fun CustomCommandTaskItem(
     onShowLog: () -> Unit = {},
     onCancel: () -> Unit = {},
 ) {
-    CompositionLocalProvider(LocalTonalPalettes provides GreenTonalPalettes) {
-        val greenScheme = dynamicColorScheme(!LocalDarkTheme.current.isDarkTheme())
+    run {
+        val colors = MaterialTheme.colorScheme
         val accentColor =
-            MaterialTheme.colorScheme.run {
-                when (status) {
-                    TaskStatus.FINISHED -> greenScheme.primary
-                    TaskStatus.CANCELED -> onSurfaceVariant
-                    TaskStatus.RUNNING -> primary
-                    TaskStatus.ERROR -> error.harmonizeWithPrimary()
-                }
+            when (status) {
+                TaskStatus.FINISHED -> colors.tertiary
+                TaskStatus.CANCELED -> colors.onSurfaceVariant
+                TaskStatus.RUNNING -> colors.primary
+                TaskStatus.ERROR -> colors.error
             }
-
-        val containerColor =
-            MaterialTheme.colorScheme
-                .run {
-                    /*            when (status) {
-                        TaskStatus.FINISHED -> greenScheme.primaryContainer
-                        TaskStatus.CANCELED -> surfaceVariant.copy(alpha = alpha)
-                        TaskStatus.RUNNING -> tertiaryContainer.copy(alpha = alpha)
-                        TaskStatus.ERROR -> errorContainer.copy(alpha = alpha)
-                    }*/
-                    surfaceContainerLow.harmonizeWith(other = accentColor)
-                }
-                .copy(alpha = 0.9f)
-        val contentColor =
-            MaterialTheme.colorScheme.run {
-                //            when (status) {
-                //                TaskStatus.FINISHED -> greenScheme.onPrimaryContainer
-                //                TaskStatus.CANCELED -> onSurfaceVariant
-                //                TaskStatus.RUNNING -> onTertiaryContainer
-                //                TaskStatus.ERROR -> onErrorContainer
-                //            }
-                onSurfaceVariant.harmonizeWith(other = accentColor)
-            }
+        val containerColor = colors.surfaceContainerLow
+        val contentColor = colors.onSurfaceVariant
 
         val labelText =
             stringResource(

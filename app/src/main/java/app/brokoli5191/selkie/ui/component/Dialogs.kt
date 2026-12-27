@@ -38,7 +38,6 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.DialogProperties
 import app.brokoli5191.selkie.R
-import app.brokoli5191.selkie.ui.theme.FixedAccentColors
 import app.brokoli5191.selkie.ui.theme.SelkieTheme
 
 private val DialogVerticalPadding = PaddingValues(vertical = 24.dp)
@@ -174,13 +173,13 @@ fun SelkieDialogButtonVariant(
     Box() {
         Surface(
             modifier = modifier.clickable(onClick = onClick).fillMaxWidth().height(48.dp),
-            color = FixedAccentColors.secondaryFixed,
+            color = MaterialTheme.colorScheme.secondaryFixed,
             shape = shape,
         ) {}
         Text(
             text = text,
             style = MaterialTheme.typography.labelLarge,
-            color = FixedAccentColors.onSecondaryFixed,
+            color = MaterialTheme.colorScheme.onSecondaryFixed,
             modifier = Modifier.align(Alignment.Center),
         )
     }

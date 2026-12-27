@@ -2,8 +2,6 @@ package app.brokoli5191.selkie
 
 import android.os.Bundle
 import androidx.activity.ComponentActivity
-import androidx.activity.compose.setContent
-import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -16,7 +14,6 @@ import androidx.compose.material.icons.outlined.BugReport
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
-import androidx.compose.material3.windowsizeclass.WindowWidthSizeClass
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalClipboardManager
@@ -25,29 +22,23 @@ import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import app.brokoli5191.selkie.ui.common.LocalDarkTheme
-import app.brokoli5191.selkie.ui.common.SettingsProvider
+import app.brokoli5191.selkie.settings.Settings
 import app.brokoli5191.selkie.ui.component.FilledButtonWithIcon
-import app.brokoli5191.selkie.ui.theme.SelkieTheme
+import app.brokoli5191.selkie.ui.theme.setSelkieContent
+import org.koin.android.ext.android.inject
 
 class CrashReportActivity : ComponentActivity() {
+    private val settings: Settings by inject()
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        enableEdgeToEdge()
         val errorMessage: String = intent.getStringExtra("error_report").toString()
 
-        setContent {
-            SettingsProvider(WindowWidthSizeClass.Compact) {
-                SelkieTheme(
-                    darkTheme = LocalDarkTheme.current.isDarkTheme(),
-                    isHighContrastModeEnabled = LocalDarkTheme.current.isHighContrastModeEnabled,
-                ) {
-                    val clipboardManager = LocalClipboardManager.current
-                    CrashReportPage(errorMessage = errorMessage) {
-                        clipboardManager.setText(AnnotatedString(errorMessage))
-                        this.finishAffinity()
-                    }
-                }
+        setSelkieContent(settings) {
+            val clipboardManager = LocalClipboardManager.current
+            CrashReportPage(errorMessage = errorMessage) {
+                clipboardManager.setText(AnnotatedString(errorMessage))
+                this.finishAffinity()
             }
         }
     }

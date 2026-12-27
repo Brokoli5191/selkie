@@ -2,7 +2,6 @@ package app.brokoli5191.selkie.util
 
 import android.os.Build
 import androidx.annotation.DeprecatedSinceApi
-import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.res.stringResource
 import app.brokoli5191.selkie.App
@@ -18,25 +17,19 @@ import app.brokoli5191.selkie.download.DownloadPreferences
 import app.brokoli5191.selkie.download.OutputTemplate
 import app.brokoli5191.selkie.download.Resolution
 import app.brokoli5191.selkie.download.VideoFormat
-import app.brokoli5191.selkie.ui.theme.DEFAULT_SEED_COLOR
 import app.brokoli5191.selkie.update.AppUpdates
 import app.brokoli5191.selkie.util.PreferenceUtil.getInt
-import com.google.android.material.color.DynamicColors
-import com.kyant.monet.PaletteStyle
 import com.tencent.mmkv.MMKV
 import java.util.Locale
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
-import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 
 const val CUSTOM_COMMAND = "custom_command"
@@ -46,7 +39,6 @@ const val THUMBNAIL = "create_thumbnail"
 const val YT_DLP_AUTO_UPDATE = "yt-dlp_update"
 const val DEBUG = "debug"
 const val CONFIGURE = "configure"
-const val DARK_THEME_VALUE = "dark_theme_value"
 const val AUDIO_CONVERT = "audio_convert"
 const val AUDIO_CONVERSION_FORMAT = "audio_convert_format"
 const val AUDIO_FORMAT = "audio_format_preferred"
@@ -69,8 +61,6 @@ const val SUBDIRECTORY_PLAYLIST_TITLE = "subdirectory_playlist_title"
 const val PLAYLIST = "playlist"
 private const val LANGUAGE = "language"
 const val NOTIFICATION = "notification"
-private const val THEME_COLOR = "theme_color"
-const val PALETTE_STYLE = "palette_style"
 const val SUBTITLE = "subtitle"
 const val EMBED_SUBTITLE = "embed_subtitle"
 const val KEEP_SUBTITLE_FILES = "keep_subtitle"
@@ -89,11 +79,9 @@ const val USER_AGENT_STRING = "user_agent_string"
 const val AUTO_UPDATE = "auto_update"
 const val UPDATE_CHANNEL = "update_channel"
 const val PRIVATE_MODE = "private_mode"
-private const val DYNAMIC_COLOR = "dynamic_color"
 const val CELLULAR_DOWNLOAD = "cellular_download"
 const val RATE_LIMIT = "rate_limit"
 const val MAX_RATE = "max_rate"
-private const val HIGH_CONTRAST = "high_contrast"
 const val DISABLE_PREVIEW = "disable_preview"
 const val PRIVATE_DIRECTORY = "private_directory"
 const val CROP_ARTWORK = "crop_artwork"
@@ -188,21 +176,6 @@ const val TEMPLATE_SHORTCUTS = "template_shortcuts"
 
 const val SAVED_LINKS = "saved_links"
 
-val paletteStyles =
-    listOf(
-        PaletteStyle.TonalSpot,
-        PaletteStyle.Spritz,
-        PaletteStyle.FruitSalad,
-        PaletteStyle.Vibrant,
-        PaletteStyle.Monochrome,
-    )
-
-const val STYLE_TONAL_SPOT = 0
-const val STYLE_SPRITZ = 1
-const val STYLE_FRUIT_SALAD = 2
-const val STYLE_VIBRANT = 3
-const val STYLE_MONOCHROME = 4
-
 private val StringPreferenceDefaults =
     mapOf(
         SPONSORBLOCK_CATEGORIES to "default",
@@ -229,8 +202,6 @@ private val IntPreferenceDefaults =
         TEMPLATE_ID to 0,
         CONCURRENT to 8,
         LANGUAGE to SYSTEM_DEFAULT,
-        PALETTE_STYLE to 0,
-        DARK_THEME_VALUE to DarkThemePreference.FOLLOW_SYSTEM,
         WELCOME_DIALOG to 1,
         AUDIO_CONVERSION_FORMAT to NOT_SPECIFIED,
         VIDEO_QUALITY to NOT_SPECIFIED,
@@ -382,100 +353,13 @@ object PreferenceUtil {
         )
     }
 
-    data class AppSettings(
-        val darkTheme: DarkThemePreference = DarkThemePreference(),
-        val isDynamicColorEnabled: Boolean = false,
-        val seedColor: Int = DEFAULT_SEED_COLOR,
-        val paletteStyleIndex: Int = 0,
-    )
-
     fun getMaxDownloadRate(): String = MAX_RATE.getString()
-
-    private val mutableAppSettingsStateFlow =
-        MutableStateFlow(
-            AppSettings(
-                DarkThemePreference(
-                    darkThemeValue =
-                        kv.decodeInt(DARK_THEME_VALUE, DarkThemePreference.FOLLOW_SYSTEM),
-                    isHighContrastModeEnabled = kv.decodeBool(HIGH_CONTRAST, false),
-                ),
-                isDynamicColorEnabled =
-                    kv.decodeBool(DYNAMIC_COLOR, DynamicColors.isDynamicColorAvailable()),
-                seedColor = kv.decodeInt(THEME_COLOR, DEFAULT_SEED_COLOR),
-                paletteStyleIndex = kv.decodeInt(PALETTE_STYLE, 0),
-            ),
-        )
-    val AppSettingsStateFlow = mutableAppSettingsStateFlow.asStateFlow()
-
-    fun modifyDarkThemePreference(
-        darkThemeValue: Int = AppSettingsStateFlow.value.darkTheme.darkThemeValue,
-        isHighContrastModeEnabled: Boolean =
-            AppSettingsStateFlow.value.darkTheme.isHighContrastModeEnabled,
-    ) {
-        applicationScope.launch(Dispatchers.IO) {
-            mutableAppSettingsStateFlow.update {
-                it.copy(
-                    darkTheme =
-                        AppSettingsStateFlow.value.darkTheme.copy(
-                            darkThemeValue = darkThemeValue,
-                            isHighContrastModeEnabled = isHighContrastModeEnabled,
-                        ),
-                )
-            }
-            kv.encode(DARK_THEME_VALUE, darkThemeValue)
-            kv.encode(HIGH_CONTRAST, isHighContrastModeEnabled)
-        }
-    }
-
-    fun modifyThemeSeedColor(colorArgb: Int, paletteStyleIndex: Int) {
-        applicationScope.launch(Dispatchers.IO) {
-            mutableAppSettingsStateFlow.update {
-                it.copy(seedColor = colorArgb, paletteStyleIndex = paletteStyleIndex)
-            }
-            kv.encode(THEME_COLOR, colorArgb)
-            kv.encode(PALETTE_STYLE, paletteStyleIndex)
-        }
-    }
-
-    fun switchDynamicColor(
-        enabled: Boolean = !mutableAppSettingsStateFlow.value.isDynamicColorEnabled,
-    ) {
-        applicationScope.launch(Dispatchers.IO) {
-            mutableAppSettingsStateFlow.update { it.copy(isDynamicColorEnabled = enabled) }
-            kv.encode(DYNAMIC_COLOR, enabled)
-        }
-    }
 
     fun getSavedLinks(): Set<String> = kv.decodeStringSet(SAVED_LINKS) ?: emptySet()
 
     fun updateSavedLinks(links: Set<String>) = kv.encode(SAVED_LINKS, links)
 
     private const val TAG = "PreferenceUtil"
-}
-
-data class DarkThemePreference(
-    val darkThemeValue: Int = FOLLOW_SYSTEM,
-    val isHighContrastModeEnabled: Boolean = false,
-) {
-    companion object {
-        const val FOLLOW_SYSTEM = 1
-        const val ON = 2
-        const val OFF = 3
-    }
-
-    @Composable
-    fun isDarkTheme(): Boolean {
-        return if (darkThemeValue == FOLLOW_SYSTEM) isSystemInDarkTheme() else darkThemeValue == ON
-    }
-
-    @Composable
-    fun getDarkThemeDesc(): String {
-        return when (darkThemeValue) {
-            FOLLOW_SYSTEM -> stringResource(R.string.follow_system)
-            ON -> stringResource(R.string.on)
-            else -> stringResource(R.string.off)
-        }
-    }
 }
 
 object PreferenceStrings {

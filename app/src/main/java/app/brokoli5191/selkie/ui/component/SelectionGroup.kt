@@ -35,7 +35,6 @@ import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.takeOrElse
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import app.brokoli5191.selkie.ui.common.LocalFixedColorRoles
 import app.brokoli5191.selkie.ui.theme.SelkieTheme
 
 @Composable
@@ -138,7 +137,7 @@ object SelectionGroupDefaults {
         @ReadOnlyComposable
         get() {
             val colorScheme = MaterialTheme.colorScheme
-            val fixedColorRoles = LocalFixedColorRoles.current
+            val fixedColorRoles = MaterialTheme.colorScheme
             return SelectionGroupItemColors(
                 activeContainerColor = fixedColorRoles.primaryFixed,
                 activeContentColor = fixedColorRoles.onPrimaryFixed,
