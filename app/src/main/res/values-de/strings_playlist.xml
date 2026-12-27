@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Page that shows the videos of a playlist -->
+    <plurals name="playlist_download">
+        <item quantity="one">%d Video herunterladen</item>
+        <item quantity="other">%d Videos herunterladen</item>
+    </plurals>
+    <!-- Stands behind the number of all videos: "48 videos, 3 not available" -->
+    <string name="playlist_missing_count">%d&#160;nicht verfügbar</string>
+    <string name="playlist_search">In dieser Playlist suchen</string>
+    <string name="playlist_nothing_found">Kein Titel in dieser Playlist passt dazu.</string>
+    <string name="playlist_empty">Diese Playlist ist leer.</string>
+    <string name="playlist_select_found">Alle gefundenen auswählen</string>
+    <!-- Two numbers, for example "12 of 48 selected" -->
+    <string name="playlist_selected_count">%1$d von %2$d ausgewählt</string>
+    <string name="playlist_private_video">Privates Video</string>
+    <string name="playlist_deleted_video">Gelöschtes Video</string>
+    <!-- Takes the place of a title, %d is the place of the video in the playlist -->
+    <string name="playlist_video_without_title">Video %d</string>
+
+    <!-- Dialog that selects all videos from one number to another -->
+    <string name="playlist_range">Bereich auswählen</string>
+    <string name="playlist_range_desc">Zum Beispiel von 5&#160;bis&#160;20</string>
+    <string name="playlist_range_from">Von</string>
+    <string name="playlist_range_to">Bis</string>
+    <plurals name="playlist_has">
+        <item quantity="one">Die Playlist hat %d&#160;Video.</item>
+        <item quantity="other">Die Playlist hat %d&#160;Videos.</item>
+    </plurals>
+    <plurals name="playlist_only_has">
+        <item quantity="one">Die Playlist hat nur %d&#160;Video.</item>
+        <item quantity="other">Die Playlist hat nur %d&#160;Videos.</item>
+    </plurals>
+    <string name="playlist_first_is_one">Das erste Video hat die Nummer 1.</string>
+    <string name="playlist_range_reversed">Diese Zahl ist kleiner als die erste.</string>
+    <string name="playlist_range_missing">Keines dieser Videos ist verfügbar.</string>
+    <string name="playlist_keep_others">Bisherige Auswahl behalten</string>
+    <string name="playlist_select_videos">Videos auswählen</string>
+    <plurals name="playlist_select">
+        <item quantity="one">%d Video auswählen</item>
+        <item quantity="other">%d Videos auswählen</item>
+    </plurals>
+</resources>
