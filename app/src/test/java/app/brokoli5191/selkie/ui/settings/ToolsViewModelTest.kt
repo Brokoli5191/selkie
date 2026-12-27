@@ -2,6 +2,7 @@ package app.brokoli5191.selkie.ui.settings
 
 import app.brokoli5191.selkie.download.TestQueue
 import app.brokoli5191.selkie.download.WIFI
+import app.brokoli5191.selkie.download.failure
 import app.brokoli5191.selkie.engine.DoesNotStartException
 import app.brokoli5191.selkie.engine.FakeGitHub
 import app.brokoli5191.selkie.engine.InstalledYtDlp
@@ -11,6 +12,7 @@ import app.brokoli5191.selkie.engine.YtDlpChannel
 import app.brokoli5191.selkie.engine.YtDlpGate
 import app.brokoli5191.selkie.engine.YtDlpReleases
 import app.brokoli5191.selkie.engine.YtDlpUpdater
+import app.brokoli5191.selkie.errors.ErrorCategory
 import app.brokoli5191.selkie.gallery.InstalledGalleryDl
 import app.brokoli5191.selkie.gallery.InstalledPackage
 import app.brokoli5191.selkie.settings.ToolUpdates
@@ -156,6 +158,23 @@ class ToolsViewModelTest {
         assertEquals("2026.12.12", viewModel.ytDlp.await(ToolStatus.Updated).version)
         viewModel.update(Tool.YtDlp)
         assertEquals("2026.12.12", viewModel.ytDlp.await(ToolStatus.Current).version)
+    }
+
+    @Test
+    fun `a download that waits for the new yt-dlp does not hold it up`() = runBlocking {
+        github.publish("2026.12.12", "new")
+        val process = CompletableDeferred<Unit>()
+        queue.repair.isAllowed = true
+        queue.enqueue(1)
+        queue.finish(1, failure(ErrorCategory.ExtractorBroken))
+        scope.launch(start = CoroutineStart.UNDISPATCHED) { gate.use { process.await() } }
+
+        viewModel.update(Tool.YtDlp)
+
+        viewModel.ytDlp.await(ToolStatus.Updating)
+        process.complete(Unit)
+        viewModel.ytDlp.await(ToolStatus.Updated)
+        Unit
     }
 
     @Test

@@ -74,7 +74,7 @@ private fun ytDlpState(
         status =
             when {
                 !isUpdating -> result.toStatus(lastCheck)
-                tasks.any { it.state.isRunning } -> ToolStatus.Waiting
+                tasks.any { it.state.usesYtDlp } -> ToolStatus.Waiting
                 else -> ToolStatus.Updating
             },
     )
