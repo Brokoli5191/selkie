@@ -10,16 +10,26 @@ import androidx.compose.animation.SizeTransform
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.brokoli5191.selkie.R
+import app.brokoli5191.selkie.ui.component.CardDialog
+import app.brokoli5191.selkie.ui.component.DialogButton
 import app.brokoli5191.selkie.cookies.loginPageOf
 import app.brokoli5191.selkie.database.objects.CommandTemplate
 import app.brokoli5191.selkie.errors.Remedy
@@ -48,7 +58,11 @@ fun DownloadFlow(viewModel: SheetViewModel, settings: Settings, onClosed: () -> 
     val state by viewModel.state.collectAsStateWithLifecycle()
     val templates by viewModel.templates.collectAsStateWithLifecycle()
     val isSettingUp by viewModel.isSettingUp.collectAsStateWithLifecycle(initialValue = false)
-    val storage = rememberStorageAccess()
+    // The sheet has a place for a notice about it, the pages do not.
+    var isRefused by rememberSaveable { mutableStateOf(false) }
+    val storage = rememberStorageAccess {
+        isRefused = !viewModel.state.value.step.isOnSheet
+    }
     val context = LocalContext.current
     fun leave() {
         viewModel.close()
@@ -133,6 +147,15 @@ fun DownloadFlow(viewModel: SheetViewModel, settings: Settings, onClosed: () -> 
         }
     }
     SheetMessage(messages)
+    if (isRefused) {
+        StorageDialog(
+            onDismiss = { isRefused = false },
+            onOpenSettings = {
+                isRefused = false
+                context.openAppSettings()
+            },
+        )
+    }
 }
 
 private val Step.isOnSheet: Boolean
@@ -142,6 +165,26 @@ private val Step.isOnSheet: Boolean
 private fun LeaveWhenDone(state: SheetState, settings: Settings, leave: () -> Unit) {
     val askAndLeave = rememberNotificationQuestion(settings, then = leave)
     LaunchedEffect(state.isDone) { if (state.isDone) askAndLeave() }
+}
+
+/** Android keeps Selkie from saving files, and that is why nothing happens. */
+@Composable
+private fun StorageDialog(onDismiss: () -> Unit, onOpenSettings: () -> Unit) {
+    CardDialog(
+        title = stringResource(R.string.problem_folder),
+        onDismiss = onDismiss,
+        confirm = { DialogButton(stringResource(R.string.open_settings), onOpenSettings) },
+    ) {
+        Text(
+            text = stringResource(R.string.storage_permission_missing),
+            modifier = Modifier.verticalScroll(rememberScrollState()),
+        )
+    }
+}
+
+private fun Context.openAppSettings() {
+    val app = Uri.fromParts("package", packageName, null)
+    startActivity(Intent(ACTION_APPLICATION_DETAILS_SETTINGS, app))
 }
 
 private enum class Page {
@@ -253,8 +296,5 @@ private class Actions(
         Toast.makeText(context, R.string.link_saved, Toast.LENGTH_SHORT).show()
     }
 
-    override fun openAndroidSettings() {
-        val app = Uri.fromParts("package", context.packageName, null)
-        context.startActivity(Intent(ACTION_APPLICATION_DETAILS_SETTINGS, app))
-    }
+    override fun openAndroidSettings() = context.openAppSettings()
 }

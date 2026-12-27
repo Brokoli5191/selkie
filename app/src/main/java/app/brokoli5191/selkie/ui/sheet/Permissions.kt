@@ -34,6 +34,9 @@ internal fun Context.isGranted(permission: String): Boolean =
 @Stable
 internal class StorageAccess(private val context: Context) {
     lateinit var launcher: ManagedActivityResultLauncher<String, Boolean>
+
+    /** Called each time when the answer is no. */
+    var onDenied: () -> Unit = {}
     private var waiting: (() -> Unit)? = null
 
     var isDenied by mutableStateOf(false)
@@ -52,6 +55,7 @@ internal class StorageAccess(private val context: Context) {
         isDenied = !isGranted
         waiting?.takeIf { isGranted }?.invoke()
         waiting = null
+        if (!isGranted) onDenied()
     }
 
     /** The user may have been in the settings of Android in the meantime. */
@@ -60,10 +64,12 @@ internal class StorageAccess(private val context: Context) {
     }
 }
 
+/** @param onDenied where [StorageAccess.isDenied] cannot be seen */
 @Composable
-internal fun rememberStorageAccess(): StorageAccess {
+internal fun rememberStorageAccess(onDenied: () -> Unit = {}): StorageAccess {
     val context = LocalContext.current
     val access = remember(context) { StorageAccess(context) }
+    access.onDenied = onDenied
     access.launcher = rememberLauncherForActivityResult(RequestPermission(), access::onAnswer)
     LifecycleResumeEffect(access) {
         access.onResume()
