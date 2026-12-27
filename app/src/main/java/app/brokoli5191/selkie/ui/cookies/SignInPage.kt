@@ -6,7 +6,6 @@ import android.view.View
 import android.view.WindowManager.LayoutParams
 import android.widget.Toast
 import androidx.activity.compose.BackHandler
-import androidx.activity.compose.LocalActivity
 import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.MaterialTheme
@@ -115,8 +114,7 @@ fun SignInPage(url: String, onDone: () -> Unit, onBack: () -> Unit) {
  */
 @Composable
 private fun KeepWindowInPlace() {
-    val dialog = LocalView.current.parent as? DialogWindowProvider
-    val window = dialog?.window ?: LocalActivity.current?.window ?: return
+    val window = (LocalView.current.parent as? DialogWindowProvider)?.window ?: return
     DisposableEffect(window) {
         val before = window.attributes.softInputMode
         // The replacement does not exist in older versions of Android.

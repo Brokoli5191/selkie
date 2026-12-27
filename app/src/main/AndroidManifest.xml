@@ -38,11 +38,17 @@
         android:roundIcon="@mipmap/ic_launcher_round"
         android:supportsRtl="true"
         tools:targetApi="tiramisu">
+        <!-- Or else the built-in browser may tell Google how it is doing. -->
+        <meta-data
+            android:name="android.webkit.WebView.MetricsOptOut"
+            android:value="true" />
+
         <activity
             android:name=".MainActivity"
             android:exported="true"
             android:launchMode="singleTask"
-            android:theme="@style/Theme.Selkie">
+            android:theme="@style/Theme.Selkie"
+            android:windowSoftInputMode="adjustResize">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
 
@@ -57,7 +63,8 @@
             android:exported="true"
             android:launchMode="singleTask"
             android:taskAffinity=":share"
-            android:theme="@style/Theme.Selkie.Dialog">
+            android:theme="@style/Theme.Selkie.Dialog"
+            android:windowSoftInputMode="adjustResize">
             <intent-filter>
                 <action android:name="android.intent.action.SEND" />
 
