@@ -182,3 +182,22 @@ Technology
 - Lists show the image itself and not the preview of the website, because the addresses of previews stop working after some hours.
 - If a post has a video as well as pictures, the sheet offers the video first and mentions the pictures in a row.
 - The tests run a pinned gallery-dl, whose packages are checked by their SHA-256.
+
+## Milestone 9: backup and restore
+
+- A backup is one file in a format of its own (`.selkie`): a short header, JSON in gzip and a checksum. `BackupFile` describes every byte, so other programs can read it.
+- With a password, the file is encrypted with AES-256-GCM. The key comes from PBKDF2-HMAC-SHA256 with 600,000 iterations, which is what OWASP recommends. Android 7 only has this function with SHA-1, so Selkie has a loop of its own there, checked with the examples of RFC 7914.
+- The checksum is there because AES-GCM alone cannot tell a damaged file from a wrong password.
+- Logins are left out until somebody chooses them, and then a password with at least 8 characters is mandatory. It has to be typed twice, because nobody gets the backup back without it.
+- The login for a proxy only gets into a backup with a password. The page says so, and restoring asks for the login again.
+- Passwords are kept nowhere. If Android ends Selkie while the file picker is open, nothing is saved.
+- A backup is not read again after saving, because a cloud may not have it yet.
+- Restoring adds unless somebody chooses otherwise: commands, saved links and the history come on top, settings and logins stay as they are. "Replace" takes over everything that is in the backup. On a new phone there is no question.
+- If restoring fails, Selkie puts back everything that was there before. There is no protection against Android ending Selkie in exactly this moment.
+- Folders that do not work on this phone are named before anything is restored. If nobody chooses others, the usual folders take their place. A folder that is only missing is no problem, because Selkie creates it.
+- Logins that are restored without the settings turn on the use of cookies, because otherwise nobody would notice that they are there.
+- A login counts as expired only if no valid cookie of the website is left. Selkie then names the website and leads to its login page.
+- Android does not let Selkie open files that an earlier installation has saved. A tap on one of them says so and offers to allow access to all files.
+- Android's own backup gets a list of what it may take: history, commands, download archive and settings. Cookies and the data of the web view are not on it. Android 9 to 11 take the settings along only if the backup is encrypted, and older versions never do, because a proxy can have a password.
+- After Android has restored its own backup, Selkie forgets what was only true for the old phone, such as the last search for updates and the permissions that it has asked for.
+- What Seal has exported can be restored on the same page as Selkie's own backups.

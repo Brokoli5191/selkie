@@ -41,7 +41,8 @@ Everything below `app/src/main/java/app/brokoli5191/selkie`:
 | `service` | Foreground service, notifications, wake lock. They only watch the queue |
 | `history`, `database` | Finished downloads, command templates, cookie profiles (Room) |
 | `settings` | Every setting as a typed object, e.g. `settings[Formats.Video]`. `ToolUpdates` decides when yt-dlp and gallery-dl are updated |
-| `cookies` | From the store of the web view to `cookies.txt` |
+| `cookies` | From the store of the web view to `cookies.txt` and back |
+| `backup` | One file with everything (`BackupFile` describes the format), restoring it, exports of Seal |
 | `links`, `net`, `media` | Links in a text, HTTP and network state, types of media |
 | `update`, `crash` | New versions of the app, crash reports |
 | `ui/theme` | Colors, shapes, type, motion |

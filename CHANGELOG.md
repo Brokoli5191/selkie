@@ -26,6 +26,11 @@ All notable changes to Selkie are documented here. The format is based on
 - Errors in plain language, each with the one button that helps: sign in, update, choose another
   format or folder, make room. What yt-dlp has written stays behind "Details".
 - If a website has changed, Selkie updates yt-dlp by itself and tries the download once more.
+- Posts with pictures: Selkie shows what is in a post and saves the images, videos and music that you
+  choose. This needs gallery-dl, which Selkie installs when you want it. It is not part of the app.
+- Backups: settings, folders, commands, saved links, the history and logins in one file. Logins are
+  left out unless you choose them, and then the backup needs a password. Files that Seal has exported
+  can be restored as well.
 
 ### Changed
 
@@ -42,6 +47,7 @@ All notable changes to Selkie are documented here. The format is based on
 - yt-dlp is only replaced while no download is using it, and a new version is checked before it is
   used.
 - Looking up a link waits 15 seconds for an answer and tries three more times.
+- Android's own backup no longer takes cookies and the data of the web view along.
 - The app is built for Android 17 (API 37) with Material 3 1.5.0. It still runs on Android 7.
 
 ### Fixed
