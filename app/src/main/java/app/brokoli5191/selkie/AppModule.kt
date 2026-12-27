@@ -18,6 +18,7 @@ import app.brokoli5191.selkie.download.LinkLookup
 import app.brokoli5191.selkie.download.LookupRetries
 import app.brokoli5191.selkie.download.MediaLookup
 import app.brokoli5191.selkie.download.MediaRunner
+import app.brokoli5191.selkie.download.PartDownloader
 import app.brokoli5191.selkie.download.PostRunner
 import app.brokoli5191.selkie.download.Remember
 import app.brokoli5191.selkie.download.TaskLogs
@@ -188,6 +189,14 @@ fun appModule(context: Context, scope: CoroutineScope): Module = module {
             folder = MediaLookup.folderIn(context),
         )
     }
+    single {
+        PartDownloader(
+            galleryDl = get(),
+            arguments = get(),
+            connections = get(),
+            isOnline = { context.networkStates().first().isConnected },
+        )
+    }
     single { LocalNetwork(context, settings = get()) }
     single {
         LinkLookup(media = get(), posts = get(), isBlocked = get<LocalNetwork>()::blocks)
@@ -214,13 +223,10 @@ fun appModule(context: Context, scope: CoroutineScope): Module = module {
                 ),
             posts =
                 PostRunner(
-                    galleryDl = get(),
-                    arguments = get(),
                     lookup = get(),
-                    connections = get(),
+                    downloader = get(),
                     library = get(),
                     logs = get(),
-                    isOnline = { context.networkStates().first().isConnected },
                     remember = remember,
                 ),
             commands = get<CommandRunner>(),

@@ -48,13 +48,10 @@ class PostRunnerTest {
     private fun runner(galleryDl: FakeGalleryDl): PostRunner {
         val arguments = GalleryDlArguments("ffmpeg", File("/cache"))
         return PostRunner(
-            galleryDl,
-            arguments,
             PostLookup(galleryDl, arguments, connections),
-            connections,
+            PartDownloader(galleryDl, arguments, connections, isOnline = { isOnline }),
             library,
             logs,
-            isOnline = { isOnline },
             remember = { _, info, files, missing ->
                 history += info to files
                 this.missing = missing

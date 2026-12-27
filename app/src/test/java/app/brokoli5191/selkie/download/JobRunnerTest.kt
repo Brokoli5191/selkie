@@ -52,13 +52,10 @@ class JobRunnerTest {
             media = NamedRunner("media") { media(it) },
             posts =
                 PostRunner(
-                    galleryDl,
-                    arguments,
                     PostLookup(galleryDl, arguments, connections),
-                    connections,
+                    PartDownloader(galleryDl, arguments, connections, isOnline = { true }),
                     library,
                     logs,
-                    isOnline = { true },
                     remember = { _, _, _, _ -> },
                 ),
             commands = NamedRunner("command") { DONE },

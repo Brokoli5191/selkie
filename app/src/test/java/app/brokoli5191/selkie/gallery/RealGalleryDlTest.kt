@@ -5,6 +5,7 @@ import app.brokoli5191.selkie.download.DownloadPreferences
 import app.brokoli5191.selkie.download.FakeConnections
 import app.brokoli5191.selkie.download.FakeMediaLibrary
 import app.brokoli5191.selkie.download.MediaInfo
+import app.brokoli5191.selkie.download.PartDownloader
 import app.brokoli5191.selkie.download.PostRunner
 import app.brokoli5191.selkie.download.Progress
 import app.brokoli5191.selkie.download.RecordedUpdates
@@ -79,13 +80,10 @@ class RealGalleryDlTest {
 
     private fun runner() =
         PostRunner(
-            galleryDl,
-            arguments,
             lookup,
-            connections,
+            PartDownloader(galleryDl, arguments, connections, isOnline = { true }),
             library,
             logs,
-            isOnline = { true },
             remember = { _, info, files, _ -> history += info to files },
         )
 
