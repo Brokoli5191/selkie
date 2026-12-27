@@ -1,0 +1,37 @@
+package app.brokoli5191.selkie.errors
+
+import kotlinx.serialization.Serializable
+
+/** Why something failed, as far as it can be told for sure. */
+@Serializable
+enum class ErrorCategory {
+    /** The website wants a login, an age check or a proof that no bot is asking. */
+    LoginRequired,
+
+    /** yt-dlp does not understand the website any more. A newer version usually does. */
+    ExtractorBroken,
+
+    /** Private, deleted, or not there yet. */
+    Unavailable,
+    GeoBlocked,
+    Drm,
+    FormatUnavailable,
+    UnsupportedSite,
+
+    /** No connection, a timeout or too many requests. */
+    Network,
+    StorageFull,
+    FolderProblem,
+
+    /** A post that has only pictures, or only text. */
+    NoVideoInPost,
+
+    /** The link leads to a playlist, and nobody has chosen from it yet. */
+    Playlist,
+
+    /** The file with the names of earlier downloads says that this is one of them. */
+    AlreadyInArchive,
+
+    /** Everything else. A wrong explanation would be worse than none. */
+    Unknown,
+}

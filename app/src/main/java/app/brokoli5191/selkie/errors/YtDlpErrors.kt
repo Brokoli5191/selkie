@@ -1,0 +1,455 @@
+package app.brokoli5191.selkie.errors
+
+/**
+ * Finds out from the error output of yt-dlp why it failed.
+ *
+ * The rules come from the messages in yt-dlp's source and from real runs, and their order matters:
+ * many messages contain words that belong to another category. Every rule looks at `ERROR:` blocks
+ * only. Warnings decide in three places, see [formatMissing], [transferFailed] and
+ * [noPlayerResponse]. If two explanations are possible, the answer is [ErrorCategory.Unknown].
+ *
+ * Android compiles regular expressions with ICU, which is stricter than the JVM: literal braces
+ * have to be escaped, and a lookbehind needs a limited length.
+ */
+object YtDlpErrors {
+
+    fun categoryOf(stderr: String): ErrorCategory {
+        val log = parse(normalize(stderr))
+        if (log.errors.isEmpty()) return ErrorCategory.Unknown
+        val all = log.errors.map { classifyError(it, log) }
+        // The device is full or the folder is unusable: true for the whole job, whatever else
+        // failed.
+        all.firstOrNull { it == ErrorCategory.StorageFull || it == ErrorCategory.FolderProblem }
+            ?.let {
+                return it
+            }
+        // Follow-up errors ("fragment 2 not found, unable to continue") say nothing on their own.
+        val causes =
+            log.errors
+                .zip(all)
+                .filterNot { (text, _) -> FOLLOW_UP.containsMatchIn(text) }
+                .map { it.second }
+        return causes.distinct().singleOrNull() ?: ErrorCategory.Unknown
+    }
+
+    private class Log(val errors: List<String>, val warnings: List<String>, val text: String)
+
+    private val ANSI = Regex("\u001B\\[[0-9;]*[A-Za-z]")
+
+    private fun normalize(s: String): String =
+        s.replace(ANSI, "")
+            .replace("\r\n", "\n")
+            // The message about the last failed attempt of a transfer returns the carriage first.
+            .replace(Regex("ERROR: [\r\n]+"), "ERROR: ")
+            .replace('\r', '\n')
+            .replace('\u2019', '\'')
+            .replace('\u2018', '\'') // YouTube: "you’re not a bot"
+
+    private val NEW_BLOCK =
+        Regex(
+            "^(?:ERROR:|WARNING:|Deprecated Feature:|\\[debug\\]|Traceback \\(most recent|Exception ignored in| {2}File \"|Usage: )",
+        )
+    private val EXCEPTION_LINE = Regex("^[\\w.]*(?:Error|Exception|Interrupt)(?:: .*)?$")
+
+    private fun parse(s: String): Log {
+        val errors = ArrayList<StringBuilder>()
+        val warnings = ArrayList<StringBuilder>()
+        var current: StringBuilder? = null
+        var lastException: String? = null
+        for (line in s.split('\n')) {
+            if (NEW_BLOCK.containsMatchIn(line)) current = null
+            when {
+                line.startsWith("ERROR:") ->
+                    current =
+                        StringBuilder(line.removePrefix("ERROR:").trim()).also { errors += it }
+                line.startsWith("WARNING:") ->
+                    current =
+                        StringBuilder(line.removePrefix("WARNING:").trim()).also { warnings += it }
+                line.isBlank() -> current = null
+                current != null -> current.append('\n').append(line.trim())
+                EXCEPTION_LINE.matches(line) -> lastException = line
+            }
+        }
+        // An uncaught exception ends the process without any "ERROR:" line.
+        if (errors.isEmpty() && lastException != null) errors += StringBuilder(lastException)
+        return Log(errors.map { it.toString() }, warnings.map { it.toString() }, s)
+    }
+
+    private fun classifyError(e: String, log: Log): ErrorCategory {
+        // 1. The exception class is stronger than any wording. Before "please report this issue":
+        // SSL, proxy and
+        //    cut-off errors carry that sentence although they are plain network errors.
+        if (NET_CAUSE.containsMatchIn(e)) return ErrorCategory.Network
+        // 2. Operating system errors. Always final, so that a file name can never trigger a text
+        // rule.
+        ERRNO.find(e)?.let {
+            return byErrno(it.groupValues[1].toInt(), e)
+        }
+        if (UNWRITTEN_FILE.containsMatchIn(e))
+            return ErrorCategory.Unknown // yt-dlp swallows the reason
+        // 3. ffmpeg, aria2c, --exec. Always final.
+        if (POSTPROCESSING.containsMatchIn(e)) return byToolOutput(e, log.text)
+        EXTERNAL_EXIT.find(e)?.let {
+            return byExitCode(it.groupValues[1], it.groupValues[2].toInt(), log.text)
+        }
+        // 4. The transfer itself failed: only status 429/5xx and connection texts have a certain
+        // meaning.
+        if (TRANSFER.containsMatchIn(e)) return transferFailed(e, log)
+        // 5. Whole site or post type.
+        if (DRM.containsMatchIn(e)) return ErrorCategory.Drm
+        if (IMAGE_POST_URL.containsMatchIn(e) || NO_VIDEO.containsMatchIn(e))
+            return ErrorCategory.NoVideoInPost
+        if (UNSUPPORTED.containsMatchIn(e)) return ErrorCategory.UnsupportedSite
+        // 6. Known texts whose cause is open.
+        if (AMBIGUOUS.containsMatchIn(e)) return ErrorCategory.Unknown
+        if (RATE_LIMIT.containsMatchIn(e) && !LOGIN_HINT.containsMatchIn(e))
+            return ErrorCategory.Network
+        // 7. Reasons that the site gave.
+        if (GEO.containsMatchIn(e)) return ErrorCategory.GeoBlocked
+        if (PRIVATE.containsMatchIn(e))
+            return ErrorCategory
+                .Unavailable // before LOGIN: yt-dlp appends the cookie hint here too
+        if (LOGIN_HINT.containsMatchIn(e) || LOGIN.containsMatchIn(e))
+            return ErrorCategory.LoginRequired
+        if (HTTP_BUSY.containsMatchIn(e)) return ErrorCategory.Network
+        if (HTTP_GONE.containsMatchIn(e) || UNAVAILABLE.containsMatchIn(e))
+            return ErrorCategory.Unavailable
+        // 8. Technical.
+        if (FORMAT.containsMatchIn(e)) return formatMissing(log)
+        if (NO_PLAYER_RESPONSE.containsMatchIn(e)) return noPlayerResponse(log)
+        if (HTTP_ANY.containsMatchIn(e))
+            return ErrorCategory.Unknown // 400, 401, 403, 404 on an API step, 451
+        // "X said: ..." is a reason from the site that we do not know, even with "please report
+        // this issue" behind it
+        if (BROKEN.containsMatchIn(e))
+            return if (SITE_REASON.containsMatchIn(e)) ErrorCategory.Unknown
+            else ErrorCategory.ExtractorBroken
+        return ErrorCategory.Unknown
+    }
+
+    private fun byErrno(n: Int, e: String): ErrorCategory =
+        when (n) {
+            28,
+            122 -> ErrorCategory.StorageFull // ENOSPC, EDQUOT
+            30,
+            36 -> ErrorCategory.FolderProblem // EROFS, ENAMETOOLONG
+            1,
+            13 ->
+                if (USER_PATH.containsMatchIn(e)) ErrorCategory.FolderProblem
+                else ErrorCategory.Unknown // EPERM, EACCES
+            2,
+            17,
+            20,
+            21,
+            22 ->
+                if (OPEN_OR_MKDIR.containsMatchIn(e)) ErrorCategory.FolderProblem
+                else ErrorCategory.Unknown
+            100,
+            101,
+            103,
+            104,
+            110,
+            111,
+            112,
+            113 -> ErrorCategory.Network
+            else ->
+                if (NET_TEXT.containsMatchIn(e)) ErrorCategory.Network else ErrorCategory.Unknown
+        }
+
+    private fun byToolOutput(e: String, log: String): ErrorCategory =
+        when {
+            // Without -v only the last ffmpeg line exists. With -v the whole ffmpeg output is in
+            // the log.
+            "No space left on device" in log -> ErrorCategory.StorageFull
+            "Read-only file system" in log || "File name too long" in log ->
+                ErrorCategory.FolderProblem
+            SPONSORBLOCK_API.containsMatchIn(e) &&
+                (NET_TEXT.containsMatchIn(e) || HTTP_BUSY.containsMatchIn(e)) ->
+                ErrorCategory.Network
+            else -> ErrorCategory.Unknown
+        }
+
+    private fun byExitCode(tool: String, code: Int, log: String): ErrorCategory =
+        when {
+            "No space left on device" in log -> ErrorCategory.StorageFull
+            "Read-only file system" in log || "File name too long" in log ->
+                ErrorCategory.FolderProblem
+            tool != "aria2c" -> ErrorCategory.Unknown
+            code == 9 -> ErrorCategory.StorageFull
+            code == 16 || code == 18 -> ErrorCategory.FolderProblem
+            code == 2 || code == 6 || code == 19 || code == 29 -> ErrorCategory.Network
+            else -> ErrorCategory.Unknown
+        }
+
+    private fun transferFailed(e: String, log: Log): ErrorCategory =
+        when {
+            NET_TEXT.containsMatchIn(e) || HTTP_BUSY.containsMatchIn(e) -> ErrorCategory.Network
+            // 403 for the media file alone has many causes. It counts as broken only if yt-dlp
+            // warned beforehand.
+            "HTTP Error 403" in e &&
+                log.warnings.any {
+                    FORMATS_LOST.containsMatchIn(it) || EXPECTS_403.containsMatchIn(it)
+                } -> ErrorCategory.ExtractorBroken
+            else -> ErrorCategory.Unknown
+        }
+
+    /**
+     * "Requested format is not available" is only a wrong format choice if nothing else was wrong.
+     */
+    private fun formatMissing(log: Log): ErrorCategory =
+        when {
+            log.warnings.any { FORMATS_LOST.containsMatchIn(it) } -> ErrorCategory.ExtractorBroken
+            log.warnings.any { FORMATS_SKIPPED.containsMatchIn(it) } -> ErrorCategory.Unknown
+            else -> ErrorCategory.FormatUnavailable
+        }
+
+    private fun noPlayerResponse(log: Log): ErrorCategory =
+        if (log.warnings.any { NET_CAUSE.containsMatchIn(it) || API_BUSY.containsMatchIn(it) })
+            ErrorCategory.Network
+        else ErrorCategory.ExtractorBroken
+
+    private fun rx(vararg alternatives: String) =
+        Regex(alternatives.joinToString("|"), RegexOption.IGNORE_CASE)
+
+    private val FOLLOW_UP =
+        rx(
+            "^fragment \\d+ not found, unable to continue",
+            "^The downloaded file is empty",
+            "^Did not get any data blocks",
+        )
+
+    private val NET_CAUSE =
+        Regex(
+            "\\(caused by <?(?:TransportError|SSLError|CertificateVerifyError|ProxyError|IncompleteRead|URLError|RemoteDisconnected|Connection\\w*Error|TimeoutError|timeout)\\b",
+        )
+    private val NET_TEXT =
+        rx(
+            "timed out",
+            "Connection (?:reset|refused|aborted)",
+            "Network is unreachable",
+            "No route to host",
+            "No address associated with hostname",
+            "Name or service not known",
+            "Temporary failure in name resolution",
+            "Failed to resolve",
+            "Remote end closed connection",
+            "\\bbytes read, \\d+ more expected",
+            "Downloaded \\d+ bytes, expected \\d+ bytes",
+            "\\[SSL: ",
+            "_ssl\\.c:",
+            "EOF occurred in violation of protocol",
+            "Unable to connect to proxy",
+            "Tunnel connection failed",
+        )
+    private val HTTP_BUSY = Regex("HTTP Error (?:429|5\\d\\d)\\b")
+    private val HTTP_GONE =
+        Regex("Unable to download (?:webpage|JSON metadata|API page): HTTP Error (?:404|410)\\b")
+    private val HTTP_ANY = Regex("HTTP Error \\d{3}\\b")
+
+    private val ERRNO = Regex("\\[Errno (-?\\d+)\\]")
+    private val OPEN_OR_MKDIR = rx("unable to open for writing", "Unable to create directory")
+    // Everything but the private files of an app: a denied libqjs.so is not a folder problem
+    private val USER_PATH = Regex("(?:\\[Errno \\d+\\][^'\"]*|-> )['\"](?!/data/)[^'\"]")
+    private val UNWRITTEN_FILE =
+        Regex(
+            "^Cannot write (?:\\w+ )?(?:metadata to JSON|description|video subtitles|internet shortcut)",
+        )
+
+    private val POSTPROCESSING = Regex("^(?:Post|Pre)processing: ")
+    private val SPONSORBLOCK_API = Regex("Unable to communicate with \\w+ API")
+    private val EXTERNAL_EXIT = Regex("^(\\w+) exited with code (-?\\d+)")
+    private val TRANSFER =
+        rx(
+            "^\\[download\\] Got error: ",
+            "^unable to download video data: ",
+            "^Unable to download video: ",
+            "^Unable to download video subtitles ",
+            "^content too short",
+        )
+
+    private val DRM =
+        rx("This video is DRM protected", "known to use DRM protection", "^Unsupported DRM")
+    private val IMAGE_POST_URL =
+        Regex(
+            "^Unsupported URL: https?://(?:\\w+\\.)?(?:tiktok\\.com/\\S*/photo/|reddit\\.com/gallery/)",
+        )
+    private val NO_VIDEO =
+        rx(
+            "There(?: is|'s) no video in this post",
+            "Post does not contain a video or audio track",
+            "The given url does not contain a video",
+            "^\\[flickr\\] \\S+: not a video",
+            "No video could be found in this (?:tweet|post)",
+            "^\\[Reddit\\] \\S+: No media found",
+            "^\\[Imgur\\] \\S+: \\S+ is not a video or animated image",
+            "Maybe a plain image\\?",
+            "^\\[twitter\\] \\S+: Media #\\d+ is not a video",
+            "^\\[BiliBiliDynamic\\] \\S+: No valid video URL found",
+            "^\\[Pinterest\\] \\S+: No video formats found!",
+        )
+    private val UNSUPPORTED =
+        rx(
+            "^Unsupported URL: ",
+            "^No suitable extractor",
+            "^\\[Piracy\\] ",
+            "^\\[Liability\\] ",
+            "This website is (?:no longer supported|not supported)",
+        )
+
+    private val AMBIGUOUS =
+        rx(
+            "Playback on other websites has been disabled",
+            "Google Workspace administrator",
+            "not available on this app",
+            "The page needs to be reloaded",
+            "deleted or geo-restricted",
+            "IP (?:address )?is (?:likely being )?(?:blocked|unable)",
+            "may be blocked",
+            "No video found\\. Check if this post is accessible",
+            "protected by a password",
+            "password[- ]protected",
+            "Cannot download embed-only video",
+            "Cloudflare anti-bot challenge",
+            "blocked due to its TLS fingerprint",
+            "has been blocked by (?:Websense|Indian censorship|decision of)",
+            "Install a required impersonation",
+            "The extractor is attempting impersonation",
+            "Unable to log ?in\\b",
+            "Login failed",
+            "bad username or password",
+            "Unable to handle request",
+            "(?:incorrect|wrong|invalid)[^.\\n]*\\bpassword",
+            "\\bpassword[^.\\n]*(?:incorrect|not correct|invalid)",
+            "\\beither\\b[^.\\n]*\\bor is DRM protected",
+        )
+
+    private val RATE_LIMIT =
+        rx(
+            "rate-limited by",
+            "content isn't available, try again later",
+            "exceeded the rate limit",
+            "You are rate-limited",
+        )
+
+    // The last sentence of every GeoRestrictedError, whatever language the site used (YoutubeDL.py)
+    private val GEO =
+        rx(
+            "You might want to use a VPN or a proxy server \\(with --proxy\\) to workaround",
+            "(?:available|blocked|restricted|viewable|accessible|watched)\\b[^.\\n]{0,40}\\b(?:in|from) your (?:country|region|location|territory)",
+            "blocked in this region",
+            "in deinem Land nicht",
+            "bloqueado en tu país",
+            "dans votre pays",
+            "em seu país",
+            "nel tuo paese",
+            "в вашей стране",
+            "お住まいの国では",
+            "w Twoim kraju",
+            "ülkenizde",
+        )
+    private val PRIVATE =
+        rx(
+            "^\\[youtube\\S*\\] \\S+: Private video\\b",
+            "\\bThis (?:video|playlist|VOD) is private\\b",
+        )
+    private val LOGIN_HINT =
+        Regex(
+            "--(?:cookies|username)\\b[^\\n]*(?:for the authentication|to provide account credentials)",
+        )
+    private val LOGIN =
+        rx(
+            "Sign in to confirm (?:you're not a bot|your age)",
+            "^\\[youtube\\S*\\] \\S+: Please sign in\\b",
+            "requiring a captcha challenge before playback",
+            "members-only content",
+            "to this channel's members",
+            "available to Music Premium members",
+            "Login details are needed",
+            "cookies \\(not necessarily logged in\\) are needed",
+            "Session cookies are required",
+            "only available for (?:registered users|subscribers)",
+            "for subscribers only",
+            "You do not have access to this post",
+            "does not have access to this subscriber-only content",
+            "you'll need to log in",
+            "This is a supporter-only video",
+            // youtube:lang=xx or account language, all seen in real runs
+            "Melde dich an, um dein Alter",
+            "Inicia sesión (?:y confirma|para confirmar)",
+            "^\\[youtube\\] \\S+: Connexion requise\\.",
+            "Faça login para confirmar",
+            "Accedi per confermare",
+            "Войдите в свой аккаунт",
+            "年齢確認のためログイン",
+            "Zaloguj się, aby potwierdzić",
+            "Yaşınızı doğrulamak için oturum",
+        )
+    private val UNAVAILABLE =
+        rx(
+            "\\bThis (?:\\w+ )?(?:video|clip|broadcast|content|playlist|event video|livestream|episode|post|track|channel) (?:is|has been|was) (?:unavailable|not available|no longer available|removed|deleted|expired)",
+            "\\bVideo unavailable\\b",
+            "Requested tweet is unavailable",
+            "Video #\\d+ is unavailable",
+            "is no longer available",
+            "no longer exists",
+            "has been removed by",
+            "has been terminated",
+            "\\S+ does not exist\\b",
+            "^\\[\\S+\\] (?:\\S+: )?Not found\\.?$",
+            "Twitter Space not found",
+            "\\bnot been made available to anyone",
+            "Channel \"[^\"]*\" not found",
+            "\\bwas not found\\.?$",
+            "Video not available, status code [1-9]\\d{3,}",
+            "Requested entity was not found",
+            "Premieres in \\d",
+            "Premiere will begin",
+            "live event will begin",
+            "not (?:currently |yet )?live\\b",
+            "has not yet started",
+            "not started yet",
+            "is scheduled (?:for|to start)",
+            "ended but not downloadable yet",
+            "ended and replay is disabled",
+            "\\b(?:live ?stream|live event|live|event|broadcast) has ended",
+            "\\bwill start at ",
+            "\\b(?:The )?Video (?:\\S+ )?(?:is|was|has been) (?:currently )?(?:not available|unavailable|deleted|removed)\\b",
+            "live stream recording is not available",
+            "This video is processing",
+            "is not yet available\\.?$",
+            "is offline\\.?$",
+            "does not have any videos posted",
+            "Video nicht verfügbar",
+            "Dieses Video ist nicht verfügbar",
+        )
+
+    private val FORMAT = rx("Requested format is not available")
+    private val FORMATS_LOST =
+        rx(
+            "Only images are available for download",
+            "No supported JavaScript runtime could be found",
+            "challenge solving failed",
+            "Signature solving failed",
+            "nsig extraction failed",
+            "Signature extraction failed",
+        )
+    private val FORMATS_SKIPPED =
+        rx(
+            "formats have been skipped",
+            "formats require a GVS PO Token",
+            "formats may be missing",
+            "formats may not work",
+            "DRM protected",
+        )
+    private val EXPECTS_403 = Regex("may yield HTTP Error 403")
+    private val API_BUSY = Regex("Unable to download API page: HTTP Error (?:429|5\\d\\d)")
+    private val NO_PLAYER_RESPONSE = rx("Failed to extract any player response")
+    private val SITE_REASON = rx("\\b(?:said|says):? ")
+    private val BROKEN =
+        rx(
+            "please report this issue on",
+            "\\bUnable to extract\\b",
+            "nsig extraction failed",
+            "Signature extraction failed",
+        )
+}
