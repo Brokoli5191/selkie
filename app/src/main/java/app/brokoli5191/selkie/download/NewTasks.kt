@@ -11,6 +11,7 @@ data class FormatChoice(
     val splitByChapter: Boolean = false,
     /** Empty to keep the original one. */
     val title: String = "",
+    /** All that are wanted, also those that the settings ask for. */
     val subtitles: List<String> = emptyList(),
     val automaticSubtitles: List<String> = emptyList(),
 )
@@ -27,7 +28,7 @@ fun VideoInfo.toTask(
     lookedUpFor: DownloadPreferences,
 ): Task {
     val info = toMediaInfo()
-    val isStillRight = preferences.choosesLike(lookedUpFor)
+    val isStillRight = preferences.choosesLike(lookedUpFor, isSoundOnly)
     return Task(
         url = link,
         job = Task.Job.Media(preferences),
@@ -44,7 +45,7 @@ fun VideoInfo.toTask(preferences: DownloadPreferences, choice: FormatChoice): Ta
     val info = toMediaInfo(choice.formats)
     val languages = choice.subtitles + choice.automaticSubtitles
     val subtitles =
-        if (languages.isEmpty()) preferences.subtitles
+        if (languages.isEmpty()) null
         else
             (preferences.subtitles ?: SubtitlePreferences()).copy(
                 languages = languages.joinToString(","),

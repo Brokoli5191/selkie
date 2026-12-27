@@ -154,8 +154,10 @@ class SheetViewModel(
     }
 
     /** Whether yt-dlp will take what it has suggested. The settings can have changed since then. */
-    fun willTakeSuggestion(state: SheetState): Boolean =
-        (state.answer as? Answer.Media)?.lookedUpFor?.choosesLike(preferences(state.kind)) == true
+    fun willTakeSuggestion(state: SheetState): Boolean {
+        val answer = state.answer as? Answer.Media ?: return false
+        return answer.lookedUpFor.choosesLike(preferences(state.kind), answer.info.isSoundOnly)
+    }
 
     private fun preferences(kind: DownloadKind) =
         downloadSettings.preferences(kind.type ?: MediaType.Video)

@@ -29,12 +29,26 @@ fun DownloadPreferences.formatSelector(): String =
     if (type == MediaType.Audio || !preferOriginalAudio || customSorting.isNotEmpty()) ""
     else "bv+ba[language_preference>0]/bv*+ba/b"
 
-/** Whether yt-dlp takes the same formats for both. */
-fun DownloadPreferences.choosesLike(other: DownloadPreferences): Boolean =
-    type == other.type &&
-        formatId == other.formatId &&
-        formatSelector() == other.formatSelector() &&
-        formatSorter(decodesAv1 = true) == other.formatSorter(decodesAv1 = true)
+/**
+ * Whether yt-dlp takes the same formats for both.
+ *
+ * @param isSoundOnly whether the website has no picture. Then somebody who asks for a video gets
+ *   the same sound as somebody who asks for a song.
+ */
+fun DownloadPreferences.choosesLike(
+    other: DownloadPreferences,
+    isSoundOnly: Boolean = false,
+): Boolean =
+    if (isSoundOnly) withoutPicture().choosesLike(other.withoutPicture())
+    else
+        type == other.type &&
+            formatId == other.formatId &&
+            formatSelector() == other.formatSelector() &&
+            formatSorter(decodesAv1 = true) == other.formatSorter(decodesAv1 = true)
+
+/** What is good for old players also changes the order of sounds, the resolution does not. */
+private fun DownloadPreferences.withoutPicture(): DownloadPreferences =
+    if (videoFormat == VideoFormat.Quality) copy(type = MediaType.Audio) else this
 
 private fun DownloadPreferences.videoFields(decodesAv1: Boolean): List<String> =
     when (videoFormat) {

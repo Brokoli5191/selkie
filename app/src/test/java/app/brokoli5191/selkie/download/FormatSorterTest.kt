@@ -88,4 +88,36 @@ class FormatSorterTest {
 
         assertEquals(listOf("lang", "acodec:aac", "abr~128"), fields)
     }
+
+    @Test
+    fun `a video and a song are not the same`() {
+        val video = DownloadPreferences(type = MediaType.Video)
+
+        assertTrue(video.choosesLike(video))
+        assertFalse(video.choosesLike(video.copy(type = MediaType.Audio)))
+        assertFalse(video.choosesLike(video.copy(resolution = Resolution.P720)))
+    }
+
+    @Test
+    fun `without a picture it does not matter which of both somebody wants`() {
+        val video = DownloadPreferences(type = MediaType.Video)
+        val song = video.copy(type = MediaType.Audio)
+
+        assertTrue(video.choosesLike(song, isSoundOnly = true))
+        assertTrue(song.choosesLike(video, isSoundOnly = true))
+        assertTrue(video.choosesLike(song.copy(resolution = Resolution.P720), isSoundOnly = true))
+        assertFalse(
+            video.choosesLike(song.copy(audioFormat = AudioFormat.Opus), isSoundOnly = true),
+        )
+    }
+
+    @Test
+    fun `a video for old players also gets another sound`() {
+        val video = DownloadPreferences(videoFormat = VideoFormat.Compatible)
+        val song = video.copy(type = MediaType.Audio)
+
+        assertFalse(video.choosesLike(song, isSoundOnly = true))
+        assertTrue(video.choosesLike(video, isSoundOnly = true))
+        assertTrue(song.choosesLike(song, isSoundOnly = true))
+    }
 }

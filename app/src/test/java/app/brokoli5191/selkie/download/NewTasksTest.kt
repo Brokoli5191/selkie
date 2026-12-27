@@ -89,6 +89,20 @@ class NewTasksTest {
     }
 
     @Test
+    fun `keeps what is known about a song that was looked up as a video`() {
+        val song = info.copy(formats = listOf(german), formatId = "140-de", vcodec = "none")
+
+        val task =
+            song.toTask(
+                link = "https://odd.test/short",
+                preferences = DownloadPreferences(type = MediaType.Audio),
+                lookedUpFor = DownloadPreferences(type = MediaType.Video),
+            )
+
+        assertEquals(listOf("140-de"), task.info.streams.map { it.formatId })
+    }
+
+    @Test
     fun `uses the link that was looked up`() {
         val task = info.toTask(DownloadPreferences(), FormatChoice(listOf(video)))
 
@@ -116,6 +130,15 @@ class NewTasksTest {
     @Test
     fun `no subtitles are downloaded if nobody wants them`() {
         val task = info.toTask(DownloadPreferences(), FormatChoice(listOf(video)))
+
+        assertNull(task.media.preferences.subtitles)
+    }
+
+    @Test
+    fun `subtitles of the settings can be taken away for one video`() {
+        val settings = DownloadPreferences(subtitles = SubtitlePreferences("fr"))
+
+        val task = info.toTask(settings, FormatChoice(listOf(video)))
 
         assertNull(task.media.preferences.subtitles)
     }
