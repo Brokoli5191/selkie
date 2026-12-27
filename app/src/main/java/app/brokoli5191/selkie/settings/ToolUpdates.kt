@@ -50,6 +50,9 @@ class ToolUpdates(
 
         data object UpToDate : State
 
+        /** It was not there before. */
+        data object Installed : State
+
         data object Updated : State
 
         data class Failed(val problem: UpdateProblem) : State
@@ -59,7 +62,7 @@ class ToolUpdates(
     val state: StateFlow<State> = mutableState.asStateFlow()
 
     private val lock = Any()
-    private var running: Deferred<Result<Boolean>>? = null
+    private var running: Deferred<Result<State>>? = null
     private var isResultWanted = false
 
     override val version: String
@@ -79,7 +82,7 @@ class ToolUpdates(
     }
 
     /** Updates now, or as soon as the program is not in use. */
-    private fun begin(): Deferred<Result<Boolean>> =
+    private fun begin(): Deferred<Result<State>> =
         synchronized(lock) {
             running
                 ?: scope
@@ -91,31 +94,34 @@ class ToolUpdates(
                     }
         }
 
-    private fun finish(result: Result<Boolean>) =
+    private fun finish(result: Result<State>) =
         synchronized(lock) {
             running = null
-            mutableState.value = if (isResultWanted) result.toState() else State.Idle
+            mutableState.value =
+                if (isResultWanted) result.getOrElse { State.Failed(UpdateProblem.of(it)) }
+                else State.Idle
             isResultWanted = false
         }
 
-    private suspend fun install(): Result<Boolean> {
+    private suspend fun install(): Result<State> {
         settings[Memory.lastTry(tool)] = now()
+        val wasThere = installed.value != null
         return try {
             val isNew = installNewest()
             settings[Memory.lastUpdate(tool)] = now()
-            Result.success(isNew)
+            Result.success(
+                when {
+                    !isNew -> State.UpToDate
+                    wasThere -> State.Updated
+                    else -> State.Installed
+                }
+            )
         } catch (e: Exception) {
             currentCoroutineContext().ensureActive()
             Log.w("ToolUpdates", "$tool could not be updated", e)
             Result.failure(e)
         }
     }
-
-    private fun Result<Boolean>.toState(): State =
-        fold(
-            onSuccess = { isNew -> if (isNew) State.Updated else State.UpToDate },
-            onFailure = { State.Failed(UpdateProblem.of(it)) },
-        )
 
     override suspend fun update(): TaskError? = begin().await().exceptionOrNull()?.toError()
 

@@ -38,6 +38,8 @@ sealed interface ToolStatus {
 
     data object Current : ToolStatus
 
+    data object Installed : ToolStatus
+
     data object Updated : ToolStatus
 
     data class Failed(val problem: UpdateProblem) : ToolStatus
@@ -51,6 +53,7 @@ private fun ToolUpdates.State.toStatus(lastCheck: Long): ToolStatus =
         ToolUpdates.State.Idle -> ToolStatus.NotChecked(lastCheck)
         ToolUpdates.State.Running -> ToolStatus.Checking
         ToolUpdates.State.UpToDate -> ToolStatus.Current
+        ToolUpdates.State.Installed -> ToolStatus.Installed
         ToolUpdates.State.Updated -> ToolStatus.Updated
         is ToolUpdates.State.Failed -> ToolStatus.Failed(problem)
     }

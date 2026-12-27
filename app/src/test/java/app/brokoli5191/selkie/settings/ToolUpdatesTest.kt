@@ -119,6 +119,15 @@ class ToolUpdatesTest {
     }
 
     @Test
+    fun `the first installation is not an update`() {
+        val version = MutableStateFlow<String?>(null)
+        updates = updatesOf(Tool.GalleryDl, version) { version.compareAndSet(null, "1.32.23") }
+
+        assertEquals(State.Installed, start())
+        assertEquals(State.UpToDate, start())
+    }
+
+    @Test
     fun `says why an update did not work`() {
         github.publish("2026.12.12", "new")
         starts = { false }

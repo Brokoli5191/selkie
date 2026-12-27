@@ -404,6 +404,7 @@ private fun RowPlace.ToolRow(
         ToolStatus.Waiting ->
             StatusRow(stringResource(R.string.yt_dlp_waiting), "$text\n$versionText")
         ToolStatus.Current,
+        ToolStatus.Installed,
         ToolStatus.Updated -> StatusRow(text, versionText, content = update)
         is ToolStatus.Failed ->
             StatusRow(
@@ -431,6 +432,7 @@ private fun ToolStatus.text(name: String, server: String): String =
         ToolStatus.Updating -> stringResource(R.string.state_updating_yt_dlp)
         ToolStatus.Waiting -> stringResource(R.string.yt_dlp_waiting_desc)
         ToolStatus.Current -> stringResource(R.string.tool_current, name)
+        ToolStatus.Installed -> stringResource(R.string.tool_installed, name)
         ToolStatus.Updated -> stringResource(R.string.tool_updated, name)
         is ToolStatus.Failed -> problem.text(server)
     }

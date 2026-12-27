@@ -197,7 +197,7 @@ class ToolsViewModelTest {
         // Downloads have no reason to wait for it.
         assertTrue(viewModel.ytDlp.value.status is ToolStatus.NotChecked)
         download.complete(Unit)
-        assertEquals("1.32.23", viewModel.galleryDl.await(ToolStatus.Updated).version)
+        assertEquals("1.32.23", viewModel.galleryDl.await(ToolStatus.Installed).version)
 
         viewModel.removeGalleryDl()
         runBlocking {

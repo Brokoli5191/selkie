@@ -27,6 +27,7 @@
 
     <string name="tool_update_now">Jetzt aktualisieren</string>
     <string name="tool_current">%s ist aktuell</string>
+    <string name="tool_installed">%s ist installiert</string>
     <string name="tool_updated">%s wurde aktualisiert</string>
     <string name="tool_not_updated">Das Update hat nicht geklappt</string>
 
