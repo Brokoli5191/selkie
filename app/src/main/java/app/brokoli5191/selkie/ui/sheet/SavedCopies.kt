@@ -8,19 +8,14 @@ import app.brokoli5191.selkie.media.MediaType
 
 /** What the sheet is about, for comparing it with the history. */
 internal val SheetState.wanted: List<Wanted>
-    get() = links.map(::Wanted) + listOfNotNull(found)
+    get() = links.map(::Wanted) + listOfNotNull(found, videoBeside)
 
 /** What is behind the only link, or null if nobody knows that yet. */
 private val SheetState.found: Wanted?
     get() {
         val link = links.singleOrNull() ?: return null
         return when (answer) {
-            is Answer.Media -> {
-                val info = answer.info
-                val links = setOfNotNull(link, info.webpageUrl, info.originalUrl)
-                Wanted(links, info.extractorKey, info.id)
-            }
-
+            is Answer.Media -> answer.wanted(link)
             is Answer.Playlist -> {
                 val post = answer.playlist.takeIf(PlaylistResult::isPost) ?: return null
                 val links = setOfNotNull(link, post.webpageUrl, post.originalUrl)
@@ -36,14 +31,22 @@ private val SheetState.found: Wanted?
         }
     }
 
+private fun Answer.Media.wanted(link: String) =
+    Wanted(setOfNotNull(link, info.webpageUrl, info.originalUrl), info.extractorKey, info.id)
+
+/** The video next to the images. It can also be there because of another post that shows it. */
+private val SheetState.videoBeside: Wanted?
+    get() = ((answer as? Answer.Images)?.fromYtDlp as? Answer.Media)?.wanted(links.first())
+
 /** Its earlier downloads in all formats. Until the website has answered, the link has to do. */
 private val SheetState.saved: List<SavedCopy>
     get() {
         val link = links.singleOrNull() ?: return emptyList()
         // Whoever records a live stream gets another part of it each time.
         val isLive = (answer as? Answer.Media)?.info?.isLive == true
-        return if (isLive) emptyList()
-        else (found?.let(copies::get) ?: copies[Wanted(link)]).orEmpty()
+        if (isLive) return emptyList()
+        val ofAll = (found?.let(copies::get) ?: copies[Wanted(link)]).orEmpty()
+        return ofAll + videoBeside?.let(copies::get).orEmpty()
     }
 
 /** Whether there is a copy of what the only link leads to, as a video or as music. */

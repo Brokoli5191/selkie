@@ -1548,6 +1548,36 @@ class SheetViewModelTest {
             assertEquals("Otters.mp4", hint)
         }
 
+    // Another post has shown the same video. The archive would keep all of this one from them.
+    @Test
+    fun `a video that is there already is still there next to the images`() = runSheetTest {
+        val original = "https://x.com/otter/status/10"
+        save(
+            "Otters.mp4",
+            shared = original,
+            info = MediaInfo(id = "1", extractor = "Twitter", webpageUrl = original),
+        )
+        openPost("jpg", url = tweet)
+        answer(
+            ProcessOutput(
+                0,
+                """{"_type": "video", "id": "1", "title": "Otters", "ext": "mp4",
+                    "extractor_key": "Twitter", "webpage_url": "$tweet"}""",
+            ),
+            tweet,
+        )
+        assertEquals("Otters.mp4", hint)
+
+        viewModel.showImages()
+        assertNull("The image is new", hint)
+        viewModel.toggle(images.post.parts.last())
+        assertEquals("Otters.mp4", hint)
+        viewModel.toggle(images.post.parts.last())
+        viewModel.download()
+
+        assertTrue(isDownloadedAgain)
+    }
+
     @Test
     fun `without a preview the link has to do`() = runSheetTest {
         settings[Behavior.Preview] = false
