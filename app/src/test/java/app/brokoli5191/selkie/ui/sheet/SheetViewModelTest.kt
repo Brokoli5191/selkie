@@ -1,8 +1,8 @@
 package app.brokoli5191.selkie.ui.sheet
 
-import android.content.Context
 import androidx.test.core.app.ApplicationProvider
 import app.brokoli5191.selkie.cookies.CookieStore
+import app.brokoli5191.selkie.database.CommandDao
 import app.brokoli5191.selkie.database.FakeCommandDao
 import app.brokoli5191.selkie.database.objects.CommandTemplate
 import app.brokoli5191.selkie.download.FakeConnections
@@ -27,6 +27,7 @@ import app.brokoli5191.selkie.ui.sheet.SheetState.Step
 import java.io.File
 import kotlin.coroutines.cancellation.CancellationException
 import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.StandardTestDispatcher
@@ -81,26 +82,31 @@ class SheetViewModelTest {
         val dispatcher = StandardTestDispatcher(testScheduler)
         Dispatchers.setMain(dispatcher)
         queue = TestQueue(this)
-        val context = ApplicationProvider.getApplicationContext<Context>()
-        viewModel =
-            SheetViewModel(
-                lookup =
-                    MediaLookup(
-                        ytDlp = ytDlp,
-                        arguments = YtDlpArguments("certificates") { false },
-                        connections = FakeConnections(),
-                        folder = folder.root,
-                        dispatcher = dispatcher,
-                    ),
-                downloader = queue.downloader,
-                settings = settings,
-                downloadSettings =
-                    DownloadSettings(settings, CookieStore(context), File(folder.root, "archive")),
-                commands = FakeCommandDao(*templates),
-            )
+        viewModel = newViewModel(dispatcher, FakeCommandDao(*templates))
         runCurrent()
         test()
     }
+
+    private fun newViewModel(dispatcher: CoroutineDispatcher, commands: CommandDao) =
+        SheetViewModel(
+            lookup =
+                MediaLookup(
+                    ytDlp = ytDlp,
+                    arguments = YtDlpArguments("certificates") { false },
+                    connections = FakeConnections(),
+                    folder = folder.root,
+                    dispatcher = dispatcher,
+                ),
+            downloader = queue.downloader,
+            settings = settings,
+            downloadSettings =
+                DownloadSettings(
+                    settings,
+                    CookieStore(ApplicationProvider.getApplicationContext()),
+                    File(folder.root, "archive"),
+                ),
+            commands = commands,
+        )
 
     private fun TestScope.open(vararg links: String) {
         viewModel.open(links.asList())
@@ -367,15 +373,36 @@ class SheetViewModelTest {
         }
 
     @Test
-    fun `nothing happens without a command`() = runSheetTest {
+    fun `there is no command without a template`() = runSheetTest {
         settings[Behavior.Commands] = true
+        settings[Memory.LastType] = DownloadKind.Command
+
         open(link)
+        assertEquals(DownloadKind.Video, state.kind)
 
-        viewModel.choose(DownloadKind.Command)
-        viewModel.download()
+        viewModel.downloadAtOnce(listOf(link))
+        assertTrue(tasks.single().job is Task.Job.Media)
+    }
 
-        assertTrue(tasks.isEmpty())
-        assertFalse(state.isDone)
+    @Test
+    fun `the sheet can be faster than the templates`() {
+        settings[Behavior.Commands] = true
+        settings[Memory.LastType] = DownloadKind.Command
+        for ((commands, kind) in
+            listOf(
+                FakeCommandDao(songs) to DownloadKind.Command,
+                FakeCommandDao() to DownloadKind.Video,
+            )) {
+            runSheetTest {
+                viewModel = newViewModel(StandardTestDispatcher(testScheduler), commands)
+                viewModel.open(listOf(link))
+                assertEquals(DownloadKind.Command, state.kind)
+
+                runCurrent()
+
+                assertEquals(kind, state.kind)
+            }
+        }
     }
 
     @Test

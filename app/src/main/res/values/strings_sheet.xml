@@ -24,7 +24,6 @@
     </plurals>
     <string name="command">Command</string>
     <string name="template">Template</string>
-    <string name="no_templates">There is no template yet. You can write one in the settings.</string>
     <string name="choose_videos">Choose videos</string>
     <string name="choose_from_playlist">Choose from the playlist</string>
     <string name="more_options">More options</string>

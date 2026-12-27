@@ -9,7 +9,7 @@
 
     <string name="command_templates">Templates</string>
     <string name="command_empty">No templates yet</string>
-    <string name="command_empty_desc">A template holds options for yt-dlp. Choose it for a download, and yt-dlp does what it says.</string>
+    <string name="command_empty_desc">A template holds options for yt-dlp. As soon as there is one, you can choose Command for a download.</string>
     <string name="command_example">For example</string>
     <!-- The name of the example, a template that saves the sound of a video as a WAV file -->
     <string name="command_example_name">Sound as WAV</string>

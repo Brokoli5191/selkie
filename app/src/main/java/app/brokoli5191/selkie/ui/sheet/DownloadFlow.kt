@@ -60,7 +60,7 @@ fun DownloadFlow(viewModel: SheetViewModel, settings: Settings, onClosed: () -> 
             SheetSteps(
                 state = state,
                 settings = settings,
-                templates = templates,
+                templates = templates.orEmpty(),
                 willFit = viewModel.willTakeSuggestion(state),
                 isStorageClosed = storage.isDenied,
                 actions = actions,

@@ -25,7 +25,6 @@
     </plurals>
     <string name="command">Befehl</string>
     <string name="template">Vorlage</string>
-    <string name="no_templates">Es gibt noch keine Vorlage. In den Einstellungen kannst du eine schreiben.</string>
     <string name="choose_videos">Videos auswählen</string>
     <string name="choose_from_playlist">Aus der Playlist auswählen</string>
     <string name="more_options">Mehr Optionen</string>

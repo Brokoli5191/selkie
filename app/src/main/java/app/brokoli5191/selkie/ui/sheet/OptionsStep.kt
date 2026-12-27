@@ -95,7 +95,8 @@ internal fun OptionsStep(
         if (link == null) LinkList(state.links, actions)
         else LinkPreview(link, state.answer, actions::askAgain, isSettingUp = isSettingUp)
 
-        KindChoice(state, settings, actions, Modifier.padding(top = 20.dp))
+        val hasCommands = settings[Behavior.Commands] && templates.isNotEmpty()
+        KindChoice(state, hasCommands, actions, Modifier.padding(top = 20.dp))
         RowGroup(Modifier.padding(top = 12.dp)) {
             if (isCommand) templateRow(settings, templates) else formatRow(state, settings, willFit)
             if (!isCommand && link != null && state.answer.isPost) {
@@ -230,7 +231,7 @@ private fun LinkList(links: List<String>, actions: SheetActions) {
 @Composable
 private fun KindChoice(
     state: SheetState,
-    settings: Settings,
+    hasCommands: Boolean,
     actions: SheetActions,
     modifier: Modifier,
 ) {
@@ -238,7 +239,8 @@ private fun KindChoice(
     ConnectedChoice(
         options =
             DownloadKind.entries.filter {
-                it != DownloadKind.Command || settings[Behavior.Commands]
+                // The last one was a command, and the templates are still on their way.
+                it != DownloadKind.Command || hasCommands || state.kind == it
             },
         selected = state.kind,
         onSelect = actions::choose,
@@ -278,27 +280,17 @@ private fun RowGroupScope.formatRow(state: SheetState, settings: Settings, willF
 }
 
 private fun RowGroupScope.templateRow(settings: Settings, templates: List<CommandTemplate>) {
+    val chosen = templates.chosen(settings) ?: return
     row {
-        val chosen = templates.chosen(settings)
-        if (chosen == null) {
-            ActionRow(
-                title = stringResource(R.string.template),
-                onClick = {},
-                text = stringResource(R.string.no_templates),
-                icon = R.drawable.ic_terminal,
-                enabled = false,
-            )
-        } else {
-            PickerRow(
-                title = stringResource(R.string.template),
-                options = templates,
-                selected = chosen,
-                onSelect = { settings[Behavior.Template] = it.id },
-                label = { it.name },
-                icon = R.drawable.ic_terminal,
-                explanation = { it.template },
-            )
-        }
+        PickerRow(
+            title = stringResource(R.string.template),
+            options = templates,
+            selected = chosen,
+            onSelect = { settings[Behavior.Template] = it.id },
+            label = { it.name },
+            icon = R.drawable.ic_terminal,
+            explanation = { it.template },
+        )
     }
 }
 

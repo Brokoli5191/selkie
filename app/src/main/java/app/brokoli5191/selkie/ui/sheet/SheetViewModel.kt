@@ -14,6 +14,7 @@ import app.brokoli5191.selkie.download.toTasks
 import app.brokoli5191.selkie.media.MediaType
 import app.brokoli5191.selkie.settings.Behavior
 import app.brokoli5191.selkie.settings.DownloadKind
+import app.brokoli5191.selkie.settings.DownloadKind.Command
 import app.brokoli5191.selkie.settings.DownloadSettings
 import app.brokoli5191.selkie.settings.Formats
 import app.brokoli5191.selkie.settings.Memory
@@ -45,24 +46,38 @@ class SheetViewModel(
     private val mutableState = MutableStateFlow(SheetState())
     val state: StateFlow<SheetState> = mutableState.asStateFlow()
 
-    val templates: StateFlow<List<CommandTemplate>> =
-        commands.templates().stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
+    /** Null until they have been read. */
+    val templates: StateFlow<List<CommandTemplate>?> =
+        commands.templates().stateIn(viewModelScope, SharingStarted.Eagerly, null)
 
     private var question: Job? = null
     private var playlistQuestion: Job? = null
 
+    init {
+        viewModelScope.launch {
+            templates.collect {
+                val hasLostCommand = it?.isEmpty() == true && state.value.kind == Command
+                if (hasLostCommand) choose(DownloadKind.Video)
+            }
+        }
+    }
+
     /** Opens the sheet for [links], or to ask for some. Whatever was in it before is gone. */
     fun open(links: List<String> = emptyList()) {
         stopAsking()
-        mutableState.value = SheetState(Step.Links, kind = firstKind())
+        mutableState.value = SheetState(Step.Links, kind = firstKind(templates.value))
         if (links.isNotEmpty()) take(links)
     }
 
-    private fun firstKind(): DownloadKind =
+    /** @param templates null if nobody knows yet whether there are some */
+    private fun firstKind(templates: List<CommandTemplate>?): DownloadKind =
         when (settings[Formats.Start]) {
-            StartType.LastUsed ->
-                settings[Memory.LastType].takeIf { it.type != null || settings[Behavior.Commands] }
-                    ?: DownloadKind.Video
+            StartType.LastUsed -> {
+                val last = settings[Memory.LastType]
+                val canStart =
+                    last != Command || settings[Behavior.Commands] && templates?.isEmpty() != true
+                if (canStart) last else DownloadKind.Video
+            }
 
             StartType.Video -> DownloadKind.Video
             StartType.Audio -> DownloadKind.Audio
@@ -96,7 +111,7 @@ class SheetViewModel(
             settings[Behavior.Preview] &&
                 state.answer == Answer.None &&
                 state.links.size == 1 &&
-                state.kind != DownloadKind.Command
+                state.kind != Command
         ) {
             ask()
         }
@@ -164,18 +179,19 @@ class SheetViewModel(
     fun back() = mutableState.update { it.copy(step = Step.Options) }
 
     /** Downloads everything the way the settings say. It does not wait for an answer. */
-    fun download() = finish(newTasks(templates.value))
+    fun download() = finish(newTasks(templates.value.orEmpty()))
 
     /** The same for somebody who does not want to see the sheet. */
     suspend fun downloadAtOnce(links: List<String>) {
         stopAsking()
-        mutableState.value = SheetState(Step.Options, links, firstKind())
-        finish(newTasks(commands.templates().first()))
+        val templates = commands.templates().first()
+        mutableState.value = SheetState(Step.Options, links, firstKind(templates))
+        finish(newTasks(templates))
     }
 
     private fun newTasks(templates: List<CommandTemplate>): List<Task> {
         val state = state.value
-        if (state.kind == DownloadKind.Command) {
+        if (state.kind == Command) {
             val template = templates.chosen(settings) ?: return emptyList()
             return listOf(Task(state.links.joinToString("\n"), Task.Job.Command(template)))
         }

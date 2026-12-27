@@ -8,7 +8,7 @@
 
     <string name="command_templates">Vorlagen</string>
     <string name="command_empty">Noch keine Vorlagen</string>
-    <string name="command_empty_desc">In einer Vorlage stehen Optionen für yt-dlp. Wählst du sie für einen Download, macht yt-dlp, was darin steht.</string>
+    <string name="command_empty_desc">In einer Vorlage stehen Optionen für yt-dlp. Sobald es eine gibt, kannst du für einen Download auch Befehl wählen.</string>
     <string name="command_example">Zum Beispiel</string>
     <string name="command_example_name">Ton als WAV</string>
     <string name="command_use_example">Vorlage übernehmen</string>
