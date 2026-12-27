@@ -344,13 +344,17 @@ fun Context.inTheme(isDark: Boolean): Context =
  * What another app gets when somebody wants to open [link] with it, or null if it makes no sense.
  */
 fun intentFor(link: String): Intent? =
-    parse(link)?.apply {
-        // The website may choose the app, but not a hidden part of it, and not what it may read.
-        addCategory(Intent.CATEGORY_BROWSABLE)
-        component = null
-        selector = null
-        flags = Intent.FLAG_ACTIVITY_NEW_TASK
-    }
+    parse(link)
+        // Android ends an app that hands over the address of a file.
+        ?.takeUnless { it.data != null && it.scheme.orEmpty().lowercase() in OnlyForBrowsers }
+        ?.apply {
+            // The website may choose the app, but not a hidden part of it, and not what it may
+            // read.
+            addCategory(Intent.CATEGORY_BROWSABLE)
+            component = null
+            selector = null
+            flags = Intent.FLAG_ACTIVITY_NEW_TASK
+        }
 
 /** A website can write anything there, and Android has a different exception for each mistake. */
 private fun parse(link: String): Intent? =

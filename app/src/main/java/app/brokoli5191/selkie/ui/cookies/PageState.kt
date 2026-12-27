@@ -148,5 +148,6 @@ fun targetOf(link: String, fallbackOf: (String) -> String?): LinkTarget =
         else -> LinkTarget.OtherApp(link)
     }
 
-private val OnlyForBrowsers =
+/** Nothing that another app could do something with. */
+internal val OnlyForBrowsers =
     setOf("", "about", "blob", "chrome", "content", "data", "file", "filesystem", "javascript")

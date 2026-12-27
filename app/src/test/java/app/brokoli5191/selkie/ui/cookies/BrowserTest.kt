@@ -411,6 +411,23 @@ class BrowserTest {
         assertEquals(Intent.FLAG_ACTIVITY_NEW_TASK, intent.flags)
     }
 
+    // Android ends an app that hands over the address of a file.
+    @Test
+    fun `what is only for browsers is not handed to other apps`() {
+        for (link in
+            listOf(
+                "intent:///sdcard/a.html#Intent;scheme=file;end",
+                "intent://a#Intent;scheme=FILE;end",
+                "intent://com.android.contacts/1#Intent;scheme=content;end",
+                "intent:alert(1)#Intent;scheme=javascript;end",
+            )) {
+            assertNull(link, intentFor(link))
+        }
+
+        // It names an app and has no address at all.
+        assertEquals("com.example", intentFor("intent:#Intent;package=com.example;end")?.`package`)
+    }
+
     // Everything on a website can be a trap.
     @Test
     fun `a link that makes no sense does nothing`() {
