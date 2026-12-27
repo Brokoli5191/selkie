@@ -2,34 +2,29 @@ package app.brokoli5191.selkie.database.objects
 
 import androidx.room.ColumnInfo
 import androidx.room.Entity
-import androidx.room.Ignore
 import androidx.room.PrimaryKey
-import app.brokoli5191.selkie.media.MediaType
-import kotlinx.serialization.Serializable
 
+/**
+ * Something that was downloaded, whether it is a video, a song or a post with pictures. The name is
+ * older than the last two. What came of it is in [DownloadedFile].
+ */
 @Entity
-@Serializable
 data class DownloadedVideoInfo(
-    @PrimaryKey(autoGenerate = true) val id: Int,
+    @PrimaryKey(autoGenerate = true) val id: Int = 0,
     val videoTitle: String,
     val videoAuthor: String,
+    /** The page of the video, whatever link led to it. */
     val videoUrl: String,
     val thumbnailUrl: String,
-    val videoPath: String,
-    @ColumnInfo(defaultValue = "Unknown") val extractor: String = "Unknown",
-) {
-    @Ignore
-    constructor() :
-        this(
-            id = 0,
-            videoTitle = "Video",
-            videoAuthor = "Author",
-            videoUrl = "Url",
-            thumbnailUrl = "Thumbnail",
-            videoPath = "Path",
-            extractor = "Unknown",
-        )
-}
-
-val DownloadedVideoInfo.isAudio: Boolean
-    get() = MediaType.ofFile(videoPath) == MediaType.Audio
+    @ColumnInfo(defaultValue = "Unknown") val extractor: String,
+    /** The ID that the website uses, unique together with [extractor]. */
+    @ColumnInfo(defaultValue = "") val mediaId: String = "",
+    /** The link as it was shared, for example a short one. */
+    @ColumnInfo(defaultValue = "") val sharedUrl: String = "",
+    /** In seconds. */
+    val duration: Int? = null,
+    /** In milliseconds since 1970, or 0 if nobody knows. */
+    @ColumnInfo(defaultValue = "0") val finishedAt: Long = 0,
+    /** The task in the queue that did it. */
+    val taskId: String? = null,
+)
