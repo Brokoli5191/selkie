@@ -223,7 +223,7 @@
     <string name="selected_item_count">%1$d selected</string>
     <string name="video_only">Video (no audio)</string>
     <string name="suggested">Suggested</string>
-    <string name="format_selection">Format selection</string>
+    <string name="format_selection">Choose a format</string>
     <string name="format_selection_desc">Select the format to download before starting the download</string>
     <string name="generate_new_cookies">Generate new cookies</string>
     <string name="use_cookies">Use cookies</string>

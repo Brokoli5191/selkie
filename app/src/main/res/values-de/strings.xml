@@ -65,7 +65,7 @@
     <string name="options">Optionen</string>
     <string name="extract_audio">Als Audio speichern</string>
     <string name="download_settings_desc">Allgemein, Format, benutzerdefinierter Befehl</string>
-    <string name="about">Über</string>
+    <string name="about">Über Selkie</string>
     <string name="download">Herunterladen</string>
     <string name="delete_file">Datei Löschen</string>
     <string name="display_settings">Dunkles Farbschema, dynamische Farben, Sprachen</string>
@@ -211,7 +211,7 @@
     <string name="download_selection_desc">Wähle die Videos zum Herunterladen aus der Wiedergabeliste „%1$s“</string>
     <string name="video_only">Video (kein Audio)</string>
     <string name="suggested">Vorgeschlagen</string>
-    <string name="format_selection">Auswahl des Formats</string>
+    <string name="format_selection">Format auswählen</string>
     <string name="format_selection_desc">Wähle das herunterzuladende Format, bevor du den Download startest</string>
     <string name="generate_new_cookies">Neue Cookies generieren</string>
     <string name="use_cookies">Cookies verwenden</string>
@@ -333,7 +333,7 @@
     <string name="save">Speichern</string>
     <string name="subdirectory_hint">Ihre Downloads werden gespeichert als:</string>
     <string name="clear_download_archive_desc">Soll %1$s aus der Archivdatei entfernt werden?</string>
-    <string name="website">Webseite</string>
+    <string name="website">Website</string>
     <string name="embed_metadata">Metadaten einbetten</string>
     <string name="use_format_sorting">Format-Sortierung verwenden</string>
     <string name="presets">Voreinstellungen</string>

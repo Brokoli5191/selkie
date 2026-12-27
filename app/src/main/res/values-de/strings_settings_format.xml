@@ -25,8 +25,8 @@
     <string name="subtitles_original_desc">Nur unter automatischen Untertiteln</string>
     <string name="subtitles_no_language">Englisch, oder was es sonst gibt</string>
     <plurals name="subtitles_and_more">
-        <item quantity="one">%1$s und %2$d weitere</item>
-        <item quantity="other">%1$s und %2$d weitere</item>
+        <item quantity="one">%1$s und %2$d\u00A0weitere</item>
+        <item quantity="other">%1$s und %2$d\u00A0weitere</item>
     </plurals>
     <string name="subtitles_automatic">Automatische Untertitel</string>
     <string name="subtitles_automatic_desc">Nimmt, was ein Computer verstanden hat, wenn niemand welche geschrieben hat</string>
