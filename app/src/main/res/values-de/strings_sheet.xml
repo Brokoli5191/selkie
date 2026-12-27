@@ -1,0 +1,56 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Asking for links -->
+    <string name="add_link_title">Link hinzufügen</string>
+    <string name="link">Link</string>
+    <string name="links_hint">Ein Text, in dem mehrere Links vorkommen, geht auch.</string>
+    <string name="no_link_in_text">In diesem Text ist kein Link.</string>
+    <string name="no_link_in_clipboard">In der Zwischenablage ist kein Link.</string>
+    <string name="remove_link">Diesen Link entfernen</string>
+    <string name="saved_urls">Gemerkte Links</string>
+
+    <!-- What shall become of them -->
+    <plurals name="links">
+        <item quantity="one">%d Link</item>
+        <item quantity="other">%d Links</item>
+    </plurals>
+    <plurals name="more_links">
+        <item quantity="one">%d weiterer Link</item>
+        <item quantity="other">%d weitere Links</item>
+    </plurals>
+    <string name="edit_links">Links bearbeiten</string>
+    <plurals name="download_links">
+        <item quantity="one">%d Link herunterladen</item>
+        <item quantity="other">%d Links herunterladen</item>
+    </plurals>
+    <string name="command">Befehl</string>
+    <string name="template">Vorlage</string>
+    <string name="no_templates">Es gibt noch keine Vorlage. In den Einstellungen kannst du eine schreiben.</string>
+    <string name="choose_videos">Videos auswählen</string>
+    <string name="choose_from_playlist">Aus der Playlist auswählen</string>
+    <string name="more_options">Mehr Optionen</string>
+    <string name="choose_format">Format selbst aussuchen</string>
+    <string name="save_link">Link für später merken</string>
+    <string name="link_saved">Link für später gemerkt</string>
+    <string name="download_started">Download gestartet</string>
+    <string name="try_again">Noch einmal versuchen</string>
+    <string name="storage_permission_missing">Selkie darf keine Dateien speichern. Das kannst du in den Android-Einstellungen ändern.</string>
+
+    <!-- Formats -->
+    <string name="about_size">etwa %s</string>
+    <string name="up_to">Bis %s</string>
+    <string name="and_plays_everywhere">%s, läuft überall</string>
+    <string name="plays_everywhere">Läuft überall</string>
+    <string name="plays_everywhere_desc">H.264 in MP4-Dateien. Damit kommen jedes Gerät und jedes Schnittprogramm zurecht.</string>
+    <string name="best_quality_codecs">AV1 oder VP9. Besseres Bild bei kleineren Dateien, aber alte Geräte tun sich schwer damit.</string>
+    <string name="maximum_resolution">Maximale Auflösung</string>
+    <string name="highest">Höchste</string>
+    <string name="lowest">Niedrigste</string>
+    <string name="lowest_resolution">Niedrigste Auflösung</string>
+    <string name="own_sorting">Deine eigene Sortierung</string>
+    <string name="as_on_website">Wie auf der Website</string>
+    <string name="as_on_website_desc">Der beste Ton, den es gibt, ohne ihn umzuwandeln.</string>
+    <string name="only_if_available">Falls die Website es hat</string>
+    <string name="converted">Dauert etwas länger und klingt eine Spur schlechter</string>
+    <string name="kbps">%d kbit/s</string>
+</resources>

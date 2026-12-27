@@ -1,0 +1,162 @@
+package app.brokoli5191.selkie.ui.sheet
+
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.dp
+import app.brokoli5191.selkie.R
+import app.brokoli5191.selkie.download.AudioConversion
+import app.brokoli5191.selkie.download.AudioQuality
+import app.brokoli5191.selkie.download.Resolution
+import app.brokoli5191.selkie.download.VideoFormat
+import app.brokoli5191.selkie.settings.AudioChoice
+import app.brokoli5191.selkie.settings.Formats
+import app.brokoli5191.selkie.settings.Settings
+import app.brokoli5191.selkie.ui.component.CardDialog
+import app.brokoli5191.selkie.ui.component.ConnectedChoice
+import app.brokoli5191.selkie.ui.component.DialogButton
+import app.brokoli5191.selkie.ui.component.DialogChoice
+import app.brokoli5191.selkie.ui.component.OptionChips
+import app.brokoli5191.selkie.ui.text.label
+
+/** Asks how videos shall look. This is the setting for all of them. */
+@Composable
+internal fun VideoFormatDialog(settings: Settings, onDismiss: () -> Unit) {
+    var format by rememberSaveable { mutableStateOf(settings[Formats.Video]) }
+    var resolution by rememberSaveable { mutableStateOf(settings[Formats.MaxResolution]) }
+    FormatDialog(
+        onSave = {
+            settings[Formats.Video] = format
+            settings[Formats.MaxResolution] = resolution
+            settings[Formats.HasOwnSorting] = false
+        },
+        onDismiss = onDismiss,
+    ) {
+        ConnectedChoice(
+            options = listOf(VideoFormat.Quality, VideoFormat.Compatible),
+            selected = format,
+            onSelect = { format = it },
+            label = { stringResource(it.title) },
+        )
+        Text(stringResource(format.explanation), Modifier.padding(top = 12.dp))
+        DialogHeading(stringResource(R.string.maximum_resolution))
+        OptionChips(
+            options = Resolution.entries,
+            selected = resolution,
+            onSelect = { resolution = it },
+            label = { it.label },
+        )
+    }
+}
+
+/** Asks how songs shall sound. This is the setting for all of them. */
+@Composable
+internal fun AudioFormatDialog(settings: Settings, onDismiss: () -> Unit) {
+    var format by rememberSaveable { mutableStateOf(settings[Formats.Audio]) }
+    var quality by rememberSaveable { mutableStateOf(settings[Formats.Quality]) }
+    FormatDialog(
+        onSave = {
+            settings[Formats.Audio] = format
+            settings[Formats.Quality] = quality
+            settings[Formats.HasOwnSorting] = false
+        },
+        onDismiss = onDismiss,
+    ) {
+        Column(Modifier.selectableGroup()) {
+            AudioChoice.entries.forEach {
+                DialogChoice(
+                    text = it.title,
+                    selected = it == format,
+                    onClick = { format = it },
+                    explanation = stringResource(it.explanation),
+                )
+            }
+        }
+        DialogHeading(stringResource(R.string.audio_quality))
+        OptionChips(
+            options = AudioQuality.entries,
+            selected = quality,
+            onSelect = { quality = it },
+            label = { it.label },
+        )
+    }
+}
+
+@Composable
+private fun FormatDialog(
+    onSave: () -> Unit,
+    onDismiss: () -> Unit,
+    content: @Composable ColumnScope.() -> Unit,
+) {
+    CardDialog(
+        title = stringResource(R.string.format),
+        onDismiss = onDismiss,
+        confirm = {
+            DialogButton(
+                text = stringResource(R.string.save),
+                onClick = {
+                    onSave()
+                    onDismiss()
+                },
+            )
+        },
+    ) {
+        Column(Modifier.verticalScroll(rememberScrollState()), content = content)
+    }
+}
+
+@Composable
+private fun DialogHeading(text: String) {
+    Text(
+        text = text,
+        modifier = Modifier.padding(top = 20.dp, bottom = 8.dp).semantics { heading() },
+        style = MaterialTheme.typography.titleSmall,
+    )
+}
+
+val VideoFormat.title: Int
+    get() =
+        when (this) {
+            VideoFormat.Quality -> R.string.best_quality
+            VideoFormat.Compatible -> R.string.plays_everywhere
+        }
+
+val VideoFormat.explanation: Int
+    get() =
+        when (this) {
+            VideoFormat.Quality -> R.string.best_quality_codecs
+            VideoFormat.Compatible -> R.string.plays_everywhere_desc
+        }
+
+val AudioChoice.title: String
+    @Composable
+    get() =
+        when (this) {
+            AudioChoice.Original -> stringResource(R.string.as_on_website)
+            AudioChoice.M4a -> "M4A"
+            AudioChoice.Opus -> "Opus"
+            AudioChoice.ToMp3 -> stringResource(R.string.convert_to, "MP3")
+            AudioChoice.ToM4a -> stringResource(R.string.convert_to, "M4A")
+        }
+
+val AudioChoice.explanation: Int
+    get() =
+        when {
+            this == AudioChoice.Original -> R.string.as_on_website_desc
+            conversion == AudioConversion.None -> R.string.only_if_available
+            else -> R.string.converted
+        }

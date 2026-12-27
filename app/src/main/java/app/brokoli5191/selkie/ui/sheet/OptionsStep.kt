@@ -1,0 +1,316 @@
+package app.brokoli5191.selkie.ui.sheet
+
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
+import app.brokoli5191.selkie.R
+import app.brokoli5191.selkie.database.objects.CommandTemplate
+import app.brokoli5191.selkie.download.toMediaInfo
+import app.brokoli5191.selkie.settings.Behavior
+import app.brokoli5191.selkie.settings.Connection
+import app.brokoli5191.selkie.settings.DownloadKind
+import app.brokoli5191.selkie.settings.Extras
+import app.brokoli5191.selkie.settings.Setting
+import app.brokoli5191.selkie.settings.Settings
+import app.brokoli5191.selkie.settings.Subtitles
+import app.brokoli5191.selkie.ui.component.ActionRow
+import app.brokoli5191.selkie.ui.component.ConnectedChoice
+import app.brokoli5191.selkie.ui.component.MainSplitButton
+import app.brokoli5191.selkie.ui.component.Notice
+import app.brokoli5191.selkie.ui.component.NoticeKind
+import app.brokoli5191.selkie.ui.component.PickerRow
+import app.brokoli5191.selkie.ui.component.RowGroup
+import app.brokoli5191.selkie.ui.component.RowGroupScope
+import app.brokoli5191.selkie.ui.component.SwitchRow
+import app.brokoli5191.selkie.ui.component.icon
+import app.brokoli5191.selkie.ui.text.audioFormatText
+import app.brokoli5191.selkie.ui.text.formatText
+import app.brokoli5191.selkie.ui.text.videoFormatText
+import kotlin.time.Duration.Companion.seconds
+import kotlinx.coroutines.withTimeoutOrNull
+
+/**
+ * Shows what is behind the links and asks what shall become of them.
+ *
+ * @param willFit whether the formats that yt-dlp has suggested are those it is going to take
+ * @param isStorageClosed whether Android keeps Selkie from saving files
+ */
+@Composable
+internal fun OptionsStep(
+    state: SheetState,
+    settings: Settings,
+    templates: List<CommandTemplate>,
+    willFit: Boolean,
+    isStorageClosed: Boolean,
+    actions: SheetActions,
+    modifier: Modifier = Modifier,
+) {
+    var showsMore by rememberSaveable { mutableStateOf(false) }
+    val scroll = rememberScrollState()
+    LaunchedEffect(showsMore) {
+        // The rows unfold at the end, so follow them until they are all there.
+        if (showsMore) {
+            withTimeoutOrNull(1.seconds) {
+                snapshotFlow { scroll.maxValue }.collect { scroll.scrollTo(it) }
+            }
+        }
+    }
+    val isCommand = state.kind == DownloadKind.Command
+    SheetPage(
+        button = {
+            StartButton(state, templates.isNotEmpty(), showsMore, { showsMore = it }, actions)
+        },
+        modifier = modifier,
+        scroll = scroll,
+    ) {
+        if (isStorageClosed) {
+            Notice(
+                text = stringResource(R.string.storage_permission_missing),
+                icon = R.drawable.ic_folder,
+                modifier = Modifier.padding(bottom = 16.dp),
+                kind = NoticeKind.Problem,
+                action = stringResource(R.string.open_settings),
+                onAction = actions::openAndroidSettings,
+            )
+        }
+        val link = state.links.singleOrNull()
+        if (link == null) LinkList(state.links, actions)
+        else LinkPreview(link, state.answer, onAskAgain = actions::askAgain)
+
+        KindChoice(state, settings, actions, Modifier.padding(top = 20.dp))
+        RowGroup(Modifier.padding(top = 12.dp)) {
+            if (isCommand) templateRow(settings, templates) else formatRow(state, settings, willFit)
+            if (!isCommand && link != null && state.answer.isPost) {
+                row {
+                    ActionRow(
+                        title = stringResource(R.string.choose_videos),
+                        onClick = actions::showPlaylist,
+                        icon = R.drawable.ic_playlist_play,
+                    )
+                }
+            } else if (!isCommand && link != null && link.isInPlaylist && !state.isPlaylist) {
+                row {
+                    ActionRow(
+                        title = stringResource(R.string.choose_from_playlist),
+                        onClick = actions::showPlaylist,
+                        icon = R.drawable.ic_playlist_play,
+                    )
+                }
+            }
+        }
+        val motion = MaterialTheme.motionScheme
+        AnimatedVisibility(
+            visible = showsMore,
+            enter =
+                expandVertically(motion.defaultSpatialSpec()) + fadeIn(motion.defaultEffectsSpec()),
+            exit =
+                shrinkVertically(motion.defaultSpatialSpec()) + fadeOut(motion.fastEffectsSpec()),
+        ) {
+            RowGroup(Modifier.padding(top = 12.dp)) { moreRows(state, settings, actions) }
+        }
+    }
+}
+
+/** What else the button does if the format of the settings is not the right one. */
+private fun RowGroupScope.moreRows(state: SheetState, settings: Settings, actions: SheetActions) {
+    val isCommand = state.kind == DownloadKind.Command
+    if (!isCommand && state.links.size == 1 && state.answer !is Answer.Playlist) {
+        row {
+            ActionRow(
+                title = stringResource(R.string.choose_format),
+                onClick = actions::showFormats,
+                icon = R.drawable.ic_tune,
+            )
+        }
+    }
+    if (state.kind == DownloadKind.Video) {
+        switch(settings, Subtitles.IsOn, R.string.download_subtitles, R.drawable.ic_subtitles)
+    }
+    if (!isCommand) {
+        switch(settings, Extras.SaveThumbnail, R.string.create_thumbnail, R.drawable.ic_image)
+    }
+    switch(settings, Connection.Cookies, R.string.use_cookies, R.drawable.ic_cookie)
+    row {
+        ActionRow(
+            title = stringResource(R.string.save_link),
+            onClick = actions::saveForLater,
+            icon = R.drawable.ic_bookmark,
+        )
+    }
+}
+
+private fun RowGroupScope.switch(
+    settings: Settings,
+    setting: Setting<Boolean>,
+    title: Int,
+    icon: Int,
+) {
+    row {
+        SwitchRow(
+            title = stringResource(title),
+            checked = settings[setting],
+            onCheckedChange = { settings[setting] = it },
+            icon = icon,
+        )
+    }
+}
+
+@Composable
+private fun StartButton(
+    state: SheetState,
+    hasTemplate: Boolean,
+    showsMore: Boolean,
+    onShowMore: (Boolean) -> Unit,
+    actions: SheetActions,
+) {
+    val isCommand = state.kind == DownloadKind.Command
+    val count = state.links.size
+    MainSplitButton(
+        text =
+            when {
+                isCommand -> stringResource(R.string.start)
+                state.isPlaylist -> stringResource(R.string.choose_videos)
+                count > 1 -> pluralStringResource(R.plurals.download_links, count, count)
+                else -> stringResource(R.string.download)
+            },
+        onClick = if (state.isPlaylist) actions::showPlaylist else actions::download,
+        isOpen = showsMore,
+        onOpenChange = onShowMore,
+        moreLabel = stringResource(R.string.more_options),
+        modifier = Modifier.fillMaxWidth(),
+        icon =
+            when {
+                isCommand -> R.drawable.ic_play_arrow
+                state.isPlaylist -> R.drawable.ic_playlist_play
+                else -> R.drawable.ic_download
+            },
+        enabled = !isCommand || hasTemplate,
+    )
+}
+
+@Composable
+private fun LinkList(links: List<String>, actions: SheetActions) {
+    SheetTitle(pluralStringResource(R.plurals.links, links.size, links.size))
+    val hidden = links.size - LINKS_IN_VIEW
+    RowGroup {
+        rows(links.take(LINKS_IN_VIEW), key = { it }) { link ->
+            LinkRow(link, onClick = actions::editLinks, onRemove = { actions.remove(link) })
+        }
+        row("edit") {
+            ActionRow(
+                title = stringResource(R.string.edit_links),
+                onClick = actions::editLinks,
+                text =
+                    if (hidden > 0) pluralStringResource(R.plurals.more_links, hidden, hidden)
+                    else null,
+                icon = R.drawable.ic_edit,
+            )
+        }
+    }
+}
+
+@Composable
+private fun KindChoice(
+    state: SheetState,
+    settings: Settings,
+    actions: SheetActions,
+    modifier: Modifier,
+) {
+    val isSoundOnly = (state.answer as? Answer.Media)?.info?.isSoundOnly == true
+    ConnectedChoice(
+        options =
+            DownloadKind.entries.filter {
+                it != DownloadKind.Command || settings[Behavior.Commands]
+            },
+        selected = state.kind,
+        onSelect = actions::choose,
+        label = {
+            stringResource(
+                when (it) {
+                    DownloadKind.Video -> R.string.video
+                    DownloadKind.Audio -> R.string.audio
+                    DownloadKind.Command -> R.string.command
+                },
+            )
+        },
+        modifier = modifier,
+        icon = { it.type?.icon ?: R.drawable.ic_terminal },
+        enabled = { it != DownloadKind.Video || !isSoundOnly },
+    )
+}
+
+private fun RowGroupScope.formatRow(state: SheetState, settings: Settings, willFit: Boolean) {
+    row {
+        val isVideo = state.kind == DownloadKind.Video
+        var isOpen by rememberSaveable { mutableStateOf(false) }
+        val suggestion = (state.answer as? Answer.Media)?.takeIf { willFit }?.info?.toMediaInfo()
+        ActionRow(
+            title = stringResource(R.string.format),
+            onClick = { isOpen = true },
+            text =
+                suggestion?.formatText()
+                    ?: if (isVideo) videoFormatText(settings) else audioFormatText(settings),
+            icon = R.drawable.ic_settings,
+        )
+        if (isOpen) {
+            if (isVideo) VideoFormatDialog(settings, onDismiss = { isOpen = false })
+            else AudioFormatDialog(settings, onDismiss = { isOpen = false })
+        }
+    }
+}
+
+private fun RowGroupScope.templateRow(settings: Settings, templates: List<CommandTemplate>) {
+    row {
+        val chosen = templates.chosen(settings)
+        if (chosen == null) {
+            ActionRow(
+                title = stringResource(R.string.template),
+                onClick = {},
+                text = stringResource(R.string.no_templates),
+                icon = R.drawable.ic_terminal,
+                enabled = false,
+            )
+        } else {
+            PickerRow(
+                title = stringResource(R.string.template),
+                options = templates,
+                selected = chosen,
+                onSelect = { settings[Behavior.Template] = it.id },
+                label = { it.name },
+                icon = R.drawable.ic_terminal,
+                explanation = { it.template },
+            )
+        }
+    }
+}
+
+/** The single videos have to be chosen first, a playlist can be endless. */
+private val SheetState.isPlaylist: Boolean
+    get() = kind != DownloadKind.Command && answer is Answer.Playlist && !answer.isPost
+
+private val Answer.isPost: Boolean
+    get() = (this as? Answer.Playlist)?.playlist?.isPost == true
+
+/** A video on YouTube that was opened from a playlist. */
+private val String.isInPlaylist: Boolean
+    get() = "list=" in substringAfter('?', "")
+
+/** More of them would only be in the way. All of them can be edited as a text. */
+private const val LINKS_IN_VIEW = 20

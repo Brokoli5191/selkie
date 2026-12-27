@@ -1,0 +1,184 @@
+package app.brokoli5191.selkie.ui.sheet
+
+import android.content.Context
+import android.content.Intent
+import android.net.Uri
+import android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS
+import android.widget.Toast
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.SizeTransform
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.togetherWith
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.platform.LocalContext
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import app.brokoli5191.selkie.R
+import app.brokoli5191.selkie.database.objects.CommandTemplate
+import app.brokoli5191.selkie.links.linksInClipboard
+import app.brokoli5191.selkie.settings.DownloadKind
+import app.brokoli5191.selkie.settings.Memory
+import app.brokoli5191.selkie.settings.Settings
+import app.brokoli5191.selkie.ui.component.experimental.Sheet
+import app.brokoli5191.selkie.ui.component.experimental.SheetScope
+import app.brokoli5191.selkie.ui.format.FormatScreen
+import app.brokoli5191.selkie.ui.navigation.OverlayPages
+import app.brokoli5191.selkie.ui.playlist.PlaylistScreen
+import app.brokoli5191.selkie.ui.sheet.SheetState.Step
+
+/**
+ * The way from links to downloads: a sheet, and two pages for those who want to choose more
+ * exactly. It lies on top of whatever the window shows.
+ *
+ * @param onClosed called when there is nothing left to see
+ */
+@Composable
+fun DownloadFlow(viewModel: SheetViewModel, settings: Settings, onClosed: () -> Unit = {}) {
+    val state by viewModel.state.collectAsStateWithLifecycle()
+    val templates by viewModel.templates.collectAsStateWithLifecycle()
+    val storage = rememberStorageAccess()
+    val context = LocalContext.current
+    fun leave() {
+        viewModel.close()
+        onClosed()
+    }
+
+    if (state.step.isOnSheet) {
+        // The sheet also disappears when one of the pages takes its place.
+        Sheet(onClosed = { if (viewModel.state.value.step.isOnSheet) leave() }) { sheet ->
+            LeaveWhenDone(state, settings, leave = sheet::close)
+            val actions =
+                remember(viewModel, settings, storage, sheet) {
+                    Actions(viewModel, settings, storage, sheet, context)
+                }
+            SheetSteps(
+                state = state,
+                settings = settings,
+                templates = templates,
+                willFit = viewModel.willTakeSuggestion(state),
+                isStorageClosed = storage.isDenied,
+                actions = actions,
+            )
+        }
+    } else {
+        LeaveWhenDone(state, settings, ::leave)
+    }
+
+    OverlayPages(
+        page = state.takeIf { !it.step.isOnSheet && it.step != Step.Closed && !it.isDone },
+        key = SheetState::step,
+        onBack = viewModel::back,
+    ) { page ->
+        if (page.step == Step.Formats) {
+            AnswerPage(R.string.format_selection, page.answer, viewModel::ask, viewModel::back) {
+                if (it is Answer.Media) {
+                    FormatScreen(
+                        info = it.info,
+                        kind = page.kind,
+                        settings = settings,
+                        onDownload = { choice -> storage.use { viewModel.download(choice) } },
+                        onBack = viewModel::back,
+                    )
+                }
+            }
+        } else {
+            AnswerPage(
+                title = R.string.choose_videos,
+                answer = page.playlist,
+                onAskAgain = viewModel::askForPlaylist,
+                onBack = viewModel::back,
+            ) {
+                if (it is Answer.Playlist) {
+                    PlaylistScreen(
+                        playlist = it.playlist,
+                        onDownload = { positions -> storage.use { viewModel.download(positions) } },
+                        onBack = viewModel::back,
+                    )
+                }
+            }
+        }
+    }
+}
+
+private val Step.isOnSheet: Boolean
+    get() = this == Step.Links || this == Step.Options
+
+@Composable
+private fun LeaveWhenDone(state: SheetState, settings: Settings, leave: () -> Unit) {
+    val askAndLeave = rememberNotificationQuestion(settings, then = leave)
+    LaunchedEffect(state.isDone) { if (state.isDone) askAndLeave() }
+}
+
+/** What is on the sheet. It grows and shrinks with the step. */
+@Composable
+internal fun SheetSteps(
+    state: SheetState,
+    settings: Settings,
+    templates: List<CommandTemplate>,
+    willFit: Boolean,
+    isStorageClosed: Boolean,
+    actions: SheetActions,
+) {
+    val motion = MaterialTheme.motionScheme
+    AnimatedContent(
+        targetState = state.step == Step.Links,
+        transitionSpec = {
+            fadeIn(motion.defaultEffectsSpec())
+                .togetherWith(fadeOut(motion.fastEffectsSpec()))
+                .using(SizeTransform(clip = false) { _, _ -> motion.defaultSpatialSpec() })
+        },
+        // The button is at the same place in both of them.
+        contentAlignment = Alignment.BottomCenter,
+    ) { asksForLinks ->
+        if (asksForLinks) {
+            LinksStep(state.links, settings[Memory.SavedLinks], actions)
+        } else {
+            OptionsStep(state, settings, templates, willFit, isStorageClosed, actions)
+        }
+    }
+}
+
+private class Actions(
+    private val viewModel: SheetViewModel,
+    private val settings: Settings,
+    private val storage: StorageAccess,
+    private val sheet: SheetScope,
+    private val context: Context,
+) : SheetActions {
+    override fun paste(): List<String> = context.linksInClipboard()
+
+    override fun take(links: List<String>) = viewModel.take(links)
+
+    override fun forget(link: String) {
+        settings[Memory.SavedLinks] -= link
+    }
+
+    override fun editLinks() = viewModel.editLinks()
+
+    override fun remove(link: String) = viewModel.remove(link)
+
+    override fun choose(kind: DownloadKind) = viewModel.choose(kind)
+
+    override fun askAgain() = viewModel.ask()
+
+    override fun showFormats() = sheet.close(viewModel::showFormats)
+
+    override fun showPlaylist() = sheet.close(viewModel::showPlaylist)
+
+    override fun download() = storage.use(viewModel::download)
+
+    override fun saveForLater() {
+        viewModel.saveForLater()
+        Toast.makeText(context, R.string.link_saved, Toast.LENGTH_SHORT).show()
+    }
+
+    override fun openAndroidSettings() {
+        val app = Uri.fromParts("package", context.packageName, null)
+        context.startActivity(Intent(ACTION_APPLICATION_DETAILS_SETTINGS, app))
+    }
+}

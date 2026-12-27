@@ -1,0 +1,98 @@
+package app.brokoli5191.selkie.ui.sheet
+
+import androidx.annotation.StringRes
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.text.input.TextFieldLineLimits
+import androidx.compose.foundation.text.input.rememberTextFieldState
+import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.unit.dp
+import app.brokoli5191.selkie.R
+import app.brokoli5191.selkie.links.findLinks
+import app.brokoli5191.selkie.ui.component.Heading
+import app.brokoli5191.selkie.ui.component.IconAction
+import app.brokoli5191.selkie.ui.component.MainButton
+import app.brokoli5191.selkie.ui.component.RowGroup
+import app.brokoli5191.selkie.ui.component.TextInput
+
+/**
+ * Asks for links. As long as nothing is written, the button takes them from the clipboard: that is
+ * where most of them come from.
+ *
+ * @param links those that were there before, to edit them
+ */
+@Composable
+internal fun LinksStep(
+    links: List<String>,
+    savedLinks: List<String>,
+    actions: SheetActions,
+    modifier: Modifier = Modifier,
+) {
+    val field = rememberTextFieldState(links.joinToString("\n"))
+    var problem by rememberSaveable { mutableStateOf<Int?>(null) }
+    LaunchedEffect(field.text) { problem = null }
+    fun goOnWith(found: List<String>, @StringRes otherwise: Int) {
+        if (found.isEmpty()) {
+            problem = otherwise
+        } else {
+            field.setTextAndPlaceCursorAtEnd(found.joinToString("\n"))
+            actions.take(found)
+        }
+    }
+
+    val isEmpty = field.text.isBlank()
+    SheetPage(
+        button = {
+            MainButton(
+                text = stringResource(if (isEmpty) R.string.paste else R.string.proceed),
+                onClick = {
+                    if (isEmpty) goOnWith(actions.paste(), R.string.no_link_in_clipboard)
+                    else goOnWith(findLinks(field.text.toString()), R.string.no_link_in_text)
+                },
+                modifier = Modifier.fillMaxWidth(),
+                icon = if (isEmpty) R.drawable.ic_content_paste else null,
+            )
+        },
+        modifier = modifier,
+    ) {
+        SheetTitle(stringResource(R.string.add_link_title))
+        TextInput(
+            state = field,
+            label = stringResource(R.string.link),
+            hint = stringResource(R.string.links_hint),
+            problem = problem?.let { stringResource(it) },
+            trailing =
+                if (isEmpty) {
+                    null
+                } else {
+                    {
+                        IconAction(
+                            icon = R.drawable.ic_close,
+                            label = stringResource(R.string.clear),
+                            onClick = { field.setTextAndPlaceCursorAtEnd("") },
+                        )
+                    }
+                },
+            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri),
+            lineLimits = TextFieldLineLimits.MultiLine(maxHeightInLines = 6),
+        )
+        if (savedLinks.isNotEmpty()) {
+            Heading(stringResource(R.string.saved_urls), Modifier.padding(top = 16.dp))
+            RowGroup {
+                rows(savedLinks, key = { it }) { link ->
+                    LinkRow(link, onClick = { actions.take(listOf(link)) }) { actions.forget(link) }
+                }
+            }
+        }
+    }
+}

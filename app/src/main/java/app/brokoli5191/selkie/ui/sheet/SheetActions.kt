@@ -1,0 +1,33 @@
+package app.brokoli5191.selkie.ui.sheet
+
+import app.brokoli5191.selkie.settings.DownloadKind
+
+/** What can be done on the sheet for new downloads. */
+interface SheetActions {
+    /** The links in the clipboard. */
+    fun paste(): List<String>
+
+    /** Goes on with these links. */
+    fun take(links: List<String>)
+
+    /** Takes a link out of the saved ones. */
+    fun forget(link: String)
+
+    fun editLinks()
+
+    fun remove(link: String)
+
+    fun choose(kind: DownloadKind)
+
+    fun askAgain()
+
+    fun showFormats()
+
+    fun showPlaylist()
+
+    fun download()
+
+    fun saveForLater()
+
+    fun openAndroidSettings()
+}
