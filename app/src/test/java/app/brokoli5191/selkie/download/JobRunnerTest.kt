@@ -310,6 +310,32 @@ class JobRunnerTest {
     }
 
     @Test
+    fun `whoever has seen a video hears why it is missing`() {
+        val errors =
+            listOf(
+                ErrorCategory.LoginRequired,
+                ErrorCategory.Unavailable,
+                ErrorCategory.FormatUnavailable,
+                ErrorCategory.Unknown,
+            )
+        galleryDlHas("jpg", "jpg")
+
+        for (category in errors) {
+            media = { fails(category) }
+            // Nobody has looked for pictures yet, or nobody wants them.
+            for (images in listOf<List<PostPart>?>(null, emptyList())) {
+                val error = run(task(tweet, info = video, images = images)).error()
+                assertEquals(category, error.category)
+            }
+            assertTrue(run(task(tweet)) is TaskRunner.Result.Completed)
+        }
+
+        // This one leaves no doubt.
+        media = { fails(ErrorCategory.NoVideoInPost) }
+        assertEquals(2, run(task(tweet, info = video)).names().size)
+    }
+
+    @Test
     fun `an error that says nothing about the post stays`() {
         galleryDlHas("jpg", "jpg")
 

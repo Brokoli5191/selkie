@@ -84,26 +84,29 @@ class JobRunner(
         val hasEveryVideo =
             post.parts.any { it.type == MediaType.Video } || PhotoSites.showsEveryVideo(task.ownUrl)
         // Somebody who has seen the video has chosen how yt-dlp shall download it.
-        if (hasEveryVideo && task.info == MediaInfo()) {
-            return posts.run(task, updates, known = post)
-        }
+        if (hasEveryVideo && !task.hasVideo) return posts.run(task, updates, known = post)
         val beside = post.parts.picturesBesideVideo(task.ownUrl)
         val result = media.run(task.with(beside), updates)
         val error = (result as? TaskRunner.Result.Failed)?.error ?: return result
-        val hasNoVideo =
-            when {
-                beside.isEmpty() -> posts.mayKnowMore(task.ownUrl, error)
-                // The video may come from another post that shows it too, but the pictures are new.
-                // Whoever has seen it here wants to know why it is missing.
-                error.category == ErrorCategory.AlreadyInArchive -> task.info == MediaInfo()
-                else -> error.mayMeanNoVideo
-            }
-        return if (hasNoVideo) posts.run(task, updates, takesOver = true, known = post) else result
+        val hasOnlyPictures =
+            task.mayHaveNoVideo(error) &&
+                if (beside.isEmpty()) posts.mayKnowMore(task.ownUrl, error)
+                else error.mayMeanNoVideo
+        return if (hasOnlyPictures) posts.run(task, updates, takesOver = true, known = post)
+        else result
     }
 
     /** @param images the pictures next to its video */
     private fun Task.with(images: List<PostPart>): Task =
         copy(job = (job as Task.Job.Media).copy(images = images.withoutPreviews()))
+
+    /** Somebody has seen that there is a video, or an earlier attempt has found it. */
+    private val Task.hasVideo: Boolean
+        get() = info != MediaInfo() && (job as Task.Job.Media).item == null
+
+    /** Whoever has seen a video wants to know why it is missing, unless there is none any more. */
+    private fun Task.mayHaveNoVideo(error: TaskError): Boolean =
+        !hasVideo || error.category == ErrorCategory.NoVideoInPost
 
     /**
      * Whether yt-dlp can have failed because there are only pictures. Not every website has a clear
@@ -126,6 +129,9 @@ class JobRunner(
                     ErrorCategory.GeoBlocked,
                     ErrorCategory.Playlist -> true
 
+                    // Another post has shown the same video before, but the pictures are new.
+                    ErrorCategory.AlreadyInArchive -> true
+
                     else -> false
                 }
 
@@ -140,7 +146,7 @@ class JobRunner(
                 return posts.run(task, updates, takesOver = true)
             }
         val error = (result as? TaskRunner.Result.Failed)?.error ?: return result
-        if (!posts.mayKnowMore(task.ownUrl, error)) return result
+        if (!task.mayHaveNoVideo(error) || !posts.mayKnowMore(task.ownUrl, error)) return result
         return posts.run(task, updates, takesOver = true).orElse { result }
     }
 
