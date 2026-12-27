@@ -12,7 +12,6 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
@@ -31,6 +30,7 @@ import app.brokoli5191.selkie.ui.component.RowPlace
 import app.brokoli5191.selkie.ui.component.Screen
 import app.brokoli5191.selkie.ui.component.animatedItem
 import app.brokoli5191.selkie.ui.component.group
+import app.brokoli5191.selkie.ui.component.isLow
 import app.brokoli5191.selkie.ui.home.HomeSection.Kind
 import app.brokoli5191.selkie.ui.text.label
 import app.brokoli5191.selkie.ui.theme.SelkieShapes
@@ -209,7 +209,6 @@ private fun LazyItemScope.Download(
     actions: DownloadActions,
 ) {
     val isRunning = row.kind == Kind.Running
-    val hasRoom = LocalWindowInfo.current.containerDpSize.height >= 600.dp
     val gap =
         when {
             row.index == row.count - 1 -> 20.dp
@@ -221,7 +220,7 @@ private fun LazyItemScope.Download(
         form =
             when {
                 !isRunning -> ItemForm.Row
-                row.count == 1 && hasRoom -> ItemForm.LargeCard
+                row.count == 1 && !isLow -> ItemForm.LargeCard
                 else -> ItemForm.Card
             },
         corners =

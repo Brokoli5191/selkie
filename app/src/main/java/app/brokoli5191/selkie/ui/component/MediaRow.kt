@@ -74,3 +74,7 @@ val isNarrow: Boolean
     @Composable
     @ReadOnlyComposable
     get() = hasLargeText || LocalWindowInfo.current.containerDpSize.width < 340.dp
+
+/** Whether a large picture would leave hardly anything else in view, as on a phone on its side. */
+val isLow: Boolean
+    @Composable @ReadOnlyComposable get() = LocalWindowInfo.current.containerDpSize.height < 600.dp

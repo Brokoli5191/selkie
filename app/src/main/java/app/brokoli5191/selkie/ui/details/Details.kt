@@ -6,9 +6,11 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.FlowRowScope
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.foundation.verticalScroll
@@ -20,6 +22,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.pluralStringResource
@@ -51,6 +54,7 @@ import app.brokoli5191.selkie.ui.component.RowGroupScope
 import app.brokoli5191.selkie.ui.component.StrongButton
 import app.brokoli5191.selkie.ui.component.TextRow
 import app.brokoli5191.selkie.ui.component.experimental.SheetScope
+import app.brokoli5191.selkie.ui.component.isLow
 import app.brokoli5191.selkie.ui.text.lengthText
 import app.brokoli5191.selkie.ui.text.sizeText
 
@@ -245,25 +249,16 @@ private fun DetailsPage(
         Modifier.verticalScroll(rememberScrollState())
             .padding(start = 16.dp, end = 16.dp, bottom = 16.dp),
     ) {
-        if (picture.isNotEmpty()) {
-            MediaPreview(picture, type, Modifier.fillMaxWidth().aspectRatio(16f / 9))
-        }
-        SelectionContainer(Modifier.padding(horizontal = 4.dp, vertical = 16.dp)) {
-            Column {
-                Text(
-                    text = title,
-                    modifier = Modifier.semantics { heading() },
-                    style = MaterialTheme.typography.titleLarge,
-                )
-                if (uploader.isNotEmpty()) {
-                    Text(
-                        text = uploader,
-                        modifier = Modifier.padding(top = 2.dp),
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        style = MaterialTheme.typography.bodyMedium,
-                    )
-                }
+        if (picture.isEmpty()) {
+            Title(title, uploader, Modifier.padding(horizontal = 4.dp, vertical = 16.dp))
+        } else if (isLow) {
+            Row(Modifier.padding(bottom = 16.dp), verticalAlignment = Alignment.CenterVertically) {
+                MediaPreview(picture, type, Modifier.width(152.dp).aspectRatio(16f / 9))
+                Title(title, uploader, Modifier.padding(start = 16.dp, end = 4.dp))
             }
+        } else {
+            MediaPreview(picture, type, Modifier.fillMaxWidth().aspectRatio(16f / 9))
+            Title(title, uploader, Modifier.padding(horizontal = 4.dp, vertical = 16.dp))
         }
         problem()
         FlowRow(
@@ -275,6 +270,27 @@ private fun DetailsPage(
         RowGroup(rows = actions)
         RowGroup(Modifier.padding(top = 16.dp)) {
             rows(facts, key = null) { (name, value) -> TextRow(stringResource(name), value) }
+        }
+    }
+}
+
+@Composable
+private fun Title(title: String, uploader: String, modifier: Modifier) {
+    SelectionContainer(modifier) {
+        Column {
+            Text(
+                text = title,
+                modifier = Modifier.semantics { heading() },
+                style = MaterialTheme.typography.titleLarge,
+            )
+            if (uploader.isNotEmpty()) {
+                Text(
+                    text = uploader,
+                    modifier = Modifier.padding(top = 2.dp),
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    style = MaterialTheme.typography.bodyMedium,
+                )
+            }
         }
     }
 }

@@ -17,10 +17,13 @@ import androidx.compose.ui.unit.dp
 @Composable
 fun EmptyState(text: String, modifier: Modifier = Modifier, title: String? = null) {
     Column(
-        modifier = modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 40.dp),
+        modifier =
+            modifier
+                .fillMaxWidth()
+                .padding(horizontal = 24.dp, vertical = if (isLow) 16.dp else 40.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        Emblem(Modifier.size(136.dp))
+        Emblem(Modifier.size(if (isLow) 88.dp else 136.dp))
         if (title != null) {
             Text(
                 text = title,

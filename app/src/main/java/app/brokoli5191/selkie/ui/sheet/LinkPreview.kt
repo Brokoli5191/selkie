@@ -20,7 +20,6 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
@@ -41,6 +40,7 @@ import app.brokoli5191.selkie.service.ytDlpUpdateText
 import app.brokoli5191.selkie.ui.component.LengthLabel
 import app.brokoli5191.selkie.ui.component.MediaPreview
 import app.brokoli5191.selkie.ui.component.experimental.Loading
+import app.brokoli5191.selkie.ui.component.isLow
 import app.brokoli5191.selkie.ui.details.ErrorNotice
 
 /**
@@ -141,7 +141,6 @@ private fun BareLink(link: String, @StringRes work: Int? = null) {
  */
 @Composable
 private fun MediaHeader(info: MediaInfo, isSoundOnly: Boolean, label: String? = null) {
-    val isLow = LocalWindowInfo.current.containerDpSize.height < 560.dp
     val isSmall = isSoundOnly || isLow || info.thumbnailUrl.isEmpty()
     val type = if (isSoundOnly) MediaType.Audio else MediaType.Video
     val picture: @Composable (Modifier) -> Unit = { modifier ->
