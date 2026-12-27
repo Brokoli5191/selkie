@@ -29,6 +29,8 @@
     <string name="cancel_download">Download abbrechen</string>
     <string name="download_again">Nochmal herunterladen</string>
     <string name="no_app_for_this">Auf diesem Handy gibt es keine App, die das öffnen kann.</string>
+    <string name="file_of_earlier_installation">Android lässt Selkie nur Dateien öffnen, die es seit der Installation gespeichert hat.</string>
+    <string name="allow_access">Erlauben</string>
     <string name="details">Details</string>
     <string name="saved_as">Gespeichert als</string>
     <string name="date">Datum</string>

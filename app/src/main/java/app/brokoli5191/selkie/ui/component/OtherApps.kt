@@ -3,10 +3,14 @@ package app.brokoli5191.selkie.ui.component
 import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
+import android.net.Uri
+import android.os.Build
 import android.provider.Settings
 import android.widget.Toast
 import androidx.annotation.StringRes
+import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.SnackbarResult
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.remember
@@ -29,11 +33,10 @@ class OtherApps(
 ) {
     private val savedFiles = SavedFiles(context)
 
-    fun open(file: String) = startWith { savedFiles.viewIntent(file) }
+    fun open(file: String) = startWith(listOf(file)) { savedFiles.viewIntent(file) }
 
-    fun share(files: List<String>) = startWith {
-        savedFiles.shareIntent(files)?.let { Intent.createChooser(it, null) }
-    }
+    fun share(files: List<String>) =
+        startWith(files) { savedFiles.shareIntent(files)?.let { Intent.createChooser(it, null) } }
 
     fun shareText(text: String) =
         start(
@@ -52,11 +55,41 @@ class OtherApps(
         if (!context.copyToClipboard(text)) say(done)
     }
 
-    /** @param intentOf returns null if the files are gone */
-    private fun startWith(intentOf: () -> Intent?) {
+    /** @param intentOf returns null if the [files] are gone */
+    private fun startWith(files: List<String>, intentOf: () -> Intent?) {
         scope.launch {
+            // The other app would only say that it cannot open the file.
+            val isClosed = withContext(Dispatchers.IO) { files.any(savedFiles::isClosed) }
+            if (isClosed) return@launch explainClosedFiles()
             val intent = withContext(Dispatchers.IO) { intentOf() }
             if (intent == null) say(R.string.file_unavailable) else start(intent)
+        }
+    }
+
+    private suspend fun explainClosedFiles() {
+        val answer =
+            snackbars.showSnackbar(
+                message = context.getString(R.string.file_of_earlier_installation),
+                actionLabel = context.getString(R.string.allow_access),
+                duration = SnackbarDuration.Long,
+            )
+        if (answer == SnackbarResult.ActionPerformed) askForAllFiles()
+    }
+
+    /** Shows where the user can let Selkie read and write everything on the phone. */
+    fun askForAllFiles() {
+        val app = Uri.fromParts("package", context.packageName, null)
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R) {
+            // There it is one of the permissions that every app has to ask for.
+            return start(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, app))
+        }
+        try {
+            context.startActivity(
+                Intent(Settings.ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION, app),
+            )
+        } catch (_: ActivityNotFoundException) {
+            // Some phones only have the list of all apps.
+            start(Intent(Settings.ACTION_MANAGE_ALL_FILES_ACCESS_PERMISSION))
         }
     }
 

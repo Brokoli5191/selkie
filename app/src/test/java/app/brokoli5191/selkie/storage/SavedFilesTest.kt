@@ -17,6 +17,7 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
+import org.junit.Assume.assumeFalse
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
@@ -63,6 +64,24 @@ class SavedFilesTest {
     private fun onBoth(test: (path: String, name: String) -> Unit) {
         test(onPhone("clip.mp4"), "clip.mp4")
         test(onCard("clip.mp4"), "clip.mp4")
+    }
+
+    @Test
+    fun `knows a file that is there but closed to this app`() {
+        val path = onPhone("old.mp4")
+        assertFalse(files.isClosed(path))
+
+        val file = File(path)
+        file.setReadable(false)
+        // Whoever runs the tests as root may read everything.
+        assumeFalse(file.canRead())
+        assertTrue(files.isClosed(path))
+    }
+
+    @Test
+    fun `a file that is gone is not closed`() {
+        assertFalse(files.isClosed("/storage/emulated/0/Movies/gone.mp4"))
+        assertFalse(files.isClosed(onCard("clip.mp4")))
     }
 
     /** What the other app gets if it opens the link. */

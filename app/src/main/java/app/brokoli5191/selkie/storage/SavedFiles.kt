@@ -17,6 +17,12 @@ class SavedFiles(private val context: Context) {
     fun exists(path: String): Boolean =
         if (path.isLink) document(path)?.exists() == true else File(path).exists()
 
+    /**
+     * Whether a file is there that Selkie must not read. Since Android 11, those of an earlier
+     * installation belong to nobody.
+     */
+    fun isClosed(path: String): Boolean = !path.isLink && exists(path) && !File(path).canRead()
+
     /** In bytes, or 0 if the file does not exist. */
     fun size(path: String): Long =
         if (path.isLink) document(path)?.length() ?: 0 else File(path).length()

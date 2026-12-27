@@ -35,6 +35,8 @@
     <string name="cancel_download">Cancel download</string>
     <string name="download_again">Download again</string>
     <string name="no_app_for_this">There is no app on this phone that can open this.</string>
+    <string name="file_of_earlier_installation">Android only lets Selkie open files that it has saved since it was installed.</string>
+    <string name="allow_access">Allow</string>
     <string name="details">Details</string>
     <string name="saved_as">Saved as</string>
     <string name="date">Date</string>
