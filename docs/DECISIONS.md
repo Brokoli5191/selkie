@@ -56,3 +56,17 @@ One line per decision that the task left open. Newest milestone last.
 - The signing key reaches Gradle through environment variables, never through a file in the workspace or an argument that shows up in the log.
 - A release that already has a tag is refused before anything is built.
 - `scripts/check-release.sh` checks package, version code, signature and ABI of every APK before anything is published.
+
+## Milestone 5: Design system
+
+- The signature is one cut-off upper corner, like the dog-ear on a file icon. The main action has it. Where no main action is in view, the chosen one of a group may have it.
+- All corners are tokens in `SelkieShapes`. The shapes are a class of our own, because the ones in Compose cannot change from a round corner into a cut one.
+- Screens have a title of their own that scrolls with the list. The large app bars of Material 3 have a fixed height and cut the title off at 200 % font size.
+- Text has no extra space between the letters. Material Design adds some, One UI does not.
+- Without dynamic color the app is water blue, the color of the water in the app icon. Seven other colors can be chosen.
+- Contrast "Same as Android" reads Android's own setting on Android 14 and later. The colors of the wallpaper contain it already, so nothing is added to them.
+- Animations "Fewer" fades things instead of moving them. "Off" also stops animations inside of components that know nothing of the setting.
+- Icons are single Material Symbols (Rounded, weight 500, Apache 2.0) instead of `material-icons-extended`, which is not maintained any more.
+- `LoadingIndicator`, bottom sheets and tooltips are still experimental in Material 3 1.5.0. Each has one wrapper in `ui/component/experimental`. `MaterialShapes` is not used.
+- New strings go into one file for each area, such as `strings_appearance.xml`.
+- Screenshot tests draw their sample pictures themselves, so no picture in the repository belongs to somebody else.

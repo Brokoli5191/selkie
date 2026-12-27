@@ -14,10 +14,12 @@ All notable changes to Selkie are documented here. The format is based on
 - Setting "Prefer original audio", on by default. Dubbed versions no longer win because of their
   codec or resolution.
 - Downloads wait when the connection is lost and go on by themselves when it is back.
+- Settings for contrast, animations and vibration, and more colors for phones without dynamic color.
 
 ### Changed
 
 - The app is now called Selkie and has its own application ID, so it installs next to Seal.
+- A new app icon and notification icon.
 - The updater looks at Selkie's own releases, picks the file for the device's processor and
   checks its SHA-256.
 - One download engine for everything, including custom commands. Canceling stops ffmpeg and aria2c
