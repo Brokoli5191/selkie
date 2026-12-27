@@ -36,11 +36,30 @@ abstract class SettingGroup {
     protected fun switch(key: String, default: Boolean): Setting<Boolean> =
         add(Setting(key, default, parse = String::toBooleanStrictOrNull))
 
-    protected fun number(key: String, default: Int): Setting<Int> =
-        add(Setting(key, default, parse = String::toIntOrNull))
+    protected fun number(
+        key: String,
+        default: Int,
+        range: IntRange = Int.MIN_VALUE..Int.MAX_VALUE,
+    ): Setting<Int> =
+        add(Setting(key, default, parse = { text -> text.toIntOrNull()?.takeIf { it in range } }))
 
     protected fun text(key: String, default: String = ""): Setting<String> =
         add(Setting(key, default, parse = { it }))
+
+    /** Things without a line break in them, one per line. */
+    protected fun list(key: String): Setting<List<String>> =
+        add(
+            Setting(
+                key = key,
+                default = emptyList(),
+                parse = { text -> text.lines().filter(String::isNotEmpty) },
+                format = { it.joinToString("\n") },
+            ),
+        )
+
+    /** Milliseconds since 1970, or 0 if it never happened. */
+    protected fun time(key: String): Setting<Long> =
+        add(Setting(key, 0L, parse = String::toLongOrNull))
 
     /** One of the values of an enum, kept by its name. */
     protected inline fun <reified T : Enum<T>> choice(key: String, default: T): Setting<T> =

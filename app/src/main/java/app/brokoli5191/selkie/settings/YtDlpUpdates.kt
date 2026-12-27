@@ -3,27 +3,59 @@ package app.brokoli5191.selkie.settings
 import android.util.Log
 import app.brokoli5191.selkie.download.Downloader
 import app.brokoli5191.selkie.engine.EngineSetup
-import app.brokoli5191.selkie.engine.YtDlpChannel
 import app.brokoli5191.selkie.engine.YtDlpUpdater
-import app.brokoli5191.selkie.util.PreferenceUtil
-import app.brokoli5191.selkie.util.PreferenceUtil.getBoolean
-import app.brokoli5191.selkie.util.PreferenceUtil.getInt
-import app.brokoli5191.selkie.util.PreferenceUtil.getLong
-import app.brokoli5191.selkie.util.PreferenceUtil.updateLong
-import app.brokoli5191.selkie.util.YT_DLP_AUTO_UPDATE
-import app.brokoli5191.selkie.util.YT_DLP_NIGHTLY
-import app.brokoli5191.selkie.util.YT_DLP_UPDATE_CHANNEL
-import app.brokoli5191.selkie.util.YT_DLP_UPDATE_INTERVAL
-import app.brokoli5191.selkie.util.YT_DLP_UPDATE_TIME
+import app.brokoli5191.selkie.net.NetworkState
 import kotlin.coroutines.cancellation.CancellationException
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
 
 /** Decides when yt-dlp is updated, following the settings. [YtDlpUpdater] knows how. */
 class YtDlpUpdates(
+    private val scope: CoroutineScope,
+    private val settings: Settings,
     private val updater: YtDlpUpdater,
     private val setup: EngineSetup,
     private val downloader: Downloader,
+    private val networks: Flow<NetworkState>,
     private val now: () -> Long = System::currentTimeMillis,
 ) {
+    /** What became of an update that the user asked for. */
+    sealed interface State {
+        data object Idle : State
+
+        data object Running : State
+
+        data object UpToDate : State
+
+        data object Updated : State
+
+        data class Failed(val message: String) : State
+    }
+
+    private val mutableState = MutableStateFlow<State>(State.Idle)
+    val state: StateFlow<State> = mutableState.asStateFlow()
+
+    /** Updates because the user wants it. It goes on when the user leaves the screen. */
+    fun start() {
+        val before = state.value
+        if (before == State.Running || !mutableState.compareAndSet(before, State.Running)) return
+        scope.launch {
+            mutableState.value =
+                try {
+                    if (update()) State.Updated else State.UpToDate
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (e: Exception) {
+                    State.Failed(e.message ?: e.toString())
+                }
+        }
+    }
+
     /**
      * Updates now, or as soon as no download is running.
      *
@@ -31,8 +63,8 @@ class YtDlpUpdates(
      */
     suspend fun update(): Boolean {
         setup.ensureReady()
-        val isNewer = updater.update(channel())
-        YT_DLP_UPDATE_TIME.updateLong(now())
+        val isNewer = updater.update(settings[Updates.Channel])
+        settings[Memory.YtDlpUpdate] = now()
         return isNewer
     }
 
@@ -41,9 +73,10 @@ class YtDlpUpdates(
      * know.
      */
     suspend fun updateIfDue() {
-        val isDue = now() >= YT_DLP_UPDATE_TIME.getLong() + YT_DLP_UPDATE_INTERVAL.getLong()
-        if (!YT_DLP_AUTO_UPDATE.getBoolean() || !isDue) return
-        if (!PreferenceUtil.isNetworkAvailableForDownload()) return
+        val interval = settings[Updates.Interval].duration.inWholeMilliseconds
+        if (!settings[Updates.YtDlp] || now() < settings[Memory.YtDlpUpdate] + interval) return
+        val network = networks.first()
+        if (!network.isConnected || network.isMetered && !settings[Connection.MobileData]) return
         if (downloader.tasks.value.any { it.state.isRunning }) return
         try {
             update()
@@ -53,8 +86,4 @@ class YtDlpUpdates(
             Log.w("YtDlpUpdates", "The automatic update of yt-dlp failed", e)
         }
     }
-
-    private fun channel(): YtDlpChannel =
-        if (YT_DLP_UPDATE_CHANNEL.getInt() == YT_DLP_NIGHTLY) YtDlpChannel.Nightly
-        else YtDlpChannel.Stable
 }

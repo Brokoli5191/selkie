@@ -1,0 +1,28 @@
+package app.brokoli5191.selkie.settings
+
+import app.brokoli5191.selkie.BuildConfig
+import app.brokoli5191.selkie.engine.YtDlpChannel
+import app.brokoli5191.selkie.update.AppVersion
+import kotlin.time.Duration
+import kotlin.time.Duration.Companion.days
+
+object Updates : SettingGroup() {
+    /** Whether Selkie looks for new versions of itself. It never installs them without asking. */
+    val App = switch("app_updates", true)
+    /** Whoever runs a pre-release wants to hear about the next one as well. */
+    val AppPreReleases =
+        switch(
+            "app_pre_releases",
+            AppVersion.parse(BuildConfig.VERSION_NAME)?.isPreRelease == true,
+        )
+
+    val YtDlp = switch("yt_dlp_updates", true)
+    val Channel = choice("yt_dlp_channel", YtDlpChannel.Nightly)
+    val Interval = choice("yt_dlp_interval", UpdateInterval.Week)
+}
+
+enum class UpdateInterval(val duration: Duration) {
+    Day(1.days),
+    Week(7.days),
+    Month(30.days),
+}
