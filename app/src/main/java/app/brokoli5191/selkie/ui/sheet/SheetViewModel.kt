@@ -210,7 +210,12 @@ class SheetViewModel(
     /** Downloads what was picked on the page with the formats. */
     fun download(choice: FormatChoice) {
         val answer = state.value.answer as? Answer.Media ?: return
-        finish(listOf(answer.info.toTask(preferences(state.value.kind), choice)))
+        val preferences =
+            downloadSettings.preferences(
+                type = state.value.kind.type ?: MediaType.Video,
+                withSubtitles = choice.hasSubtitles,
+            )
+        finish(listOf(answer.info.toTask(preferences, choice)))
     }
 
     /** @param positions the chosen videos of a playlist, counted from 1 */

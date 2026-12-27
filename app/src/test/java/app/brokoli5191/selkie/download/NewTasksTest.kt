@@ -1,6 +1,7 @@
 package app.brokoli5191.selkie.download
 
 import app.brokoli5191.selkie.media.MediaType
+import app.brokoli5191.selkie.service.title
 import app.brokoli5191.selkie.storage.Staging
 import java.io.File
 import kotlinx.serialization.json.Json
@@ -166,6 +167,17 @@ class NewTasksTest {
         assertEquals("Mix – 1", info.title)
         assertEquals("Somebody", info.uploader)
         assertNull(info.duration)
+    }
+
+    @Test
+    fun `an entry of a playlist without a name goes by its address`() {
+        val entry = PlaylistEntry(type = "url", url = "https://odd.test/1")
+        val nameless = playlist(entry).copy(title = null)
+
+        val task = nameless.toTasks(listOf(1), DownloadPreferences()).single()
+
+        assertEquals("", task.info.title)
+        assertEquals("odd.test/1", task.title)
     }
 
     @Test

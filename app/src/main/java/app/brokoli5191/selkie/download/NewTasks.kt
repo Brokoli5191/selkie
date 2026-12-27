@@ -14,7 +14,10 @@ data class FormatChoice(
     /** All that are wanted, also those that the settings ask for. */
     val subtitles: List<String> = emptyList(),
     val automaticSubtitles: List<String> = emptyList(),
-)
+) {
+    val hasSubtitles: Boolean
+        get() = subtitles.isNotEmpty() || automaticSubtitles.isNotEmpty()
+}
 
 /**
  * Downloads what is behind [link] the way [preferences] say.
@@ -40,12 +43,15 @@ fun VideoInfo.toTask(
 fun PlaylistResult.toTask(link: String, preferences: DownloadPreferences): Task =
     Task(link, Task.Job.Media(preferences), info = toMediaInfo())
 
-/** @param preferences the settings, for everything that cannot be chosen on that page */
+/**
+ * @param preferences the settings, for everything that cannot be chosen on that page. With the ones
+ *   for subtitles if [choice] has any.
+ */
 fun VideoInfo.toTask(preferences: DownloadPreferences, choice: FormatChoice): Task {
     val info = toMediaInfo(choice.formats)
     val languages = choice.subtitles + choice.automaticSubtitles
     val subtitles =
-        if (languages.isEmpty()) null
+        if (!choice.hasSubtitles) null
         else
             (preferences.subtitles ?: SubtitlePreferences()).copy(
                 languages = languages.joinToString(","),
@@ -117,7 +123,7 @@ private fun PlaylistResult.describe(entry: PlaylistEntry, position: Int) =
     MediaInfo(
         id = entry.id.orEmpty(),
         extractor = entry.ieKey.orEmpty(),
-        title = entry.title ?: "${title.orEmpty()} – $position",
+        title = entry.title ?: title?.let { "$it – $position" }.orEmpty(),
         uploader = entry.uploader ?: entry.channel ?: uploader ?: channel.orEmpty(),
         webpageUrl = entry.pageUrl ?: webpageUrl.orEmpty(),
         thumbnailUrl = entry.thumbnailUrl.orEmpty(),

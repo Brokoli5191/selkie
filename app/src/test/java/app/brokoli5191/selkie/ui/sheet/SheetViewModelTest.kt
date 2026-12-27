@@ -22,6 +22,7 @@ import app.brokoli5191.selkie.settings.DownloadSettings
 import app.brokoli5191.selkie.settings.Formats
 import app.brokoli5191.selkie.settings.Memory
 import app.brokoli5191.selkie.settings.StartType
+import app.brokoli5191.selkie.settings.Subtitles
 import app.brokoli5191.selkie.ui.fakeSettings
 import app.brokoli5191.selkie.ui.sheet.SheetState.Step
 import java.io.File
@@ -545,6 +546,20 @@ class SheetViewModelTest {
         assertEquals("Puffins", preferences.title)
         assertEquals(MediaType.Audio, preferences.type)
         assertTrue(state.isDone)
+    }
+
+    @Test
+    fun `subtitles picked by hand are treated as the settings say`() = runSheetTest {
+        settings[Subtitles.Embed] = true
+        open(link)
+        answer(foundVideo("Otters", formats = "$VIDEO, $SOUND"))
+
+        viewModel.download(FormatChoice(emptyList(), subtitles = listOf("de")))
+
+        val preferences = (tasks.single().job as Task.Job.Media).preferences
+        assertEquals("de", preferences.subtitles?.languages)
+        assertEquals(true, preferences.subtitles?.embed)
+        assertTrue(preferences.mergeToMkv)
     }
 
     @Test

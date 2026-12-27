@@ -22,9 +22,16 @@ class DownloadSettings(
     val archive: File,
 ) : Connections {
 
-    /** The start for a new download. In the sheet the user can change some of it. */
-    fun preferences(type: MediaType): DownloadPreferences {
-        val subtitles = subtitles().takeIf { settings[Subtitles.IsOn] }
+    /**
+     * The start for a new download. In the sheet the user can change some of it.
+     *
+     * @param withSubtitles somebody may want them for a single download, whatever the settings say
+     */
+    fun preferences(
+        type: MediaType,
+        withSubtitles: Boolean = settings[Subtitles.IsOn],
+    ): DownloadPreferences {
+        val subtitles = subtitles().takeIf { withSubtitles }
         val audio = settings[Formats.Audio]
         return DownloadPreferences(
             type = type,

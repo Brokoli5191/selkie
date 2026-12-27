@@ -130,6 +130,20 @@ class DownloadSettingsTest {
     }
 
     @Test
+    fun `a single download can have subtitles or go without them`() {
+        settings[Subtitles.Embed] = true
+
+        val withThem = downloads.preferences(MediaType.Video, withSubtitles = true)
+        settings[Subtitles.IsOn] = true
+        val withoutThem = downloads.preferences(MediaType.Video, withSubtitles = false)
+
+        assertEquals(true, withThem.subtitles?.embed)
+        assertTrue(withThem.mergeToMkv)
+        assertNull(withoutThem.subtitles)
+        assertFalse("Nothing asks for MKV without subtitles", withoutThem.mergeToMkv)
+    }
+
+    @Test
     fun `every setting about subtitles reaches the download`() {
         fun <T> assertSubtitles(
             setting: Setting<T>,
