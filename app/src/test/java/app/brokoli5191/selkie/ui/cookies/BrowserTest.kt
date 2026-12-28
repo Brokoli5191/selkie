@@ -294,7 +294,7 @@ class BrowserTest {
         val closed = view
         closed.openWindow()
 
-        assertTrue(closed.webViewClient.onRenderProcessGone(closed, Gone))
+        assertTrue(closed.webViewClient.onRenderProcessGone(closed, Gone(hasCrashed = false)))
 
         assertNull(browser.window)
         assertEquals(PageProblem.Stopped, browser.page.problem)
@@ -306,6 +306,15 @@ class BrowserTest {
         assertNotSame(closed, view)
         assertNull(browser.page.problem)
         assertEquals("https://www.instagram.com/accounts/login", shadowOf(view).lastLoadedUrl)
+    }
+
+    @Test
+    fun `does not blame the memory if the browser has crashed`() {
+        start()
+
+        assertTrue(view.webViewClient.onRenderProcessGone(view, Gone(hasCrashed = true)))
+
+        assertEquals(PageProblem.Crashed, browser.page.problem)
     }
 
     @Test
@@ -440,8 +449,8 @@ class BrowserTest {
     }
 
     @Suppress("DEPRECATION") // Only Android creates one.
-    private object Gone : RenderProcessGoneDetail() {
-        override fun didCrash() = false
+    private class Gone(private val hasCrashed: Boolean) : RenderProcessGoneDetail() {
+        override fun didCrash() = hasCrashed
 
         override fun rendererPriorityAtExit() = WebView.RENDERER_PRIORITY_IMPORTANT
     }

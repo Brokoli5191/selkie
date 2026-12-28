@@ -51,6 +51,7 @@
     <string name="cookies_page_not_secure">Selkie does not open this website because others could read your password.</string>
     <string name="cookies_page_not_loaded">The page could not be loaded.</string>
     <string name="cookies_page_stopped">Android closed the browser, probably to free memory.</string>
+    <string name="cookies_page_crashed">The browser has crashed.</string>
     <string name="cookies_no_browser">To sign in, install or turn on “Android System WebView”.</string>
     <string name="cookies_other_app_title">Open in another app?</string>
     <!-- %1$s is a website, for example instagram.com -->

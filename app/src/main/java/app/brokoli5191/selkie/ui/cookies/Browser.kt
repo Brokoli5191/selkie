@@ -142,8 +142,8 @@ class Browser(address: String) {
     }
 
     /** No window can be used any more after the process that draws the pages is gone. */
-    internal fun stop() {
-        withoutWindow = PageState(page.address).failed(page.address, PageProblem.Stopped)
+    internal fun stop(problem: PageProblem) {
+        withoutWindow = PageState(page.address).failed(page.address, problem)
         closeAll()
     }
 
@@ -266,7 +266,7 @@ class BrowserWindow(
         // Without an answer, Android would close the whole app.
         @RequiresApi(Build.VERSION_CODES.O)
         override fun onRenderProcessGone(view: WebView, detail: RenderProcessGoneDetail): Boolean {
-            browser.stop()
+            browser.stop(if (detail.didCrash()) PageProblem.Crashed else PageProblem.Stopped)
             return true
         }
     }

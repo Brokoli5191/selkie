@@ -48,6 +48,7 @@
     <string name="cookies_page_not_secure">Selkie öffnet diese Website nicht, weil andere dein Passwort mitlesen könnten.</string>
     <string name="cookies_page_not_loaded">Die Seite ließ sich nicht laden.</string>
     <string name="cookies_page_stopped">Android hat den Browser beendet, vermutlich war der Arbeitsspeicher voll.</string>
+    <string name="cookies_page_crashed">Der Browser ist abgestürzt.</string>
     <string name="cookies_no_browser">Zum Anmelden musst du „Android System WebView“ installieren oder aktivieren.</string>
     <string name="cookies_other_app_title">In einer anderen App öffnen?</string>
     <string name="cookies_other_app_text">Wenn du dich dort anmeldest, hat Selkie nichts davon.</string>

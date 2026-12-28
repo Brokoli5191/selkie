@@ -14,6 +14,8 @@ enum class PageProblem(@StringRes val message: Int) {
     NotLoaded(R.string.cookies_page_not_loaded),
     /** Android has closed the part of the browser that draws the page. */
     Stopped(R.string.cookies_page_stopped),
+    /** That part has closed itself. */
+    Crashed(R.string.cookies_page_crashed),
     /** There is no WebView on this device. */
     NoBrowser(R.string.cookies_no_browser),
 }
