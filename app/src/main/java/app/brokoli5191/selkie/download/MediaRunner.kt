@@ -50,7 +50,9 @@ class MediaRunner(
                 log.add("[selkie] $problem, trying again without it")
                 attempt = attempt(plan, attempt.info ?: attempt.earlierInfo)
             }
-            if (attempt.output.succeeded || attempt.finishesUnknownFile()) save(attempt)
+            val isAllThere =
+                attempt.output.succeeded || attempt.finishesUnknownFile() || attempt.hasLooseParts()
+            if (isAllThere) save(attempt)
             else attempt.failed(attempt.category, attempt.output.errorMessage())
         }
     }
@@ -264,6 +266,15 @@ class MediaRunner(
             return true
         }
 
+        /**
+         * Whether yt-dlp has finished all parts of a video and only cannot make one file of them.
+         */
+        fun hasLooseParts(): Boolean {
+            if (openSteps != listOf("Concat") || DO_NOT_FIT !in output.stderr) return false
+            log.add("[selkie] The parts of the video do not fit together, saving them one by one")
+            return true
+        }
+
         /** Returns null if nobody wants any or if there is no video. */
         suspend fun downloadImages(): PartDownloader.Result? {
             val parts = task.media.images?.ifEmpty { null } ?: return null
@@ -301,6 +312,7 @@ class MediaRunner(
         const val ANNOUNCEMENT = """[info] Writing '{"info":"""
         const val SPONSORBLOCK_IS_DOWN = "Unable to communicate with SponsorBlock API"
         const val ARIA2C_HAS_FAILED = "ERROR: aria2c exited with code "
+        const val DO_NOT_FIT = "different streams/codecs and cannot be concatenated"
     }
 }
 

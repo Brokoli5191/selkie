@@ -73,13 +73,19 @@ class RealMediaRunnerTest {
     }
 
     /** Returns what is in the folder of the user in the end. */
-    private fun save(known: File, preferences: DownloadPreferences): List<File> {
+    private fun save(
+        known: File?,
+        preferences: DownloadPreferences = DownloadPreferences(),
+        page: String = "page",
+        item: PlaylistItem? = null,
+    ): List<File> {
         val connections = FakeConnections()
         val library = FakeMediaLibrary(temporary.newFolder(), temporary.newFolder())
         val runner =
             MediaRunner(
                 FakeYtDlp { arguments, onLine ->
-                    realProcesses().run(YT_DLP + arguments, WITHOUT_PROXY, onLine = onLine)
+                    val environment = WITHOUT_PROXY + ("PYTHONPATH" to files.root.path)
+                    realProcesses().run(YT_DLP + arguments, environment, onLine = onLine)
                 },
                 YtDlpArguments("") { false },
                 connections,
@@ -95,7 +101,7 @@ class RealMediaRunnerTest {
                 { _, _ -> known },
                 { _, _, _, _ -> },
             )
-        val task = Task(url("page"), Task.Job.Media(preferences), id = "1")
+        val task = Task(url(page), Task.Job.Media(preferences, item), id = "1")
         val result = runBlocking {
             withTimeout(60.seconds) { runner.run(task, RecordedUpdates()) }
         }
@@ -140,7 +146,51 @@ class RealMediaRunnerTest {
         assertEquals("It is there already", 1, requests.count { it == "video.mp4" })
     }
 
+    @Test
+    fun `the parts of a video are saved one by one if they do not fit together`() {
+        val parts = save(known = null, page = "show/video.mp4+silent.mp4")
+
+        assertEquals(listOf("Part 1 [1].mp4", "Part 2 [2].mp4"), parts.map(File::getName))
+        assertEquals(listOf("mpeg4", "aac", "mpeg4"), parts.flatMap(::codecs))
+        assertEquals("They are there already", requests.distinct(), requests)
+    }
+
+    @Test
+    fun `the parts of a video become one if they fit together`() {
+        val video = save(known = null, page = "show/video.mp4+video.mp4").single()
+
+        assertEquals("Show [show].mp4", video.name)
+        assertEquals(4.0, probe(video, "format=duration").single().toDouble(), 0.3)
+    }
+
+    @Test
+    fun `one part of a video has its own name`() {
+        val part = PlaylistItem("Show", index = 2, isPicked = true)
+
+        val video = save(known = null, page = "show/video.mp4+silent.mp4", item = part).single()
+
+        assertEquals("Part 2 [2].mp4", video.name)
+    }
+
     private companion object {
+        /** A website that hands out one video in several files, as BiliBili and SOOP do. */
+        const val SHOW =
+            """
+from yt_dlp.extractor.common import InfoExtractor
+
+class SelkieShowIE(InfoExtractor):
+    _VALID_URL = r'(?P<server>http://127\.0\.0\.1:\d+)/show/(?P<id>.+)'
+
+    def _real_extract(self, url):
+        server, files = self._match_valid_url(url).group('server', 'id')
+        parts = [{
+            'id': str(number),
+            'title': f'Part {number}',
+            'url': f'{server}/{file}',
+        } for number, file in enumerate(files.split('+'), 1)]
+        return self.playlist_result(parts, 'show', 'Show', multi_video=True)
+"""
+
         @ClassRule @JvmField val files = TemporaryFolder()
 
         @BeforeClass
@@ -153,10 +203,13 @@ class RealMediaRunnerTest {
             val picture = listOf("-f", "lavfi", "-i", "testsrc=d=2:r=10:s=320x180")
             val sound = listOf("-f", "lavfi", "-i", "sine=d=2")
             generate("video.mp4", picture + sound + listOf("-c:v", "mpeg4"))
+            generate("silent.mp4", picture + listOf("-c:v", "mpeg4"))
             generate("sound.m4a", sound)
             generate("cover.jpg", picture + listOf("-frames:v", "1"))
             File(files.root, "cover.jpg").renameTo(File(files.root, "jpeg.png"))
             File(files.root, "page.jpg").writeText("<html><body>Not found</body></html>")
+            val plugins = File(files.root, "yt_dlp_plugins/extractor").apply { mkdirs() }
+            File(plugins, "show.py").writeText(SHOW)
         }
 
         private fun generate(name: String, options: List<String>) {

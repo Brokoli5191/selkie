@@ -580,6 +580,43 @@ class MediaRunnerTest {
         assertEquals(ErrorCategory.Unknown, result.error().category)
     }
 
+    /** yt-dlp has one part of a video or both, and cannot join them. */
+    private fun Run.failAtJoining(parts: Int, reason: String): ProcessOutput {
+        (1..parts).forEach {
+            announce(part(it))
+            finish("Part $it.mp4")
+            print("selkie-processing|MoveFiles|finished")
+        }
+        print("selkie-processing|Concat|started")
+        return fail("ERROR: $reason")
+    }
+
+    @Test
+    fun `parts that do not fit together are saved one by one`() = runTest {
+        val runner = runner {
+            attempts++
+            failAtJoining(
+                parts = 2,
+                "The files have different streams/codecs and cannot be concatenated. Either " +
+                    "select different formats or --recode-video them to a common format",
+            )
+        }
+
+        assertEquals(listOf("Part 1.mp4", "Part 2.mp4"), runner.run().names())
+        assertEquals("Post", history.single().first.title)
+        assertEquals("Everything is there already", 1, attempts)
+    }
+
+    @Test
+    fun `a video of which a part is missing is not saved`() = runTest {
+        val runner = runner {
+            failAtJoining(parts = 1, "Aborting concatenation because some downloads failed")
+        }
+
+        assertEquals(ErrorCategory.Unknown, runner.run().error().category)
+        assertTrue(history.isEmpty())
+    }
+
     /** An unfinished file, as yt-dlp leaves it behind. */
     private fun leaveParts() {
         File(library.staging("1", hidden = false).parts, "One.mp4.part").writeText("On")

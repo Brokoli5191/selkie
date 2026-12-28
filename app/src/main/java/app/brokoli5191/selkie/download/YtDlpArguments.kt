@@ -123,8 +123,13 @@ class YtDlpArguments(private val certificates: String, private val decodesAv1: (
         this += "--no-mtime"
         // A post with several videos is one download. The videos of a real playlist are not: this
         // keeps somebody who only shared a link from downloading a whole channel.
-        if (item?.isPicked == true) this += listOf("--playlist-items", "${item.index}")
-        else this += listOf("--flat-playlist", "--no-playlist")
+        if (item?.isPicked == true) {
+            this += listOf("--playlist-items", "${item.index}")
+            // One part of a video would get the name of the whole one.
+            this += listOf("--concat-playlist", "never")
+        } else {
+            this += listOf("--flat-playlist", "--no-playlist")
+        }
         // The picture of a page with several videos is not one of its media.
         this += "--no-write-playlist-metafiles"
         if (extractor != null) this += listOf("--use-extractors", "$extractor,end")
