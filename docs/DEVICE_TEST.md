@@ -69,7 +69,8 @@ check that items 2 and 3 work all the same.
 - [ ] Start a large download over Wi-Fi, best a recording from Twitch, and turn Wi-Fi off. The
       download says "Waiting for Wi-Fi" and offers "Use mobile data".
 - [ ] Tap that. It goes on from where it was.
-- [ ] Share another link. The sheet says "Downloads wait for Wi-Fi."
+- [ ] Share another link. The sheet says "Downloads wait for Wi-Fi." Download it, and tap "Use mobile
+      data" in the notification. It begins.
 - [ ] Turn on airplane mode. It says "Waiting for network". Share one more link. "Download" still
       takes it, and it waits as well. Turn airplane mode off again, and both go on without you.
 - [ ] The finished video is as long as on its website, and nothing is missing where you have
@@ -108,7 +109,7 @@ the words of the program behind "Details".
 | [ ] | `https://www.youtube.com/watch?v=aaaaaaaaaaa` | Not available | Retry |
 | [ ] | `https://example.com` | Link not supported | Retry |
 | [ ] | `https://open.spotify.com/track/4uLU6hMCjMI75M1A2tKUQC` | Copy protection | Download, but it is off |
-| [ ] | Any link, with airplane mode turned on | Connection problem | Retry |
+| [ ] | Any link, with airplane mode turned on | Connection problem | Download, with "Retry" in the message |
 | [ ] | The link from item 4, after Settings > Updates > Remove gallery-dl | gallery-dl is not installed | Install |
 
 The other errors are hard to provoke. Their texts come from yt-dlp and gallery-dl and are covered by
@@ -131,7 +132,8 @@ This needs a second release, so it is for another day.
       finger.
 - [ ] Choose "Audio" in the sheet and turn the phone sideways. "Audio" is still chosen.
 - [ ] Choose "Download at once" under Settings > Downloads and share a link. Only a short message
-      appears, and the download starts.
+      appears, and the download starts. Share `https://example.com` twice. Both fail, and only the first
+      one makes a sound.
 - [ ] Download a live stream, best a news channel. Turn on airplane mode for half a minute, let it go
       on for a while and tap "Stop recording". There are two videos, and both play to their end.
 - [ ] Set the font size to the largest in Android's settings and look at the start page, the sheet
