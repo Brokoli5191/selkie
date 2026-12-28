@@ -45,6 +45,8 @@ data class SheetState(
     val hasDownloads: Boolean = false,
     /** What somebody wants. A link that only has sound changes [kind], but not this. */
     val chosenKind: DownloadKind = kind,
+    /** Tells apart what was opened one after the other. */
+    val opening: Int = 0,
 ) {
     enum class Step {
         Closed,

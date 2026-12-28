@@ -15,6 +15,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -91,24 +92,32 @@ fun DownloadFlow(viewModel: SheetViewModel, settings: Settings, onClosed: () -> 
     }
 
     if (state.step.isOnSheet) {
-        // The sheet also disappears when one of the pages takes its place.
-        Sheet(onClosed = { if (viewModel.state.value.step.isOnSheet) leave() }) { sheet ->
-            LeaveWhenDone(state, settings, leave = sheet::close)
-            val obstacle by viewModel.obstacle.collectAsStateWithLifecycle(initialValue = null)
-            val actions =
-                remember(viewModel, settings, storage, sheet, open) {
-                    Actions(viewModel, settings, storage, sheet, context, ::fix, open)
-                }
-            SheetSteps(
-                state = state,
-                settings = settings,
-                templates = templates.orEmpty(),
-                willFit = viewModel.willTakeSuggestion(state),
-                isStorageClosed = storage.isDenied,
-                actions = actions,
-                obstacle = obstacle,
-                isSettingUp = isSettingUp,
-            )
+        // Another app can share the next link while the sheet for the last one slides out.
+        key(state.opening) {
+            val opening = state.opening
+            fun leaveSheet() {
+                val now = viewModel.state.value
+                // The sheet also disappears when one of the pages takes its place.
+                if (now.step.isOnSheet && now.opening == opening) leave()
+            }
+            Sheet(onClosed = ::leaveSheet) { sheet ->
+                LeaveWhenDone(state, settings, leave = sheet::close)
+                val obstacle by viewModel.obstacle.collectAsStateWithLifecycle(initialValue = null)
+                val actions =
+                    remember(viewModel, settings, storage, sheet, open) {
+                        Actions(viewModel, settings, storage, sheet, context, ::fix, open)
+                    }
+                SheetSteps(
+                    state = state,
+                    settings = settings,
+                    templates = templates.orEmpty(),
+                    willFit = viewModel.willTakeSuggestion(state),
+                    isStorageClosed = storage.isDenied,
+                    actions = actions,
+                    obstacle = obstacle,
+                    isSettingUp = isSettingUp,
+                )
+            }
         }
     } else {
         LeaveWhenDone(state, settings, ::leave)

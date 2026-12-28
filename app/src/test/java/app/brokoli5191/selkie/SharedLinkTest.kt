@@ -5,12 +5,15 @@ import android.content.ComponentName
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.os.Bundle
+import android.os.Looper
 import androidx.core.net.toUri
 import app.brokoli5191.selkie.download.MediaInfo
 import app.brokoli5191.selkie.net.NetworkState
 import app.brokoli5191.selkie.settings.Behavior
 import app.brokoli5191.selkie.settings.Memory
 import java.io.File
+import java.time.Duration
+import java.util.concurrent.TimeUnit
 import kotlinx.coroutines.launch
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -18,6 +21,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.android.controller.ActivityController
+import org.robolectric.shadows.ShadowChoreographer
 import org.robolectric.shadows.ShadowToast
 
 /** What happens after another app has shared a link. */
@@ -73,6 +77,26 @@ class SharedLinkTest : QuickDownloadTest() {
         controller.newIntent(share("https://example.com/b"))
 
         assertEquals(listOf("https://example.com/b"), offered)
+    }
+
+    @Test
+    fun `offers the second link even if the sheet for the first one is sliding out`() {
+        settings[Memory.AskedForNotifications] = true
+        val controller = open(share("https://example.com/a")).start().resume().visible()
+        settle()
+        // Otherwise the whole way out takes no time.
+        ShadowChoreographer.setPaused(true)
+        ShadowChoreographer.setFrameDelay(Duration.ofMillis(16))
+        viewModel!!.download()
+        shadowOf(Looper.getMainLooper()).idleFor(50, TimeUnit.MILLISECONDS)
+        assertFalse(controller.get().isFinishing)
+
+        controller.newIntent(share("https://example.com/b"))
+        settle()
+
+        assertEquals(listOf("https://example.com/b"), offered)
+        assertFalse(controller.get().isFinishing)
+        assertEquals(listOf("https://example.com/a"), queued)
     }
 
     @Test
@@ -134,6 +158,29 @@ class SharedLinkTest : QuickDownloadTest() {
         settle()
         assertTrue(activity.isFinishing)
         assertEquals(1, queued.size)
+    }
+
+    @Test
+    fun `the answer to that question leaves the next link alone`() {
+        val controller = open(share("https://example.com/a")).start().resume().visible()
+        settle()
+        viewModel!!.download()
+        settle()
+        val activity = controller.get()
+        val question = shadowOf(activity).lastRequestedPermission
+
+        controller.newIntent(share("https://example.com/b"))
+        settle()
+        val answers = intArrayOf(PackageManager.PERMISSION_GRANTED)
+        activity.onRequestPermissionsResult(
+            question.requestCode,
+            question.requestedPermissions,
+            answers,
+        )
+        settle()
+
+        assertEquals(listOf("https://example.com/b"), offered)
+        assertFalse(activity.isFinishing)
     }
 
     @Test

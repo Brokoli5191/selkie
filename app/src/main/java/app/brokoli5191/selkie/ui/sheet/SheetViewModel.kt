@@ -82,6 +82,7 @@ class SheetViewModel(
 
     private var question: Job? = null
     private var playlistQuestion: Job? = null
+    private var openings = 0
 
     /** What slides out can still be touched for a moment, but there is no link in it any more. */
     private val isOver: Boolean
@@ -118,8 +119,14 @@ class SheetViewModel(
     /** Opens the sheet for [links], or to ask for some. Whatever was in it before is gone. */
     fun open(links: List<String> = emptyList()) {
         stopAsking()
+        val opening = ++openings
         mutableState.update {
-            SheetState(Step.Links, kind = firstKind(templates.value), copies = it.copies)
+            SheetState(
+                step = Step.Links,
+                kind = firstKind(templates.value),
+                copies = it.copies,
+                opening = opening,
+            )
         }
         if (links.isNotEmpty()) take(links)
     }
@@ -153,6 +160,7 @@ class SheetViewModel(
                     if (MediaType.Audio in task.types) DownloadKind.Audio else DownloadKind.Video,
                 allowsMobileData = task.allowMobileData,
                 replaces = task.id,
+                opening = ++openings,
             )
         ask()
     }
@@ -184,6 +192,7 @@ class SheetViewModel(
                     kind = it.chosenKind,
                     copies = it.copies,
                     allowsMobileData = it.allowsMobileData,
+                    opening = it.opening,
                 )
             } else it.copy(step = Step.Options)
         }
@@ -457,7 +466,14 @@ class SheetViewModel(
         stopAsking()
         val templates = commands.templates().first()
         val copies = history.copiesOf(links.map(::Wanted)).first()
-        mutableState.value = SheetState(Step.Options, links, firstKind(templates), copies = copies)
+        mutableState.value =
+            SheetState(
+                step = Step.Options,
+                links = links,
+                kind = firstKind(templates),
+                copies = copies,
+                opening = ++openings,
+            )
         if (links.any(state.value::isSaved)) {
             askIfUseful()
             return false
