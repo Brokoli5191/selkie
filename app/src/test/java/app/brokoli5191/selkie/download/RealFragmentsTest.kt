@@ -279,6 +279,44 @@ class RealFragmentsTest {
     private fun fragments() =
         requests.mapNotNull { NUMBER.find(it)?.value?.toInt() }.distinct().sorted()
 
+    // ffmpeg gets nothing out of the middle of such a list.
+    @Test
+    fun `a clip can come from a list of MP4 files`() {
+        val clip = VideoClip(3, 6)
+
+        assertEquals(30, download(MP4, clip).pictures())
+        assertEquals((3..5).toList(), fragments())
+    }
+
+    @Test
+    fun `picture and sound of a clip can have a list each`() {
+        val saved = download(BOTH, VideoClip(3, 6)).file()
+
+        assertEquals(listOf("video", "audio"), probe(saved, "stream=codec_type"))
+        for (length in probe(saved, "stream=duration")) assertEquals(3.0, length.toDouble(), 0.05)
+    }
+
+    @Test
+    fun `the fragments of a clip go on where the connection has broken`() {
+        val clip = VideoClip(2, 7)
+        unreachable = setOf(5, 6)
+
+        assertEquals(ErrorCategory.Network, download(MP4, clip).error())
+
+        unreachable = emptySet()
+        requests.clear()
+        assertEquals(50, download(MP4, clip).pictures())
+        assertEquals("only what was missing", listOf(5, 6), fragments())
+    }
+
+    @Test
+    fun `a clip from a list of MP4 files may lack a piece as well`() {
+        val clip = VideoClip(1, 7)
+        refused = mapOf(5 to 404)
+
+        assertEquals(50, download(MP4, clip).pictures())
+    }
+
     @Test
     fun `a video may lack what its website does not have`() {
         lookUp()
@@ -355,10 +393,15 @@ class RealFragmentsTest {
 
         /** The same video as in the list, but smaller. */
         const val ENCRYPTED = "encrypted.m3u8"
+
+        /** The same video in MP4 files, and one with its sound in a list of its own. */
+        const val MP4 = "pieces.m3u8"
+        const val SOUND = "sound.m3u8"
+        const val BOTH = "both.m3u8"
         const val KEY = "sixteen-letters!"
 
         /** In front of the ending, `clip3.ts` for example. */
-        val NUMBER = Regex("""\d+(?=\.ts$)""")
+        val NUMBER = Regex("""\d+(?=\.(ts|m4s)$)""")
 
         @BeforeClass
         @JvmStatic
@@ -374,8 +417,28 @@ class RealFragmentsTest {
             val keyInfo = File(videos.root, "key.txt").apply { writeText("$KEY\n$key\n") }
             val small = listOf("-s", "64x36", "-hls_key_info_file", keyInfo.path)
             start(FFMPEG + picture + small + list + File(videos.root, ENCRYPTED).path)
+            prepareMp4(picture, list)
             // With the index first, so that it does not need the end of the file.
             start(FFMPEG + picture + listOf("-movflags", "+faststart", "${videos.root}/$WHOLE"))
+        }
+
+        private fun prepareMp4(picture: List<String>, list: List<String>) {
+            val sound = listOf("-f", "lavfi", "-i", "sine=440:d=8", "-c:a", "aac")
+            for ((name, source) in mapOf(MP4 to picture, SOUND to sound)) {
+                val begin = "${name.substringBefore('.')}-begin.mp4"
+                val files = listOf("-hls_segment_type", "fmp4", "-hls_fmp4_init_filename", begin)
+                start(FFMPEG + source + list + files + File(videos.root, name).path)
+            }
+            File(videos.root, BOTH)
+                .writeText(
+                    """
+                    #EXTM3U
+                    #EXT-X-MEDIA:TYPE=AUDIO,GROUP-ID="a",NAME="a",DEFAULT=YES,URI="$SOUND"
+                    #EXT-X-STREAM-INF:BANDWIDTH=300000,CODECS="avc1,mp4a",AUDIO="a"
+                    $MP4
+                    """
+                        .trimIndent(),
+                )
         }
     }
 }

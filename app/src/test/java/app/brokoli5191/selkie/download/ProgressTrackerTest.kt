@@ -147,6 +147,38 @@ class ProgressTrackerTest {
     }
 
     @Test
+    fun `a clip in fragments moves with them`() {
+        val tracker = ProgressTracker(clips = listOf(10)).apply { begin(AnnouncedMedia(merged)) }
+
+        val progress =
+            tracker.updateAll(
+                transfer("v", 50),
+                finished("v"),
+                transfer("a", 50),
+                finished("a"),
+                // Now ffmpeg cuts them.
+                played(0),
+                played(10),
+                finished("v+a"),
+            )
+
+        val expected = listOf(0.45f, 0.9f, 0.95f, 1f)
+        assertEquals(expected.size, progress.size)
+        expected.zip(progress).forEach { (e, p) -> assertEquals(e, p.fraction!!, 0.001f) }
+        assertEquals(Stage.Processing, tracker.update(processing("MoveFiles"))?.stage)
+    }
+
+    @Test
+    fun `a clip does not go back if only its picture is in fragments`() {
+        val tracker = ProgressTracker(clips = listOf(10)).apply { begin(AnnouncedMedia(merged)) }
+
+        val progress = tracker.updateAll(finished("v"), played(1), played(10), finished("v+a"))
+
+        assertNeverGoesBack(progress)
+        assertEquals(1f, progress.last().fraction)
+    }
+
+    @Test
     fun `the cover of a song does not stop the progress of a clip`() {
         val tracker = ProgressTracker(clips = listOf(10)).apply { begin(AnnouncedMedia(single)) }
 

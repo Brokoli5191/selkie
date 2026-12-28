@@ -171,6 +171,7 @@ class ProgressTracker(private val clips: List<Int> = emptyList()) {
     private var position = 1
     private var count = 1
     private var clip = 0
+    private var clipSeconds = 0f
     private var isClipFinished = false
 
     private var latest = Progress()
@@ -184,6 +185,7 @@ class ProgressTracker(private val clips: List<Int> = emptyList()) {
                 isClipFinished -> clip + 1
                 else -> clip
             }
+        clipSeconds = 0f
         isClipFinished = false
         position = media.position
         count = media.count
@@ -254,11 +256,24 @@ class ProgressTracker(private val clips: List<Int> = emptyList()) {
         return (ofStream * (left + others) / left).toInt()
     }
 
-    /** ffmpeg downloads the clips, and yt-dlp has only something to say when one is complete. */
+    /**
+     * Mostly ffmpeg downloads the clips, and yt-dlp has only something to say when one is complete.
+     * It downloads the fragments of others by itself, and then ffmpeg only cuts them.
+     */
     private fun clipTransfer(line: ProgressLine.Transfer): Progress? {
-        if (!line.isFinished || line.formatId == SUBTITLES) return null
-        isClipFinished = true
-        return inClips(Float.MAX_VALUE)
+        val stream = streams[line.formatId]
+        when {
+            line.formatId == SUBTITLES -> return null
+            stream != null -> stream.fraction = maxOf(stream.fraction, line.fraction ?: 0f)
+            // Picture and sound together have a name of their own.
+            line.isFinished -> streams.values.forEach { it.fraction = 1f }
+            else -> return null
+        }
+        isClipFinished = streams.values.all { it.fraction >= 1f }
+        if (isClipFinished) return inClips(Float.MAX_VALUE)
+        val fraction = streams.values.sumOf { it.weight * it.fraction }.toFloat()
+        return inClips(fraction * clips.getOrElse(clip) { 0 })
+            ?.copy(bytesPerSecond = line.bytesPerSecond)
     }
 
     private fun played(seconds: Float): Progress? =
@@ -268,8 +283,9 @@ class ProgressTracker(private val clips: List<Int> = emptyList()) {
         val total = clips.sum()
         if (total <= 0) return null
         val length = clips.getOrElse(clip) { 0 }
+        clipSeconds = maxOf(clipSeconds, seconds)
         // The last key frame can be behind the end of the clip.
-        val done = clips.take(clip).sum() + seconds.coerceIn(0f, length.toFloat())
+        val done = clips.take(clip).sum() + clipSeconds.coerceAtMost(length.toFloat())
         return Progress(fraction = inPost(done / total))
     }
 

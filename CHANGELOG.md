@@ -71,6 +71,7 @@ All notable changes to Selkie are documented here. The format is based on
 - "Best quality" takes the largest version of a video, even if a smaller one has the newer codec.
 - Restarting the app no longer loses the errors of failed downloads.
 - Videos and clips are no longer cut off where the connection has broken.
+- Clips of videos on X and of songs on SoundCloud no longer fail.
 - Failed downloads say whether looking up the link or downloading it went wrong. The two texts were
   swapped.
 - Playlists: the button in the sheet downloads the type that is selected, not the one that was

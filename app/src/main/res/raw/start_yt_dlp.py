@@ -1,4 +1,4 @@
-"""Starts yt-dlp, and makes sure that it goes on with a video where it has stopped.
+"""Starts yt-dlp, and repairs what it does with videos in fragments.
 
     python3 start_yt_dlp.py <file of yt-dlp> <arguments for yt-dlp>
 
@@ -10,6 +10,9 @@ and nobody hears about it.
 
 So this notes the size of the file as well. The next attempt cuts the file to that size, and without
 one it begins anew.
+
+yt-dlp leaves clips to ffmpeg. If the fragments are MP4 files, ffmpeg gets nothing out of the middle
+of such a video. So yt-dlp downloads the fragments that a clip needs, and ffmpeg cuts what is there.
 """
 
 import hashlib
@@ -127,12 +130,119 @@ def read_whole_lists(downloader):
     downloader._prepare_and_start_frag_download = _prepare_and_start_frag_download
 
 
+def cut_list(text, start, end):
+    """Leaves the fragments between two moments in a list, and tells when the first one begins."""
+    lines, tags = [], []
+    begin, moment, length, place, number = None, 0, 0, 0, 0
+    for line in map(str.strip, text.splitlines()):
+        tag, _, value = line.partition(':')
+        if tag == '#EXT-X-MEDIA-SEQUENCE':
+            number = int(value)
+            continue
+        if tag == '#EXTINF':
+            length = float(value.partition(',')[0])
+        elif tag == '#EXT-X-BYTERANGE':
+            # Many lists only say how long it is, and it lies behind the one before.
+            size, _, own_place = value.partition('@')
+            place = int(own_place or place)
+            line = f'{tag}:{size}@{place}'
+            place += int(size)
+        elif tag == '#EXT-X-MAP' and begin is None:
+            tags = [other for other in tags if not other.startswith(tag)]
+        if not line or line.startswith('#'):
+            tags.append(line)
+            continue
+        if moment + length > start and (not end or moment < end):
+            if begin is None:
+                begin = moment
+                # Some keys depend on it. Without them it would make yt-dlp warn of a live stream.
+                if '#EXT-X-KEY' in text:
+                    tags.append(f'#EXT-X-MEDIA-SEQUENCE:{number}')
+            lines += [*tags, line]
+            tags = []
+        else:
+            about_one = ('#EXTINF', '#EXT-X-BYTERANGE')
+            tags = [other for other in tags if not other.startswith(about_one)]
+        moment += length
+        number += 1
+    return '\n'.join(lines), begin
+
+
+def list_for_clip(loader, info, start, end):
+    """What yt-dlp has to download if ffmpeg cannot, and when that begins. Otherwise None."""
+    # ffmpeg knows better what is wrong with a list, or gets along with it.
+    with suppress(Exception):
+        if 'm3u8' not in info['protocol'] or info.get('is_live'):
+            return None
+        text, url = info.get('hls_media_playlist_data'), info['url']
+        if not text:
+            with loader.ydl.urlopen(loader._prepare_url(info, url)) as response:
+                text, url = response.read().decode(errors='ignore'), response.url
+        if '#EXT-X-MAP' in text:
+            text, begin = cut_list(text, start, end)
+            if begin is not None and loader.can_download(text, info):
+                return {**info, 'url': url, 'hls_media_playlist_data': text}, begin
+    return None
+
+
+def download_clips(downloader, loader):
+    """Lets ffmpeg cut files instead of lists where it would get nothing out of the lists."""
+    download = downloader.real_download
+
+    def real_download(self, filename, info_dict):
+        start, end = info_dict.get('section_start'), info_dict.get('section_end')
+        whole = {'requested_formats': None, 'section_start': None, 'section_end': None}
+        streams = info_dict.get('requested_formats') or [info_dict]
+        fragments = loader(self.ydl, self.params)
+        lists = [
+            list_for_clip(fragments, {**info_dict, **stream, **whole}, start, end)
+            for stream in streams if start and not self.params.get('force_keyframes_at_cuts')]
+        if not any(lists):
+            return download(self, filename, info_dict)
+
+        name, ending = os.path.splitext(filename)
+        files, inputs = [], []
+        for stream, found in zip(streams, lists):
+            options = stream.get('downloader_options') or info_dict.get('downloader_options') or {}
+            arguments, begin = list(options.get('ffmpeg_args') or []), 0
+            if found:
+                info, begin = found
+                file = f'{name}.f{info["format_id"]}{ending}'
+                # Somebody may have stopped ffmpeg.
+                if not os.path.isfile(file) and not fragments.real_download(file, info):
+                    return False
+                files.append(file)
+                # These are for the connection.
+                arguments = []
+                stream = {**stream, 'url': f'file:{file}'}
+            arguments += ['-ss', str(start - begin)]
+            if end:
+                arguments += ['-t', str(end - start)]
+            inputs.append(
+                {**stream, 'downloader_options': {**options, 'ffmpeg_args': arguments}})
+
+        clip = {**info_dict, **(inputs[0] if len(inputs) == 1 else {}), **whole}
+        if info_dict.get('requested_formats'):
+            clip['requested_formats'] = inputs
+        is_done = download(self, filename, clip)
+        for file in files:
+            self.try_remove(file)
+        return is_done
+
+    downloader.real_download = real_download
+
+
 if __name__ == '__main__':
     del sys.argv[0]
     sys.path[0] = sys.argv[0]
     import yt_dlp
 
     # A video that does not go on is better than a yt-dlp that does not start.
+    with suppress(ImportError, AttributeError):
+        from yt_dlp.downloader.external import FFmpegFD
+        from yt_dlp.downloader.hls import HlsFD
+
+        download_clips(FFmpegFD, HlsFD)
     with suppress(ImportError, AttributeError):
         from yt_dlp.downloader.fragment import FragmentFD
         from yt_dlp.downloader.hls import HlsFD

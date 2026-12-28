@@ -8,7 +8,7 @@ import app.brokoli5191.selkie.errors.ErrorCategory
  * say that all went well.
  *
  * yt-dlp only does so if it may, see [YtDlpArguments.download]. ffmpeg has no such switch, and it
- * loads every clip and the videos with an encryption that yt-dlp does not know.
+ * loads most clips and the videos with an encryption that yt-dlp does not know.
  *
  * @param allowsGaps whether a few fragments may be missing if the website does not have them
  */
