@@ -148,13 +148,27 @@ earlier, where Selkie asks for the storage permission, and for phones with 32-bi
 
 ## What has been checked without a phone
 
-- The unit tests and the screenshot tests run on a computer. Some of them start the real yt-dlp and
-  the real gallery-dl.
-- The release build has run in an emulator with Android 17, on an x86_64 processor. It unpacked
-  Python, installed gallery-dl from pypi.org and saved a picture and a video from a test server. The
-  files were in Android's media library afterwards, and the wake lock was held only as long as
-  something was running.
-- On a computer, the code of the app has downloaded a photo post with its music from TikTok, a post with
-  a video and two pictures from X and a picture from Imgur.
-- YouTube and Instagram refuse the data center in which Selkie was built. So nobody has downloaded
-  anything from them with this app yet.
+In an emulator with Android 17, with the release build on an x86_64 processor and a test server
+instead of websites:
+
+- Selkie unpacked Python, installed gallery-dl from pypi.org and saved pictures and videos. They were
+  in Android's media library afterwards, and the wake lock was held only as long as something was
+  running.
+- A video that was canceled in the middle went on at the same byte. In the end it was the same as the
+  original, picture for picture.
+- On mobile data, a download waited for Wi-Fi and then began by itself.
+- Selkie cut a part out of a video, turned sound into MP3 and recorded a live stream until "Stop
+  recording".
+- "You already have this" came up for a video that was saved, but not for its sound.
+- A double tap on buttons, rows, dialogs and "Back" counted once.
+- The language changed while the app was running, and most pages of the settings have been opened.
+- A newer build was installed over an older one, and the history was still there.
+
+On a computer, the code of the app has downloaded parts of videos and songs from X, SoundCloud, CNN,
+TED and Bluesky, a photo post with its music from TikTok, a post with a video and two pictures from X,
+a post with a picture and a quoted video from Bluesky, and a picture from Imgur. It has also turned ten
+recordings from Twitch into videos. The unit tests and the screenshot tests run on a computer as well,
+and some of them start the real yt-dlp and the real gallery-dl.
+
+YouTube and Instagram refuse the data center in which Selkie was built, so nobody has downloaded
+anything from them with this app yet. Nothing has run on an ARM processor either.
