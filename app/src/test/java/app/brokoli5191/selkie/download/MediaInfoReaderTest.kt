@@ -85,6 +85,14 @@ class MediaInfoReaderTest {
     }
 
     @Test
+    fun `nobody has to read how yt-dlp calls a file that it does not know`() {
+        val stream = info(""""format_id": "0", "ext": "unknown_video"""").streams.single()
+
+        assertEquals("", stream.extension)
+        assertTrue(stream.hasVideo)
+    }
+
+    @Test
     fun `numbers can have decimals or be text`() {
         val info =
             info(

@@ -101,7 +101,7 @@ fun Format.toMediaStream(): MediaStream {
     val isAudio = MediaType.ofFile("." + ext.orEmpty()) == MediaType.Audio
     return MediaStream(
         formatId = formatId.orEmpty(),
-        extension = ext.orEmpty(),
+        extension = ext?.takeIf { it != UNKNOWN_ENDING }.orEmpty(),
         videoCodec = vcodec.toCodec(isThere = !isAudio),
         audioCodec = acodec.toCodec(isThere = true),
         width = width?.toInt(),

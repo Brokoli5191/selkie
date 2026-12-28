@@ -217,7 +217,7 @@ class YtDlpArguments(private val certificates: String, private val decodesAv1: (
     private fun MutableList<String>.addVideo(preferences: DownloadPreferences) {
         addFormat(preferences)
         if (preferences.mergeToMkv) {
-            this += listOf("--remux-video", MKV_UNLESS_AUDIO, "--merge-output-format", "mkv")
+            this += listOf("--remux-video", VIDEOS_TO_MKV, "--merge-output-format", "mkv")
         }
         this += listOf("--embed-metadata", "--no-embed-info-json")
         // The chapters of the whole video have wrong times in a clip of it.
@@ -340,9 +340,10 @@ class YtDlpArguments(private val certificates: String, private val decodesAv1: (
             "ThumbnailsConvertor+ffmpeg_o:-vf " +
                 "crop=\"'if(gt(ih,iw),iw,ih)':'if(gt(iw,ih),ih,iw)'\""
 
-        /** A link can lead to music although the user asked for a video. */
-        val MKV_UNLESS_AUDIO =
-            listOf("aac", "aiff", "alac", "flac", "m4a", "mka", "mp3", "ogg", "opus", "wav")
-                .joinToString("") { "$it>$it/" } + "mkv"
+        /**
+         * Nothing but videos: a link can lead to music although the user asked for a video, and a
+         * file that yt-dlp does not know is often a picture.
+         */
+        val VIDEOS_TO_MKV = MediaType.Video.extensions.joinToString("/") { "$it>mkv" }
     }
 }

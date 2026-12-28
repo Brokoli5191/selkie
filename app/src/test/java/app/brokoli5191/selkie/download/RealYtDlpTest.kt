@@ -25,6 +25,7 @@ import okhttp3.mockwebserver.MockWebServer
 import okhttp3.mockwebserver.RecordedRequest
 import okio.Buffer
 import org.junit.AfterClass
+import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -238,6 +239,26 @@ class RealYtDlpTest {
         val result = download(url("en.m4a"), preferences = DownloadPreferences(mergeToMkv = true))
 
         assertEquals(listOf("en [en].m4a"), result.media)
+    }
+
+    @Test
+    fun `a file is all there if nobody says what it is`() {
+        for ((name, original) in mapOf("picture" to "cover.png", "film" to "small.mp4")) {
+            server.add(name, File(temporary.root, original).readBytes())
+            for (mergeToMkv in listOf(false, true)) {
+                staging = newStaging("$name $mergeToMkv")
+
+                val result = download(url(name), DownloadPreferences(mergeToMkv = mergeToMkv))
+
+                assertFalse("If it succeeds, all this is not needed", result.output.succeeded)
+                assertEquals(1, result.announced.single().count)
+                assertEquals(original.substringAfter('.'), staging.finishUnknownFile())
+                val file = File(staging.media, staging.media.names().single())
+                assertEquals("$name [$name].${file.extension}", file.name)
+                assertArrayEquals(File(temporary.root, original).readBytes(), file.readBytes())
+                assertEquals(emptyList<String>(), staging.parts.names())
+            }
+        }
     }
 
     // Links can expire or belong to another network than the one the phone is in now.

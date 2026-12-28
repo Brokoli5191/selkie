@@ -407,6 +407,61 @@ class MediaRunnerTest {
         assertEquals(ErrorCategory.Unavailable, result.error().category)
     }
 
+    /** yt-dlp has downloaded everything, but ffmpeg cannot work with the file. */
+    private fun Run.failWithUnknownFile(content: String): ProcessOutput {
+        val name = "One.unknown_video"
+        print("[download] Destination: ${library.staging("1", hidden = false).parts}/$name")
+        File(library.staging("1", hidden = false).parts, name).writeText(content)
+        return fail("ERROR: Postprocessing: Error opening output files: Invalid argument")
+    }
+
+    @Test
+    fun `a file has the ending of its content if nobody says what it is`() = runTest {
+        val result = runner {
+            announce(video())
+            failWithUnknownFile("GIF89a")
+        }
+            .run()
+
+        assertEquals(listOf("One.gif"), result.names())
+        assertEquals(listOf(MediaType.Image), history.single().second.map(MediaType::ofFile))
+        assertFalse(stagingFolder().exists())
+    }
+
+    @Test
+    fun `a file that is neither a picture nor a video nor sound stays an error`() = runTest {
+        val result = runner {
+            announce(video())
+            failWithUnknownFile("%PDF-1.7")
+        }
+            .run()
+
+        assertEquals(ErrorCategory.Unknown, result.error().category)
+        assertTrue(history.isEmpty())
+    }
+
+    @Test
+    fun `the first file of several is not all of them`() = runTest {
+        val result = runner {
+            announce(part(1))
+            failWithUnknownFile("GIF89a")
+        }
+            .run()
+
+        assertEquals(ErrorCategory.Unknown, result.error().category)
+    }
+
+    @Test
+    fun `whoever wants music does not get a picture`() = runTest {
+        val result = runner {
+            announce(video())
+            failWithUnknownFile("GIF89a")
+        }
+            .run(task(DownloadPreferences(type = MediaType.Audio)))
+
+        assertEquals(ErrorCategory.Unknown, result.error().category)
+    }
+
     /** An unfinished file, as yt-dlp leaves it behind. */
     private fun leaveParts() {
         File(library.staging("1", hidden = false).parts, "One.mp4.part").writeText("On")

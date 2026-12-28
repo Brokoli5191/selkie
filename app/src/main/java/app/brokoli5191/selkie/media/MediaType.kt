@@ -4,7 +4,7 @@ import kotlinx.serialization.Serializable
 
 /** What Selkie saves. Every type has a folder of its own. */
 @Serializable
-enum class MediaType(private val extensions: Set<String>) {
+enum class MediaType(val extensions: Set<String>) {
     Video(
         setOf("mp4", "mkv", "webm", "mov", "m4v", "avi", "flv", "3gp", "ts", "mpg", "mpeg", "ogv") +
             setOf("wmv", "f4v"),

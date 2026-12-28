@@ -271,6 +271,7 @@ Technology
 - An update that somebody has asked for is remembered while the task waits for a network. One that Selkie began by itself is not, because it may not be allowed any more later on.
 - On an SD card or another volume, a file has a hidden name until all of it is there. If the app behind the folder cannot rename files, it gets its own name at once.
 - An entry stays in the lists if Android does not let Selkie delete its file. Nothing else leads there, and somebody could believe that the file is gone.
+- If neither a link nor its website says what a file is, yt-dlp takes it for a video and fails after the download. Selkie then looks at the first bytes and saves whatever is a picture, sound or a video. Everything else stays an error.
 - Seal's translations stay where a text says the same as before. The redesign has written about nine of ten texts anew, so the other languages are mostly in English until somebody translates them. A few old translations were left out because they say something else, such as "download the archive" instead of "download archive".
 - The credits for Read You, dvd, unDraw and material-motion-compose went together with Seal's screens. Nothing of them is left in the app.
 - A text says what a title, a button or a switch leave open, and nothing else. If they leave nothing open, there is no text.

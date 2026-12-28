@@ -53,7 +53,7 @@ class MediaRunner(
                 log.add("[selkie] The website lacks a part of the video, trying again without it")
                 attempt = attempt(attempt.preferences, allowsGaps = true)
             }
-            if (attempt.output.succeeded) save(attempt)
+            if (attempt.output.succeeded || attempt.finishesUnknownFile()) save(attempt)
             else attempt.failed(attempt.category, attempt.output.errorMessage())
         }
     }
@@ -188,6 +188,16 @@ class MediaRunner(
             val isFirst = this.media == null
             this.media = media
             if (isFirst) info?.let { updates.found(it, task.media.images) }
+        }
+
+        /** Whether yt-dlp has only failed because nobody told it what the file is. */
+        fun finishesUnknownFile(): Boolean {
+            // The first of several files is not all of them, and whoever wants music does not want
+            // a picture.
+            if (preferences.type != MediaType.Video || media?.count != 1) return false
+            val ending = staging.finishUnknownFile() ?: return false
+            log.add("[selkie] Nobody says what the file is, but its content does: $ending")
+            return true
         }
 
         /** Returns null if nobody wants any or if there is no video. */
