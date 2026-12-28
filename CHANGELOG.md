@@ -16,24 +16,27 @@ All notable changes to Selkie are documented here. The format is based on
   another format or folder, make room. What yt-dlp has written stays behind "Details".
 - If a website has changed, Selkie updates yt-dlp by itself and tries the download once more.
 - Several links at once: paste or share any text, and Selkie finds the links in it.
-- Selkie says if you already have something, and opens it or downloads it again.
+- Selkie says if you already have something, and opens it or downloads it again. In a playlist, one tap
+  leaves out what you have.
 - A quick settings tile that downloads the link in the clipboard. Android 13 and later can add it
   from the settings.
 - Backups: settings, folders, commands, saved links, the history and logins in one file. Logins are
   left out unless you choose them, and then the backup needs a password. A history that Seal has saved
   to a file can be restored as well.
-- Home shows running, waiting, stopped and finished downloads in one list, with filters.
+- Home shows running, waiting, stopped and finished downloads in one list, with filters. "Resume all"
+  starts everything again that was canceled or interrupted.
 - A page for all downloads with search, filters and a selection, which can be shared, downloaded
   again or removed. Removed entries can be brought back.
-- Downloads wait when the connection is lost and go on by themselves when it is back.
-- "Stop recording" saves what there is of a live stream. If the connection breaks in between, the
-  stream goes on in another file.
+- Downloads wait when the connection is lost and go on by themselves when it is back. If they wait for
+  Wi-Fi, one tap lets them use mobile data.
+- "Stop recording" saves what there is of a live stream. Until then, Selkie shows how long and how large
+  the recording is. If the connection breaks in between, the stream goes on in another file.
 - On Android 17, Selkie asks for access to your own network if a link or your proxy leads there.
 - Setting "Prefer original audio", on by default. Dubbed versions no longer win because of their
   codec or resolution.
 - A folder for images, and a check whether Selkie can save in a chosen folder.
 - One notification for everything that is running, which Android 16 and later can also show in the
-  status bar.
+  status bar. Only a failed download makes a sound.
 - Settings for contrast, animations and vibration, and more colors for phones without dynamic color.
 - A page for updates of Selkie, yt-dlp and gallery-dl, with release notes. If you do not want a new
   version of Selkie, you can skip it.
