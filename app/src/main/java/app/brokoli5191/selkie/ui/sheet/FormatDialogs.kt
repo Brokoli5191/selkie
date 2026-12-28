@@ -39,6 +39,7 @@ internal fun VideoFormatDialog(settings: Settings, onDismiss: () -> Unit) {
     var format by rememberSaveable { mutableStateOf(settings[Formats.Video]) }
     var resolution by rememberSaveable { mutableStateOf(settings[Formats.MaxResolution]) }
     FormatDialog(
+        title = stringResource(R.string.video_format_for_all),
         onSave = {
             settings[Formats.Video] = format
             settings[Formats.MaxResolution] = resolution
@@ -69,6 +70,7 @@ internal fun AudioFormatDialog(settings: Settings, onDismiss: () -> Unit) {
     var format by rememberSaveable { mutableStateOf(settings[Formats.Audio]) }
     var quality by rememberSaveable { mutableStateOf(settings[Formats.Quality]) }
     FormatDialog(
+        title = stringResource(R.string.audio_format_for_all),
         onSave = {
             settings[Formats.Audio] = format
             settings[Formats.Quality] = quality
@@ -98,12 +100,13 @@ internal fun AudioFormatDialog(settings: Settings, onDismiss: () -> Unit) {
 
 @Composable
 private fun FormatDialog(
+    title: String,
     onSave: () -> Unit,
     onDismiss: () -> Unit,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     CardDialog(
-        title = stringResource(R.string.format),
+        title = title,
         onDismiss = onDismiss,
         confirm = {
             DialogButton(

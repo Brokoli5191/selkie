@@ -55,6 +55,8 @@
     <string name="post_is_cut">Selkie zeigt nur die ersten %d Dateien dieses Beitrags.</string>
 
     <!-- Formats -->
+    <string name="video_format_for_all">Videoformat für alle Downloads</string>
+    <string name="audio_format_for_all">Audioformat für alle Downloads</string>
     <string name="about_size">etwa %s</string>
     <string name="up_to">Bis %s</string>
     <string name="and_up_to">%1$s, bis %2$s</string>

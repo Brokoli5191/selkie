@@ -57,6 +57,9 @@
     <string name="post_is_cut">Selkie only shows the first %d files of this post.</string>
 
     <!-- Formats -->
+    <!-- Titles of dialogs. They are opened for one download, but change the setting. -->
+    <string name="video_format_for_all">Video format for all downloads</string>
+    <string name="audio_format_for_all">Audio format for all downloads</string>
     <!-- %s is a size, for example "84 MB" -->
     <string name="about_size">about %s</string>
     <!-- %s is a resolution, for example "1080p" -->

@@ -251,6 +251,18 @@ class SheetTest {
         assertEquals(listOf(Remedy.SignIn), fixes)
     }
 
+    @Test
+    fun `whoever changes the format knows that it is not only for this download`() {
+        show(SheetState(Step.Options, listOf(link)))
+        press("Format")
+        compose.onNodeWithText("Video format for all downloads").assertIsDisplayed()
+        press("Cancel")
+
+        state = state.copy(kind = DownloadKind.Audio)
+        press("Format")
+        compose.onNodeWithText("Audio format for all downloads").assertIsDisplayed()
+    }
+
     private var timesLeft = 0
     private lateinit var open: (String) -> Unit
 

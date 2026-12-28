@@ -106,6 +106,7 @@ General
 - The sheet has its main action always at the same place: Paste, then Continue, then Download. If nobody could find out what is behind the link, the download would fail for the same reason. Then the button does what helps or tries again, and the card above only explains. Nothing helps against copy protection, so there "Download" stays and is off. The clipboard is only read after a tap on "Paste", on an import or on the tile.
 - The sheet looks the link up again when somebody comes back from the storage settings, because the main button has led there and there is no other one for it.
 - Changing the type or the format in the sheet does not ask the website again.
+- The format in the sheet is the one from the settings and counts for all downloads, and the dialog says so in its title. Who wants another one only this time picks it by hand.
 - Format selection, clips and several audio tracks have no switch in the settings any more, because they are always there.
 - Titles of rows, headings and buttons are divided between syllables if a word does not fit in large letters, and only then. In titles of pages and dialogs and on the main button the letters shrink until every word is whole. Other text stays as it is, because Android would then divide words only to fill the lines.
 - A number and its unit never stand on two lines.
