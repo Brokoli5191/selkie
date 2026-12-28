@@ -324,3 +324,7 @@ Technology
 - Notifications and the tile look up the language of Selkie themselves (`inChosenLanguage`). Without an open window, Android gives the app the language of the phone again.
 - If the phone has no connection, the sheet says so and does not blame the website.
 - A screen reader says what is new on a page 150 ms after it has arrived. Compose reports movements up to 100 ms late, and two places that spoke at the same time were read twice.
+
+## Milestone 12: things that move
+
+- The icon that Android colors with the wallpaper is a drawing of its own, made of lines. A launcher draws it in one color, dark on light or light on dark, and the filled head of the usual icon turned into a negative in one of the two.

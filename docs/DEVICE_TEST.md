@@ -142,8 +142,9 @@ This needs two releases, so it is for another day. A preview cannot be updated.
 - [ ] Turn on TalkBack and add a link with your eyes closed.
 - [ ] On Android 17: share a link to a video on a computer or NAS in your own Wi-Fi. Selkie says "No
       access to your network", and after "Allow" it goes on.
-- [ ] Turn on themed icons. Selkie's icon follows, and the head of the seal is easy to make out in the
-      status bar during a download.
+- [ ] Turn on themed icons and look at Selkie's icon with a light and with a dark theme. In both, a
+      seal drawn with lines looks out of the water.
+- [ ] Look at the status bar during a download. The head of the seal is easy to make out.
 
 ## What an S23 cannot show
 

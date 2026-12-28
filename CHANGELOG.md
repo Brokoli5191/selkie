@@ -51,7 +51,7 @@ All notable changes to Selkie are documented here. The format is based on
 - Most texts are new as well, so Selkie only speaks English and German for now. Another language comes
   back as soon as half of its texts are translated.
 - The app is now called Selkie and has its own application ID, so it installs next to Seal.
-- A new app icon and notification icon.
+- A new app icon, which also has a drawing for the colors of the wallpaper, and a new notification icon.
 - Subtitles, formats and names of files have settings that explain themselves, with fewer dialogs.
 - Subtitles also come in the language of the phone, unless you choose others.
 - Videos and songs keep a picture when the website has deleted its own.
