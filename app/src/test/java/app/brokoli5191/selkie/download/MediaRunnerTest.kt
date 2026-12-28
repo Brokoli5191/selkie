@@ -572,6 +572,24 @@ class MediaRunnerTest {
         assertEquals(listOf("One.mp4.part"), parts())
     }
 
+    // yt-dlp passes on what aria2c says on the same stream, and that is not the one for errors.
+    @Test
+    fun `hears from aria2c that the connection has broken`() = runTest {
+        val runner = runner {
+            announce(video())
+            leaveParts()
+            fail("ERROR: aria2c exited with code 1")
+                .copy(
+                    stdout =
+                        "Exception: [/aria2/src/SocketCore.cc:875] errorCode=1 Failed to receive " +
+                            "data, cause: Connection reset by peer",
+                )
+        }
+
+        assertEquals(ErrorCategory.Network, runner.run().error().category)
+        assertEquals(listOf("One.mp4.part"), parts())
+    }
+
     @Test
     fun `asks again if the connection breaks before the download has begun`() = runTest {
         val broken =

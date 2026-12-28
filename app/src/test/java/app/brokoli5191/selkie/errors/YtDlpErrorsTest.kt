@@ -20,6 +20,7 @@ class YtDlpErrorsTest {
     private data class Sample(
         val category: ErrorCategory,
         val text: String,
+        val stdout: String = "",
         val source: String,
         val note: String,
     )
@@ -35,7 +36,7 @@ class YtDlpErrorsTest {
     /** Fails with a list of all samples that get another category once they are [changed]. */
     private fun assertAllRecognized(changed: (String) -> String = { it }) {
         val deviations = samples.mapIndexedNotNull { i, sample ->
-            val actual = YtDlpErrors.categoryOf(changed(sample.text))
+            val actual = YtDlpErrors.categoryOf(changed(sample.text), changed(sample.stdout))
             if (actual == sample.category) null
             else
                 "line ${i + 1}: expected ${sample.category}, got $actual (${sample.note})\n" +

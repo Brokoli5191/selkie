@@ -138,6 +138,7 @@ Network and updates
 
 - With a speed limit, the parts of a video are loaded one after the other, because yt-dlp applies the limit to each part.
 - aria2c is left out while a SOCKS proxy is in use, because it does not know SOCKS.
+- aria2c gives up as soon as a connection breaks, and its own switches for more attempts let it try thousands of times within seconds. The queue starts it again when the phone has a network.
 - Proxies with https:// are refused with an explanation, because the Python in the app lacks what yt-dlp needs for them.
 - The proxy counts for downloads only. Pictures, sign-ins and updates do not use it, and the page says so.
 - Android 17 lets an app reach other devices in the same network only with a permission, and without it every attempt looks like a broken connection. Selkie finds out before it asks yt-dlp or gallery-dl, and only wants the permission when a link or a proxy leads there. With a proxy, only the address of the proxy is looked up, so the network does not hear which website is meant.

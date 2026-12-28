@@ -44,7 +44,7 @@ class CommandRunner(
             }
         val category =
             when {
-                !output.succeeded -> YtDlpErrors.categoryOf(output.stderr)
+                !output.succeeded -> YtDlpErrors.categoryOf(output.stderr, output.stdout)
                 files.isEmpty() && output.saysIsInArchive -> ErrorCategory.AlreadyInArchive
                 else -> return TaskRunner.Result.Completed(files)
             }

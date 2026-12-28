@@ -13,8 +13,12 @@ package app.brokoli5191.selkie.errors
  */
 object YtDlpErrors {
 
-    fun categoryOf(stderr: String): ErrorCategory {
-        val log = parse(normalize(stderr))
+    /**
+     * @param stdout only counts if aria2c has given up. It says there why a connection has broken,
+     *   and yt-dlp knows nothing but its exit code.
+     */
+    fun categoryOf(stderr: String, stdout: String = ""): ErrorCategory {
+        val log = parse(normalize(stderr), stdout)
         if (log.errors.isEmpty()) return ErrorCategory.Unknown
         val all = log.errors.map { classifyError(it, log) }
         // The device is full or the folder is unusable: true for the whole job, whatever else
@@ -41,7 +45,12 @@ object YtDlpErrors {
             !HTTP_ANY.containsMatchIn(stderr) &&
             !RATE_LIMIT.containsMatchIn(stderr)
 
-    private class Log(val errors: List<String>, val warnings: List<String>, val text: String)
+    private class Log(
+        val errors: List<String>,
+        val warnings: List<String>,
+        val text: String,
+        val stdout: String,
+    )
 
     private val ANSI = Regex("\u001B\\[[0-9;]*[A-Za-z]")
 
@@ -60,7 +69,7 @@ object YtDlpErrors {
         )
     private val EXCEPTION_LINE = Regex("^[\\w.]*(?:Error|Exception|Interrupt)(?:: .*)?$")
 
-    private fun parse(s: String): Log {
+    private fun parse(s: String, stdout: String): Log {
         val errors = ArrayList<StringBuilder>()
         val warnings = ArrayList<StringBuilder>()
         var current: StringBuilder? = null
@@ -81,7 +90,7 @@ object YtDlpErrors {
         }
         // An uncaught exception ends the process without any "ERROR:" line.
         if (errors.isEmpty() && lastException != null) errors += StringBuilder(lastException)
-        return Log(errors.map { it.toString() }, warnings.map { it.toString() }, s)
+        return Log(errors.map { it.toString() }, warnings.map { it.toString() }, s, stdout)
     }
 
     private fun classifyError(e: String, log: Log): ErrorCategory {
@@ -99,7 +108,7 @@ object YtDlpErrors {
         // 3. ffmpeg, aria2c, --exec. Always final.
         if (POSTPROCESSING.containsMatchIn(e)) return byToolOutput(e, log.text)
         EXTERNAL_EXIT.find(e)?.let {
-            return byExitCode(it.groupValues[1], it.groupValues[2].toInt(), log.text)
+            return byExitCode(it.groupValues[1], it.groupValues[2].toInt(), log)
         }
         // 4. The transfer itself failed: only status 429/5xx and connection texts have a certain
         // meaning.
@@ -179,14 +188,16 @@ object YtDlpErrors {
             else -> ErrorCategory.Unknown
         }
 
-    private fun byExitCode(tool: String, code: Int, log: String): ErrorCategory =
+    private fun byExitCode(tool: String, code: Int, log: Log): ErrorCategory =
         when {
-            TOOL_NO_SPACE.containsMatchIn(log) -> ErrorCategory.StorageFull
-            TOOL_BAD_TARGET.containsMatchIn(log) -> ErrorCategory.FolderProblem
+            TOOL_NO_SPACE.containsMatchIn(log.text) -> ErrorCategory.StorageFull
+            TOOL_BAD_TARGET.containsMatchIn(log.text) -> ErrorCategory.FolderProblem
             tool != "aria2c" -> ErrorCategory.Unknown
             code == 9 -> ErrorCategory.StorageFull
             code == 16 || code == 18 -> ErrorCategory.FolderProblem
             code == 2 || code == 6 || code == 19 || code == 29 -> ErrorCategory.Network
+            // "Unknown error"
+            code == 1 && ARIA2C_CONNECTION.containsMatchIn(log.stdout) -> ErrorCategory.Network
             else -> ErrorCategory.Unknown
         }
 
@@ -269,6 +280,10 @@ object YtDlpErrors {
     private val POSTPROCESSING = Regex("^(?:Post|Pre)processing: ")
     private val SPONSORBLOCK_API = Regex("Unable to communicate with \\w+ API")
     private val EXTERNAL_EXIT = Regex("^(\\w+) exited with code (-?\\d+)")
+    private val ARIA2C_CONNECTION =
+        Regex(
+            "\\] errorCode=1 (?:Failed to (?:(?:receive|send|peek) data|establish connection|connect to the host)|SSL/TLS handshake failure|Got EOF from the server)",
+        )
     private val TRANSFER =
         rx(
             "^\\[download\\] Got error: ",

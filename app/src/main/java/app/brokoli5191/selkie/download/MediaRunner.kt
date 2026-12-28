@@ -111,7 +111,7 @@ class MediaRunner(
 
         /** Why there is no video. */
         val category: ErrorCategory
-            get() = gap?.category ?: YtDlpErrors.categoryOf(output.stderr)
+            get() = gap?.category ?: YtDlpErrors.categoryOf(output.stderr, output.stdout)
 
         /** The answer to an earlier lookup, if yt-dlp got one. */
         private var known: File? = null
