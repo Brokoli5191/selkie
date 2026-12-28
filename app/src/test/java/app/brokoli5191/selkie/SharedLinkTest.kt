@@ -1,6 +1,7 @@
 package app.brokoli5191.selkie
 
 import android.Manifest
+import android.content.ClipData
 import android.content.ComponentName
 import android.content.Intent
 import android.content.pm.PackageManager
@@ -97,6 +98,24 @@ class SharedLinkTest : QuickDownloadTest() {
         assertEquals(listOf("https://example.com/b"), offered)
         assertFalse(controller.get().isFinishing)
         assertEquals(listOf("https://example.com/a"), queued)
+    }
+
+    @Test
+    fun `hands the second link to a new window if this one is closing`() {
+        val controller = open(share("https://example.com/a"))
+        controller.get().finish()
+        val shared = share("https://example.com/b")
+        shared.clipData = ClipData.newRawUri(null, "content://example/preview.png".toUri())
+        shared.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+
+        controller.newIntent(shared)
+
+        val next = shadowOf(controller.get()).nextStartedActivity
+        assertEquals(listOf("https://example.com/a"), offered)
+        assertEquals(null, next.clipData?.getItemAt(0)?.uri)
+        assertEquals(0, next.flags)
+        open(next)
+        assertEquals(listOf("https://example.com/b"), offered)
     }
 
     @Test

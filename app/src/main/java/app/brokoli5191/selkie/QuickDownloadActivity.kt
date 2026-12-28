@@ -74,6 +74,8 @@ class QuickDownloadActivity : AppCompatActivity() {
         when {
             // The links in there were taken some time ago.
             intent.isFromRecentApps -> finish()
+            // Android had sent it before it heard that this window closes.
+            isFinishing -> startActivity(forNextWindow(intent))
             intent.action != ACTION_CLIPBOARD -> take(intent.sharedLinks())
             hasWindowFocus() -> takeFromClipboard()
             else -> {
@@ -83,6 +85,13 @@ class QuickDownloadActivity : AppCompatActivity() {
             }
         }
     }
+
+    /** Other apps also send pictures, and only the window that got them may pass them on. */
+    private fun forNextWindow(intent: Intent) =
+        Intent(this, QuickDownloadActivity::class.java)
+            .setAction(intent.action)
+            .setDataAndType(intent.data, intent.type)
+            .putExtra(Intent.EXTRA_TEXT, intent.getCharSequenceExtra(Intent.EXTRA_TEXT))
 
     /** Whoever does not have the focus gets nothing but an empty clipboard from Android. */
     private fun takeFromClipboard() = take(linksInClipboard(), R.string.no_link_in_clipboard)
