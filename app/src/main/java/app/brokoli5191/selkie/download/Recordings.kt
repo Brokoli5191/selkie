@@ -89,7 +89,10 @@ class Recordings(
          * For ffmpeg. Where the time of a stream begins anew, for example after an advertisement on
          * Twitch, it can write that a picture is only shown hours later. No MP4 can hold that.
          */
-        const val SANE_TIMES = "setts=pts=if(gt(PTS-DTS\\,900000)\\,DTS\\,PTS)"
+        const val SANE_TIMES = "setts=pts=if(gt((PTS-DTS)*TB\\,10)\\,DTS\\,PTS)"
+
+        /** What ffmpeg says about an MP4 that lacks its end. Nobody can play that. */
+        const val NO_INDEX = "moov atom not found"
 
         /** In bytes. A stream with less than that does not even have a picture. */
         const val NEXT_TO_NOTHING = 20_000

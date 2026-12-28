@@ -10,6 +10,7 @@ import app.brokoli5191.selkie.storage.pathIn
 import java.io.File
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.BeforeClass
@@ -57,6 +58,12 @@ class RecordingsTest {
 
     private fun File.pictures() =
         probe(this, "stream=nb_read_packets", "-count_packets", "-select_streams", "v").first()
+
+    /** When each picture is shown, in the order in which they are stored. */
+    private fun File.order(): List<Int> {
+        val times = probe(this, "packet=pts", "-select_streams", "v").map(String::toLong)
+        return times.map(times.sorted()::indexOf)
+    }
 
     private fun File.container() = probe(this, "format=format_name").single()
 
@@ -110,6 +117,18 @@ class RecordingsTest {
         keep()
 
         assertEquals("100", kept().getValue("1/Otters.mp4").pictures())
+    }
+
+    // Some websites count the time in units of 100 nanoseconds.
+    @Test
+    fun `the pictures stay in their order`() {
+        leave("Otters.mp4.part", "exact.mp4", share = 1.0)
+        val order = File(staging.parts, "Otters.mp4.part").order()
+
+        keep()
+
+        assertNotEquals("They all follow each other", order.sorted(), order)
+        assertEquals(order, kept().getValue("1/Otters.mp4").order())
     }
 
     @Test
@@ -221,7 +240,9 @@ class RecordingsTest {
                     listOf("-bsf:v", jump, File(videos.root, "jump.ts").path),
             )
             create("whole.mp4")
-            create("fragments.mp4", "-movflags", "+frag_keyframe+empty_moov")
+            val fragments = arrayOf("-movflags", "+frag_keyframe+empty_moov")
+            create("fragments.mp4", *fragments)
+            create("exact.mp4", *fragments, "-bf", "2", "-video_track_timescale", "10000000")
             create("sound.mp3", "-vn", "-c:a", "libmp3lame")
         }
     }
