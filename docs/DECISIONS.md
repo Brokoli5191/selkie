@@ -59,6 +59,7 @@ One line per decision that the task left open. Newest milestone last.
 - If somebody wants only the sound, ffmpeg waits up to ten seconds for the picture that the advertisement on Twitch has and the stream does not. These seconds are lost when somebody stops the recording, so Selkie lets it wait for one second (`-max_interleave_delta`).
 - ffmpeg writes a live stream over DASH into an MP4 that cannot be played without its end. Selkie makes it write an index for every fragment, but only if somebody has looked at the link before, because until then nobody knows that it is live. With "Download at once", such a stream is lost if somebody stops it. YouTube and Twitch use HLS, which does not have the problem.
 - yt-dlp writes subtitles before it begins with the video, and the chat of a live stream ends with the stream. So Selkie does not ask for subtitles while something is live, and it takes the chat of an old stream only if somebody has chosen it.
+- If a website refuses the subtitles, the whole download fails, as in yt-dlp. Whoever wants subtitles should not have to find out later that they are missing.
 - Unfinished files lie in `Download/Selkie/.tmp`. The dot hides them from galleries and file managers.
 - The notification also has "Cancel all" if more than one download is active, and at most 20 results stay visible, because Android ignores an app's notifications after the fiftieth.
 - An exported `cookies.txt` stays as it is if WebView's database cannot be read, so nobody is logged out by that.
