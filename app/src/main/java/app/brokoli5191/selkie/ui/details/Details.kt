@@ -60,6 +60,7 @@ import app.brokoli5191.selkie.ui.component.experimental.SheetScope
 import app.brokoli5191.selkie.ui.component.isLow
 import app.brokoli5191.selkie.ui.component.isNarrow
 import app.brokoli5191.selkie.ui.component.picture
+import app.brokoli5191.selkie.ui.format.codecName
 import app.brokoli5191.selkie.ui.text.joined
 import app.brokoli5191.selkie.ui.text.lengthText
 import app.brokoli5191.selkie.ui.text.sizeText
@@ -346,20 +347,18 @@ private fun RowGroupScope.action(
     row { ActionRow(stringResource(title), { sheet.close(onClick) }, icon = icon) }
 }
 
-/** For example "1080p, vp09, webm". */
+/** For example "1080p, VP9, webm". An MP3 does not say twice what it is. */
 @Composable
 @ReadOnlyComposable
 private fun MediaStream.describe(): String =
     listOfNotNull(
             resolution?.let { "${it}p" },
-            videoCodec?.shortCodec(),
-            audioCodec?.shortCodec(),
+            codecName(videoCodec),
+            codecName(audioCodec),
             extension.ifEmpty { null },
         )
+        .distinctBy { it.lowercase() }
         .joined()
-
-/** The part behind the dot describes the profile, for example in `avc1.640028`. */
-private fun String.shortCodec(): String? = substringBefore('.').ifEmpty { null }
 
 /**
  * Asks before something leaves the list.

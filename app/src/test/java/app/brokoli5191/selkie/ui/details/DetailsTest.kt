@@ -1,0 +1,38 @@
+package app.brokoli5191.selkie.ui.details
+
+import androidx.activity.ComponentActivity
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
+import androidx.compose.ui.test.onNodeWithText
+import app.brokoli5191.selkie.download.Task
+import app.brokoli5191.selkie.ui.Samples
+import app.brokoli5191.selkie.ui.component.experimental.Sheet
+import app.brokoli5191.selkie.ui.nobody
+import app.brokoli5191.selkie.ui.theme.SelkieTheme
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+
+@RunWith(RobolectricTestRunner::class)
+class DetailsTest {
+    @get:Rule val compose = createAndroidComposeRule<ComponentActivity>()
+
+    private var task by mutableStateOf(Samples.running)
+
+    private fun show(task: Task) {
+        this.task = task
+        compose.setContent {
+            SelkieTheme { Sheet(onClosed = {}) { TaskDetails(this.task, nobody(), it) } }
+        }
+    }
+
+    @Test
+    fun `calls the codec by its usual name`() {
+        show(Samples.running)
+
+        compose.onNodeWithText("1080p, VP9, webm").assertExists()
+    }
+}
