@@ -10,6 +10,7 @@ import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.RangeSlider
 import androidx.compose.material3.RangeSliderState
+import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberRangeSliderState
@@ -152,6 +153,7 @@ private fun RowPlace.ClipRow(
                 onValueChangeFinished = {
                     onChange(clipBetween(slider.startValue, slider.endValue, length))
                 },
+                track = { SliderDefaults.Track(it, drawStopIndicator = null) },
             )
             FlowRow(
                 modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
