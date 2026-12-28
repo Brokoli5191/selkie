@@ -152,6 +152,7 @@ class MediaRunner(
                     staging = staging,
                     known = known,
                     extractor = extractor,
+                    postNumber = extractor?.let { PhotoSites.numberOfPost(task.url) },
                     allowsGaps = allowsGaps,
                 )
             try {
@@ -261,6 +262,8 @@ internal val ProcessOutput.saysIsInArchive: Boolean
 private val FOUND_NOTHING =
     Regex("^WARNING: Extractor \\S+ returned nothing", RegexOption.MULTILINE)
 private val NO_ITEMS = Regex(": Downloading 0 items$", RegexOption.MULTILINE)
+private val IN_OTHER_POST =
+    Regex(" does not pass filter \\(display_id=\\d+\\), skipping \\.\\.$", RegexOption.MULTILINE)
 
 /** yt-dlp was content, but there is no file. */
 private fun ProcessOutput.whyNothingWasDone(): ErrorCategory {
@@ -270,6 +273,9 @@ private fun ProcessOutput.whyNothingWasDone(): ErrorCategory {
         // them is a video.
         FOUND_NOTHING.containsMatchIn(stderr) || NO_ITEMS.containsMatchIn(stdout) ->
             ErrorCategory.NoVideoInPost
+
+        // There was one, but in a post that this one only links to.
+        IN_OTHER_POST.containsMatchIn(stdout) -> ErrorCategory.NoVideoInPost
 
         // Some of its videos may be in the archive, but not all of them.
         isPlaylist && "[download] Downloading item " in stdout -> ErrorCategory.Playlist

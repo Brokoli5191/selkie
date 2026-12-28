@@ -564,6 +564,29 @@ class RealYtDlpTest {
         assertTrue("Nobody has looked there", server.requests.isEmpty())
     }
 
+    @Test
+    fun `yt-dlp leaves out the video of another post`() {
+        val environment = mapOf("PYTHONPATH" to plugin(X.replace("SERVER", url(""))))
+        fun save(number: String): Result {
+            staging = newStaging(number)
+            val post = "https://x.com/mira/status/$number"
+            return download(
+                post,
+                extractor = "twitter",
+                postNumber = number,
+                environment = environment,
+            )
+        }
+
+        assertEquals("its own", 1, save("20").media.size)
+        assertEquals("one that it quotes", 1, save("21").media.size)
+        val linked = save("22")
+        assertTrue(linked.output.stderr, linked.output.succeeded)
+        assertEquals("one that it links to", emptyList<String>(), linked.media)
+        val reason = "does not pass filter (display_id=22), skipping .."
+        assertTrue(linked.output.stdout, linked.output.stdout.trimEnd().endsWith(reason))
+    }
+
     // The picture would end up between the videos and count as one of them.
     @Test
     fun `the picture of a whole page is not mistaken for a medium`() {
@@ -691,7 +714,18 @@ class RealYtDlpTest {
         connection: ConnectionSettings = ConnectionSettings(),
         known: File? = null,
         extractor: String? = null,
-    ) = arguments.download(url, item, preferences, connection, staging, known, extractor)
+        postNumber: String? = null,
+    ) =
+        arguments.download(
+            url,
+            item,
+            preferences,
+            connection,
+            staging,
+            known,
+            extractor,
+            postNumber,
+        )
 
     private fun download(
         url: String = url("page"),
@@ -700,10 +734,11 @@ class RealYtDlpTest {
         connection: ConnectionSettings = ConnectionSettings(),
         known: File? = null,
         extractor: String? = null,
+        postNumber: String? = null,
         environment: Map<String, String> = emptyMap(),
     ): Result {
         val lines = mutableListOf<String>()
-        val command = command(url, preferences, item, connection, known, extractor)
+        val command = command(url, preferences, item, connection, known, extractor, postNumber)
         val output = execute(command, environment) { lines += it }
         val announced =
             if (staging.info.exists()) staging.info.readLines().map(MediaInfoReader::parse)
@@ -823,10 +858,10 @@ class RealYtDlpTest {
     private fun String.withoutLanguage() = replace("\"language\":\"\"", "\"language\":null")
 
     /** A website whose extractor works like most of them. Returns the folder for Python. */
-    private fun plugin(): String {
+    private fun plugin(content: String = PLUGIN): String {
         val root = File(folder, "plugin")
         File(root, "yt_dlp_plugins/extractor").mkdirs()
-        File(root, "yt_dlp_plugins/extractor/selkie.py").writeText(PLUGIN)
+        File(root, "yt_dlp_plugins/extractor/selkie.py").writeText(content)
         return root.path
     }
 
@@ -930,6 +965,22 @@ class SelkieTestIE(InfoExtractor):
             'subtitles': self.extract_subtitles(server + '/en.vtt'),
             'automatic_captions': self.extract_automatic_captions(server + '/en.vtt'),
         }
+"""
+
+        /** What X says about three posts. Everything else is up to yt-dlp. */
+        private const val X =
+            """
+from yt_dlp.extractor.twitter import TwitterIE
+
+VIDEO = {'extended_entities': {'media': [{
+    'type': 'video',
+    'id_str': '7',
+    'video_info': {'variants': [{'content_type': 'video/mp4', 'url': 'SERVERsmall.mp4'}]},
+}]}}
+LINK = {'entities': {'urls': [{'expanded_url': 'https://twitter.com/other/status/20'}]}}
+POSTS = {'20': VIDEO, '21': {'quoted_status': VIDEO}, '22': LINK}
+
+TwitterIE._extract_status = lambda self, number: {'full_text': 'Post ' + number, **POSTS[number]}
 """
 
         private const val FAKE_ARIA2C =

@@ -250,6 +250,7 @@ class MediaRunnerTest {
         val arguments = argumentsFor(MediaInfo(), images)
 
         assertEquals("twitter,end", arguments[arguments.indexOf("--use-extractors") + 1])
+        assertEquals("display_id=20", arguments[arguments.indexOf("--match-filters") + 1])
         // It can be the answer about the page behind that link.
         assertFalse("--load-info-json" in arguments)
     }
@@ -263,6 +264,7 @@ class MediaRunnerTest {
                 argumentsFor(MediaInfo(), images = null),
             )) {
             assertFalse("--use-extractors" in arguments)
+            assertFalse("--match-filters" in arguments)
             assertTrue("--load-info-json" in arguments)
         }
     }

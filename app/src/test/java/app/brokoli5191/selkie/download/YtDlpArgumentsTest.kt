@@ -20,6 +20,7 @@ class YtDlpArgumentsTest {
         connection: ConnectionSettings = ConnectionSettings(),
         known: File? = null,
         extractor: String? = null,
+        postNumber: String? = null,
         allowsGaps: Boolean = false,
         url: String = this.url,
     ) =
@@ -31,6 +32,7 @@ class YtDlpArgumentsTest {
             staging,
             known,
             extractor,
+            postNumber,
             allowsGaps,
         )
 
@@ -310,6 +312,8 @@ class YtDlpArgumentsTest {
     fun `only the wanted extractor works on a link`() {
         assertEquals("odd,end", download(extractor = "odd").valueOf("--use-extractors"))
         assertFalse("--use-extractors" in download())
+        assertEquals("display_id=20", download(postNumber = "20").valueOf("--match-filters"))
+        assertFalse("--match-filters" in download())
     }
 
     @Test

@@ -171,6 +171,25 @@ class MixedPostTest {
         assertEquals(2, history.entries.first().size)
     }
 
+    @Test
+    fun `a post does not bring the video of another one that it links to`() = runTest {
+        val result =
+            run(task()) {
+                print(
+                    "[twitter] Extracting URL: $post",
+                    "[twitter] Extracting URL: https://twitter.com/other/status/19",
+                    "[download] Other - Something else does not pass filter (display_id=20), " +
+                        "skipping ..",
+                )
+                end()
+            }
+
+        assertEquals(listOf("Pictures/Selkie"), result.files().map { File(it).parent })
+        val entry = history.entries.first().single()
+        assertEquals(setOf(MediaType.Image), entry.types)
+        assertEquals(post, entry.link)
+    }
+
     // VK does it this way. yt-dlp only has links to the videos then, and it ends without an error.
     @Test
     fun `the pictures do not get lost if yt-dlp takes the post for a playlist`() = runTest {

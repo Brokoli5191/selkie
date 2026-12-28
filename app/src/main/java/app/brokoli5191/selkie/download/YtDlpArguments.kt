@@ -75,6 +75,7 @@ class YtDlpArguments(private val certificates: String, private val decodesAv1: (
      * @param known the answer to an earlier [lookUp] for the same link, which saves asking again
      * @param extractor the name of the only one that may work on the link. yt-dlp takes a page that
      *   it is not made for as one that it does not support.
+     * @param postNumber leaves out all videos that belong to other posts
      * @param allowsGaps whether yt-dlp goes on without the fragments of a video that it does not
      *   get, whatever the reason is. Without this it gives up, and the next attempt goes on from
      *   there.
@@ -87,6 +88,7 @@ class YtDlpArguments(private val certificates: String, private val decodesAv1: (
         staging: Staging,
         known: File? = null,
         extractor: String? = null,
+        postNumber: String? = null,
         allowsGaps: Boolean = false,
     ): List<String> = buildList {
         this += "--newline"
@@ -104,6 +106,7 @@ class YtDlpArguments(private val certificates: String, private val decodesAv1: (
         // The picture of a page with several videos is not one of its media.
         this += "--no-write-playlist-metafiles"
         if (extractor != null) this += listOf("--use-extractors", "$extractor,end")
+        if (postNumber != null) this += listOf("--match-filters", "display_id=$postNumber")
 
         addConnection(connection)
         addTransfer(connection)

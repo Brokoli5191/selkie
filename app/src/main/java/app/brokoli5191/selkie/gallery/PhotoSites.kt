@@ -42,6 +42,13 @@ object PhotoSites {
         if (url.isOn(X_HOSTS + "bsky.app")) extractorOf(url) else null
 
     /**
+     * What yt-dlp notes with each video of the post behind [url], and with those that it quotes.
+     * The text of a post on X can link to another one, which has the same extractor.
+     */
+    fun numberOfPost(url: String): String? =
+        if (url.isOn(X_HOSTS)) POST_ON_X.find(url)?.groupValues?.get(1) else null
+
+    /**
      * Whether the post behind [url] has led yt-dlp to another page.
      *
      * @param extractor what works there
@@ -113,6 +120,8 @@ object PhotoSites {
             """^[^/?#]+/[^?#]+\.(?:jpe?g|png|webp|gif|avif|heic|bmp)(?:[?#:].*)?$""",
             RegexOption.IGNORE_CASE,
         )
+
+    private val POST_ON_X = Regex("""/status(?:es)?/(\d+)""")
 
     // The mirrors take more than X does: a language, the ending of a picture. gallery-dl knows only
     // the number of a picture there.

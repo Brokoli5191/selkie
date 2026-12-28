@@ -193,6 +193,16 @@ class PhotoSitesTest {
         assertFalse(hasLeft("https://www.instagram.com/p/BoHk1haB5tM/", "generic"))
     }
 
+    @Test
+    fun `a post on X is recognized by its number`() {
+        assertEquals("20", PhotoSites.numberOfPost("https://x.com/mira/status/20/photo/1?s=46"))
+        assertEquals("20", PhotoSites.numberOfPost("https://mobile.twitter.com/statuses/20"))
+        assertEquals("20", PhotoSites.numberOfPost("https://d.fxtwitter.com/mira/status/20.mp4"))
+        assertNull(PhotoSites.numberOfPost("https://x.com/i/spaces/1eaKbrQbjoRKX"))
+        assertNull(PhotoSites.numberOfPost("https://bsky.app/profile/bsky.app/post/3kh5rarr3gn2n"))
+        assertNull(PhotoSites.numberOfPost("https://example.com/status/20"))
+    }
+
     /** The links are real forms that FxTwitter explains. gallery-dl knows only the last ones. */
     @Test
     fun `gallery-dl gets the address on X`() {
