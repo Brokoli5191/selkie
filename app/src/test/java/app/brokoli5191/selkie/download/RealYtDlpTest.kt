@@ -414,6 +414,24 @@ class RealYtDlpTest {
         assertEquals(listOf("eng", "deu"), subtitleLanguages("Clip [abc].mkv"))
     }
 
+    // YouTube does so, and then there would be no video either.
+    @Test
+    fun `a website that refuses many requests at once still gives the subtitles`() {
+        server.refusesHaste = true
+
+        val result =
+            download(
+                known = dubbedVideo(),
+                preferences =
+                    DownloadPreferences(
+                        subtitles = SubtitlePreferences(languages = "en,de", automatic = true),
+                    ),
+            )
+
+        assertTrue(result.output.stderr, result.output.succeeded)
+        assertEquals(listOf("Clip [abc].de.vtt", "Clip [abc].en.vtt"), result.media.dropLast(1))
+    }
+
     // Many websites are asked for subtitles only if yt-dlp was told that somebody wants them.
     @Test
     fun `an earlier lookup does not cost the subtitles`() {
@@ -966,6 +984,9 @@ class RealYtDlpTest {
         private val server = MockWebServer()
         val requests = CopyOnWriteArrayList<RecordedRequest>()
         @Volatile var isSlow = false
+        /** Whether a second request for subtitles within a second is one too many. */
+        @Volatile var refusesHaste = false
+        private var lastSubtitles = 0L
 
         val port: Int
             get() = server.port
@@ -980,6 +1001,7 @@ class RealYtDlpTest {
         fun reset() {
             requests.clear()
             isSlow = false
+            refusesHaste = false
         }
 
         fun add(name: String, content: ByteArray) {
@@ -992,6 +1014,13 @@ class RealYtDlpTest {
             requests += request
             val name = request.file().removePrefix("/")
             val content = files[name] ?: return MockResponse().setResponseCode(404)
+            if (refusesHaste && name.endsWith(".vtt")) {
+                val last = lastSubtitles
+                lastSubtitles = System.nanoTime()
+                if (lastSubtitles - last < 1_000_000_000) {
+                    return MockResponse().setResponseCode(429)
+                }
+            }
             val response = MockResponse().addHeader("Accept-Ranges", "bytes")
             val type = TYPES[name.substringAfterLast('.')] ?: "application/octet-stream"
             response.addHeader("Content-Type", type)

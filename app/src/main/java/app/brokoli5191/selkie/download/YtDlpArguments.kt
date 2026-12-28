@@ -300,6 +300,8 @@ class YtDlpArguments(private val certificates: String, private val decodesAv1: (
         // Without this, yt-dlp would embed the automatic ones only.
         this += "--write-subs"
         if (subtitles.automatic) this += "--write-auto-subs"
+        // Too many requests in a row are refused, and there would be no video either.
+        this += listOf("--sleep-subtitles", "1")
         if (subtitles.embed && preferences.type != MediaType.Audio) {
             this += "--embed-subs"
             if (!subtitles.keepFiles) this += listOf("--compat-options", "no-keep-subs")
