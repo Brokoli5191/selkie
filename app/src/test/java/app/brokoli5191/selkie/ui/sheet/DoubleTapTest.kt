@@ -160,16 +160,17 @@ class DoubleTapTest(animations: AnimationLevel) {
         settings[Memory.AskedForNotifications] = true
         compose.setContent {
             SelkieTheme(settings) {
-                DoubleTapsCountOnce()
-                HomeScreen(
-                    state = null,
-                    progressOf = { null },
-                    app = current,
-                    canInstall = true,
-                    actions = home,
-                    snackbars = remember { SnackbarHostState() },
-                )
-                DownloadFlow(viewModel, settings, onClosed = { timesClosed++ })
+                DoubleTapsCountOnce {
+                    HomeScreen(
+                        state = null,
+                        progressOf = { null },
+                        app = current,
+                        canInstall = true,
+                        actions = home,
+                        snackbars = remember { SnackbarHostState() },
+                    )
+                    DownloadFlow(viewModel, settings, onClosed = { timesClosed++ })
+                }
             }
         }
         compose.waitForIdle()

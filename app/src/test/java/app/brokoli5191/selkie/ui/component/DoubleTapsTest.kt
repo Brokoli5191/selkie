@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.material3.Text
@@ -45,10 +46,7 @@ class DoubleTapsTest {
 
     private fun show(content: @Composable () -> Unit) {
         compose.setContent {
-            SelkieTheme {
-                DoubleTapsCountOnce()
-                content()
-            }
+            SelkieTheme { DoubleTapsCountOnce(content) }
         }
         compose.waitForIdle()
         finger.letPass(400)
@@ -182,6 +180,29 @@ class DoubleTapsTest {
         showList(list)
 
         val place = placeOf("Row 8")
+        finger.quickly {
+            fling(place)
+            finger.letPass(100)
+            assertTrue("It has stopped by itself", list.isScrollInProgress)
+            finger.tap(place)
+            assertEquals(emptyList<String>(), tapped)
+            finger.letPass(100)
+            finger.tap(place)
+        }
+
+        assertEquals(1, tapped.size)
+    }
+
+    @Test
+    fun `the same goes for a list in a dialog`() {
+        val list = LazyListState()
+        show {
+            CardDialog("Dialog", onDismiss = {}) {
+                LazyColumn(Modifier.height(400.dp), list) { items(100) { Row("Row $it") } }
+            }
+        }
+
+        val place = placeOf("Row 6")
         finger.quickly {
             fling(place)
             finger.letPass(100)

@@ -4,7 +4,6 @@ package app.brokoli5191.selkie.ui.component.experimental
 
 import androidx.compose.animation.core.FiniteAnimationSpec
 import androidx.compose.animation.core.snap
-import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
@@ -63,7 +62,7 @@ internal constructor(
 fun Sheet(
     onClosed: () -> Unit,
     modifier: Modifier = Modifier,
-    content: @Composable ColumnScope.(SheetScope) -> Unit,
+    content: @Composable (SheetScope) -> Unit,
 ) {
     val state =
         rememberBottomSheetState(
@@ -83,8 +82,7 @@ fun Sheet(
             shape = SelkieShapes.Sheet,
             containerColor = MaterialTheme.colorScheme.sheet,
         ) {
-            DoubleTapsCountOnce()
-            MaterialTheme(motionScheme = motion) { content(sheet) }
+            DoubleTapsCountOnce { MaterialTheme(motionScheme = motion) { content(sheet) } }
         }
     }
 }

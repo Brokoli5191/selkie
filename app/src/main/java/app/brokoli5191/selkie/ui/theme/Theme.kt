@@ -42,8 +42,7 @@ fun ComponentActivity.setSelkieContent(settings: Settings, content: @Composable 
     setContent(parent = recomposer) {
         SelkieTheme(settings) {
             SystemBars(isDark = settings.isDark())
-            DoubleTapsCountOnce()
-            content()
+            DoubleTapsCountOnce(content)
         }
     }
 }

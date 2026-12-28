@@ -57,8 +57,9 @@ class FormatScreenTest {
         kind: DownloadKind = DownloadKind.Video,
     ) = restoration.setContent {
         SelkieTheme(settings) {
-            DoubleTapsCountOnce()
-            FormatScreen(info, kind, settings, onDownload = { choices += it }, onBack = {})
+            DoubleTapsCountOnce {
+                FormatScreen(info, kind, settings, onDownload = { choices += it }, onBack = {})
+            }
         }
     }
 

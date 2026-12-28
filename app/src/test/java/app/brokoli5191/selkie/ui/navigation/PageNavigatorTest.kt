@@ -39,25 +39,26 @@ class PageNavigatorTest {
             controller = rememberNavController()
             val navigators: Navigators = { PagesOnly(controller, it) }
             SelkieTheme(fakeSettings()) {
-                DoubleTapsCountOnce()
-                Pages(controller, start = Route.Settings) {
-                    page<Route.Settings>(navigators) { navigator ->
-                        Page("Settings") {
-                            Tap("Network") { navigator.open(Route.Network) }
-                            Tap("About") { navigator.open(Route.About) }
-                            Tap("Leave settings", navigator::back)
+                DoubleTapsCountOnce {
+                    Pages(controller, start = Route.Settings) {
+                        page<Route.Settings>(navigators) { navigator ->
+                            Page("Settings") {
+                                Tap("Network") { navigator.open(Route.Network) }
+                                Tap("About") { navigator.open(Route.About) }
+                                Tap("Leave settings", navigator::back)
+                            }
                         }
-                    }
-                    page<Route.Network>(navigators) { navigator ->
-                        Page("Network") {
-                            Tap("Leave network", navigator::back)
-                            Tap("Cookies") { navigator.open(Route.Cookies) }
+                        page<Route.Network>(navigators) { navigator ->
+                            Page("Network") {
+                                Tap("Leave network", navigator::back)
+                                Tap("Cookies") { navigator.open(Route.Cookies) }
+                            }
                         }
+                        page<Route.Cookies>(navigators) { navigator ->
+                            Page("Cookies") { Tap("Leave cookies", navigator::back) }
+                        }
+                        page<Route.About>(navigators) { Page("About") {} }
                     }
-                    page<Route.Cookies>(navigators) { navigator ->
-                        Page("Cookies") { Tap("Leave cookies", navigator::back) }
-                    }
-                    page<Route.About>(navigators) { Page("About") {} }
                 }
             }
         }

@@ -70,8 +70,15 @@ class LogScreenTest {
     private fun show() {
         compose.setContent {
             SelkieTheme(selkieColors(isDark = false)) {
-                DoubleTapsCountOnce()
-                LogScreen(task, { Progress(fraction = 0.5f) }, text, actions, SnackbarHostState())
+                DoubleTapsCountOnce {
+                    LogScreen(
+                        task,
+                        { Progress(fraction = 0.5f) },
+                        text,
+                        actions,
+                        SnackbarHostState(),
+                    )
+                }
             }
         }
     }

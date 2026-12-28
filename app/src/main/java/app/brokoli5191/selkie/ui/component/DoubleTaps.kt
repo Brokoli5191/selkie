@@ -10,11 +10,14 @@ import android.view.ViewConfiguration
 import android.view.Window
 import androidx.activity.compose.LocalActivity
 import androidx.annotation.RequiresApi
-import androidx.compose.foundation.gestures.ScrollableState
+import androidx.compose.foundation.layout.Box
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
+import androidx.compose.ui.input.nestedscroll.NestedScrollSource
+import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalView
@@ -25,35 +28,41 @@ import androidx.compose.ui.window.DialogWindowProvider
  * the second one something else can be below the finger: another page, the next row of a list, or
  * the space around a dialog, where a tap closes it.
  *
- * Belongs into every window, because the two taps can hit different ones.
+ * @param content everything in a window. Each one needs this, because the two taps can hit
+ *   different ones.
  */
 @Composable
-internal fun DoubleTapsCountOnce() {
+internal fun DoubleTapsCountOnce(content: @Composable () -> Unit) {
     val dialog = LocalView.current.parent as? DialogWindowProvider
-    val window = dialog?.window ?: LocalActivity.current?.window ?: return
-    DisposableEffect(window) {
-        val callback = window.callback
-        window.callback = OneTapOfTwo(callback, window.context)
-        onDispose { window.callback = callback }
+    val window = dialog?.window ?: LocalActivity.current?.window
+    if (window != null) {
+        DisposableEffect(window) {
+            val callback = window.callback
+            window.callback = OneTapOfTwo(callback, window.context)
+            onDispose { window.callback = callback }
+        }
+    }
+    Box(Modifier.nestedScroll(Scrolls), propagateMinConstraints = true) { content() }
+}
+
+/**
+ * Hears from every list when a finger moves it, and also when it only stops it. Whoever does that
+ * has not tapped on anything yet, so the next tap is the first one.
+ */
+private object Scrolls : NestedScrollConnection {
+    override fun onPreScroll(available: Offset, source: NestedScrollSource): Offset {
+        if (source == NestedScrollSource.UserInput) Taps.forget()
+        return Offset.Zero
     }
 }
 
 /** For what does something of its own with a second tap, such as a text that can be selected. */
-internal fun Modifier.countsEveryTap(): Modifier = forgetsTouches(Unit) { true }
-
-/**
- * For a long list. Whoever moves it, or stops it with a tap, has not tapped on anything yet, so the
- * next tap is the first one.
- */
-internal fun Modifier.movesAreNoTaps(list: ScrollableState): Modifier =
-    forgetsTouches(list) { list.isScrollInProgress }
-
-private fun Modifier.forgetsTouches(key: Any, isNeeded: () -> Boolean): Modifier =
-    pointerInput(key) {
+internal fun Modifier.countsEveryTap(): Modifier =
+    pointerInput(Unit) {
         awaitPointerEventScope {
             while (true) {
                 awaitPointerEvent(PointerEventPass.Initial)
-                if (isNeeded()) Taps.forget()
+                Taps.forget()
             }
         }
     }
