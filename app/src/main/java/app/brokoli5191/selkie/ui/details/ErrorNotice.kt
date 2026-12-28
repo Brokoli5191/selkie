@@ -22,7 +22,6 @@ import app.brokoli5191.selkie.R
 import app.brokoli5191.selkie.download.TaskError
 import app.brokoli5191.selkie.errors.ErrorCategory
 import app.brokoli5191.selkie.errors.Remedy
-import app.brokoli5191.selkie.service.advice
 import app.brokoli5191.selkie.service.label
 import app.brokoli5191.selkie.service.title
 import app.brokoli5191.selkie.ui.component.CardDialog
@@ -31,6 +30,7 @@ import app.brokoli5191.selkie.ui.component.Notice
 import app.brokoli5191.selkie.ui.component.NoticeKind
 import app.brokoli5191.selkie.ui.component.copyToClipboard
 import app.brokoli5191.selkie.ui.component.countsEveryTap
+import app.brokoli5191.selkie.ui.text.advice
 import app.brokoli5191.selkie.ui.theme.SelkieShapes
 import app.brokoli5191.selkie.ui.theme.codeBlock
 import app.brokoli5191.selkie.ui.theme.inset
@@ -56,7 +56,7 @@ fun ErrorNotice(
     val remedy = error.remedy.takeIf { onFix != null }
     val isUnknown = remedy == Remedy.ShowDetails
     Notice(
-        text = error.advice(isNewest)?.let { stringResource(it) },
+        text = error.advice(isNewest),
         icon = error.icon,
         modifier = modifier,
         title = stringResource(error.title),

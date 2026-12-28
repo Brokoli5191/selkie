@@ -252,6 +252,21 @@ class DownloadNotificationsTest {
     }
 
     @Test
+    fun `quotes the program if nobody knows what the error means`() {
+        val message = "ERROR: [TikTok] 7: Your IP address is blocked from accessing this post"
+        val error = TestQueue.ERROR.copy(message = message)
+
+        val notification = resultOf(video("Otters", TaskState.Failed(error)))
+
+        assertEquals("Download failed", notification.text)
+        assertEquals(
+            "Download failed\n" +
+                "yt-dlp says: “Your IP address is blocked from accessing this post”",
+            notification.bigText,
+        )
+    }
+
+    @Test
     fun `says nothing more if there is nothing to add`() {
         val notification = resultOf(failed(ErrorCategory.FormatUnavailable))
 

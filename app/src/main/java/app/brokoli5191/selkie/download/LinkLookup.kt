@@ -168,8 +168,8 @@ private fun TaskError.isAboutAnotherPage(url: String): Boolean {
     return PhotoSites.hasLeftPost(url, extractor, id)
 }
 
-/** What stands in front of almost every message of yt-dlp, such as `[twitter] 20: `. */
-private val EXTRACTOR = Regex("""^\[([^]]+)](?: (\d+):)?""")
+/** What stands in front of almost every message of yt-dlp, such as `ERROR: [twitter] 20: `. */
+private val EXTRACTOR = Regex("""^ERROR: \[([^]]+)](?: (\d+):)?""")
 
 /**
  * Whether gallery-dl could tell of pictures that yt-dlp does not mention, and is there to do so.

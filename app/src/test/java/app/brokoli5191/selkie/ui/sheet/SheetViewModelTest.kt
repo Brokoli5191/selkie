@@ -894,7 +894,7 @@ class SheetViewModelTest {
 
         answer(ProcessOutput(1, stderr = log))
 
-        assertEquals("[odd] 1: Unable to extract x", error.error.message)
+        assertEquals("ERROR: [odd] 1: Unable to extract x", error.error.message)
         assertEquals(log, error.details)
     }
 

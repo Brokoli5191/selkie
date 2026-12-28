@@ -194,6 +194,17 @@ class SheetScreenshots(look: Look) : ScreenshotTest(look) {
 
     @Test fun drm() = sheet("drm", failed(ErrorCategory.Drm))
 
+    /** Selkie does not know it, but the website has given a reason. */
+    @Test
+    fun unknown() {
+        val error =
+            TaskError(
+                message = "ERROR: [TikTok] 7: Your IP address is blocked from accessing this post",
+                step = TaskError.Step.LookUp,
+            )
+        sheet("unknown", options(Answer.Failed(error)))
+    }
+
     @Test fun message() = sheet("message", failed(ErrorCategory.LoginRequired), press = "Details")
 
     @Test

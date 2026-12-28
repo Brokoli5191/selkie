@@ -1,10 +1,13 @@
 package app.brokoli5191.selkie.service
 
+import android.content.Context
 import androidx.annotation.StringRes
 import app.brokoli5191.selkie.R
 import app.brokoli5191.selkie.download.TaskError
+import app.brokoli5191.selkie.engine.Tool
 import app.brokoli5191.selkie.errors.ErrorCategory
 import app.brokoli5191.selkie.errors.Remedy
+import app.brokoli5191.selkie.errors.lastSentenceOf
 
 /** What went wrong, in a few words. */
 @get:StringRes
@@ -45,12 +48,28 @@ private fun ErrorCategory.title(step: TaskError.Step): Int =
     }
 
 /**
- * What to do about it, or why nobody can do anything. Null if the title and the button say it all.
+ * What to do about it, or why nobody can do anything. If Selkie does not know the error, this is
+ * what the program says. Null if the title and the button say it all.
  *
  * @param isNewest whether this has happened with the newest version there is
  */
+fun TaskError.advice(isNewest: Boolean, texts: Context): String? {
+    val quote = if (category == ErrorCategory.Unknown) lastSentenceOf(message) else null
+    return if (quote != null)
+        texts.getString(R.string.problem_quoted, texts.getString(tool.label), quote)
+    else advice(isNewest)?.let(texts::getString)
+}
+
+@get:StringRes
+private val Tool.label: Int
+    get() =
+        when (this) {
+            Tool.YtDlp -> R.string.yt_dlp
+            Tool.GalleryDl -> R.string.gallery_dl
+        }
+
 @StringRes
-fun TaskError.advice(isNewest: Boolean): Int? =
+private fun TaskError.advice(isNewest: Boolean): Int? =
     when (category) {
         ErrorCategory.LoginRequired -> R.string.problem_login_msg
         ErrorCategory.ExtractorBroken ->

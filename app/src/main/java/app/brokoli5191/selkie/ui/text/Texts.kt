@@ -14,10 +14,12 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.LayoutDirection
 import app.brokoli5191.selkie.R
 import app.brokoli5191.selkie.download.Task
+import app.brokoli5191.selkie.download.TaskError
 import app.brokoli5191.selkie.download.TaskState
 import app.brokoli5191.selkie.history.HistoryEntry
 import app.brokoli5191.selkie.links.host
 import app.brokoli5191.selkie.media.MediaType
+import app.brokoli5191.selkie.service.advice
 import app.brokoli5191.selkie.service.downloadingText
 import app.brokoli5191.selkie.service.joined
 import app.brokoli5191.selkie.service.title
@@ -53,6 +55,11 @@ fun List<String>.joined(): String =
 @Composable
 @ReadOnlyComposable
 fun numberText(number: Int): String = String.format(locale, "%d", number)
+
+/** What to do about it, or why nobody can do anything. */
+@Composable
+@ReadOnlyComposable
+fun TaskError.advice(isNewest: Boolean): String? = advice(isNewest, LocalContext.current)
 
 /** For example "40 %". */
 @Composable

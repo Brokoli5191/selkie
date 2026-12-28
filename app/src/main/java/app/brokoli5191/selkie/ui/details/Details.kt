@@ -40,7 +40,6 @@ import app.brokoli5191.selkie.errors.isFinal
 import app.brokoli5191.selkie.history.HistoryEntry
 import app.brokoli5191.selkie.links.websiteName
 import app.brokoli5191.selkie.media.MediaType
-import app.brokoli5191.selkie.service.advice
 import app.brokoli5191.selkie.service.label
 import app.brokoli5191.selkie.service.title
 import app.brokoli5191.selkie.storage.SavedFiles
@@ -62,6 +61,7 @@ import app.brokoli5191.selkie.ui.component.isLow
 import app.brokoli5191.selkie.ui.component.isNarrow
 import app.brokoli5191.selkie.ui.component.picture
 import app.brokoli5191.selkie.ui.format.codecName
+import app.brokoli5191.selkie.ui.text.advice
 import app.brokoli5191.selkie.ui.text.joined
 import app.brokoli5191.selkie.ui.text.lengthText
 import app.brokoli5191.selkie.ui.text.sizeText
@@ -165,7 +165,7 @@ fun TaskDetails(task: Task, actions: DetailsActions, sheet: SheetScope) {
         notice = {
             if (state is TaskState.Failed) {
                 Notice(
-                    text = state.error.advice(task.wasRepaired)?.let { stringResource(it) },
+                    text = state.error.advice(task.wasRepaired),
                     icon = state.error.icon,
                     modifier = Modifier.padding(bottom = 16.dp),
                     title = stringResource(state.error.title),

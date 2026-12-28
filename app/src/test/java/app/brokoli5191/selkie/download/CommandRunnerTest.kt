@@ -148,7 +148,7 @@ class CommandRunnerTest {
         val error = (runner.run(task(), updates) as TaskRunner.Result.Failed).error
 
         assertEquals(ErrorCategory.Unavailable, error.category)
-        assertEquals("[odd] x2: Video unavailable", error.message)
+        assertEquals("ERROR: [odd] x2: Video unavailable", error.message)
         assertEquals(TaskError.Step.Download, error.step)
         assertEquals(listOf(File("/sdcard/a.mp3")), library.announced)
     }

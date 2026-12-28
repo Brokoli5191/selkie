@@ -4,6 +4,7 @@ import android.content.Context
 import android.content.res.Configuration
 import androidx.test.core.app.ApplicationProvider
 import app.brokoli5191.selkie.download.TaskError
+import app.brokoli5191.selkie.engine.Tool
 import app.brokoli5191.selkie.errors.ErrorCategory
 import app.brokoli5191.selkie.errors.Remedy
 import app.brokoli5191.selkie.errors.isFinal
@@ -80,8 +81,7 @@ class ErrorTextsTest {
         for (locale in listOf(Locale.ENGLISH, Locale.GERMAN)) {
             val texts = textsIn(locale)
             val titles = ErrorCategory.entries.map { texts.getString(error(it).title) }
-            val advice =
-                ErrorCategory.entries.mapNotNull { error(it).advice(false) }.map(texts::getString)
+            val advice = ErrorCategory.entries.mapNotNull { error(it).advice(false, texts) }
 
             assertEquals(titles.size, titles.toSet().size)
             assertEquals(advice.size, advice.toSet().size)
@@ -92,7 +92,8 @@ class ErrorTextsTest {
 
     @Test
     fun `only a format that is gone needs no advice`() {
-        val withoutAdvice = ErrorCategory.entries.filter { error(it).advice(false) == null }
+        val withoutAdvice =
+            ErrorCategory.entries.filter { error(it).advice(false, context) == null }
 
         assertEquals(listOf(ErrorCategory.FormatUnavailable), withoutAdvice)
         assertEquals(Remedy.ChooseFormat, error(withoutAdvice.single()).remedy)
@@ -104,8 +105,10 @@ class ErrorTextsTest {
 
         for (category in ErrorCategory.entries) {
             val error = error(category)
-            for (text in listOfNotNull(error.title, error.advice(false), error.advice(true))) {
-                assertNotEquals(english.getString(text), german.getString(text))
+            assertNotEquals(english.getString(error.title), german.getString(error.title))
+            for (isNewest in listOf(false, true)) {
+                val advice = error.advice(isNewest, english) ?: continue
+                assertNotEquals(advice, error.advice(isNewest, german))
             }
         }
     }
@@ -128,9 +131,41 @@ class ErrorTextsTest {
     }
 
     @Test
+    fun `what Selkie does not know is explained by the program`() {
+        val message = "ERROR: [TikTok] 7: Your IP address is blocked from accessing this post"
+        val error = TaskError(message = message, step = TaskError.Step.LookUp)
+        val ofGalleryDl =
+            error.copy(
+                message = "[gofile][error] AuthorizationError: Password required",
+                tool = Tool.GalleryDl,
+            )
+
+        assertEquals(
+            "yt-dlp says: “Your IP address is blocked from accessing this post”",
+            error.advice(false, textsIn(Locale.ENGLISH)),
+        )
+        assertEquals(
+            "gallery-dl meldet: „Password required“",
+            ofGalleryDl.advice(false, textsIn(Locale.GERMAN)),
+        )
+        assertEquals(
+            "Selkie does not know this error.",
+            error(ErrorCategory.Unknown).advice(false, textsIn(Locale.ENGLISH)),
+        )
+        // Selkie's own words help more.
+        val known = error.copy(category = ErrorCategory.GeoBlocked)
+        assertEquals(
+            error(ErrorCategory.GeoBlocked).advice(false, context),
+            known.advice(false, context),
+        )
+    }
+
+    @Test
     fun `only an update can make a difference`() {
         val changed =
-            ErrorCategory.entries.filter { error(it).advice(true) != error(it).advice(false) }
+            ErrorCategory.entries.filter {
+                error(it).advice(true, context) != error(it).advice(false, context)
+            }
 
         assertEquals(listOf(ErrorCategory.ExtractorBroken), changed)
     }

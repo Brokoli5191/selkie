@@ -265,13 +265,13 @@ private val Task.media: Task.Job.Media
 // Some errors begin with \r, which counts as the end of a line. The reason comes after it.
 private val INTERRUPTED_ERROR = Regex("ERROR: [\r\n]+")
 
-/** The errors without the warnings, or everything if there is no line marked as an error. */
+/** The lines that are marked as errors, or everything if there is none. */
 internal fun ProcessOutput.errorMessage(): String =
     stderr
         .replace(INTERRUPTED_ERROR, "ERROR: ")
         .lines()
         .filter { it.startsWith("ERROR: ") }
-        .joinToString("\n") { it.removePrefix("ERROR: ") }
+        .joinToString("\n")
         .ifEmpty { stderr.ifBlank { stdout } }
 
 /** Whether yt-dlp has left out something that was downloaded before. */

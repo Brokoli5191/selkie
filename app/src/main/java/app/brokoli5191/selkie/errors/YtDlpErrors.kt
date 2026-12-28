@@ -231,7 +231,8 @@ object YtDlpErrors {
     private fun rx(vararg alternatives: String) =
         Regex(alternatives.joinToString("|"), RegexOption.IGNORE_CASE)
 
-    private val FOLLOW_UP =
+    /** What comes after the error that says why. */
+    internal val FOLLOW_UP =
         rx(
             "^fragment \\d+ not found, unable to continue",
             "^Unable to download video: \\[Errno 2\\] [^\\n]*-Frag\\d+",

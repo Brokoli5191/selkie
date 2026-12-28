@@ -35,6 +35,8 @@
     <string name="problem_archive_msg">It is in your download archive.</string>
     <string name="problem_saved_msg">The file is still on your phone.</string>
     <string name="problem_unknown_msg">Selkie does not know this error.</string>
+    <!-- Instead of that, if the program has given a reason. For example: yt-dlp says: “Your IP address is blocked” -->
+    <string name="problem_quoted">%1$s says: “%2$s”</string>
 
     <!-- What helps, as the label of a button -->
     <string name="sign_in">Sign in</string>

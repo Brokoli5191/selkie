@@ -576,8 +576,9 @@ class RealYtDlpTest {
         val offline = ConnectionSettings(proxy = "http://127.0.0.1:9")
         val posts =
             mapOf(
-                "https://x.com/mira/status/20" to "[twitter] 20: ",
-                "https://bsky.app/profile/bsky.app/post/3kh5rarr3gn2n" to "[Bluesky] 3kh5rarr",
+                "https://x.com/mira/status/20" to "ERROR: [twitter] 20: ",
+                "https://bsky.app/profile/bsky.app/post/3kh5rarr3gn2n" to
+                    "ERROR: [Bluesky] 3kh5rarr",
             )
         for ((post, name) in posts) {
             val extractor = PhotoSites.extractorOfPost(post)

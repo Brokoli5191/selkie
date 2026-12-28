@@ -87,7 +87,8 @@ class GalleryDlErrorsTest {
                 .trimIndent()
 
         assertEquals(
-            "Failed to download a.png\n'404 Not Found' for 'https://example.com/a.png'",
+            "[download][error] Failed to download a.png\n" +
+                "'404 Not Found' for 'https://example.com/a.png'",
             GalleryDlErrors.messageOf(log),
         )
         assertEquals("only this", GalleryDlErrors.messageOf("only this\n"))

@@ -34,6 +34,7 @@
     <string name="problem_archive_msg">Es steht in deinem Download-Archiv.</string>
     <string name="problem_saved_msg">Die Datei ist noch auf deinem Handy.</string>
     <string name="problem_unknown_msg">Diesen Fehler kennt Selkie nicht.</string>
+    <string name="problem_quoted">%1$s meldet: „%2$s“</string>
 
     <string name="sign_in">Anmelden</string>
     <string name="update_and_retry">Aktualisieren und wiederholen</string>

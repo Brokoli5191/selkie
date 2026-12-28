@@ -777,10 +777,10 @@ class MediaRunnerTest {
             .run()
 
         assertEquals(TaskError.Step.LookUp, lookup.error().step)
-        assertEquals("[odd] x1: Video unavailable", lookup.error().message)
+        assertEquals("ERROR: [odd] x1: Video unavailable", lookup.error().message)
         assertEquals(TaskError.Step.Download, download.error().step)
         assertEquals(
-            "unable to download video data: HTTP Error 404: Not Found",
+            "ERROR: unable to download video data: HTTP Error 404: Not Found",
             download.error().message,
         )
         assertTrue(history.isEmpty())

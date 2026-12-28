@@ -241,7 +241,7 @@ class MediaLookupTest {
 
         assertEquals(ErrorCategory.UnsupportedSite, result.error.category)
         assertEquals(TaskError.Step.LookUp, result.error.step)
-        assertEquals("Unsupported URL: https://odd.test/x1", result.error.message)
+        assertEquals("ERROR: Unsupported URL: https://odd.test/x1", result.error.message)
         assertEquals("Nothing is left out", stderr, result.log)
     }
 
@@ -249,12 +249,11 @@ class MediaLookupTest {
     fun `nobody has chosen anything yet that could be wrong`() = runTest {
         val errors =
             listOf(
-                "[odd] 1: Requested format is not available. Use --list-formats for a list",
-                "unable to open for writing: [Errno 30] Read-only file system: 'x'",
+                "ERROR: [odd] 1: Requested format is not available. Use --list-formats for a list",
+                "ERROR: unable to open for writing: [Errno 30] Read-only file system: 'x'",
             )
         for (error in errors) {
-            val lookup =
-                lookup(ytDlp = FakeYtDlp { _, _ -> ProcessOutput(1, stderr = "ERROR: $error") })
+            val lookup = lookup(ytDlp = FakeYtDlp { _, _ -> ProcessOutput(1, stderr = error) })
 
             val result = lookup.lookUp(url, preferences).error()
 

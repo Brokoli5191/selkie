@@ -52,4 +52,14 @@ class DetailsTest {
         compose.onNodeWithText("Retry").assertDoesNotExist()
         compose.onNodeWithText("Show log").assertExists()
     }
+
+    @Test
+    fun `quotes the program if Selkie does not know the error`() {
+        val message = "ERROR: [TikTok] 7: Your IP address is blocked from accessing this post"
+        show(failed(TaskError(message = message, step = TaskError.Step.LookUp)))
+
+        compose
+            .onNodeWithText("yt-dlp says: “Your IP address is blocked from accessing this post”")
+            .assertExists()
+    }
 }

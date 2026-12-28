@@ -42,8 +42,10 @@ object GalleryDlErrors {
         return blocks.indices
             .filter { blocks[it].isError }
             .joinToString("\n") { i ->
+                val block = blocks[i]
                 val cause = causeOf(i, blocks).text
-                if (cause == blocks[i].text) cause else "${blocks[i].text}\n$cause"
+                val text = if (cause == block.text) cause else "${block.text}\n$cause"
+                "[${block.source}][error] $text"
             }
             .ifEmpty { stderr.trim() }
     }
@@ -84,7 +86,7 @@ object GalleryDlErrors {
             ?: Block(block.source, block.level, "")
     }
 
-    private const val FAILED_FILE = "Failed to download "
+    internal const val FAILED_FILE = "Failed to download "
     private val REASONS = setOf("warning", "error")
 
     private fun classify(cause: Block): ErrorCategory {

@@ -309,6 +309,7 @@ Technology
 - A new version of Selkie lies on a card with two connected buttons, "Skip" on the left and "Download" on the right. A version that somebody has skipped comes back only when they look for updates themselves.
 - Progress bars have no dot at the end, and neither has the slider for a part of a video. Material draws one there to mark the end, but the track does that already, and the dot looked like a mistake.
 - An error has a sentence only if its title and its button leave something open. "Format not available" with "Choose another format" does not.
+- If Selkie does not know an error, it quotes the last sentence of yt-dlp or gallery-dl. That is in English, but often it is the reason that the website has given. Messages keep the marks of the programs for it, such as `ERROR:`, because without them nobody can tell a reason from a warning.
 - Every language shows how much of it there is, counted from the files with texts when the app is built. Otherwise somebody would choose French and believe that Selkie is broken.
 - Debug builds have the two languages that Android invents for tests, `en-XA` and `ar-XB`. They show texts that cannot be translated and pages that do not turn around before there is a translation.
 - Text begins at the edge where the language of the app begins, also an English title in an Arabic app. Logs and commands always begin at the left.

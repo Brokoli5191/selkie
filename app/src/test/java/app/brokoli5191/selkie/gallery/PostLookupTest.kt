@@ -65,12 +65,10 @@ class PostLookupTest {
         }
 
         assertEquals(ErrorCategory.Unavailable, result.error().category)
-        assertEquals("NotFoundError: Requested pin could not be found", result.error().message)
+        val message = "[gallery-dl][error] NotFoundError: Requested pin could not be found"
+        assertEquals(message, result.error().message)
         // gallery-dl does not print it, so there would be no word about it in the log.
-        assertEquals(
-            listOf("[gallery-dl][error] NotFoundError: Requested pin could not be found"),
-            lines,
-        )
+        assertEquals(listOf(message), lines)
     }
 
     @Test
@@ -132,7 +130,7 @@ class PostLookupTest {
         assertEquals(lines.first(), log.lines().first())
         assertEquals("[gallery-dl][error] AuthRequired: Log in", log.lines().last())
         assertFalse("c2Vjcm" in log)
-        assertEquals("AuthRequired: Log in", result.error.message)
+        assertEquals("[gallery-dl][error] AuthRequired: Log in", result.error.message)
     }
 
     @Test
