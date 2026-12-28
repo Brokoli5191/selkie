@@ -13,6 +13,7 @@ import androidx.test.core.app.ApplicationProvider
 import app.brokoli5191.selkie.download.Task
 import app.brokoli5191.selkie.download.TaskState
 import app.brokoli5191.selkie.errors.ErrorCategory
+import app.brokoli5191.selkie.net.NetworkState
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -310,6 +311,20 @@ class QueueObserverTest {
 
         assertTrue(tasks.none(queue::isRunning))
         assertTrue(queue.downloader.tasks.value.all { it.state is TaskState.Canceled })
+    }
+
+    @Test
+    fun `one button lets everything go on with mobile data`() {
+        startApp()
+        queue.network.value = NetworkState(isConnected = true, isMetered = true)
+        val tasks = List(3) { queue.add(video()) }
+        assertTrue(tasks.none(queue::isRunning))
+        val notification = notifications.ongoing(queue.downloader.tasks.value, emptyMap())
+
+        notification.actions.first().actionIntent.send(application, 0, null)
+        queue.settle()
+
+        assertTrue(tasks.all(queue::isRunning))
     }
 
     @Test

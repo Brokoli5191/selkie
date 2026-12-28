@@ -165,6 +165,22 @@ class DownloaderNetworkTest {
     }
 
     @Test
+    fun `mobile data can be allowed for everything that waits for Wi-Fi`() = runTest {
+        val queue = TestQueue(this, network = MOBILE_DATA)
+        queue.enqueue(1, 2, 3)
+        queue.downloader.cancel("3")
+
+        queue.downloader.allowMobileDataForAll()
+        runCurrent()
+        assertEquals(listOf("1", "2"), queue.runner.activeIds)
+
+        // Nobody has said anything about these two.
+        queue.downloader.restart("3")
+        queue.enqueue(4)
+        assertEquals(List(2) { waitingForWifi }, listOf(3, 4).map(queue::stateOf))
+    }
+
+    @Test
     fun `the reason to wait changes with the network`() = runTest {
         val queue = TestQueue(this, network = OFFLINE)
         queue.enqueue(1)

@@ -77,6 +77,9 @@ class DownloadNotifications(
             builder.setProgress(100, fraction.toPercent(), fraction == null)
             fraction?.let { builder.setShortCriticalText(percentFormat.format(it)) }
         }
+        if (running.isEmpty() && active.any { it.state.isWaitingForWifi }) {
+            builder.addAction(0, texts.getString(R.string.use_mobile_data), useMobileData())
+        }
         // The one that stands in the title, or else the only one there is.
         (running.singleOrNull() ?: active.singleOrNull())
             ?.takeUnless { it.recording == Task.Recording.Stopped }
@@ -212,6 +215,8 @@ class DownloadNotifications(
     private fun cancel(task: Task) = broadcast(TaskActionReceiver.ACTION_CANCEL, task)
 
     private fun cancelAll() = broadcast(TaskActionReceiver.ACTION_CANCEL_ALL)
+
+    private fun useMobileData() = broadcast(TaskActionReceiver.ACTION_USE_MOBILE_DATA)
 
     private fun retry(task: Task) = broadcast(TaskActionReceiver.ACTION_RETRY, task)
 

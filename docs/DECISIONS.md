@@ -198,7 +198,7 @@ Technology
 - Permission to use mobile data for a single download does not count for updates. They follow the setting.
 - An update waits until the running downloads are done, and the failed one says so. It would otherwise replace yt-dlp under a running process.
 - If the newest yt-dlp has failed as well, the text says so and does not promise that an update helps.
-- Buttons in notifications are only there for what works without opening the app: canceling, trying again and updating. A tap on the notification of an error opens Home.
+- Buttons in notifications are only there for what works without opening the app: canceling, trying again, updating and using mobile data. The last one is there while everything waits, and lets everything go on that waits for Wi-Fi at that moment. A tap on the notification of an error opens Home.
 - After signing in because of an error, the download that needed the login starts again by itself.
 - On an SD card all types share the one folder that was chosen there, because Android gives access folder by folder.
 

@@ -130,6 +130,11 @@ class Downloader(
     /** Lets a single task use mobile data although the settings forbid it. */
     fun allowMobileData(id: String) = change(id) { it.copy(allowMobileData = true) }
 
+    /** The same for all that wait for Wi-Fi right now. Whatever comes later waits again. */
+    fun allowMobileDataForAll() = mutableTasks.update { tasks ->
+        tasks.map { if (it.state.isWaitingForWifi) it.copy(allowMobileData = true) else it }
+    }
+
     /** Takes a task out of the list. Finished files stay, unfinished ones are deleted. */
     fun remove(id: String) {
         val task = tasks.value.firstOrNull { it.id == id } ?: return

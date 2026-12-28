@@ -13,7 +13,10 @@ class TaskActionReceiver : BroadcastReceiver(), KoinComponent {
     private val notifications: DownloadNotifications by inject()
 
     override fun onReceive(context: Context, intent: Intent) {
-        if (intent.action == ACTION_CANCEL_ALL) downloader.cancelAll()
+        when (intent.action) {
+            ACTION_CANCEL_ALL -> downloader.cancelAll()
+            ACTION_USE_MOBILE_DATA -> downloader.allowMobileDataForAll()
+        }
         val taskId = intent.data?.schemeSpecificPart ?: return
         when (intent.action) {
             ACTION_CANCEL -> downloader.cancel(taskId)
@@ -32,6 +35,7 @@ class TaskActionReceiver : BroadcastReceiver(), KoinComponent {
     companion object {
         const val ACTION_CANCEL = "app.brokoli5191.selkie.action.CANCEL"
         const val ACTION_CANCEL_ALL = "app.brokoli5191.selkie.action.CANCEL_ALL"
+        const val ACTION_USE_MOBILE_DATA = "app.brokoli5191.selkie.action.USE_MOBILE_DATA"
         const val ACTION_RETRY = "app.brokoli5191.selkie.action.RETRY"
         const val ACTION_UPDATE = "app.brokoli5191.selkie.action.UPDATE"
     }

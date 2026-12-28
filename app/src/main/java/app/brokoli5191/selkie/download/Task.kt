@@ -208,6 +208,10 @@ sealed interface TaskState {
     val isActive: Boolean
         get() = isRunning || this == Queued || this is WaitingForNetwork
 
+    /** It could begin right away if it was allowed to use mobile data. */
+    val isWaitingForWifi: Boolean
+        get() = this is WaitingForNetwork && reason == Reason.MobileData
+
     /** It cannot go on while the phone sleeps. Waiting for a network can take days. */
     val keepsAwake: Boolean
         get() = isActive && this !is WaitingForNetwork

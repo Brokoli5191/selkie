@@ -285,6 +285,16 @@ class DownloadNotificationsTest {
     }
 
     @Test
+    fun `offers mobile data as long as nothing can go on without it`() {
+        val waiting = video(state = TaskState.WaitingForNetwork(TaskState.Reason.MobileData))
+        val other = video(state = waiting.state)
+
+        assertEquals(listOf("Use mobile data", "Cancel"), ongoing(waiting).buttons())
+        assertEquals(listOf("Use mobile data", "Cancel all"), ongoing(waiting, other).buttons())
+        assertEquals(listOf("Cancel", "Cancel all"), ongoing(waiting, downloading).buttons())
+    }
+
+    @Test
     fun `a recording is stopped and not canceled`() {
         val recording = downloading.copy(recording = Task.Recording.Running)
         val saving = recording.copy(recording = Task.Recording.Stopped)
