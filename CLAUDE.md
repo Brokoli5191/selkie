@@ -70,9 +70,9 @@ library, ffmpeg and aria2c are unpacked to `noBackupFilesDir/youtubedl-android/p
   running process.
 - `start_yt_dlp.py` (`res/raw`) makes yt-dlp go on with a video in fragments exactly where it has
   stopped. It knows the functions that it replaces by their checksums. It also makes yt-dlp download
-  the fragments for a clip where ffmpeg cannot. If `RealFragmentsTest` fails after an update of the
-  bundled yt-dlp, look at what has changed in its `downloader/fragment.py`, `hls.py` and
-  `external.py`.
+  the fragments for a clip where ffmpeg cannot, and stops it from deleting files that were there
+  before. If `RealFragmentsTest` fails after an update of the bundled yt-dlp, look at what has changed
+  in its `downloader/fragment.py`, `hls.py` and `external.py`.
 - stdout and stderr are read separately. The error matcher needs the complete stderr, so never pass
   `--no-warnings` or `-q`.
 - gallery-dl: `libpython.so -m gallery_dl --config-ignore --no-input --no-colors <arguments>` with

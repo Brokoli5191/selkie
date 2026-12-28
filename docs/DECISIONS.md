@@ -22,6 +22,7 @@ One line per decision that the task left open. Newest milestone last.
 - A yt-dlp release is bundled at build time with a fixed version and SHA-256 and replaces the one inside the library. The version from the library is from November 2025, and it cannot solve YouTube's current JavaScript challenges.
 - `--ignore-config` is always passed, because yt-dlp also looks for a configuration in the download folder, where other apps can write.
 - Every task has a folder of its own for unfinished files. Files move to the folders of the user when all of them are complete, so a gallery never shows half a video, and a stopped download finds its parts again. Commands write straight into their folder, because only yt-dlp knows what one of them does.
+- yt-dlp never deletes a file that was in the folder before (`start_yt_dlp.py`). With `-x` it would take the sound out of a saved video and then delete the video, as if it had only downloaded that for the sound. It cannot tell a saved video from one that a stopped command has left behind, so that one stays as well.
 - Finished files that would overwrite others get a number, together with their subtitles.
 - yt-dlp gets a private copy of `cookies.txt` for each process, because it writes to that file when it ends. The original lies in `noBackupFilesDir`.
 - A playlist entry is downloaded through its own link if it has one, otherwise through the playlist and its position.

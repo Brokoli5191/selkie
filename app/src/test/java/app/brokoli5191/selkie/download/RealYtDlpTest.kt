@@ -314,6 +314,18 @@ class RealYtDlpTest {
     }
 
     @Test
+    fun `nothing is left of the video if its conversion was stopped before`() {
+        val unfinished = File(staging.parts, "small [small].mp4")
+        File(temporary.root, "small.mp4").copyTo(unfinished)
+
+        val result =
+            download(url("small.mp4"), preferences = DownloadPreferences(type = MediaType.Audio))
+
+        assertEquals(listOf("small [small].m4a"), result.media)
+        assertEquals(emptyList<String>(), staging.parts.names())
+    }
+
+    @Test
     fun `an unknown date is left out`() {
         val known = info(audio("140", "en", 10, "mp4a.40.2", "en.m4a"), extra = "")
 
@@ -713,6 +725,27 @@ class RealYtDlpTest {
         assertEquals("Template", server.requests.last().getHeader("User-Agent"))
     }
 
+    // yt-dlp takes the sound out of the video that it finds, and would then delete it.
+    @Test
+    fun `a command leaves alone what was there before`() {
+        val target = File(folder, "videos").apply { mkdirs() }
+        File(temporary.root, "small.mp4").copyTo(File(target, "small [small].mp4"))
+
+        val saved = runCommand(url("small.mp4"), FOR_SOUND, ConnectionSettings(), target)
+
+        assertEquals(listOf(File(target, "small [small].wav").path), saved)
+        assertEquals(listOf("small [small].mp4", "small [small].wav"), target.names())
+    }
+
+    @Test
+    fun `a command leaves nothing behind that it has downloaded itself`() {
+        val target = File(folder, "songs")
+
+        runCommand(url("small.mp4"), FOR_SOUND, ConnectionSettings(), target)
+
+        assertEquals(listOf("small [small].wav"), target.names())
+    }
+
     private fun runCommand(
         urls: String,
         template: String,
@@ -976,6 +1009,8 @@ class RealYtDlpTest {
                 """{"format_id":"18","url":"${url("small.mp4")}","ext":"mp4","height":360,
                     "vcodec":"avc1.42001E","acodec":"mp4a.40.2","protocol":"https","quality":5,
                     "language":"en","language_preference":10}"""
+
+        private const val FOR_SOUND = "--extract-audio --audio-format wav"
 
         private const val PLUGIN =
             """

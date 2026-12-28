@@ -85,6 +85,8 @@ All notable changes to Selkie are documented here. The format is based on
 - Importing command templates adds them. The import compared the wrong list, so it never added
   anything. Shortcuts that are there already are not added twice.
 - Subtitles that are chosen for a single video are embedded and converted as the settings say.
+- A command that turns a saved video into something else, for example into sound, no longer deletes
+  the video.
 
 ### Removed
 

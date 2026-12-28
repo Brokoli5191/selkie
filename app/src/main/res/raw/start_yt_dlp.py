@@ -13,6 +13,9 @@ one it begins anew.
 
 yt-dlp leaves clips to ffmpeg. If the fragments are MP4 files, ffmpeg gets nothing out of the middle
 of such a video. So yt-dlp downloads the fragments that a clip needs, and ffmpeg cuts what is there.
+
+If a command wants the sound of a video that is saved already, yt-dlp takes it out of that file. Then
+it deletes the video, as if it had downloaded that only for the sound. So this keeps the video.
 """
 
 import hashlib
@@ -232,6 +235,24 @@ def download_clips(downloader, loader):
     downloader.real_download = real_download
 
 
+def keep_saved_files(ydl):
+    process, delete = ydl.post_process, ydl._delete_downloaded_files
+    saved = set()
+
+    def post_process(self, filename, info, *args, **kwargs):
+        # What an earlier attempt has left in the folder for unfinished files is no use to anybody.
+        is_finished = os.path.dirname(os.path.abspath(filename)) == info.get('__finaldir')
+        if is_finished and not info.get('__real_download'):
+            saved.add(filename)
+        return process(self, filename, info, *args, **kwargs)
+
+    def _delete_downloaded_files(self, *files, **kwargs):
+        delete(self, *(file for file in files if file not in saved), **kwargs)
+
+    ydl.post_process = post_process
+    ydl._delete_downloaded_files = _delete_downloaded_files
+
+
 if __name__ == '__main__':
     del sys.argv[0]
     sys.path[0] = sys.argv[0]
@@ -252,4 +273,6 @@ if __name__ == '__main__':
         if known:
             note_sizes(FragmentFD)
             read_whole_lists(HlsFD)
+    with suppress(AttributeError):
+        keep_saved_files(yt_dlp.YoutubeDL)
     yt_dlp.main()
