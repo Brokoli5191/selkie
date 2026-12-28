@@ -32,6 +32,12 @@ interface TaskRunner {
         suspend fun awaitStop() {
             awaitCancellation()
         }
+
+        /**
+         * Everything is downloaded and gets saved after this. Whoever has more files for the task
+         * finishes them now, see [LiveRunner].
+         */
+        suspend fun beforeSaving(log: TaskLogs.Log) = Unit
     }
 
     sealed interface Result {

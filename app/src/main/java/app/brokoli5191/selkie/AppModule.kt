@@ -235,6 +235,7 @@ fun appModule(context: Context, scope: CoroutineScope): Module = module {
                             prepare = { get<EngineSetup>().ensureReady() },
                         ),
                     library = get(),
+                    logs = get(),
                     isOnline = isOnline,
                     remember = remember,
                 ),

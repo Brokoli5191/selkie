@@ -66,6 +66,7 @@ class MediaRunner(
     private suspend fun save(attempt: Attempt): TaskRunner.Result {
         val images = attempt.downloadImages()
         if (images?.error != null) return TaskRunner.Result.Failed(images.error)
+        attempt.beforeSaving()
         val missing = images?.missing ?: 0
         val info = attempt.info ?: attempt.task.info
         val result =
@@ -241,6 +242,8 @@ class MediaRunner(
             StagedFile.listOf(staging, audioOnly = false).any {
                 it.isMedium && it.type != MediaType.Image
             }
+
+        suspend fun beforeSaving() = updates.beforeSaving(log)
 
         fun failed(category: ErrorCategory, message: String): TaskRunner.Result {
             val step = if (media == null) TaskError.Step.LookUp else TaskError.Step.Download

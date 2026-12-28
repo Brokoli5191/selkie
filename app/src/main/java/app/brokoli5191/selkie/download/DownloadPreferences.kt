@@ -51,7 +51,11 @@ data class DownloadPreferences(
     val incognito: Boolean = false,
     /** Downloads it even if the archive says that it is there already. */
     val again: Boolean = false,
-)
+) {
+    /** Whoever picks a format by hand wants that one. */
+    val conversion: AudioConversion
+        get() = if (formatId.isEmpty()) audioConversion else AudioConversion.None
+}
 
 /** A part of a video, in seconds from its beginning. */
 @Serializable

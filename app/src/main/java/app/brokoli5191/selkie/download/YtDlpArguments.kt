@@ -254,11 +254,8 @@ class YtDlpArguments(private val certificates: String, private val decodesAv1: (
     ) {
         addFormat(preferences)
         this += "--extract-audio"
-        // Whoever picks a format by hand wants that one.
-        val conversion =
-            preferences.audioConversion.format.takeIf { preferences.formatId.isEmpty() }
-        if (conversion != null) {
-            this += listOf("--audio-format", conversion)
+        preferences.conversion.format?.let {
+            this += listOf("--audio-format", it)
             this += listOf("--audio-quality", preferences.audioQuality.conversion)
         }
         if (!preferences.embedsCover) return

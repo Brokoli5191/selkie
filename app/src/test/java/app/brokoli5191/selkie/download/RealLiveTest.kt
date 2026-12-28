@@ -112,6 +112,7 @@ class RealLiveTest {
             processes.run(YT_DLP + arguments, WITHOUT_PROXY, onLine = onLine)
         }
         val connections = FakeConnections()
+        val logs = TaskLogs(File(temporary.root, "logs"))
         val remember: Remember = { _, info, files, _ -> history += info to files }
         val media =
             MediaRunner(
@@ -126,18 +127,20 @@ class RealLiveTest {
                     isOnline = { true },
                 ),
                 library,
-                TaskLogs(File(temporary.root, "logs")),
+                logs,
                 { _, _ -> null },
                 remember,
             )
         val url = "http://127.0.0.1:${server.port}/$LIST"
         val task = Task(url, Task.Job.Media(DownloadPreferences()), id = "1")
-        return LiveRunner(media, realRecordings(), library, { true }, remember).run(task, updates)
+        return LiveRunner(media, realRecordings(), library, logs, { true }, remember)
+            .run(task, updates)
     }
 
-    private suspend fun waitUntil(what: String, condition: () -> Boolean) {
+    private suspend fun Deferred<*>.waitUntil(what: String, condition: () -> Boolean) {
         val start = TimeSource.Monotonic.markNow()
         while (!condition()) {
+            check(!isCompleted) { "Over before $what: ${await()}" }
             check(start.elapsedNow() < 30.seconds) { "Not in time: $what" }
             delay(50.milliseconds)
         }
@@ -169,13 +172,15 @@ class RealLiveTest {
     @Test
     fun `a recording gets over a broken connection and ends when somebody says so`() = runBlocking {
         val recording = async(Dispatchers.IO) { record() }
-        waitUntil("the first part") { sent.size >= 5 }
+        recording.waitUntil("the first part") { sent.size >= 5 }
 
         state = State.Unreachable
-        waitUntil("its end") { library.staging("1", hidden = false).recordings.isNotEmpty() }
+        recording.waitUntil("its end") {
+            library.staging("1", hidden = false).recordings.isNotEmpty()
+        }
         val first = sent.size
         state = State.Live
-        waitUntil("the second part") { sent.size >= first + 5 }
+        recording.waitUntil("the second part") { sent.size >= first + 5 }
         updates.stop()
 
         val pictures = recording.files().map { it.pictures() }
@@ -186,9 +191,28 @@ class RealLiveTest {
     }
 
     @Test
+    fun `both parts are there when the stream is over`() = runBlocking {
+        val recording = async(Dispatchers.IO) { record() }
+        recording.waitUntil("the first part") { sent.size >= 5 }
+
+        state = State.Unreachable
+        recording.waitUntil("its end") {
+            library.staging("1", hidden = false).recordings.isNotEmpty()
+        }
+        val first = sent.size
+        state = State.Live
+        recording.waitUntil("the second part") { sent.size >= first + 3 }
+        state = State.Ended
+
+        val files = recording.files()
+        assertEquals(listOf(first * 10, (sent.size - first) * 10), files.map { it.pictures() })
+        assertTrue("$files", files.all { "mp4" in probe(it, "format=format_name").single() })
+    }
+
+    @Test
     fun `a stream that is not there any more is over`() = runBlocking {
         val recording = async(Dispatchers.IO) { record() }
-        waitUntil("the recording") { sent.size >= 5 }
+        recording.waitUntil("the recording") { sent.size >= 5 }
 
         state = State.Over
 
@@ -198,10 +222,10 @@ class RealLiveTest {
     @Test
     fun `the sound keeps its speed until the stream is over`() = runBlocking {
         val recording = async(Dispatchers.IO) { record() }
-        waitUntil("the recording") { sent.size >= 3 }
+        recording.waitUntil("the recording") { sent.size >= 3 }
 
         change = newest + 1
-        waitUntil("the other sound") { sent.count { it.startsWith("other") } >= 5 }
+        recording.waitUntil("the other sound") { sent.count { it.startsWith("other") } >= 5 }
         state = State.Ended
 
         val video = recording.files().single()

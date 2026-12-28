@@ -10,6 +10,7 @@ import app.brokoli5191.selkie.storage.pathIn
 import java.io.File
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertTrue
 import org.junit.Before
@@ -30,10 +31,17 @@ class RecordingsTest {
 
     private var isPrepared = false
 
+    private val logs by lazy { TaskLogs(File(temporary.root, "logs")) }
+
+    /** Puts everything aside and makes videos of it. */
     private fun keep(
         type: MediaType = MediaType.Video,
+        preferences: DownloadPreferences = DownloadPreferences(type),
         recordings: Recordings = realRecordings { isPrepared = true },
-    ) = runBlocking { recordings.keep(staging, type) }
+    ) = runBlocking {
+        recordings.keep(staging)
+        logs.open("1").use { recordings.finish(staging, preferences, it) }
+    }
 
     @Before fun create() = staging.create()
 
@@ -68,10 +76,10 @@ class RecordingsTest {
     private fun File.container() = probe(this, "format=format_name").single()
 
     /** How many seconds the sound takes if somebody listens to it. */
-    private fun File.sound(): Double {
+    private fun File.sound(samples: Int = 1024): Double {
         val sound = arrayOf("-count_packets", "-select_streams", "a")
-        val (samples, pieces) = probe(this, "stream=sample_rate,nb_read_packets", *sound)
-        return pieces.toDouble() * 1024 / samples.toInt()
+        val (rate, pieces) = probe(this, "stream=sample_rate,nb_read_packets", *sound)
+        return pieces.toDouble() * samples / rate.toInt()
     }
 
     @Test
@@ -107,6 +115,40 @@ class RecordingsTest {
 
         assertEquals(setOf("1/Otters.m4a", "1/Radio.mp3"), kept().keys)
         for (sound in kept().values) assertEquals(listOf("audio"), sound.streams())
+    }
+
+    // yt-dlp does the same with a stream that is over.
+    @Test
+    fun `it becomes what somebody has chosen`() {
+        leave("Otters.mp4.part", "stream.ts", share = 0.6)
+        keep(preferences = DownloadPreferences(mergeToMkv = true))
+        leave("Otters.mp4.part", "sounds.ts", share = 1.0)
+        leave("Radio.mp3.part", "sound.mp3", share = 0.6)
+        keep(
+            preferences =
+                DownloadPreferences(MediaType.Audio, audioConversion = AudioConversion.Mp3),
+        )
+        leave("Otters.mp4.part", "stream.ts", share = 0.6)
+        val byHand = AudioQuality.Kbps128
+        keep(
+            preferences =
+                DownloadPreferences(
+                    MediaType.Audio,
+                    audioConversion = AudioConversion.Mp3,
+                    audioQuality = byHand,
+                    formatId = "1080p",
+                ),
+        )
+
+        val names = listOf("1/Otters.mkv", "2/Otters.mp3", "2/Radio.mp3", "3/Otters.m4a")
+        assertEquals(names, kept().keys.sorted())
+        assertTrue("matroska" in kept().getValue("1/Otters.mkv").container())
+        assertEquals(listOf("video", "audio"), kept().getValue("1/Otters.mkv").streams())
+        for (name in names.drop(1).take(2)) {
+            assertEquals(listOf("mp3"), probe(kept().getValue(name), "stream=codec_name"))
+        }
+        // The sound changes in the middle, and MP3 has more samples in one piece than AAC.
+        assertEquals(20.0, kept().getValue("2/Otters.mp3").sound(samples = 1152), 0.2)
     }
 
     // Both happen on Twitch after an advertisement.
@@ -165,6 +207,20 @@ class RecordingsTest {
         assertEquals(emptyList<File>(), staging.media.files())
     }
 
+    // The stream goes on, and copying hours of it would take minutes.
+    @Test
+    fun `putting something aside takes no time`() {
+        val recordings = Recordings(FakeProcessRunner { _, _ -> error("too early") }, NO_RUNTIME) {}
+        leave("Web/Otters.mp4.part", "stream.ts", share = 0.5)
+        File(staging.media, "Seals.mp4").writeText("finished by yt-dlp")
+
+        assertTrue(runBlocking { recordings.keep(staging) })
+        assertFalse(runBlocking { recordings.keep(staging) })
+
+        assertEquals(setOf("1/Web/Otters.mp4.part", "1/Seals.mp4"), kept().keys)
+        assertEquals(emptyList<String>(), unfinished())
+    }
+
     @Test
     fun `there is nothing to keep of a stream that has not begun`() {
         leave("Otters.mp4.part", "stream.ts", share = 0.001)
@@ -190,27 +246,39 @@ class RecordingsTest {
         assertEquals(setOf("1/Room temp. 20 °C.mp4"), kept().keys)
     }
 
-    // For example if the phone is full. A copy needs as much space as the stream itself.
+    // A copy needs as much space as the stream itself.
     @Test
-    fun `a stream that cannot be copied stays as it is`() {
+    fun `a full phone keeps every stream as it is`() {
         leave("Otters.mp4.part", "stream.ts", share = 0.6)
-        leave("Seals.mp4.part", "fragments.mp4", share = 0.6)
-        val size = File(staging.parts, "Otters.mp4.part").length()
-
+        leave("Puffins.mp4.part", "fragments.mp4", share = 0.6)
+        leave("Seals.mp4.part", "stream.flv", share = 0.6)
+        val sizes = staging.parts.files().map(File::length)
         val ffmpeg = FakeProcessRunner { command, _ ->
             File(command.last()).writeText("half")
-            ProcessOutput(1, stderr = "No space left on device")
+            ProcessOutput(1, stderr = "Error writing trailer\nNo space left on device\n")
         }
 
-        val runtime = PythonRuntime(File("/lib"), File("/packages"), File("/yt-dlp"), File("/tmp"))
-        keep(recordings = Recordings(ffmpeg, runtime, prepare = {}))
+        keep(recordings = Recordings(ffmpeg, NO_RUNTIME) {})
 
-        assertEquals(size, kept().getValue("1/Otters.ts").length())
-        assertEquals("nobody could play that", listOf("Seals.mp4.part"), unfinished())
+        assertEquals(setOf("1/Otters.ts", "1/Puffins.mp4", "1/Seals.flv"), kept().keys)
+        assertEquals(sizes, kept().values.map(File::length))
+        assertTrue("${logs.read("1")}", "No space left on device" in logs.read("1"))
+    }
+
+    @Test
+    fun `nobody can play an mp4 without its end`() {
+        leave("Otters.mp4.part", "whole.mp4", share = 0.8)
+
+        keep()
+
+        assertEquals(emptyMap<String, File>(), kept())
+        assertTrue("${logs.read("1")}", logs.read("1").any { "moov atom not found" in it })
     }
 
     companion object {
         @ClassRule @JvmField val videos = TemporaryFolder()
+
+        val NO_RUNTIME = PythonRuntime(File("/lib"), File("/pkg"), File("/yt-dlp"), File("/tmp"))
 
         /** Ten seconds with ten pictures each. */
         @BeforeClass
@@ -243,6 +311,7 @@ class RecordingsTest {
             val fragments = arrayOf("-movflags", "+frag_keyframe+empty_moov")
             create("fragments.mp4", *fragments)
             create("exact.mp4", *fragments, "-bf", "2", "-video_track_timescale", "10000000")
+            create("stream.flv", "-c:v", "flv")
             create("sound.mp3", "-vn", "-c:a", "libmp3lame")
         }
     }

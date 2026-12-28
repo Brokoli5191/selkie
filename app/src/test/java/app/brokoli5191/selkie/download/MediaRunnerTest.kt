@@ -172,6 +172,30 @@ class MediaRunnerTest {
         assertEquals(0, connections.borrowed)
     }
 
+    // For example the first part of a live stream that has broken off.
+    @Test
+    fun `whoever has more files adds them before they are saved`() = runTest {
+        val runner = runner {
+            announce(video())
+            finish("One.mp4")
+            ProcessOutput(0)
+        }
+        val withMore =
+            object : TaskRunner.Updates by updates {
+                override suspend fun beforeSaving(log: TaskLogs.Log) {
+                    val folder = library.staging("1", hidden = false).nextRecording()
+                    folder.mkdirs()
+                    File(folder, "Zero.mp4").writeText("Zero.mp4")
+                    log.add("one more")
+                }
+            }
+
+        val result = runner.run(task(), withMore)
+
+        assertEquals(listOf("Zero.mp4", "One.mp4"), result.names())
+        assertEquals("one more", logs.read("1").last())
+    }
+
     @Test
     fun `incognito leaves no trace in the history`() = runTest {
         val runner = runner {

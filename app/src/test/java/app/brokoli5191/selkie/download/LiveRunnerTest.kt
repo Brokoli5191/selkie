@@ -42,6 +42,7 @@ class LiveRunnerTest {
         File(command[command.indexOf("-i") + 1]).copyTo(File(command.last()))
         ProcessOutput(0)
     }
+    private val logs by lazy { TaskLogs(File(temporary.root, "logs")) }
     private val history = mutableListOf<Pair<MediaInfo, List<String>>>()
     private var isOnline = true
     private val updates = RecordedUpdates()
@@ -63,6 +64,7 @@ class LiveRunnerTest {
         suspend fun finish(): TaskRunner.Result {
             File(staging.parts, "Stream.mp4.part").delete()
             File(staging.media, "Stream.mp4").writeText("part $number")
+            logs.open("1").use { updates.beforeSaving(it) }
             return library.deliver(staging, false, DownloadPreferences()) {
                 history += stream to it
             }!!
@@ -90,7 +92,15 @@ class LiveRunnerTest {
         val runtime = PythonRuntime(File("/lib"), File("/packages"), File("/yt-dlp"), File("/tmp"))
         val remember: Remember = { _, info, files, _ -> history += info to files }
         val recordings = Recordings(ffmpeg, runtime, prepare = {})
-        return LiveRunner(media, recordings, library, { isOnline }, remember, testTimeSource)
+        return LiveRunner(
+                media,
+                recordings,
+                library,
+                logs,
+                { isOnline },
+                remember,
+                testTimeSource,
+            )
             .run(task, updates)
     }
 

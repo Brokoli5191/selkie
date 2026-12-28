@@ -27,6 +27,7 @@ class LiveRunner(
     private val media: TaskRunner,
     private val recordings: Recordings,
     private val library: MediaLibrary,
+    private val logs: TaskLogs,
     private val isOnline: suspend () -> Boolean,
     private val remember: Remember,
     private val time: TimeSource = TimeSource.Monotonic,
@@ -40,7 +41,6 @@ class LiveRunner(
                     return it
                 }
         }
-        updates.progress(Progress(Progress.Stage.Processing))
         stream.keep()
         return stream.save() ?: TaskRunner.Result.Nothing
     }
@@ -112,8 +112,19 @@ class LiveRunner(
         val wasWorthIt: Boolean
             get() = begin?.let { it.elapsedNow() >= WORTH_IT } == true
 
-        private val preferences = (task.job as Task.Job.Media).preferences
+        /** What somebody wants, even if this website has only sound. */
+        private val preferences: DownloadPreferences
+            get() {
+                val preferences = (task.job as Task.Job.Media).preferences
+                return if (task.info.isSound) preferences.copy(type = MediaType.Audio)
+                else preferences
+            }
+
         private val staging = library.staging(task.id, preferences.hiddenFolder)
+
+        /** Whether nothing has been recorded so far. */
+        val isEmpty: Boolean
+            get() = staging.recordings.isEmpty()
 
         override fun found(info: MediaInfo, images: List<PostPart>?) {
             begin = time.markNow()
@@ -132,16 +143,23 @@ class LiveRunner(
             if (isOver && staging.parts.files().any { it.changesSound() }) throw SoundHasChanged()
         }
 
-        suspend fun keep() {
-            val type = if (task.info.isSound) MediaType.Audio else preferences.type
-            recordings.keep(staging, type)
+        /** Returns whether there is something new. */
+        suspend fun keep(): Boolean = recordings.keep(staging)
+
+        override suspend fun beforeSaving(log: TaskLogs.Log) {
+            if (isEmpty) return
+            // From now on, nobody needs the network.
+            updates.progress(Progress(Progress.Stage.Processing))
+            recordings.finish(staging, preferences, log)
         }
 
         /** Returns null if there is nothing. */
-        suspend fun save(): TaskRunner.Result? =
-            library.deliver(staging, task.info.isSound, preferences) { files ->
+        suspend fun save(): TaskRunner.Result? {
+            if (!isEmpty) logs.open(task.id).use { beforeSaving(it) }
+            return library.deliver(staging, task.info.isSound, preferences) { files ->
                 remember(task, task.info, files, 0)
             }
+        }
     }
 
     /** Ends yt-dlp before it makes a video that plays too fast. */

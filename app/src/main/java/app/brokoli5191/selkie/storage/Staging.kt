@@ -15,8 +15,8 @@ class Staging(val root: File) {
     val media = File(root, "media")
 
     /**
-     * The same for a live stream that has broken off, with a folder for each time. What comes after
-     * that can have the same name.
+     * What there is of a live stream that has broken off, with a folder for each time, because what
+     * comes after that can have the same name. Before it is saved, everything has to be finished.
      */
     val recordings: List<File>
         get() = File(root, "recordings").listFiles().orEmpty().sortedBy { it.name.toInt() }
@@ -36,7 +36,10 @@ class Staging(val root: File) {
     }
 
     /** Another one of the [recordings], which does not exist yet. */
-    fun nextRecording() = File(root, "recordings/${recordings.size + 1}")
+    fun nextRecording(): File {
+        val last = recordings.lastOrNull()?.name?.toInt() ?: 0
+        return File(root, "recordings/${last + 1}")
+    }
 
     /** For files that are not what they seem, even finished ones. */
     fun clear() {
