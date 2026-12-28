@@ -40,7 +40,10 @@ class NewTasksTest {
     fun `downloads exactly the chosen formats`() {
         val task = info.toTask(DownloadPreferences(), FormatChoice(listOf(video, german, english)))
 
-        assertEquals("137+140-de+140-en", task.media.preferences.formatId)
+        assertEquals(
+            listOf(video, german, english).toSelector(),
+            task.media.preferences.formatId,
+        )
         assertTrue(task.media.preferences.keepAllAudioTracks)
         assertEquals(MediaType.Video, task.media.preferences.type)
         assertEquals(listOf("137", "140-de", "140-en"), task.info.streams.map { it.formatId })

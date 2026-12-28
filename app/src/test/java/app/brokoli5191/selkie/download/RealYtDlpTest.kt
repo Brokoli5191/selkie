@@ -250,6 +250,60 @@ class RealYtDlpTest {
         assertEquals(listOf("137", "140-0", "251-1"), result.formats)
     }
 
+    // YouTube has the same sound in many languages, and yt-dlp only numbers them.
+    @Test
+    fun `a sound that was picked stays in its language although it has another number now`() {
+        val picture = video("137", 1080, "avc1.640028")
+        fun sounds(language: String, number: Int) =
+            listOf("250" to 64.7, "251" to 128.5).map { (id, bitrate) ->
+                audio("$id-$number", language, -1, "opus", "de.webm", bitrate)
+            }
+        val seen = listOf(picture) + sounds("de", 0) + sounds("en", 1)
+        val japanese = listOf(picture) + sounds("ja", 0)
+
+        val result = pickAndWait(listOf("137", "250-0"), seen, japanese + sounds("de", 1))
+
+        assertEquals(listOf("137", "250-1"), result.formats)
+        staging = newStaging("without German")
+        val without = pickAndWait(listOf("137", "250-0"), seen, japanese)
+        assertEquals(emptyList<String>(), without.media)
+        assertEquals(
+            ErrorCategory.FormatUnavailable,
+            YtDlpErrors.categoryOf(without.output.stderr),
+        )
+    }
+
+    @Test
+    fun `a format that was picked is found again under another ID`() {
+        fun formats(number: Int) =
+            listOf(
+                video("dash-${number}v", 640, "vp09.00.30.08", bitrate = 300.0),
+                video("dash-${number + 1}v", 1280, "vp09.00.31.08", bitrate = 700.0),
+                video("dash-${number + 2}v", 1280, "vp09.00.31.08", bitrate = 1500.0),
+                audio("dash-${number}ad", "", -1, "mp4a.40.5", "en.m4a").withoutLanguage(),
+            )
+
+        val result = pickAndWait(listOf("dash-11v", "dash-10ad"), formats(10), formats(20))
+
+        assertEquals(listOf("dash-21v", "dash-20ad"), result.formats)
+    }
+
+    @Test
+    fun `a sound with another name does not replace the one that was picked`() {
+        fun sound(name: String) =
+            audio("audio-$name", "", -1, "mp4a.40.2", "en.m4a").withoutLanguage()
+
+        val result =
+            pickAndWait(
+                ids = listOf("audio-German"),
+                seen = listOf(sound("German"), sound("English")),
+                later = listOf(sound("English")),
+            )
+
+        assertEquals(emptyList<String>(), result.media)
+        assertEquals(ErrorCategory.FormatUnavailable, YtDlpErrors.categoryOf(result.output.stderr))
+    }
+
     // The container is chosen before it is clear that there is no picture.
     @Test
     fun `a song stays a song although videos become MKV`() {
@@ -866,6 +920,14 @@ class RealYtDlpTest {
         )
     }
 
+    /** Picks formats that a website has [seen], and downloads them when it answers with [later]. */
+    private fun pickAndWait(ids: List<String>, seen: List<String>, later: List<String>): Result {
+        val info = YtDlpJson.decodeFromString<VideoInfo>(info(*seen.toTypedArray()).readText())
+        val picked = ids.map { id -> info.formats.orEmpty().single { it.formatId == id } }
+        val job = info.toTask(DownloadPreferences(), FormatChoice(picked)).job as Task.Job.Media
+        return download(known = info(*later.toTypedArray()), preferences = job.preferences)
+    }
+
     /** Returns the file with the answer. */
     private fun lookUp(
         url: String,
@@ -956,15 +1018,28 @@ class RealYtDlpTest {
             cover = cover,
         )
 
-    private fun video(id: String, height: Int, codec: String, file: String = "large.mp4") =
+    private fun video(
+        id: String,
+        height: Int,
+        codec: String,
+        file: String = "large.mp4",
+        bitrate: Double? = null,
+    ) =
         """{"format_id":"$id","url":"${url(file)}","ext":"${file.substringAfter('.')}",
-            "vcodec":"$codec",
+            "vcodec":"$codec","tbr":$bitrate,
             "acodec":"none","height":$height,"protocol":"https","quality":9,
             "language":null,"language_preference":-1,"filesize":${server.sizeOf(file)}}"""
 
-    private fun audio(id: String, language: String, preference: Int, codec: String, file: String) =
+    private fun audio(
+        id: String,
+        language: String,
+        preference: Int,
+        codec: String,
+        file: String,
+        bitrate: Double? = null,
+    ) =
         """{"format_id":"$id","url":"${url(file)}","ext":"${file.substringAfter('.')}",
-            "vcodec":"none","acodec":"$codec","protocol":"https","quality":3,
+            "vcodec":"none","acodec":"$codec","tbr":$bitrate,"protocol":"https","quality":3,
             "language":"$language","language_preference":$preference,
             "filesize":${server.sizeOf(file)}}"""
 

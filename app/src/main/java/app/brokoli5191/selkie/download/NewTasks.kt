@@ -120,9 +120,7 @@ fun VideoInfo.toTask(preferences: DownloadPreferences, choice: FormatChoice): Ta
             type = if (info.isAudioOnly) MediaType.Audio else preferences.type,
             // yt-dlp makes the same choice again if it is told nothing. And only then do the
             // settings apply, for example the one that turns music into MP3 files.
-            formatId =
-                if (choice.formats == suggestedFormats) ""
-                else choice.formats.joinToString("+") { it.formatId.orEmpty() },
+            formatId = if (choice.formats == suggestedFormats) "" else choice.formats.toSelector(),
             keepAllAudioTracks = info.streams.count { !it.hasVideo } > 1,
             clips = choice.clips,
             splitByChapter = choice.splitByChapter,

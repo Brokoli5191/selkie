@@ -111,6 +111,9 @@ All notable changes to Selkie are documented here. The format is based on
 - A song or video is saved without its cover if something is wrong with the picture. Until now it was
   downloaded and then lost.
 - Dolby sound (E-AC-3), FLAC and Opus in `.m4a` files no longer fail while their tags are written.
+- A format that you have picked is also found if the website has given it another ID until the
+  download starts. A sound always comes in the language that you have picked: YouTube numbers its
+  languages anew each time, and another one could arrive without a word.
 - If a website has a video in several parts that cannot be joined, each part is saved as a file. Until
   now nothing was saved. A part that is picked by itself has its own name, not the one of the whole
   video.

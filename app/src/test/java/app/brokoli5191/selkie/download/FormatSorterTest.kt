@@ -89,6 +89,55 @@ class FormatSorterTest {
         assertEquals(listOf("lang", "acodec:aac", "abr~128"), fields)
     }
 
+    private val picture = Format("137", height = 1080.0, vcodec = "avc1.640028", acodec = "none")
+    private val sound = Format("250-9", vcodec = "none", acodec = "opus", language = "de")
+
+    @Test
+    fun `a format that was picked is described in case that its ID is gone`() {
+        val both = picture.copy(formatId = "22", acodec = "mp4a.40.2", language = "en")
+
+        assertEquals(
+            "(137/bv[height=1080][vcodec^=avc1])+" +
+                """(250-9[language=?"de"]/ba[acodec^=opus][language="de"][tbr<=64.703]/""" +
+                """ba[acodec^=opus][language="de"])""",
+            listOf(picture, sound.copy(tbr = 64.703)).toSelector(),
+        )
+        assertEquals(
+            """(22[language=?"en"]/b[height=1080][vcodec^=avc1][acodec^=mp4a][language="en"])""",
+            listOf(both).toSelector(),
+        )
+    }
+
+    @Test
+    fun `it does not matter how a website writes VP9`() {
+        val selectors =
+            listOf("vp9", "vp09.00.40.08").map {
+                listOf(picture.copy(vcodec = it)).toSelector()
+            }
+
+        assertEquals("(137/bv[height=1080][vcodec^=vp])", selectors.distinct().single())
+    }
+
+    @Test
+    fun `without a language the words in the ID have to be the same`() {
+        for (unknown in listOf(null, "")) {
+            val german = sound.copy(formatId = "hls-128k-Deutsch", language = unknown)
+
+            assertEquals(
+                """(hls-128k-Deutsch/ba[acodec^=opus][format_id~="^hls.\d+k.Deutsch$"])""",
+                listOf(german).toSelector(),
+            )
+        }
+    }
+
+    @Test
+    fun `a picture is not described if nobody knows how large it is`() {
+        val picture = Format("hd", acodec = "none")
+
+        assertEquals("hd", listOf(picture).toSelector())
+        assertEquals("""hd[language=?"de"]""", listOf(picture.copy(language = "de")).toSelector())
+    }
+
     @Test
     fun `a video and a song are not the same`() {
         val video = DownloadPreferences(type = MediaType.Video)

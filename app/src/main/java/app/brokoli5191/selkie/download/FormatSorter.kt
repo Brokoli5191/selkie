@@ -32,6 +32,56 @@ fun DownloadPreferences.formatSelector(): String =
     else "bv+ba[language_preference>0]/bv*+ba/b"
 
 /**
+ * Takes the formats that somebody has picked by hand, for yt-dlp's `-f`.
+ *
+ * If a download has to wait, the website is asked again when it begins. Its formats can have other
+ * IDs by then, and YouTube numbers the languages of a sound anew each time. So an ID only counts if
+ * the language is right, and after it comes what the format was like: one that is not larger, or
+ * else any.
+ */
+fun List<Format>.toSelector(): String = joinToString("+", transform = Format::toSelector)
+
+private fun Format.toSelector(): String {
+    val id = formatId.orEmpty()
+    val spoken = language?.ifEmpty { null }
+    val itself = id + spoken?.let { """[language=?"$it"]""" }.orEmpty()
+    val kind =
+        when {
+            vcodec == "none" -> "ba"
+            // Nobody knows how good the picture is.
+            height == null -> return itself
+            acodec == "none" -> "bv"
+            else -> "b"
+        }
+    val traits =
+        listOfNotNull(
+            height?.let { "[height=${it.toInt()}]" },
+            vcodec.family?.let { "[vcodec^=$it]" },
+            acodec.family?.let { "[acodec^=$it]" },
+            when {
+                spoken != null -> """[language="$spoken"]"""
+                kind == "bv" -> null
+                // Some websites only have it there: "audio-German" is not "audio-English".
+                else -> """[format_id~="^${id.withAnyNumbers()}$"]"""
+            },
+        )
+    val similar = kind + traits.joinToString("")
+    val notLarger = tbr?.let { "$similar[tbr<=$it]" }
+    return listOfNotNull(itself, notLarger, similar).joinToString("/", "(", ")")
+}
+
+/** What all versions of a codec have in common, `avc1` for `avc1.640028`. */
+private val String?.family: String?
+    get() = FAMILY.find(orEmpty())?.value
+
+/** YouTube has VP9 as `vp9` and as `vp09.00.40.08`. */
+private val FAMILY = Regex("""^(vp|(?!none$)[\w-]{2,})""")
+
+/** A pattern for all IDs that differ from this one only in their numbers. */
+private fun String.withAnyNumbers(): String =
+    replace(Regex("""\d+|\W""")) { if (it.value.first().isDigit()) """\d+""" else "." }
+
+/**
  * Whether yt-dlp takes the same formats for both.
  *
  * @param isSoundOnly whether the website has no picture. Then somebody who asks for a video gets

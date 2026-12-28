@@ -23,6 +23,7 @@ import app.brokoli5191.selkie.download.TestQueue
 import app.brokoli5191.selkie.download.WIFI
 import app.brokoli5191.selkie.download.YtDlpArguments
 import app.brokoli5191.selkie.download.failure
+import app.brokoli5191.selkie.download.toSelector
 import app.brokoli5191.selkie.engine.ProcessOutput
 import app.brokoli5191.selkie.errors.ErrorCategory
 import app.brokoli5191.selkie.errors.Remedy
@@ -866,7 +867,7 @@ class SheetViewModelTest {
         viewModel.download(FormatChoice(listOf(sound), title = "Puffins"))
 
         val preferences = (tasks.single().job as Task.Job.Media).preferences
-        assertEquals("140", preferences.formatId)
+        assertEquals(listOf(sound).toSelector(), preferences.formatId)
         assertEquals("Puffins", preferences.title)
         assertEquals(MediaType.Audio, preferences.type)
         assertTrue(state.isDone)

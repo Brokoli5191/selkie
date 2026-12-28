@@ -21,7 +21,10 @@ data class DownloadPreferences(
     val preferOriginalAudio: Boolean = true,
     /** A value for `-S` that the user typed in, used as it is. */
     val customSorting: String = "",
-    /** Formats that were picked by hand, for example `137+140`. They beat everything above. */
+    /**
+     * Formats that were picked by hand, as yt-dlp's `-f` takes them, for example `137+140`. They
+     * beat everything above.
+     */
     val formatId: String = "",
     val keepAllAudioTracks: Boolean = false,
 
