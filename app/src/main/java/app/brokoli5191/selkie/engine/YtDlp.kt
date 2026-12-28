@@ -26,13 +26,15 @@ class PythonYtDlp(
         onLine: (String) -> Boolean,
     ): ProcessOutput {
         prepare()
-        val command = listOf(runtime.python, runtime.ytDlp.path) + helpers() + arguments
+        val command = start(runtime.ytDlp) + helpers() + arguments
         return gate.use { processes.run(command, runtime.environment, onLine = onLine) }
     }
 
     /** Starts another yt-dlp file than the one in use. */
     suspend fun tryOut(candidate: File): ProcessOutput =
-        processes.run(listOf(runtime.python, candidate.path, "--version"), runtime.environment)
+        processes.run(start(candidate) + "--version", runtime.environment)
+
+    private fun start(ytDlp: File) = listOf(runtime.python, runtime.starter.path, ytDlp.path)
 
     private fun helpers(): List<String> =
         listOf(

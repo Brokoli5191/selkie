@@ -36,7 +36,12 @@ internal val FFMPEG = listOf("ffmpeg", "-v", "error", "-y")
 
 /** The yt-dlp that comes with the app. */
 internal val YT_DLP
-    get() = listOf("python3", System.getProperty("ytDlp")!!, "--ignore-config", "--no-cache-dir")
+    get() = startYtDlp(File(System.getProperty("ytDlp")!!))
+
+/** Starts yt-dlp like the app does. */
+internal fun startYtDlp(file: File): List<String> =
+    listOf("python3", "src/main/res/raw/start_yt_dlp.py", file.path) +
+        listOf("--ignore-config", "--no-cache-dir")
 
 /** The machine may have a proxy of its own, which cannot reach a server in a test. */
 internal val WITHOUT_PROXY = mapOf("no_proxy" to "127.0.0.1", "NO_PROXY" to "127.0.0.1")

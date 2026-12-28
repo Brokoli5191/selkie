@@ -157,15 +157,11 @@ class YtDlpArgumentsTest {
     }
 
     @Test
-    fun `yt-dlp takes one fragment after the other if it may leave some out`() {
-        val connection = ConnectionSettings(concurrentFragments = 8, maxRate = 500)
-
-        val command = download(connection = connection, allowsGaps = true)
+    fun `yt-dlp does not wait for a part that the website does not have`() {
+        val command = download(allowsGaps = true)
 
         assertFalse("--abort-on-unavailable-fragments" in command)
-        assertFalse("--concurrent-fragments" in command)
         assertEquals("http:linear=1:5", command.valueOf("--retry-sleep"))
-        assertEquals("500K", command.valueOf("--limit-rate"))
     }
 
     @Test

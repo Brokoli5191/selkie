@@ -6,6 +6,10 @@ import app.brokoli5191.selkie.gallery.GalleryDlArguments
 import java.io.File
 import java.net.InetAddress
 import java.util.concurrent.CopyOnWriteArrayList
+import java.util.concurrent.TimeUnit
+import java.util.zip.ZipEntry
+import java.util.zip.ZipFile
+import java.util.zip.ZipOutputStream
 import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
@@ -45,6 +49,9 @@ class RealFragmentsTest {
     /** The connection breaks behind this many bytes of the video in one piece. */
     @Volatile private var end = Int.MAX_VALUE
 
+    private var program = YT_DLP
+    private var options = emptyList<String>()
+
     private val library by lazy {
         FakeMediaLibrary(File(temporary.root, "staging"), File(temporary.root, "saved"))
     }
@@ -55,7 +62,7 @@ class RealFragmentsTest {
     private val processes = realProcesses()
     private val ytDlp = FakeYtDlp { arguments, onLine ->
         // Without the pauses between its attempts. They would take a minute and a half.
-        val command = YT_DLP + arguments.map { it.replace("linear=1:5", "0") }
+        val command = program + options + arguments.map { it.replace("linear=1:5", "0") }
         processes.run(command, WITHOUT_PROXY, onLine = onLine)
     }
     private val lookup by lazy {
@@ -84,6 +91,8 @@ class RealFragmentsTest {
         }
         val gone = MockResponse().setSocketPolicy(SocketPolicy.DISCONNECT_AFTER_REQUEST)
         if (number in unreachable) return gone
+        // By then all fragments are there that can be reached.
+        if (name == KEY) return MockResponse().setBody(KEY).setHeadersDelay(1, TimeUnit.SECONDS)
         val content = File(videos.root, name).readBytes()
         val response = MockResponse().addHeader("Accept-Ranges", "bytes")
         if (name != WHOLE) return response.setBody(Buffer().write(content))
@@ -177,6 +186,80 @@ class RealFragmentsTest {
         assertEquals(8.0, download().seconds(), 0.3)
     }
 
+    /** The unfinished file of the video or its count. */
+    private fun part(ending: String) =
+        library.staging("1", hidden = false).parts.listFiles()!!.single {
+            it.name.endsWith(ending)
+        }
+
+    @Test
+    fun `yt-dlp counts only what is in the video`() {
+        // The only encryption that yt-dlp can do on every computer.
+        options = listOf("--extractor-args", "generic:hls_key=${url(KEY)}")
+        unreachable = setOf(1)
+
+        assertEquals(ErrorCategory.Network, download(ENCRYPTED).error())
+
+        unreachable = emptySet()
+        requests.clear()
+        assertEquals(80, download(ENCRYPTED).pictures())
+        assertEquals("only what was missing", listOf(1), fragments())
+    }
+
+    @Test
+    fun `a video does not have twice what was not counted any more`() {
+        unreachable = setOf(5)
+        assertEquals(ErrorCategory.Network, download().error())
+        part(".part").appendBytes(File(videos.root, "clip5.ts").readBytes())
+
+        unreachable = emptySet()
+        assertEquals(80, download().pictures())
+    }
+
+    @Test
+    fun `a video without a count begins anew`() {
+        unreachable = setOf(5)
+        assertEquals(ErrorCategory.Network, download().error())
+        part(".ytdl").writeText("")
+
+        unreachable = emptySet()
+        assertEquals(80, download().pictures())
+    }
+
+    // An update can bring one at any time.
+    @Test
+    fun `so does a video if yt-dlp counts in a new way`() {
+        program = startYtDlp(newYtDlp())
+        unreachable = setOf(5)
+        assertEquals(ErrorCategory.Network, download().error())
+
+        unreachable = emptySet()
+        requests.clear()
+        assertEquals(80, download().pictures())
+        assertEquals((0..5).toList(), fragments())
+    }
+
+    /** The yt-dlp that comes with the app, but somebody has worked on its count. */
+    private fun newYtDlp(): File {
+        val file = temporary.newFile("yt-dlp")
+        val function = "    def _append_fragment(self, ctx, frag_content):\n"
+        ZipFile(System.getProperty("ytDlp")!!).use { old ->
+            ZipOutputStream(file.outputStream()).use { new ->
+                for (entry in old.entries()) {
+                    var content = old.getInputStream(entry).readBytes()
+                    if (entry.name == "yt_dlp/downloader/fragment.py") {
+                        val text = content.decodeToString()
+                        assertTrue(function in text)
+                        content = text.replace(function, "$function        # New\n").toByteArray()
+                    }
+                    new.putNextEntry(ZipEntry(entry.name))
+                    new.write(content)
+                }
+            }
+        }
+        return file
+    }
+
     /** The numbers of the fragments that somebody has asked for. */
     private fun fragments() =
         requests.mapNotNull { NUMBER.find(it)?.value?.toInt() }.distinct().sorted()
@@ -230,6 +313,10 @@ class RealFragmentsTest {
         const val LIST = "clip.m3u8"
         const val WHOLE = "whole.mp4"
 
+        /** The same video as in the list, but smaller. */
+        const val ENCRYPTED = "encrypted.m3u8"
+        const val KEY = "sixteen-letters!"
+
         /** In front of the ending, `clip3.ts` for example. */
         val NUMBER = Regex("""\d+(?=\.ts$)""")
 
@@ -243,6 +330,10 @@ class RealFragmentsTest {
                     listOf("-c:v", "mpeg2video", "-g", "10")
             val list = listOf("-f", "hls", "-hls_time", "1", "-hls_list_size", "0")
             start(FFMPEG + picture + list + File(videos.root, LIST).path)
+            val key = File(videos.root, KEY).apply { writeText(KEY) }
+            val keyInfo = File(videos.root, "key.txt").apply { writeText("$KEY\n$key\n") }
+            val small = listOf("-s", "64x36", "-hls_key_info_file", keyInfo.path)
+            start(FFMPEG + picture + small + list + File(videos.root, ENCRYPTED).path)
             // With the index first, so that it does not need the end of the file.
             start(FFMPEG + picture + listOf("-movflags", "+faststart", "${videos.root}/$WHOLE"))
         }

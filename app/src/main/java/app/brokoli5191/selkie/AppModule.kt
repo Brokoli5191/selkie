@@ -124,7 +124,7 @@ fun appModule(context: Context, scope: CoroutineScope): Module = module {
     single<ProcessRunner> { SystemProcessRunner() }
     single { YtDlpGate() }
     single { InstalledYtDlp(get<PythonRuntime>().ytDlp) }
-    single { EngineSetup { unpackEngine(context, ytDlp = get()) } }
+    single { EngineSetup { unpackEngine(context, get(), get()) } }
     single {
         PythonYtDlp(
             processes = get(),

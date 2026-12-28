@@ -26,6 +26,9 @@ class PythonRuntime(nativeLibraries: File, packages: File, val ytDlp: File, temp
     val quickJs: String = File(nativeLibraries, "libqjs.so").path
     val certificates: String = File(packages, "python/usr/etc/tls/cert.pem").path
 
+    /** The script that yt-dlp is started with. [unpackEngine] puts it there. */
+    val starter = File(ytDlp.parentFile, "start_yt_dlp.py")
+
     val environment: Map<String, String> = run {
         val home = File(packages, "python/usr").path
         val libraries =

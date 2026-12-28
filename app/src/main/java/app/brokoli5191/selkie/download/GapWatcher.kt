@@ -14,8 +14,11 @@ internal class GapWatcher {
     private var fragments = 0
     private var missing = 0
 
-    /** What failed last is not there at all, so it was not the connection. */
-    private var isGone = false
+    /**
+     * The numbers of the fragments that are not there at all, so it was not the connection. ffmpeg
+     * loads one after the other and gives no number for what has failed.
+     */
+    private val gone = mutableSetOf<String?>()
 
     /** @throws GapException as soon as the rest is not worth having */
     fun follow(line: String) {
@@ -23,11 +26,13 @@ internal class GapWatcher {
             fragments = it.groupValues[1].toInt()
             missing = 0
         }
-        if (ERROR.containsMatchIn(line)) isGone = GONE.containsMatchIn(line)
+        val number = NUMBER.find(line)?.groupValues?.get(1)
+        if (ERROR.containsMatchIn(line)) {
+            if (GONE.containsMatchIn(line)) gone += number else gone -= number
+        }
         if (BROKEN_OFF.containsMatchIn(line)) throw GapException(ErrorCategory.Network, line)
         if (!SKIPPED.containsMatchIn(line)) return
-        if (!isGone) throw GapException(ErrorCategory.Network, line)
-        isGone = false
+        if (!gone.remove(number)) throw GapException(ErrorCategory.Network, line)
         missing++
         // Links that have become too old would leave out everything from here on. ffmpeg does not
         // say how many fragments there are.
@@ -44,17 +49,12 @@ internal class GapWatcher {
         fun lacksFragment(stderr: String): Boolean =
             stderr.lineSequence().any { "Giving up after" in it && GONE.containsMatchIn(it) }
 
-        /**
-         * Whether yt-dlp has closed the unfinished file while it was still adding to it. Then it
-         * counts a fragment that is not in there.
-         */
-        fun hasLostCount(stderr: String): Boolean = "closed file" in stderr
-
         /** Among so many fragments, one more may be missing. */
         private const val ENOUGH = 50
 
         private val TOTAL = Regex("""^\[\w+] Total fragments: (\d+)""")
         private val ERROR = Regex("""^\[[^\]]+] (?:Got error: |HTTP error \d)""")
+        private val NUMBER = Regex("""^\[download].* (?:Retrying|Skipping) fragment (\d+) """)
 
         /** Not if a login is missing or if it was too much at once. */
         private val GONE = Regex("""HTTP [Ee]rror 4(?!01|07|08|25|29)\d\d\b""")

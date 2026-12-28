@@ -154,9 +154,7 @@ class MediaRunner(
                     allowsGaps = allowsGaps,
                 )
             try {
-                val output = ytDlp.run(command, ::follow)
-                if (GapWatcher.hasLostCount(output.stderr)) staging.clearParts()
-                output
+                ytDlp.run(command, ::follow)
             } catch (e: GapException) {
                 log.add("[selkie] A part of the video is missing, stopping here")
                 gap = e

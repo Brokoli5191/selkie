@@ -506,22 +506,6 @@ class MediaRunnerTest {
     }
 
     @Test
-    fun `begins anew if yt-dlp has lost count of the fragments`() = runTest {
-        val runner = runner {
-            announce(video())
-            leaveParts()
-            fail(
-                "ERROR: [download] Got error: ('Connection aborted.', TimeoutError()). " +
-                    "Giving up after 10 retries",
-                "ERROR: write to closed file",
-            )
-        }
-
-        assertEquals(ErrorCategory.Network, runner.run().error().category)
-        assertEquals(emptyList<String>(), parts())
-    }
-
-    @Test
     fun `keeps what there is of a video if the connection breaks`() = runTest {
         val runner = runner {
             announce(video())

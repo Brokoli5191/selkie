@@ -106,14 +106,10 @@ class YtDlpArguments(private val certificates: String, private val decodesAv1: (
         if (extractor != null) this += listOf("--use-extractors", "$extractor,end")
 
         addConnection(connection)
-        if (allowsGaps) {
-            // With several connections, yt-dlp mixes up the fragments around a missing one.
-            addTransfer(connection.copy(concurrentFragments = 1))
-        } else {
-            addTransfer(connection)
+        addTransfer(connection)
+        if (!allowsGaps) {
             this += "--abort-on-unavailable-fragments"
-            // The other connections need the time for the fragments before the one that fails.
-            // yt-dlp can lose one of them if it gives up any sooner.
+            // Otherwise there is no need to wait, because the first attempt has done that.
             this += listOf("--retry-sleep", "fragment:$PAUSES")
         }
         connection.archive

@@ -3,6 +3,7 @@ package app.brokoli5191.selkie.engine
 import android.content.Context
 import app.brokoli5191.selkie.BuildConfig
 import app.brokoli5191.selkie.R
+import app.brokoli5191.selkie.storage.writeAtomically
 import com.yausername.aria2c.Aria2c
 import com.yausername.ffmpeg.FFmpeg
 import com.yausername.youtubedl_android.YoutubeDL
@@ -56,11 +57,19 @@ class EngineSetup(private val unpack: suspend () -> Unit) {
  * Unpacks Python, ffmpeg, aria2c and yt-dlp, about 130 MB. There is something to do at the first
  * start and after an update of the app that brings new ones.
  */
-suspend fun unpackEngine(context: Context, ytDlp: InstalledYtDlp) =
+suspend fun unpackEngine(context: Context, runtime: PythonRuntime, ytDlp: InstalledYtDlp) =
     withContext(Dispatchers.IO) {
         YoutubeDL.init(context)
         FFmpeg.init(context)
         Aria2c.init(context)
+        val starter =
+            context.resources.openRawResource(R.raw.start_yt_dlp).use {
+                it.readBytes().decodeToString()
+            }
+        // There may be no space left for a second copy.
+        if (runCatching { runtime.starter.readText() }.getOrNull() != starter) {
+            runtime.starter.writeAtomically(starter)
+        }
         ytDlp.replaceIfOlder(BuildConfig.YT_DLP_VERSION) {
             context.resources.openRawResource(R.raw.ytdlp)
         }

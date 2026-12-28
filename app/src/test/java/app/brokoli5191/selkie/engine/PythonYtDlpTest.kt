@@ -41,8 +41,8 @@ class PythonYtDlpTest {
         ytDlp.run(listOf("--dump-json", "https://example.invalid"))
 
         assertEquals(
-            listOf("/native/libpython.so", "/engine/yt-dlp"),
-            processes.commands[0].take(2),
+            listOf("/native/libpython.so", "/engine/start_yt_dlp.py", "/engine/yt-dlp"),
+            processes.commands[0].take(3),
         )
         assertEquals(runtime.environment, processes.environments.single())
     }
@@ -154,8 +154,8 @@ class PythonYtDlpTest {
 
         assertEquals("2026.12.12", ytDlp.tryOut(File("/cache/candidate")).stdout)
 
-        val expected = listOf("/native/libpython.so", "/cache/candidate", "--version")
-        assertEquals(expected, processes.commands.last())
+        val start = listOf("/native/libpython.so", "/engine/start_yt_dlp.py")
+        assertEquals(start + "/cache/candidate" + "--version", processes.commands.last())
         assertEquals(runtime.environment, processes.environments.last())
         download.cancel()
     }

@@ -64,9 +64,13 @@ library, ffmpeg and aria2c are unpacked to `noBackupFilesDir/youtubedl-android/p
 `EngineSetup`. The environment is the one `YoutubeDL.executeImpl` sets up: `LD_LIBRARY_PATH`,
 `SSL_CERT_FILE`, `PYTHONHOME`, `HOME`, `TMPDIR`, `PATH`.
 
-- yt-dlp: `libpython.so <noBackupFilesDir>/youtubedl-android/yt-dlp/yt-dlp <arguments>`. Never call
-  `YoutubeDL.execute()` of the library. All calls go through `YtDlp`, which holds the `YtDlpGate`, so
-  an update cannot swap the file under a running process.
+- yt-dlp: `libpython.so start_yt_dlp.py yt-dlp <arguments>`, both files are in
+  `<noBackupFilesDir>/youtubedl-android/yt-dlp`. Never call `YoutubeDL.execute()` of the library. All
+  calls go through `YtDlp`, which holds the `YtDlpGate`, so an update cannot swap the file under a
+  running process.
+- `start_yt_dlp.py` (`res/raw`) makes yt-dlp go on with a video in fragments exactly where it has
+  stopped. It knows the functions that it replaces by their checksums. If `RealFragmentsTest` fails
+  after an update of the bundled yt-dlp, look at what has changed in its `downloader/fragment.py`.
 - stdout and stderr are read separately. The error matcher needs the complete stderr, so never pass
   `--no-warnings` or `-q`.
 - gallery-dl: `libpython.so -m gallery_dl --config-ignore --no-input --no-colors <arguments>` with

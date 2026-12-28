@@ -46,6 +46,19 @@ class GapWatcherTest {
     // yt-dlp
 
     @Test
+    fun `several connections can fail at the same time`() {
+        val (first, withoutFirst) = withoutFragment(5, NOT_FOUND)
+        val (second, withoutSecond) = withoutFragment(6, NOT_FOUND)
+        val (broken, withoutBroken) = withoutFragment(6, "The read operation timed out")
+
+        assertNull(follow(listOf(total(800), first, second, withoutFirst, withoutSecond)))
+        assertEquals(
+            ErrorCategory.Network,
+            follow(listOf(total(800), broken, first, withoutFirst, withoutBroken)),
+        )
+    }
+
+    @Test
     fun `a gap because of the connection is one too many`() {
         val broken =
             "('Connection aborted.', RemoteDisconnected('Remote end closed connection without " +
@@ -167,15 +180,6 @@ class GapWatcherTest {
         assertFalse(
             GapWatcher.lacksFragment("ERROR: unable to download video data: $NOT_FOUND\n"),
         )
-    }
-
-    @Test
-    fun `an unfinished file is worth nothing if yt-dlp has lost count`() {
-        val traceback = "Traceback (most recent call last):\nValueError: write to closed file\n"
-
-        assertTrue(GapWatcher.hasLostCount("ERROR: write to closed file\n"))
-        assertTrue(GapWatcher.hasLostCount(traceback))
-        assertFalse(GapWatcher.hasLostCount("ERROR: fragment 8 not found, unable to continue\n"))
     }
 
     private companion object {
