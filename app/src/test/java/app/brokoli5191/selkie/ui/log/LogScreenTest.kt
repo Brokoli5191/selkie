@@ -22,6 +22,7 @@ import androidx.compose.ui.test.swipeUp
 import app.brokoli5191.selkie.download.Progress
 import app.brokoli5191.selkie.download.Task
 import app.brokoli5191.selkie.download.TaskState
+import app.brokoli5191.selkie.errors.ErrorCategory
 import app.brokoli5191.selkie.ui.Finger
 import app.brokoli5191.selkie.ui.Samples
 import app.brokoli5191.selkie.ui.component.DoubleTapsCountOnce
@@ -236,6 +237,15 @@ class LogScreenTest {
         listOf("Cancel download", "Retry", "Resume").forEach {
             compose.onNodeWithText(it).assertDoesNotExist()
         }
+    }
+
+    @Test
+    fun `there is no other try against copy protection`() {
+        task = Samples.failed.copy(state = TaskState.Failed(Samples.error(ErrorCategory.Drm)))
+        show()
+
+        compose.onNodeWithText("Copy protection").assertIsDisplayed()
+        compose.onNodeWithText("Retry").assertDoesNotExist()
     }
 
     @Test

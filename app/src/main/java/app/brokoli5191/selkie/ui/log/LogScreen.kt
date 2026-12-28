@@ -57,6 +57,7 @@ import app.brokoli5191.selkie.download.Task
 import app.brokoli5191.selkie.download.TaskError
 import app.brokoli5191.selkie.download.TaskState
 import app.brokoli5191.selkie.errors.Remedy
+import app.brokoli5191.selkie.errors.isFinal
 import app.brokoli5191.selkie.errors.remedy
 import app.brokoli5191.selkie.service.text
 import app.brokoli5191.selkie.service.title
@@ -268,6 +269,7 @@ private fun TaskAction(task: Task, actions: LogActions, modifier: Modifier) {
     val state = task.state
     when {
         state is TaskState.Completed -> {}
+        state is TaskState.Failed && state.error.category.isFinal -> {}
         state is TaskState.Failed -> {
             val retry = stringResource(R.string.retry)
             val icon = R.drawable.ic_refresh
