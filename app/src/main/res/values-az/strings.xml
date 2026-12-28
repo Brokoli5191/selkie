@@ -89,4 +89,5 @@
     <string name="restore_add">Əlavə et</string>
     <string name="archive_title">Yükləmə arxivi</string>
     <string name="backup_history">Yükləmə Tarixçəsi</string>
+    <string name="app_update_look">Yeniləmələr üçün yoxla</string>
 </resources>

@@ -26,4 +26,5 @@
     <string name="credits">Créditos</string>
     <string name="best_quality">Mellor calidade</string>
     <string name="downloads_title">Descargas</string>
+    <string name="download_finish_notification">Descarga finalizada</string>
 </resources>

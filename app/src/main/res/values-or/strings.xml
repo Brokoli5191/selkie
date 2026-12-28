@@ -13,4 +13,5 @@
     <string name="download">ଡାଉନଲୋଡ୍</string>
     <string name="fetch_info_error_msg">ଭିଡିଓ ସୂଚନା ଆହରଣ କରିପାରିଲା ନାହିଁ</string>
     <string name="language">ଭାଷା ଦେଖାନ୍ତୁ</string>
+    <string name="download_finish_notification">ଡାଉନଲୋଡ୍ ସମ୍ପୂର୍ଣ୍ଣ ହେଲା</string>
 </resources>

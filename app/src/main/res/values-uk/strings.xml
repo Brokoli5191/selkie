@@ -92,4 +92,5 @@
     <string name="restore_add">Додати</string>
     <string name="archive_title">Архів завантажень</string>
     <string name="backup_history">Історія завантажень</string>
+    <string name="app_update_look">Перевірити наявність оновлень</string>
 </resources>

@@ -88,4 +88,5 @@
     <string name="downloads_title">Unduhan</string>
     <string name="restore_add">Tambahkan</string>
     <string name="backup_history">Riwayat pengunduhan</string>
+    <string name="app_update_look">Periksa pembaruan</string>
 </resources>

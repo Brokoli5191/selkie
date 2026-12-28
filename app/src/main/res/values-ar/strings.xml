@@ -93,4 +93,5 @@
     <string name="restore_add">إضافة</string>
     <string name="archive_title">أرشيف التحميل</string>
     <string name="backup_history">سجل التنزيلات</string>
+    <string name="app_update_look">البحث عن تحديثات</string>
 </resources>

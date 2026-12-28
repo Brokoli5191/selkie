@@ -89,4 +89,5 @@
     <string name="restore_add">新增</string>
     <string name="archive_title">下載封存</string>
     <string name="backup_history">下載歷史記錄</string>
+    <string name="app_update_look">檢查更新</string>
 </resources>

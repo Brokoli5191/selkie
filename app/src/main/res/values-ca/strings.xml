@@ -80,4 +80,5 @@
     <string name="search">Cerca</string>
     <string name="downloads_title">Baixades</string>
     <string name="restore_add">Afegeix</string>
+    <string name="app_update_look">Comprova si hi ha actualitzacions</string>
 </resources>

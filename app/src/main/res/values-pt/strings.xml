@@ -91,4 +91,5 @@
     <string name="restore_add">Adicionar</string>
     <string name="archive_title">Arquivo de descarga</string>
     <string name="backup_history">Histórico de descargas</string>
+    <string name="app_update_look">Verificar se há actualizações</string>
 </resources>

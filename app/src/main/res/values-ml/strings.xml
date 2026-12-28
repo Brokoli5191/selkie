@@ -88,4 +88,5 @@
     <string name="downloads_title">ഡൗൺലോഡുകൾ</string>
     <string name="restore_add">ചേർക്കുക</string>
     <string name="backup_history">ഡൗൺലോഡ് ചരിത്രം</string>
+    <string name="app_update_look">അപ് ഡേറ്റുകൾ ഉണ്ടോ എന്ന് പരിശോധിക്കുക</string>
 </resources>

@@ -26,4 +26,5 @@
     <string name="close">बंद</string>
     <string name="open_settings">सेटिंग्ज उघडा</string>
     <string name="downloads_title">डाउनलोड</string>
+    <string name="download_finish_notification">डाउनलोड पूर्ण झाले</string>
 </resources>

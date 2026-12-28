@@ -84,4 +84,5 @@
     <string name="downloads_title">Tải xuống</string>
     <string name="restore_add">Thêm</string>
     <string name="backup_history">Lịch sử tải xuống</string>
+    <string name="app_update_look">Kiểm tra cập nhật</string>
 </resources>

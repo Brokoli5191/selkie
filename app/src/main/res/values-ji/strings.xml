@@ -15,4 +15,6 @@
     <string name="back">צירוק</string>
     <string name="off">אויסגעלאשן</string>
     <string name="downloads_title">דאַונלאָודז</string>
+    <string name="cancel">ביטול</string>
+    <string name="download_finish_notification">אראפקאפיע פאַרטיק</string>
 </resources>

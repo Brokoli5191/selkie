@@ -89,4 +89,5 @@
     <string name="downloads_title">Downloads</string>
     <string name="restore_add">Adicionar</string>
     <string name="backup_history">Histórico de downloads</string>
+    <string name="app_update_look">Buscar atualizações</string>
 </resources>

@@ -86,4 +86,5 @@
     </plurals>
     <string name="restore_add">เพิ่ม</string>
     <string name="backup_history">ประวัติการดาวน์โหลด</string>
+    <string name="app_update_look">ตรวจสอบการอัพเดท</string>
 </resources>

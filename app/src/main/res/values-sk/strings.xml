@@ -14,4 +14,6 @@
     <string name="back">Späť</string>
     <string name="video">Video</string>
     <string name="credits">Poďakovanie</string>
+    <string name="cancel">Zrušiť</string>
+    <string name="download_finish_notification">Sťahovanie je dokončené</string>
 </resources>

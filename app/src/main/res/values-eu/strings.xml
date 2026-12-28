@@ -20,4 +20,5 @@
     <string name="error_copied">Errorea paperzorroan kopiatu da</string>
     <string name="paste">Esteka itsatsi</string>
     <string name="downloads_title">Deskargak</string>
+    <string name="download_finish_notification">Deskarga amaituta</string>
 </resources>

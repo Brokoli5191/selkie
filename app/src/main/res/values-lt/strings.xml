@@ -27,4 +27,6 @@
         <item quantity="other">%d vaizdo įrašų</item>
     </plurals>
     <string name="downloads_title">Atsisiuntimai</string>
+    <string name="app_update_look">Tikrinti, ar yra naujinimų</string>
+    <string name="download_finish_notification">Baigtas atsisiuntimas</string>
 </resources>

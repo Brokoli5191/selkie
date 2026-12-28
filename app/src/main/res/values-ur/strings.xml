@@ -4,4 +4,5 @@
     <string name="create_thumbnail">تھمبنیل محفوظ کریں</string>
     <string name="settings">سیٹنگ</string>
     <string name="download">ڈاؤنلوڈ</string>
+    <string name="download_finish_notification">ڈاؤن لوڈ مکمل</string>
 </resources>

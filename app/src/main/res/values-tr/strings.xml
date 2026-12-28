@@ -87,4 +87,5 @@
     <string name="trouble_shooting">Sorun giderme</string>
     <string name="restore_add">Ekle</string>
     <string name="backup_history">İndirme geçmişi</string>
+    <string name="app_update_look">Güncellemeleri denetle</string>
 </resources>

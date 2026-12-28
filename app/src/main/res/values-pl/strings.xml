@@ -80,4 +80,5 @@
     <string name="proceed">Kontynuuj</string>
     <string name="restore_add">Dodaj</string>
     <string name="backup_history">Historia pobrań</string>
+    <string name="app_update_look">Sprawdź aktualizacje</string>
 </resources>

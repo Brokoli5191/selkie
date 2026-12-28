@@ -91,4 +91,5 @@
     <string name="restore_add">Додај</string>
     <string name="archive_title">Архива преузимања</string>
     <string name="backup_history">Историја преузимања</string>
+    <string name="app_update_look">Провера ажурирања</string>
 </resources>

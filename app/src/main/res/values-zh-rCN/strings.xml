@@ -88,4 +88,5 @@
     <string name="restore_add">添加</string>
     <string name="archive_title">下载存档</string>
     <string name="backup_history">下载历史</string>
+    <string name="app_update_look">检查更新</string>
 </resources>

@@ -43,4 +43,5 @@
     <string name="status_fetching_video_info">Informatie aan het ophalen</string>
     <string name="status_downloading">Aan het downloaden</string>
     <string name="downloads_title">Downloads</string>
+    <string name="app_update_look">Controleer op updates</string>
 </resources>

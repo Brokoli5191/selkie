@@ -87,4 +87,5 @@
     <string name="delete">Устгах</string>
     <string name="restore_add">Нэмэх</string>
     <string name="backup_history">Татаж авах түүх</string>
+    <string name="app_update_look">Шинэчлэлт байгаа эсэхийг шалгана уу</string>
 </resources>

@@ -65,4 +65,5 @@
     <string name="show_logs">Vis log</string>
     <string name="downloads_title">Nedlastninger</string>
     <string name="restore_add">Tilføj</string>
+    <string name="app_update_look">Søg efter opdateringer</string>
 </resources>
