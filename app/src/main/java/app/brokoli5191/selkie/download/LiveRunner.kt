@@ -7,12 +7,9 @@ import app.brokoli5191.selkie.storage.MediaLibrary
 import kotlin.time.Duration.Companion.seconds
 import kotlin.time.TimeMark
 import kotlin.time.TimeSource
-import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.async
 import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
-import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.launch
 
 /**
@@ -64,29 +61,24 @@ class LiveRunner(
         }
     }
 
-    /** Returns null if somebody has stopped the stream and there is something to save. */
+    /** Returns null if somebody has stopped the stream and what there is has not been saved yet. */
     private suspend fun untilStopped(
         updates: TaskRunner.Updates,
         work: suspend () -> TaskRunner.Result,
     ): TaskRunner.Result? = coroutineScope {
-        val recording = async { work() }
+        var end: Result<TaskRunner.Result>? = null
+        val recording = launch { end = runCatching { work() } }
         var isStopped = false
         val watcher = launch {
             updates.awaitStop()
             isStopped = true
             recording.cancel()
         }
-        val result =
-            try {
-                recording.await()
-            } catch (e: CancellationException) {
-                // The whole task may be canceled.
-                ensureActive()
-                if (isStopped) null else throw e
-            }
+        recording.join()
         watcher.cancelAndJoin()
-        // It can have broken off in the very moment in which somebody has stopped it.
-        result.takeUnless { isStopped && it is TaskRunner.Result.Failed }
+        // In the very moment in which somebody stops it, it can have broken off, but it can also be
+        // over and on its way to the folder of the user.
+        if (isStopped) end?.getOrNull() as? TaskRunner.Result.Completed else end?.getOrThrow()
     }
 
     /** Knows the stream even when the website does not know it any more. */

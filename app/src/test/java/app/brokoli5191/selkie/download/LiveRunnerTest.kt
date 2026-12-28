@@ -11,6 +11,7 @@ import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.delay
@@ -19,6 +20,7 @@ import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.currentTime
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.testTimeSource
+import kotlinx.coroutines.withContext
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
@@ -152,6 +154,23 @@ class LiveRunnerTest {
             record(10.seconds)
             updates.stop()
             broken
+        }
+
+        assertEquals(mapOf("Stream.mp4" to "part 1"), result.saved())
+    }
+
+    @Test
+    fun `it may be over and just be saved`() = runTest {
+        launch {
+            delay(10.seconds)
+            updates.stop()
+        }
+
+        val result = runStream {
+            record(9.seconds)
+            // An SD card is slow.
+            withContext(NonCancellable) { delay(5.seconds) }
+            finish()
         }
 
         assertEquals(mapOf("Stream.mp4" to "part 1"), result.saved())
