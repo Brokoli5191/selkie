@@ -7,6 +7,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import app.brokoli5191.selkie.download.Task
+import app.brokoli5191.selkie.download.TaskError
+import app.brokoli5191.selkie.download.TaskState
+import app.brokoli5191.selkie.errors.ErrorCategory
 import app.brokoli5191.selkie.ui.Samples
 import app.brokoli5191.selkie.ui.component.experimental.Sheet
 import app.brokoli5191.selkie.ui.nobody
@@ -29,10 +32,24 @@ class DetailsTest {
         }
     }
 
+    private fun failed(error: TaskError) = Samples.failed.copy(state = TaskState.Failed(error))
+
     @Test
     fun `calls the codec by its usual name`() {
         show(Samples.running)
 
         compose.onNodeWithText("1080p, VP9, webm").assertExists()
+    }
+
+    @Test
+    fun `offers another try unless that cannot help`() {
+        show(failed(Samples.error(ErrorCategory.StorageFull)))
+        compose.onNodeWithText("Retry").assertExists()
+
+        task = failed(Samples.error(ErrorCategory.Drm))
+        compose.waitForIdle()
+        compose.onNodeWithText("Copy protection").assertExists()
+        compose.onNodeWithText("Retry").assertDoesNotExist()
+        compose.onNodeWithText("Show log").assertExists()
     }
 }

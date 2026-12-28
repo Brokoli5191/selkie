@@ -57,3 +57,7 @@ val ErrorCategory.remedy: Remedy?
             ErrorCategory.NoVideoInPost,
             ErrorCategory.DoesNotStart -> null
         }
+
+/** Whether it ends the same way every time. Everything else can go well with another try. */
+val ErrorCategory.isFinal: Boolean
+    get() = this == ErrorCategory.Drm

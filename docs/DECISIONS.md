@@ -192,7 +192,7 @@ Technology
 
 ## Milestone 7: folders by type, errors in plain language, self-healing
 
-- An error offers one button, the one that helps. Everything else, also trying again, is a row below it. Without anything that helps there is no button.
+- An error offers one button, the one that helps. Everything else, also trying again, is a row below it. Without anything that helps there is no button. With copy protection the row for another try is missing as well, because that ends the same way.
 - The patterns that recognize an error come from the sources of yt-dlp. If it reports several errors with different causes, the result is "unknown". Only a full storage or an unusable folder counts for the whole download.
 - Six categories are not in the list of the task: no access to the own network, a post without a video, a playlist, a program that does not start, and things that are on the phone or in the download archive already. Each of them would otherwise be unknown although Selkie knows better.
 - "Not available" does not say whether a video is private or deleted, because websites answer both with the same words.

@@ -6,6 +6,7 @@ import androidx.test.core.app.ApplicationProvider
 import app.brokoli5191.selkie.download.TaskError
 import app.brokoli5191.selkie.errors.ErrorCategory
 import app.brokoli5191.selkie.errors.Remedy
+import app.brokoli5191.selkie.errors.isFinal
 import app.brokoli5191.selkie.errors.remedy
 import java.util.Locale
 import org.junit.Assert.assertEquals
@@ -53,6 +54,11 @@ class ErrorTextsTest {
             ),
             ErrorCategory.entries.associateWith { it.remedy },
         )
+    }
+
+    @Test
+    fun `only against DRM another try is of no use`() {
+        assertEquals(listOf(ErrorCategory.Drm), ErrorCategory.entries.filter { it.isFinal })
     }
 
     @Test

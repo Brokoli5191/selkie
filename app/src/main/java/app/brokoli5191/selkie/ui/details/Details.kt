@@ -36,6 +36,7 @@ import app.brokoli5191.selkie.download.MediaStream
 import app.brokoli5191.selkie.download.Task
 import app.brokoli5191.selkie.download.TaskState
 import app.brokoli5191.selkie.errors.Remedy
+import app.brokoli5191.selkie.errors.isFinal
 import app.brokoli5191.selkie.history.HistoryEntry
 import app.brokoli5191.selkie.links.websiteName
 import app.brokoli5191.selkie.media.MediaType
@@ -209,7 +210,8 @@ fun TaskDetails(task: Task, actions: DetailsActions, sheet: SheetScope) {
         },
     ) {
         // Whatever the button above is good for need not be here once more.
-        if (state is TaskState.Failed && task.remedy != Remedy.Retry) {
+        val canRetry = state is TaskState.Failed && !state.error.category.isFinal
+        if (canRetry && task.remedy != Remedy.Retry) {
             action(sheet, R.string.retry, R.drawable.ic_refresh) { actions.restart(task) }
         }
         if (task.remedy != Remedy.ShowDetails) {
