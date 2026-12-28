@@ -8,14 +8,14 @@ You need the `arm64-v8a` APK of the newest release, Wi-Fi, mobile data, and an I
 you could do without. Instagram sometimes blocks accounts that are used with programs like these.
 
 If a download fails and it should not, tap it and then "Copy report". The report has the versions, the
-link and the output of the program, and it leaves out passwords and cookies. Put it into an
-[issue](https://github.com/Brokoli5191/selkie/issues).
+link and the output of the program, but no passwords and no cookies. If it already fails in the sheet,
+copy the details and the link. Put that into an [issue](https://github.com/Brokoli5191/selkie/issues).
 
 ## 0. The first start
 
-- [ ] Install the APK and open Selkie. Nothing in the first page looks cut off.
-- [ ] Allow "Notifications" and "Work in the background", and go on. The start page is empty and says
-      how to share a link.
+- [ ] Install the APK and open Selkie. Nothing on the first page is cut off.
+- [ ] Allow "Notifications" and "Work in the background", and tap "Start". The start page is empty and
+      says how to share a link.
 - [ ] Share a link right away. The sheet may say "Setting up Selkie" for a few seconds, and then it
       goes on.
 
@@ -56,7 +56,7 @@ check that items 2 and 3 work all the same.
 
 - [ ] Share such a post from the Instagram app. If Selkie says "Login required", tap "Sign in", log in
       on the page that opens and tap "Done". The sheet goes on by itself and shows the images.
-- [ ] Download them.
+- [ ] Download them. All of them are in the gallery.
 
 ## 6. Ten minutes with the screen off
 
@@ -71,12 +71,12 @@ check that items 2 and 3 work all the same.
 - [ ] Tap that. It goes on from where it was.
 - [ ] Turn on airplane mode. It says "Waiting for network". Turn airplane mode off again, and it goes
       on without you.
-- [ ] The finished video is as long as on its website, and it plays over the places where you have
+- [ ] The finished video is as long as on its website, and nothing is missing where you have
       interrupted it.
 
 ## 8. A backup with logins
 
-- [ ] Open Settings > Backup, turn on "Logins" and enter a password. Save the backup to Google Drive
+- [ ] Open Settings > Backup, tick "Logins" and enter a password. Save the backup to Google Drive
       or to a folder that stays when Selkie goes.
 - [ ] Uninstall Selkie and install it again. Choose "Restore a backup" on its first page and pick the
       file.
@@ -118,23 +118,23 @@ full phone and a folder that is gone.
 
 This needs a second release, so it is for another day.
 
-- [ ] With `1.0.0-rc1` on the phone, publish `1.0.0-rc2`. Open Settings > Updates and tap "Check for
-      updates". Selkie offers the new version with "Skip" and "Download".
-- [ ] Tap "Skip". The card is gone, and "Undo" brings it back.
-- [ ] Tap "Download", then "Install". Android installs the new version.
-- [ ] Settings, history, logins and gallery-dl are still there.
+- [ ] With `1.0.0-rc1` on the phone, publish `1.0.0-rc2`. Selkie offers it under Settings > Updates with
+      "Skip" and "Download", at the latest after a tap on "Check for updates".
+- [ ] Tap "Skip". The card is gone, and "Check for updates" brings it back.
+- [ ] Tap "Download", let Selkie install apps if it asks for that, and tap "Install".
+- [ ] The new version starts, and settings, history, logins and gallery-dl are still there.
 
 ## If you still feel like it
 
 - [ ] Go back from a few pages with a slow swipe from the edge. The page before shows up under your
       finger.
-- [ ] Turn the phone sideways while the sheet is open.
-- [ ] Turn on Settings > Downloads > "Download at once" and share a link. Only a short message appears,
-      and the download starts.
+- [ ] Choose "Audio" in the sheet and turn the phone sideways. "Audio" is still chosen.
+- [ ] Choose "Download at once" under Settings > Downloads and share a link. Only a short message
+      appears, and the download starts.
 - [ ] Download a live stream, best a news channel. Turn on airplane mode for half a minute, let it go
       on for a while and tap "Stop recording". There are two videos, and both play to their end.
 - [ ] Set the font size to the largest in Android's settings and look at the start page, the sheet
-      and the settings.
+      and the settings. No text is cut off.
 - [ ] Turn on TalkBack and add a link with your eyes closed.
 - [ ] On Android 17: share a link to a video on a computer or NAS in your own Wi-Fi. Selkie says "No
       access to your network", and after "Allow" it goes on.
