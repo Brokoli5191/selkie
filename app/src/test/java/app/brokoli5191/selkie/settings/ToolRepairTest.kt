@@ -128,7 +128,7 @@ class ToolRepairTest {
 
     @Test
     fun `an update that has just happened is good enough`() {
-        settings[Memory.lastTry(Tool.YtDlp)] = now
+        settings[Memory.lastUpdate(Tool.YtDlp)] = now
 
         assertEquals(Result.Repaired, repair(failedVersion = "2026.10.01.000000"))
         assertEquals(OLD, installed.version.value)
@@ -171,9 +171,21 @@ class ToolRepairTest {
         assertEquals(OLD, installed.version.value)
     }
 
+    // Android may stop the app in the middle of one as soon as nothing is downloaded any more.
+    @Test
+    fun `a regular update without success does not count`() {
+        prepare = { throw IOException("connection reset") }
+        test { it.updateIfDue() }
+        assertEquals(now, settings[Memory.lastTry(Tool.YtDlp)])
+        prepare = {}
+
+        assertEquals(Result.Repaired, repair())
+    }
+
     @Test
     fun `a clock that was wrong does not matter for long`() {
-        settings[Memory.lastTry(Tool.YtDlp)] = now + 1000.hours.inWholeMilliseconds
+        settings[Memory.lastUpdate(Tool.YtDlp)] = now + 1000.hours.inWholeMilliseconds
+        settings[Memory.lastRepair(Tool.YtDlp)] = now + 1000.hours.inWholeMilliseconds
 
         assertEquals(Result.Repaired, repair())
     }
@@ -239,7 +251,7 @@ class ToolRepairTest {
 
     @Test
     fun `the user can update at any time`() {
-        settings[Memory.lastTry(Tool.YtDlp)] = now - 1.minutes.inWholeMilliseconds
+        settings[Memory.lastRepair(Tool.YtDlp)] = now - 1.minutes.inWholeMilliseconds
         settings[Updates.SelfHealing] = false
 
         test { assertNull(it.update()) }

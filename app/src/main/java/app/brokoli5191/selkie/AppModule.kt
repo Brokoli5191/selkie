@@ -59,6 +59,7 @@ import app.brokoli5191.selkie.settings.MmkvSettingStore
 import app.brokoli5191.selkie.settings.Settings
 import app.brokoli5191.selkie.settings.Storage
 import app.brokoli5191.selkie.settings.ToolUpdates
+import app.brokoli5191.selkie.settings.UpdateChecks
 import app.brokoli5191.selkie.settings.Updates
 import app.brokoli5191.selkie.storage.DeviceFolderAccess
 import app.brokoli5191.selkie.storage.DeviceMediaLibrary
@@ -280,7 +281,14 @@ fun appModule(context: Context, scope: CoroutineScope): Module = module {
         val settings = get<Settings>()
         DownloadNotifications(context) { settings[Behavior.Notifications] }
     }
-    single { QueueObserver(context, downloader = get(), notifications = get()) }
+    single {
+        QueueObserver(
+            context,
+            downloader = get(),
+            notifications = get(),
+            onQueueEmpty = { get<UpdateChecks>().onQueueEmpty() },
+        )
+    }
 
     // Updates and problems
     single(named(Tool.YtDlp)) {
@@ -309,6 +317,9 @@ fun appModule(context: Context, scope: CoroutineScope): Module = module {
         )
     }
     single { AppUpdates(context, settings = get()) }
+    single {
+        UpdateChecks(scope, updatesOf = { get<ToolUpdates>(named(it)) }, app = get())
+    }
     single { Reports(ytDlp = get(), galleryDl = get()) }
 
     viewModel { HomeViewModel(get(), get(), get(), get(), get(), get()) }

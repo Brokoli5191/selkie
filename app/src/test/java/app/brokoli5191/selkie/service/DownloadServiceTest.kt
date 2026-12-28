@@ -175,7 +175,7 @@ class DownloadServiceTest {
         val slow = TestQueue()
         val application = shadowOf(ApplicationProvider.getApplicationContext<Application>())
         val notifications = DownloadNotifications(context) { true }
-        QueueObserver(context, queue.downloader, notifications).start(slow.scope)
+        QueueObserver(context, queue.downloader, notifications, onQueueEmpty = {}).start(slow.scope)
         val first = queue.add(video())
         slow.settle()
         assertNotNull(application.nextStartedService)

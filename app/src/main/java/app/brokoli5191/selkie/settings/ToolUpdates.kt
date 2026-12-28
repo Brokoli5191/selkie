@@ -155,26 +155,38 @@ class ToolUpdates(
         // It was updated for somebody else while this one was still trying.
         if (installed.value.orEmpty() != failedVersion) return ToolRepair.Result.Repaired
         // Several downloads can fail at the same time. All of them wait for the same update.
-        val isRunning = state.value == State.Running
-        val isAllowed = isRunning || hasPassed(Memory.lastTry(tool), 1.days) && mayUseNetwork()
+        val isAllowed = mayRepair() || state.value == State.Running
         if (!isAllowed) return ToolRepair.Result.NotUpdated
         onUpdate()
+        val update = begin()
+        settings[Memory.lastRepair(tool)] = now()
         return when {
-            begin().await().isFailure -> ToolRepair.Result.NotUpdated
+            update.await().isFailure -> ToolRepair.Result.NotUpdated
             installed.value.orEmpty() == failedVersion -> ToolRepair.Result.NothingNewer
             else -> ToolRepair.Result.Repaired
         }
     }
 
     /**
+     * Once a day, so ten failed downloads cause one update. A regular one that has failed does not
+     * count. It may only have broken off because Android has stopped the app in the background, and
+     * the program is as old as before.
+     */
+    private suspend fun mayRepair(): Boolean =
+        hasPassed(Memory.lastUpdate(tool), 1.days) &&
+            hasPassed(Memory.lastRepair(tool), 1.days) &&
+            mayUseNetwork()
+
+    /**
      * Updates if the time has come and nobody has to wait for it. If it fails, nobody needs to
-     * know. A program that nobody has installed stays away.
+     * know, and the next attempt is a day later. A program that nobody has installed stays away.
      */
     suspend fun updateIfDue() {
         val isDue =
             installed.value != null &&
                 settings[Updates.Automatic] &&
-                hasPassed(Memory.lastUpdate(tool), settings[Updates.Interval].duration)
+                hasPassed(Memory.lastUpdate(tool), settings[Updates.Interval].duration) &&
+                hasPassed(Memory.lastTry(tool), 1.days)
         if (isDue && mayUseNetwork() && !isBusy()) begin().await()
     }
 

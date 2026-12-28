@@ -36,6 +36,9 @@ class QueueObserverTest {
     private val notifications = DownloadNotifications(application) { true }
     private lateinit var queue: TestQueue
 
+    /** How often the queue has run empty. */
+    private var ends = 0
+
     /** Android 12 and later refuse to start a service while the app is in the background. */
     private class MoodyContext(base: Context) : ContextWrapper(base) {
         var isInBackground = false
@@ -57,9 +60,12 @@ class QueueObserverTest {
                 },
             )
         }
-        QueueObserver(context, queue.downloader, notifications).start(queue.scope)
+        observer().start(queue.scope)
         queue.settle()
     }
+
+    private fun observer() =
+        QueueObserver(context, queue.downloader, notifications, onQueueEmpty = { ends++ })
 
     @After
     fun tearDown() {
@@ -139,6 +145,29 @@ class QueueObserverTest {
         queue.add(video())
 
         assertTrue(wasServiceStarted())
+    }
+
+    @Test
+    fun `says when the last download is done`() {
+        startApp()
+        val first = queue.add(video())
+        val second = queue.add(video())
+        queue.complete(first)
+        assertEquals(0, ends)
+
+        queue.fail(second)
+
+        assertEquals(1, ends)
+    }
+
+    @Test
+    fun `says so without the service as well`() {
+        startApp()
+        context.isInBackground = true
+
+        queue.complete(queue.add(video()))
+
+        assertEquals(1, ends)
     }
 
     @Test
@@ -287,7 +316,7 @@ class QueueObserverTest {
     fun `asks for the service again when the app can be seen`() {
         val offline = TaskState.WaitingForNetwork(TaskState.Reason.Offline)
         queue = TestQueue(listOf(video(state = offline)))
-        val observer = QueueObserver(context, queue.downloader, notifications)
+        val observer = observer()
         context.isInBackground = true
         observer.start(queue.scope)
         queue.settle()
@@ -303,7 +332,7 @@ class QueueObserverTest {
     fun `the service is not started just because the app is opened`() {
         queue = TestQueue()
 
-        QueueObserver(context, queue.downloader, notifications).onAppVisible()
+        observer().onAppVisible()
 
         assertFalse(wasServiceStarted())
     }

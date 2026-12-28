@@ -7,19 +7,27 @@ import app.brokoli5191.selkie.download.TaskState
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 
-/** Keeps the rest of Android informed about the queue for as long as the app lives. */
+/**
+ * Keeps the rest of Android informed about the queue for as long as the app lives.
+ *
+ * @param onQueueEmpty is called when nothing is running or waiting any more
+ */
 class QueueObserver(
     private val context: Context,
     private val downloader: Downloader,
     private val notifications: DownloadNotifications,
+    private val onQueueEmpty: () -> Unit,
 ) {
     fun start(scope: CoroutineScope) {
         scope.launch {
             var isStarted = false
+            var wasActive = false
             downloader.tasks.collect { tasks ->
                 val isActive = tasks.any { it.state.isActive }
                 // If Android refuses it, the next change in the queue is another chance.
                 isStarted = isActive && (isStarted || DownloadService.start(context))
+                if (wasActive && !isActive) onQueueEmpty()
+                wasActive = isActive
             }
         }
         scope.launch {

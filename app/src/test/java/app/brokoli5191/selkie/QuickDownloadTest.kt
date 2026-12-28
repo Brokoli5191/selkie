@@ -77,7 +77,9 @@ abstract class QuickDownloadTest {
             modules(
                 module {
                     single { settings }
-                    single { QueueObserver(application, queue.downloader, notifications()) }
+                    single {
+                        QueueObserver(application, queue.downloader, notifications(), {})
+                    }
                     viewModel { createViewModel().also { viewModel = it } }
                 },
             )

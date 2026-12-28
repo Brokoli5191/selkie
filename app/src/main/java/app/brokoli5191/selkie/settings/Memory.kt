@@ -27,8 +27,10 @@ object Memory : SettingGroup() {
 
     private val YtDlpUpdate = time("last_yt_dlp_update")
     private val YtDlpTry = time("last_yt_dlp_try")
+    private val YtDlpRepair = time("last_yt_dlp_repair")
     private val GalleryDlUpdate = time("last_gallery_dl_update")
     private val GalleryDlTry = time("last_gallery_dl_try")
+    private val GalleryDlRepair = time("last_gallery_dl_repair")
 
     /** When [tool] was updated, or found to be the newest version, for the last time. */
     fun lastUpdate(tool: Tool): Setting<Long> =
@@ -42,6 +44,13 @@ object Memory : SettingGroup() {
         when (tool) {
             Tool.YtDlp -> YtDlpTry
             Tool.GalleryDl -> GalleryDlTry
+        }
+
+    /** When somebody tried it for a download that had failed. */
+    fun lastRepair(tool: Tool): Setting<Long> =
+        when (tool) {
+            Tool.YtDlp -> YtDlpRepair
+            Tool.GalleryDl -> GalleryDlRepair
         }
 }
 

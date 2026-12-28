@@ -25,6 +25,7 @@ import app.brokoli5191.selkie.service.TestQueue
 import app.brokoli5191.selkie.settings.DownloadSettings
 import app.brokoli5191.selkie.settings.Settings
 import app.brokoli5191.selkie.settings.ToolUpdates
+import app.brokoli5191.selkie.settings.UpdateChecks
 import app.brokoli5191.selkie.storage.MediaLibrary
 import app.brokoli5191.selkie.ui.command.CommandsViewModel
 import app.brokoli5191.selkie.ui.command.TemplateViewModel
@@ -88,6 +89,7 @@ class AppStartTest {
         koin.get<QueueObserver>()
         koin.get<History>()
         koin.get<AppUpdates>()
+        koin.get<UpdateChecks>()
         koin.get<Reports>()
         koin.get<HomeViewModel>()
         koin.get<SheetViewModel>()

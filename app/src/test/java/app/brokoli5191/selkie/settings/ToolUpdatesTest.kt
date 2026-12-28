@@ -254,7 +254,7 @@ class ToolUpdatesTest {
     }
 
     @Test
-    fun `nobody hears of an automatic update that fails, and the next one comes soon`() {
+    fun `nobody hears of an automatic update that fails, and the next one is a day later`() {
         github.publish("2026.12.12", "new")
         starts = { false }
         updateIfDue()
@@ -262,6 +262,11 @@ class ToolUpdatesTest {
         assertEquals("2026.11.01", installed.version.value)
 
         starts = { true }
+        now += 1.days.inWholeMilliseconds - 1
+        updateIfDue()
+        assertEquals("2026.11.01", installed.version.value)
+
+        now += 1
         updateIfDue()
         assertEquals("2026.12.12", installed.version.value)
     }

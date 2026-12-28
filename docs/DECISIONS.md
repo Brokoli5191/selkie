@@ -38,6 +38,7 @@ One line per decision that the task left open. Newest milestone last.
 - The processor is kept awake while a task runs or waits for its turn, but not while the queue only waits for a network. The foreground service stays in both cases, otherwise Android could close the app before the network is back.
 - An update of yt-dlp holds back new tasks for ten minutes at most. A recording can run for hours, and the rest of the queue does not have to wait for it. The files are then swapped at the next moment in which no yt-dlp process runs.
 - The automatic update of yt-dlp only begins while nothing is running. Whoever presses "Update" can do it at any time.
+- Selkie looks for updates whenever somebody comes back to it, and for those of yt-dlp and gallery-dl also after the last download. Its window can stay in the background for days, and whoever only shares links never opens it. An automatic update that has failed is tried again a day later.
 - A nightly build never replaces a newer release, because there are days without one. Going back from nightly to stable installs the release, even if it is older.
 - `--cache-dir` is passed as asked. On a computer it made no difference that could be measured, so nothing in the app promises more speed.
 - `lang` in front of the sorter is not enough for videos: on YouTube, a small file with picture and original sound would win over the large picture, which has no language. So Selkie also asks for `bv+ba[language_preference>0]` first and falls back to yt-dlp's own `bv*+ba/b`.
@@ -193,7 +194,7 @@ Technology
 - Six categories are not in the list of the task: no access to the own network, a post without a video, a playlist, a program that does not start, and things that are on the phone or in the download archive already. Each of them would otherwise be unknown although Selkie knows better.
 - "Not available" does not say whether a video is private or deleted, because websites answer both with the same words.
 - Self-healing also works for looking up a link, not only for downloads. Otherwise somebody would see an error in the sheet that the download would have repaired by itself.
-- Whether an update was tried is remembered for the whole app and not for each task, so ten failed downloads cause one update. All of them wait for it and then try once more.
+- Whether an update was tried is remembered for the whole app and not for each task, so ten failed downloads cause one update. All of them wait for it and then try once more. An automatic update that has failed does not count for that, because Android may only have stopped the app in the background.
 - Permission to use mobile data for a single download does not count for updates. They follow the setting.
 - An update waits until the running downloads are done, and the failed one says so. It would otherwise replace yt-dlp under a running process.
 - If the newest yt-dlp has failed as well, the text says so and does not promise that an update helps.
