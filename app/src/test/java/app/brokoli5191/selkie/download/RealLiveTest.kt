@@ -40,11 +40,18 @@ class RealLiveTest {
     private enum class State {
         Live,
         Unreachable,
+        Ended,
         Over,
     }
 
     @Volatile private var state = State.Live
     private val begin = TimeSource.Monotonic.markNow()
+
+    private val newest: Int
+        get() = begin.elapsedNow().inWholeSeconds.toInt() + 5
+
+    /** From this fragment on, the sound has another sampling rate. */
+    @Volatile private var change = Int.MAX_VALUE
 
     /** Fragments that somebody has got. */
     private val sent = CopyOnWriteArrayList<String>()
@@ -56,7 +63,8 @@ class RealLiveTest {
             object : Dispatcher() {
                 override fun dispatch(request: RecordedRequest): MockResponse =
                     when (state) {
-                        State.Live -> answer(request.requestUrl!!.pathSegments.last())
+                        State.Live,
+                        State.Ended -> answer(request.requestUrl!!.pathSegments.last())
                         State.Over -> MockResponse().setResponseCode(404)
                         State.Unreachable ->
                             MockResponse().setSocketPolicy(SocketPolicy.DISCONNECT_AFTER_REQUEST)
@@ -77,15 +85,19 @@ class RealLiveTest {
         return MockResponse().setBody(Buffer().write(File(videos.root, name).readBytes()))
     }
 
-    /** The newest five fragments, and nothing says that these are the last ones. */
+    /** The newest five fragments. While the stream is live, nothing says that they are the last. */
     private fun list(): String {
-        val newest = begin.elapsedNow().inWholeSeconds.toInt() + 5
+        val newest = newest
         val head =
             listOf("#EXTM3U", "#EXT-X-VERSION:3", "#EXT-X-TARGETDURATION:1") +
                 "#EXT-X-MEDIA-SEQUENCE:${newest - 4}"
         val fragments =
-            (newest - 4..newest).flatMap { listOf("#EXTINF:1.0,", "clip${it % LENGTH}.ts") }
-        return (head + fragments).joinToString("\n", postfix = "\n")
+            (newest - 4..newest).flatMap {
+                val folder = if (it < change) "clip" else "other"
+                listOf("#EXTINF:1.0,", "$folder${it % LENGTH}.ts")
+            }
+        val end = if (state == State.Ended) listOf("#EXT-X-ENDLIST") else emptyList()
+        return (head + fragments + end).joinToString("\n", postfix = "\n")
     }
 
     private val library by lazy {
@@ -131,16 +143,27 @@ class RealLiveTest {
         }
     }
 
-    /** The pictures of each file in the folder of the user, ten for each second. */
-    private suspend fun Deferred<TaskRunner.Result>.pictures(): List<Int> {
+    /** What is in the folder of the user in the end. */
+    private suspend fun Deferred<TaskRunner.Result>.files(): List<File> {
         val result = withTimeout(30.seconds) { await() }
         assertTrue("$result", result is TaskRunner.Result.Completed)
         val files = (result as TaskRunner.Result.Completed).files
         assertEquals(files, history.single().second)
         assertTrue(history.single().first.isLive)
-        return files.map {
-            probe(File(it), "stream=nb_read_packets", "-count_packets").first().toInt()
-        }
+        return files.map(::File)
+    }
+
+    /** Ten for each second. */
+    private fun File.pictures(): Int =
+        probe(this, "stream=nb_read_packets", "-count_packets", "-select_streams", "v")
+            .first()
+            .toInt()
+
+    /** How many seconds it takes to listen to it. */
+    private fun File.sound(): Double {
+        val sound = arrayOf("-count_packets", "-select_streams", "a")
+        val (samples, pieces) = probe(this, "stream=sample_rate,nb_read_packets", *sound)
+        return pieces.toDouble() * 1024 / samples.toInt()
     }
 
     @Test
@@ -155,7 +178,7 @@ class RealLiveTest {
         waitUntil("the second part") { sent.size >= first + 5 }
         updates.stop()
 
-        val pictures = recording.pictures()
+        val pictures = recording.files().map { it.pictures() }
         assertEquals("$pictures", 2, pictures.size)
         // The last fragment may be on its way, and ffmpeg can hold back a few pictures.
         assertTrue("$pictures of ${sent.size} s", pictures.all { it >= 30 })
@@ -169,7 +192,22 @@ class RealLiveTest {
 
         state = State.Over
 
-        assertEquals(sent.size * 10, recording.pictures().single())
+        assertEquals(sent.size * 10, recording.files().single().pictures())
+    }
+
+    @Test
+    fun `the sound keeps its speed until the stream is over`() = runBlocking {
+        val recording = async(Dispatchers.IO) { record() }
+        waitUntil("the recording") { sent.size >= 3 }
+
+        change = newest + 1
+        waitUntil("the other sound") { sent.count { it.startsWith("other") } >= 5 }
+        state = State.Ended
+
+        val video = recording.files().single()
+        assertTrue("$sent", sent.first().startsWith("clip"))
+        assertEquals(sent.size * 10, video.pictures())
+        assertEquals(sent.size.toDouble(), video.sound(), 0.2)
     }
 
     private companion object {
@@ -183,11 +221,16 @@ class RealLiveTest {
         fun prepare() {
             need("Python 3", YT_DLP + "--version")
             need("ffmpeg", FFMPEG + "-version")
-            val picture =
-                listOf("-f", "lavfi", "-i", "testsrc=d=$LENGTH:r=10:s=320x180") +
-                    listOf("-c:v", "mpeg2video", "-g", "10")
-            val list = listOf("-f", "hls", "-hls_time", "1", "-hls_list_size", "0")
-            start(FFMPEG + picture + list + File(videos.root, "clip.m3u8").path)
+            for ((name, rate) in listOf("clip" to 48000, "other" to 44100)) {
+                start(
+                    FFMPEG +
+                        listOf("-f", "lavfi", "-i", "testsrc=d=$LENGTH:r=10:s=320x180") +
+                        listOf("-f", "lavfi", "-i", "sine=d=$LENGTH:r=$rate") +
+                        listOf("-c:v", "mpeg2video", "-g", "10", "-c:a", "aac") +
+                        listOf("-f", "hls", "-hls_time", "1", "-hls_list_size", "0") +
+                        File(videos.root, "$name.m3u8").path,
+                )
+            }
         }
     }
 }

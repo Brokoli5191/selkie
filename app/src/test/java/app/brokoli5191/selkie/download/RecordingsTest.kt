@@ -56,13 +56,21 @@ class RecordingsTest {
     private fun File.streams() = probe(this, "stream=codec_type")
 
     private fun File.pictures() =
-        probe(this, "stream=nb_read_packets", "-count_packets", "-select_streams", "v").single()
+        probe(this, "stream=nb_read_packets", "-count_packets", "-select_streams", "v").first()
 
     private fun File.container() = probe(this, "format=format_name").single()
+
+    /** How many seconds the sound takes if somebody listens to it. */
+    private fun File.sound(): Double {
+        val sound = arrayOf("-count_packets", "-select_streams", "a")
+        val (samples, pieces) = probe(this, "stream=sample_rate,nb_read_packets", *sound)
+        return pieces.toDouble() * 1024 / samples.toInt()
+    }
 
     @Test
     fun `a stream can end in the middle of a picture`() {
         leave("Web/Otters [x1].mp4.part", "stream.ts", share = 0.6)
+        val pictures = File(staging.parts, "Web/Otters [x1].mp4.part").pictures()
 
         keep()
 
@@ -70,7 +78,7 @@ class RecordingsTest {
         assertTrue(isPrepared)
         assertEquals(listOf("video", "audio"), video.streams())
         assertTrue(video.container(), "mp4" in video.container())
-        assertEquals(60.0, video.pictures().toDouble(), 8.0)
+        assertEquals(pictures, video.pictures())
         assertEquals(emptyList<String>(), unfinished())
     }
 
@@ -92,6 +100,37 @@ class RecordingsTest {
 
         assertEquals(setOf("1/Otters.m4a", "1/Radio.mp3"), kept().keys)
         for (sound in kept().values) assertEquals(listOf("audio"), sound.streams())
+    }
+
+    // Both happen on Twitch after an advertisement.
+    @Test
+    fun `the time of a stream can begin anew`() {
+        leave("Otters.mp4.part", "jump.ts", share = 1.0)
+
+        keep()
+
+        assertEquals("100", kept().getValue("1/Otters.mp4").pictures())
+    }
+
+    @Test
+    fun `the sound can become another one in the middle`() {
+        leave("Otters.mp4.part", "sounds.ts", share = 1.0)
+        leave("Seals.mp4.part", "stream.ts", share = 1.0)
+
+        keep()
+
+        assertEquals(20.0, kept().getValue("1/Otters.mp4").sound(), 0.2)
+        assertEquals("200", kept().getValue("1/Otters.mp4").pictures())
+        assertEquals(10.0, kept().getValue("1/Seals.mp4").sound(), 0.2)
+    }
+
+    @Test
+    fun `it can do so without a picture as well`() {
+        leave("Otters.mp4.part", "sounds.ts", share = 1.0)
+
+        keep(MediaType.Audio)
+
+        assertEquals(20.0, kept().getValue("1/Otters.m4a").sound(), 0.2)
     }
 
     @Test
@@ -168,7 +207,19 @@ class RecordingsTest {
                         options +
                         File(videos.root, name).path,
                 )
-            create("stream.ts", "-c:v", "mpeg2video", "-f", "mpegts")
+            val stream = arrayOf("-c:v", "mpeg2video", "-bf", "2", "-f", "mpegts")
+            create("stream.ts", *stream, "-ar", "48000")
+            create("other.ts", *stream, "-ar", "44100")
+            File(videos.root, "sounds.ts").run {
+                writeBytes(File(videos.root, "stream.ts").readBytes())
+                appendBytes(File(videos.root, "other.ts").readBytes())
+            }
+            val jump = "setts=pts=if(gte(N\\,20)*lt(N\\,22)\\,PTS+3000000000\\,PTS)"
+            start(
+                FFMPEG +
+                    listOf("-i", File(videos.root, "stream.ts").path, "-c", "copy") +
+                    listOf("-bsf:v", jump, File(videos.root, "jump.ts").path),
+            )
             create("whole.mp4")
             create("fragments.mp4", "-movflags", "+frag_keyframe+empty_moov")
             create("sound.mp3", "-vn", "-c:a", "libmp3lame")

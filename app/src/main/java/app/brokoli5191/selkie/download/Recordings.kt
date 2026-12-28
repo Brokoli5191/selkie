@@ -3,6 +3,7 @@ package app.brokoli5191.selkie.download
 import app.brokoli5191.selkie.engine.ProcessRunner
 import app.brokoli5191.selkie.engine.PythonRuntime
 import app.brokoli5191.selkie.media.MediaType
+import app.brokoli5191.selkie.media.changesSound
 import app.brokoli5191.selkie.storage.Staging
 import app.brokoli5191.selkie.storage.files
 import app.brokoli5191.selkie.storage.pathIn
@@ -50,7 +51,10 @@ class Recordings(
         val command =
             listOf(runtime.ffmpeg, "-nostdin", "-y", "-loglevel", "error", "-i", part.path) +
                 (if (hasTooMuch) listOf("-f", "mp4") else listOf("-map", "0:v?")) +
-                listOf("-map", "0:a?", "-c", "copy", copy.path)
+                listOf("-map", "0:a?", "-c:v", "copy", "-bsf:v", SANE_TIMES) +
+                listOf("-c:a") +
+                (if (part.changesSound()) listOf("aac", "-b:a", "192k") else listOf("copy")) +
+                copy.path
         prepare()
         if (processes.run(command, runtime.environment).succeeded) {
             copy.moveTo(goal.withEnding(ending))
@@ -80,6 +84,12 @@ class Recordings(
 
         /** At the end of a name. yt-dlp has the same for what it writes after a download. */
         const val HALF = ".temp"
+
+        /**
+         * For ffmpeg. Where the time of a stream begins anew, for example after an advertisement on
+         * Twitch, it can write that a picture is only shown hours later. No MP4 can hold that.
+         */
+        const val SANE_TIMES = "setts=pts=if(gt(PTS-DTS\\,900000)\\,DTS\\,PTS)"
 
         /** In bytes. A stream with less than that does not even have a picture. */
         const val NEXT_TO_NOTHING = 20_000

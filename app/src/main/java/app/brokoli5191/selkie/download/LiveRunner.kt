@@ -3,7 +3,9 @@ package app.brokoli5191.selkie.download
 import app.brokoli5191.selkie.errors.ErrorCategory
 import app.brokoli5191.selkie.gallery.PostPart
 import app.brokoli5191.selkie.media.MediaType
+import app.brokoli5191.selkie.media.changesSound
 import app.brokoli5191.selkie.storage.MediaLibrary
+import app.brokoli5191.selkie.storage.files
 import kotlin.time.Duration.Companion.seconds
 import kotlin.time.TimeMark
 import kotlin.time.TimeSource
@@ -49,7 +51,13 @@ class LiveRunner(
         var inVain = 0
         while (true) {
             stream.begin = null
-            val result = media.run(stream.task, stream)
+            val result =
+                try {
+                    media.run(stream.task, stream)
+                } catch (_: SoundHasChanged) {
+                    stream.keep()
+                    return stream.save() ?: TaskRunner.Result.Nothing
+                }
             if (!stream.isLive || result !is TaskRunner.Result.Failed) return result
             inVain = if (stream.wasWorthIt) 0 else inVain + 1
             stream.keep()
@@ -114,6 +122,16 @@ class LiveRunner(
             updates.found(info, images)
         }
 
+        /**
+         * When a stream is over, yt-dlp makes the video, and that is better than [recordings]: it
+         * has tags and everything else that somebody wants. But it does not care about the sound.
+         */
+        override fun progress(progress: Progress) {
+            updates.progress(progress)
+            val isOver = isLive && progress.stage == Progress.Stage.Processing
+            if (isOver && staging.parts.files().any { it.changesSound() }) throw SoundHasChanged()
+        }
+
         suspend fun keep() {
             val type = if (task.info.isSound) MediaType.Audio else preferences.type
             recordings.keep(staging, type)
@@ -125,6 +143,9 @@ class LiveRunner(
                 remember(task, task.info, files, 0)
             }
     }
+
+    /** Ends yt-dlp before it makes a video that plays too fast. */
+    private class SoundHasChanged : Exception()
 
     private companion object {
         /** So many times in a row, a stream may break off right after its beginning. */
