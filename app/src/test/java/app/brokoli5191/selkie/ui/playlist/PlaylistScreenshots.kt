@@ -78,7 +78,7 @@ class PlaylistScreenshots(look: Look) : ScreenshotTest(look) {
     @Test fun losses() = page("losses", PlaylistSamples.withLosses)
 
     @Test
-    fun saved() = page("saved", PlaylistSamples.withLosses, saved = setOf(1, 3)) { scrollTo(1) }
+    fun saved() = page("saved", PlaylistSamples.withLosses, saved = setOf(1, 3)) { scrollTo("new") }
 
     @Test fun images() = page("images", PlaylistSamples.post, images = 2) { scrollTo("images") }
 

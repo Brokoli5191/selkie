@@ -67,6 +67,7 @@ fun PlaylistScreen(
     fun change(change: (Set<Int>) -> Set<Int>) = onChoose { change(it ?: videos.firstChoice) }
     val query = rememberTextFieldState()
     val found by remember(videos) { derivedStateOf { videos.search(query.text.toString()) } }
+    val newOnes = remember(videos, saved) { videos.newOnes(saved) }
     var isRangeOpen by rememberSaveable { mutableStateOf(false) }
 
     Screen(
@@ -119,6 +120,14 @@ fun PlaylistScreen(
                         count = positions.size,
                         onToggle = { change { it.toggleAll(positions) } },
                     )
+                }
+                if (!isSearching && newOnes != null) {
+                    row(key = "new") {
+                        ActionRow(
+                            title = stringResource(R.string.playlist_select_new),
+                            onClick = { change { newOnes } },
+                        )
+                    }
                 }
                 if (!isSearching && videos.available.size > MOST_WITHOUT_RANGE) {
                     row(key = "range") {

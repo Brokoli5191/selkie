@@ -43,6 +43,7 @@ class PlaylistScreenTest {
     @get:Rule val compose = createComposeRule()
 
     private var chosen by mutableStateOf<Set<Int>?>(null)
+    private var saved by mutableStateOf(emptySet<Int>())
     private var images by mutableStateOf(0)
     private var isAdding = false
     private val downloads = mutableListOf<List<Int>>()
@@ -56,6 +57,7 @@ class PlaylistScreenTest {
                 onChoose = { change -> chosen = change(chosen) },
                 onDownload = { downloads += it },
                 onBack = {},
+                saved = saved,
                 images = images,
                 onAddImages = { isAdding = true },
             )
@@ -113,6 +115,31 @@ class PlaylistScreenTest {
         press("Download 7 videos")
 
         assertEquals(listOf(listOf(1, 2, 4, 5, 6, 7, 8)), downloads)
+    }
+
+    @Test
+    fun `what is on the phone already can be left out`() {
+        saved = setOf(1, 3)
+        show(PlaylistSamples.withLosses)
+        compose.onNodeWithText("Download 4 videos").assertExists()
+
+        pressRow("new", "Select only new ones")
+        press("Download 2 videos")
+
+        assertEquals(listOf(listOf(6, 7)), downloads)
+    }
+
+    @Test
+    fun `there is nothing to leave out while all are new or somebody is searching`() {
+        show(playlist(60))
+        compose.onNodeWithText("Select only new ones").assertDoesNotExist()
+
+        saved = setOf(3)
+        compose.waitForIdle()
+        compose.onNodeWithText("Select only new ones").assertExists()
+
+        enter("Search in this playlist", "otters")
+        compose.onNodeWithText("Select only new ones").assertDoesNotExist()
     }
 
     @Test

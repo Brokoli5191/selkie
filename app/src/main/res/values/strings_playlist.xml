@@ -10,6 +10,8 @@
     <string name="playlist_search">Search in this playlist</string>
     <string name="playlist_empty">This playlist is empty.</string>
     <string name="playlist_select_found">Select all results</string>
+    <!-- Those that are not on the phone yet -->
+    <string name="playlist_select_new">Select only new ones</string>
     <string name="playlist_private_video">Private video</string>
     <string name="playlist_deleted_video">Deleted video</string>
     <!-- Takes the place of a title, %d is the place of the video in the playlist -->

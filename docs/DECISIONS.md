@@ -280,7 +280,7 @@ Technology
 - A post is there only if all its files of the chosen types are. Live streams, cut parts and the page with all stories of somebody on Instagram never count, because the next one has something else in it. The history remembers for that what was live (database version 7).
 - The main action itself becomes "Download again", because a second button would push everything else around.
 - "Download again" skips yt-dlp's download archive, also for the other type. The archive cannot tell a video from its music.
-- In lists and playlists everything stays chosen, and a second line marks what is there already. Nobody has asked Selkie to leave it out.
+- In lists and playlists everything stays chosen, and a second line marks what is there already. "Select only new ones" leaves it out of a playlist.
 - "Download at once" opens the sheet if one of the links is there already. Nobody would see the hint otherwise.
 
 ## Milestone 11: final pass

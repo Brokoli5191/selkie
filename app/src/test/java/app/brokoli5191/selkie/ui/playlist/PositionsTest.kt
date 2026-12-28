@@ -40,6 +40,14 @@ class PositionsTest {
     }
 
     @Test
+    fun `the new ones are those that are not on the phone yet`() {
+        assertEquals(setOf(6, 7), withLosses.newOnes(saved = setOf(1, 3)))
+        assertNull("All of them are new", withLosses.newOnes(saved = emptySet()))
+        assertNull("None of them is new", withLosses.newOnes(saved = setOf(1, 3, 6, 7)))
+        assertNull("What is gone does not count", withLosses.newOnes(saved = setOf(2)))
+    }
+
+    @Test
     fun `says what is wrong with a range`() {
         assertNull(videos.problemWith(1, 48))
         assertNull(videos.problemWith(48, 48))

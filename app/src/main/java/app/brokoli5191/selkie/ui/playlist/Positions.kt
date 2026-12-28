@@ -35,3 +35,7 @@ internal fun PlaylistVideos.problemWith(from: Int?, to: Int?): RangeProblem? =
 
 internal fun PlaylistVideos.positionsBetween(from: Int, to: Int): Set<Int> =
     available.filterTo(LinkedHashSet()) { it in from..to }
+
+/** What is not [saved] yet. Null if that is everything or nothing, so there is no choice. */
+internal fun PlaylistVideos.newOnes(saved: Set<Int>): Set<Int>? =
+    (available - saved).takeIf { it.isNotEmpty() && it.size < available.size }

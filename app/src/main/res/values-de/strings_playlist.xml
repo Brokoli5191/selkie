@@ -10,6 +10,7 @@
     <string name="playlist_search">In dieser Playlist suchen</string>
     <string name="playlist_empty">Diese Playlist ist leer.</string>
     <string name="playlist_select_found">Alle Treffer auswählen</string>
+    <string name="playlist_select_new">Nur neue auswählen</string>
     <!-- Two numbers, for example "12 of 48 selected" -->
     <string name="playlist_private_video">Privates Video</string>
     <string name="playlist_deleted_video">Gelöschtes Video</string>
