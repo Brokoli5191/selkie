@@ -92,8 +92,8 @@ enum class VideoFormat {
 }
 
 @Serializable
-enum class Resolution(val sorting: String?) {
-    Highest(null),
+enum class Resolution(val sorting: String) {
+    Highest("res"),
     P2160("res:2160"),
     P1440("res:1440"),
     P1080("res:1080"),

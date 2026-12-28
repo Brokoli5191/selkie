@@ -68,6 +68,7 @@ All notable changes to Selkie are documented here. The format is based on
 ### Fixed
 
 - The phone stays awake while something is downloaded with the screen off.
+- "Best quality" takes the largest version of a video, even if a smaller one has the newer codec.
 - Restarting the app no longer loses the errors of failed downloads.
 - Videos and clips are no longer cut off where the connection has broken.
 - Failed downloads say whether looking up the link or downloading it went wrong. The two texts were

@@ -179,7 +179,7 @@ class SettingsPagesTest {
 
         // Robolectric knows no codecs, so this is a phone without AV1.
         tap("Save")
-        assertEquals("vcodec:vp9.2,res,+hasaud,lang", settings[Formats.Sorting])
+        assertEquals("res,vcodec:vp9.2,+hasaud,lang", settings[Formats.Sorting])
     }
 
     @Test

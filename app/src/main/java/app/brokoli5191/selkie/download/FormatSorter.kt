@@ -8,6 +8,8 @@ import app.brokoli5191.selkie.media.MediaType
  * These fields count more than those of yt-dlp and of the website. `lang` has to be the first one,
  * otherwise a dubbed version wins over the original because of its codec or its resolution. It is
  * also needed if there is nothing else to say: on YouTube the codec counts more by default.
+ *
+ * The resolution comes before the codec, because many videos have the best codec only in small.
  */
 fun DownloadPreferences.formatSorter(decodesAv1: Boolean): String {
     if (customSorting.isNotEmpty()) return customSorting
@@ -52,9 +54,9 @@ private fun DownloadPreferences.withoutPicture(): DownloadPreferences =
 
 private fun DownloadPreferences.videoFields(decodesAv1: Boolean): List<String> =
     when (videoFormat) {
-        VideoFormat.Compatible -> listOfNotNull("proto", "vcodec:h264", "ext", resolution.sorting)
+        VideoFormat.Compatible -> listOf("proto", "vcodec:h264", "ext", resolution.sorting)
         VideoFormat.Quality ->
-            listOfNotNull(resolution.sorting, if (decodesAv1) "vcodec:av01" else "vcodec:vp9.2")
+            listOf(resolution.sorting, if (decodesAv1) "vcodec:av01" else "vcodec:vp9.2")
     }
 
 private fun DownloadPreferences.audioFields(): List<String> =

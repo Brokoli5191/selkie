@@ -39,6 +39,7 @@ One line per decision that the task left open. Newest milestone last.
 - A nightly build never replaces a newer release, because there are days without one. Going back from nightly to stable installs the release, even if it is older.
 - `--cache-dir` is passed as asked. On a computer it made no difference that could be measured, so nothing in the app promises more speed.
 - `lang` in front of the sorter is not enough for videos: on YouTube, a small file with picture and original sound would win over the large picture, which has no language. So Selkie also asks for `bv+ba[language_preference>0]` first and falls back to yt-dlp's own `bv*+ba/b`.
+- Without a limit for the resolution, Selkie still sorts by it (`res`) before the codec. Otherwise a phone that decodes AV1 would take a small AV1 version of a video that has a large one only in another codec. Seal had this flaw.
 - A format that is suggested and kept is not passed on as a fixed ID, so the settings for conversion still apply. Formats picked by hand are taken as they are.
 - If a website does not answer although the phone is online, that is an error. If the phone has lost its connection, or loses it within a second, the task waits and goes on by itself.
 - After a restart, tasks that waited for a network go on. Tasks that ran or were queued come back as interrupted.

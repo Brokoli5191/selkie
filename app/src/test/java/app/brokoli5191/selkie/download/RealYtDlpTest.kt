@@ -41,6 +41,7 @@ import org.junit.rules.TemporaryFolder
  */
 class RealYtDlpTest {
     private val arguments = YtDlpArguments("/etc/cert.pem") { false }
+    private val forPhonesWithAv1 = YtDlpArguments("/etc/cert.pem") { true }
     private val runner = realProcesses()
     private lateinit var folder: File
     private lateinit var staging: Staging
@@ -176,6 +177,22 @@ class RealYtDlpTest {
         val result = download(known = dubbedVideo(SMALL_WITH_SOUND))
 
         assertEquals(listOf("248", "140-0"), result.formats)
+    }
+
+    // YouTube has AV1 only up to 480p for many older videos.
+    @Test
+    fun `the better codec does not cost the resolution`() {
+        val known =
+            info(
+                video("397", 480, "av01.0.04M.08", file = "small.mp4"),
+                video("137", 1080, "avc1.640028"),
+                video("248", 1080, "vp9", file = "large.webm"),
+                audio("140", "en", 10, "mp4a.40.2", "en.m4a"),
+            )
+
+        val result = download(known = known, arguments = forPhonesWithAv1)
+
+        assertEquals(listOf("248", "140"), result.formats)
     }
 
     // Most websites say nothing about the language.
@@ -715,6 +732,7 @@ class RealYtDlpTest {
         known: File? = null,
         extractor: String? = null,
         postNumber: String? = null,
+        arguments: YtDlpArguments = this.arguments,
     ) =
         arguments.download(
             url,
@@ -736,9 +754,11 @@ class RealYtDlpTest {
         extractor: String? = null,
         postNumber: String? = null,
         environment: Map<String, String> = emptyMap(),
+        arguments: YtDlpArguments = this.arguments,
     ): Result {
         val lines = mutableListOf<String>()
-        val command = command(url, preferences, item, connection, known, extractor, postNumber)
+        val command =
+            command(url, preferences, item, connection, known, extractor, postNumber, arguments)
         val output = execute(command, environment) { lines += it }
         val announced =
             if (staging.info.exists()) staging.info.readLines().map(MediaInfoReader::parse)

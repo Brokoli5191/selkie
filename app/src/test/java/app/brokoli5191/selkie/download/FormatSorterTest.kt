@@ -50,13 +50,13 @@ class FormatSorterTest {
     }
 
     @Test
-    fun `quality puts the resolution before the codec`() {
-        val fields =
-            DownloadPreferences(videoFormat = VideoFormat.Quality, resolution = Resolution.P1080)
-                .fields()
+    fun `quality puts the resolution before the codec`() =
+        Resolution.entries.forEach {
+            val fields =
+                DownloadPreferences(videoFormat = VideoFormat.Quality, resolution = it).fields()
 
-        assertTrue(fields.indexOf("res:1080") < fields.indexOf("vcodec:av01"))
-    }
+            assertEquals(listOf("lang", it.sorting, "vcodec:av01"), fields)
+        }
 
     @Test
     fun `compatibility puts the codec before the resolution`() {

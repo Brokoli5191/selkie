@@ -37,13 +37,8 @@ internal fun DownloadPreferences.sortingToStartFrom(decodesAv1: Boolean): String
             )
             .formatSorter(decodesAv1)
             .fields()
-    val hasResolution = picture.any { it.removePrefix("+").substringBefore(':') == "res" }
     val sound = silent.copy(type = MediaType.Audio).formatSorter(decodesAv1).fields()
-    return (picture +
-            listOfNotNull("res".takeUnless { hasResolution }) +
-            listOf("+hasaud", "lang") +
-            sound)
-        .joinToString(",")
+    return (picture + listOf("+hasaud", "lang") + sound).joinToString(",")
 }
 
 /** The first part of an order that yt-dlp cannot read. It would refuse every download then. */

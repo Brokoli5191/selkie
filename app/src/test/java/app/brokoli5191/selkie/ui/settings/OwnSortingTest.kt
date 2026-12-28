@@ -26,8 +26,8 @@ class OwnSortingTest {
     fun `the start says the same as the settings`() {
         fun start(preferences: DownloadPreferences) = preferences.sortingToStartFrom(true)
 
-        assertEquals("vcodec:av01,res,+hasaud,lang", start(DownloadPreferences()))
-        assertEquals("vcodec:av01", start(DownloadPreferences(preferOriginalAudio = false)))
+        assertEquals("res,vcodec:av01,+hasaud,lang", start(DownloadPreferences()))
+        assertEquals("res,vcodec:av01", start(DownloadPreferences(preferOriginalAudio = false)))
         assertEquals(
             "res:1080,vcodec:av01,+hasaud,lang,acodec:aac,abr~128",
             start(
@@ -53,7 +53,7 @@ class OwnSortingTest {
     fun `the start does not depend on the order that is there already`() {
         val preferences = DownloadPreferences(customSorting = "+res", type = MediaType.Audio)
 
-        assertEquals("vcodec:vp9.2,res,+hasaud,lang", preferences.sortingToStartFrom(false))
+        assertEquals("res,vcodec:vp9.2,+hasaud,lang", preferences.sortingToStartFrom(false))
     }
 
     @Test
