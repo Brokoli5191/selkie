@@ -55,12 +55,12 @@ class ProgressParserTest {
     @Test
     fun `knows whether a step has begun or is done`() {
         assertEquals(
-            ProgressLine.Processing("EmbedThumbnail", isFinished = false),
-            ProgressParser.parse("selkie-processing|EmbedThumbnail|started"),
+            ProgressLine.Processing("EmbedThumbnail", isFinished = false, fileType = "mp4"),
+            ProgressParser.parse("selkie-processing|EmbedThumbnail|started|mp4"),
         )
         assertEquals(
-            ProgressLine.Processing("EmbedThumbnail", isFinished = true),
-            ProgressParser.parse("selkie-processing|EmbedThumbnail|finished"),
+            ProgressLine.Processing("EmbedThumbnail", isFinished = true, fileType = "mp4"),
+            ProgressParser.parse("selkie-processing|EmbedThumbnail|finished|mp4"),
         )
     }
 

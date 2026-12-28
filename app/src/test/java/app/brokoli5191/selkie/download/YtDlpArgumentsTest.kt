@@ -294,7 +294,9 @@ class YtDlpArgumentsTest {
         assertEquals("128K", command.valueOf("--audio-quality"))
     }
 
-    // Folders and names
+    // Without what has failed
+
+    private val withoutCover = setOf(OptionalStep.ConvertCover, OptionalStep.EmbedCover)
 
     @Test
     fun `a song keeps its tags and its picture as a file if the cover has failed`() {
@@ -302,11 +304,11 @@ class YtDlpArgumentsTest {
             DownloadPreferences(type = MediaType.Audio, cropArtwork = true, saveThumbnail = true)
 
         val asItIs = download(song, without = setOf(OptionalStep.ConvertCover))
-        val withoutCover = download(song, without = OptionalStep.entries.toSet())
+        val none = download(song, without = withoutCover)
 
         assertTrue("--embed-thumbnail" in asItIs)
-        assertFalse("--embed-thumbnail" in withoutCover)
-        for (command in listOf(asItIs, withoutCover)) {
+        assertFalse("--embed-thumbnail" in none)
+        for (command in listOf(asItIs, none)) {
             assertFalse("--convert-thumbnails" in command)
             assertFalse("Only a conversion can crop", "--postprocessor-args" in command)
             assertTrue("--embed-metadata" in command)
@@ -318,13 +320,28 @@ class YtDlpArgumentsTest {
     fun `a video gets no cover if that has failed`() {
         val video = DownloadPreferences(embedThumbnail = true, saveThumbnail = true)
 
-        val command = download(video, without = OptionalStep.entries.toSet())
+        val command = download(video, without = withoutCover)
 
         assertTrue("--embed-thumbnail" in download(video))
         assertFalse("--embed-thumbnail" in command)
         assertFalse("--convert-thumbnails" in command)
         assertTrue("--write-thumbnail" in command)
     }
+
+    @Test
+    fun `sound that does not fit on an iPod goes into an ordinary MP4`() {
+        val song = DownloadPreferences(type = MediaType.Audio)
+        val asMp4 = "-f mp4"
+
+        val command = download(song, without = setOf(OptionalStep.WriteForIpod))
+
+        assertFalse("Nobody knows it before", download(song).any { asMp4 in it })
+        assertTrue("Metadata+ffmpeg_o:$asMp4" in command.valuesOf("--postprocessor-args"))
+        val forFfmpeg = command.valuesOf("--downloader-args").single { it.startsWith("ffmpeg_o:") }
+        assertTrue("A clip needs it as well", asMp4 in forFfmpeg)
+    }
+
+    // Folders and names
 
     @Test
     fun `everything stays in the folders of the task`() {

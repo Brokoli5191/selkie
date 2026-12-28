@@ -64,6 +64,8 @@ class RealMediaRunnerTest {
                 {"id":"abc","title":"Clip","extractor":"odd","extractor_key":"Odd","duration":2,
                 "webpage_url":"${url("page")}","original_url":"${url("page")}",
                 "thumbnails":[{"id":"0","url":"${url(cover)}"}],
+                "chapters":[{"start_time":0,"end_time":1,"title":"One"},
+                            {"start_time":1,"end_time":2,"title":"Two"}],
                 "formats":[{"format_id":"1","url":"${url(file)}","protocol":"http",
                 "ext":"${file.substringAfter('.')}","vcodec":"$video","acodec":"mp4a.40.2"}]}
                 """
@@ -106,10 +108,12 @@ class RealMediaRunnerTest {
             withTimeout(60.seconds) { runner.run(task, RecordedUpdates()) }
         }
         assertTrue("$result", result is TaskRunner.Result.Completed)
-        return (result as TaskRunner.Result.Completed).files.map(::File)
+        val files = (result as TaskRunner.Result.Completed).files.map(::File)
+        return files.flatMap { it.walk().filter(File::isFile).sorted() }
     }
 
-    private fun codecs(file: File): List<String> = probe(file, "stream=codec_name")
+    /** An MP4 has the names of the chapters in a stream as well. */
+    private fun codecs(file: File): List<String> = probe(file, "stream=codec_name") - "bin_data"
 
     private val asMp3 =
         DownloadPreferences(type = MediaType.Audio, audioConversion = AudioConversion.Mp3)
@@ -144,6 +148,31 @@ class RealMediaRunnerTest {
 
         assertEquals(listOf("mpeg4", "aac"), codecs(video.single()))
         assertEquals("It is there already", 1, requests.count { it == "video.mp4" })
+    }
+
+    // For ffmpeg, an .m4a file is one for the iPod, and that has no place for this sound.
+    @Test
+    fun `Dolby sound is saved with its tags and its cover`() {
+        val known = known("dolby.m4a", cover = "cover.jpg")
+
+        val song = save(known, DownloadPreferences(type = MediaType.Audio)).single()
+
+        assertEquals("Clip [abc].m4a", song.name)
+        assertEquals(listOf("eac3", "mjpeg"), codecs(song))
+        assertEquals("Clip", probe(song, "format_tags=title").single())
+        assertEquals("It is there already", 1, requests.count { it == "dolby.m4a" })
+    }
+
+    @Test
+    fun `Dolby sound can be cut`() {
+        val known = known("dolby.m4a", cover = "cover.jpg")
+        val music = DownloadPreferences(type = MediaType.Audio)
+
+        val chapters = save(known, music.copy(splitByChapter = true))
+        val clip = save(known, music.copy(clips = listOf(VideoClip(0, 1))))
+
+        assertEquals(listOf("1 - One.m4a", "2 - Two.m4a", "Clip.m4a"), chapters.map(File::getName))
+        for (file in chapters + clip) assertEquals(file.name, "eac3", codecs(file).first())
     }
 
     @Test
@@ -205,8 +234,9 @@ class SelkieShowIE(InfoExtractor):
             generate("video.mp4", picture + sound + listOf("-c:v", "mpeg4"))
             generate("silent.mp4", picture + listOf("-c:v", "mpeg4"))
             generate("sound.m4a", sound)
+            generate("dolby.m4a", sound + listOf("-c:a", "eac3", "-f", "mp4"))
             generate("cover.jpg", picture + listOf("-frames:v", "1"))
-            File(files.root, "cover.jpg").renameTo(File(files.root, "jpeg.png"))
+            File(files.root, "cover.jpg").copyTo(File(files.root, "jpeg.png"))
             File(files.root, "page.jpg").writeText("<html><body>Not found</body></html>")
             val plugins = File(files.root, "yt_dlp_plugins/extractor").apply { mkdirs() }
             File(plugins, "show.py").writeText(SHOW)

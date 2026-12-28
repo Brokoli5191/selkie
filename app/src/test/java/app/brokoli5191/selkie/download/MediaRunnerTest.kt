@@ -74,7 +74,7 @@ class MediaRunnerTest {
             print("[download] Destination: ${staging.parts}/$name")
             print(
                 "selkie-transfer|0|finished|1|1|NA|NA|NA|NA|NA",
-                "selkie-processing|MoveFiles|started",
+                "selkie-processing|MoveFiles|started|mp4",
             )
             File(staging.media, name).writeText(name)
         }
@@ -440,7 +440,7 @@ class MediaRunnerTest {
 
     /** A step that begins and never ends. Only the last line of ffmpeg gets this far. */
     private fun Run.failAt(step: String, stage: String): ProcessOutput {
-        print("selkie-processing|$step|started")
+        print("selkie-processing|$step|started|mp4")
         return fail("ERROR: $stage: Conversion failed!")
     }
 
@@ -504,8 +504,8 @@ class MediaRunnerTest {
         val runner = runner {
             attempts++
             announce(video())
-            print("selkie-processing|ThumbnailsConvertor|started")
-            print("selkie-processing|ThumbnailsConvertor|finished")
+            print("selkie-processing|ThumbnailsConvertor|started|mp4")
+            print("selkie-processing|ThumbnailsConvertor|finished|mp4")
             failAt("Metadata", "Postprocessing")
         }
 
@@ -585,9 +585,9 @@ class MediaRunnerTest {
         (1..parts).forEach {
             announce(part(it))
             finish("Part $it.mp4")
-            print("selkie-processing|MoveFiles|finished")
+            print("selkie-processing|MoveFiles|finished|mp4")
         }
-        print("selkie-processing|Concat|started")
+        print("selkie-processing|Concat|started|mp4")
         return fail("ERROR: $reason")
     }
 

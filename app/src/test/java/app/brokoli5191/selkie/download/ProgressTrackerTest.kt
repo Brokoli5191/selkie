@@ -22,7 +22,7 @@ class ProgressTrackerTest {
 
     private fun finished(format: String) = "selkie-transfer|$format|finished|100|100|NA|NA|NA|NA|NA"
 
-    private fun processing(step: String) = "selkie-processing|$step|started"
+    private fun processing(step: String) = "selkie-processing|$step|started|mp4"
 
     private fun played(seconds: Int) =
         "size=      18kB time=00:00:%02d.00 bitrate=  74.5kbits/s speed= 709x".format(seconds)

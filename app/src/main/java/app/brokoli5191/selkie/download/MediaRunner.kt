@@ -111,7 +111,7 @@ class MediaRunner(
         private var gap: GapException? = null
 
         /** What yt-dlp has begun and not finished. Whatever is left here in the end has failed. */
-        private val openSteps = mutableListOf<String>()
+        private val openSteps = mutableListOf<ProgressLine.Processing>()
 
         // A post with several videos has an announcement for each of them.
         private var announced = 0
@@ -159,8 +159,7 @@ class MediaRunner(
 
         /** What has failed, and the plan without it. Null if the video itself is the problem. */
         fun simplerPlan(): Pair<String, Plan>? {
-            val failedStep =
-                OptionalStep.entries.find { it.step in openSteps && it !in plan.without }
+            val failedStep = OptionalStep.entries.find { it !in plan.without && hasFailed(it) }
             return when {
                 output.succeeded -> null
                 preferences.sponsorBlock.isNotEmpty() && SPONSORBLOCK_IS_DOWN in output.stderr ->
@@ -182,6 +181,14 @@ class MediaRunner(
 
                 else -> null
             }
+        }
+
+        private fun hasFailed(step: OptionalStep): Boolean {
+            val open = openSteps.filter { it.step in step.names }
+            if (step != OptionalStep.WriteForIpod) return open.isNotEmpty()
+            // The next attempt is only right for .m4a files, and here nothing else can be there.
+            return media?.count == 1 &&
+                (open.any { it.fileType == "m4a" } || IPOD_REFUSES.containsMatchIn(output.stderr))
         }
 
         /** @param asks whether the website is asked even if there is an answer from before */
@@ -238,7 +245,7 @@ class MediaRunner(
             tracker.update(line)?.let(updates::progress)
             val progress = ProgressParser.parse(line)
             if (progress is ProgressLine.Processing) {
-                if (progress.isFinished) openSteps -= progress.step else openSteps += progress.step
+                if (progress.isFinished) openSteps.removeLastOrNull() else openSteps += progress
             }
             if (progress != null) return false
             log.add(line)
@@ -270,7 +277,8 @@ class MediaRunner(
          * Whether yt-dlp has finished all parts of a video and only cannot make one file of them.
          */
         fun hasLooseParts(): Boolean {
-            if (openSteps != listOf("Concat") || DO_NOT_FIT !in output.stderr) return false
+            val step = openSteps.singleOrNull()?.step
+            if (step != "Concat" || DO_NOT_FIT !in output.stderr) return false
             log.add("[selkie] The parts of the video do not fit together, saving them one by one")
             return true
         }
@@ -313,6 +321,9 @@ class MediaRunner(
         const val SPONSORBLOCK_IS_DOWN = "Unable to communicate with SponsorBlock API"
         const val ARIA2C_HAS_FAILED = "ERROR: aria2c exited with code "
         const val DO_NOT_FIT = "different streams/codecs and cannot be concatenated"
+
+        // Only ffmpeg as a downloader says it like this, for example for a clip.
+        val IPOD_REFUSES = Regex("""\[ipod @ .*codec not currently supported in container""")
     }
 }
 

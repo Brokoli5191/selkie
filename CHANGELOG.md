@@ -110,6 +110,7 @@ All notable changes to Selkie are documented here. The format is based on
   less often.
 - A song or video is saved without its cover if something is wrong with the picture. Until now it was
   downloaded and then lost.
+- Dolby sound (E-AC-3), FLAC and Opus in `.m4a` files no longer fail while their tags are written.
 - If a website has a video in several parts that cannot be joined, each part is saved as a file. Until
   now nothing was saved. A part that is picked by itself has its own name, not the one of the whole
   video.

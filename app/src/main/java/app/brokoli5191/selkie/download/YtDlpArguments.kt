@@ -46,13 +46,19 @@ data class PlaylistItem(
  * What yt-dlp does around a download and can fail at although the video is fine. The next attempt
  * goes without it.
  *
- * @param step what yt-dlp calls it
  * @param failure for the log
+ * @param names what yt-dlp calls it
  */
-enum class OptionalStep(val step: String, val failure: String) {
+enum class OptionalStep(val failure: String, vararg val names: String) {
     /** ffmpeg believes the name of a picture, and some websites call a JPEG a PNG. */
-    ConvertCover("ThumbnailsConvertor", "Converting the cover has failed"),
-    EmbedCover("EmbedThumbnail", "Embedding the cover has failed"),
+    ConvertCover("Converting the cover has failed", "ThumbnailsConvertor"),
+    EmbedCover("Embedding the cover has failed", "EmbedThumbnail"),
+
+    /**
+     * For ffmpeg, an .m4a file is one for the iPod, and that has no place for Dolby sound. Without
+     * this, it becomes an ordinary MP4 file.
+     */
+    WriteForIpod("Writing for the iPod has failed", "ModifyChapters", "Metadata", "SplitChapters"),
 }
 
 /**
@@ -150,8 +156,14 @@ class YtDlpArguments(private val certificates: String, private val decodesAv1: (
                 // Waits for the picture of an advertisement that has none any more.
                 "-max_interleave_delta 1000000".takeIf { preferences.type == MediaType.Audio },
                 WITH_INDEXES.takeIf { isLive },
+                AS_MP4.takeIf { OptionalStep.WriteForIpod in without },
             )
         this += listOf("--downloader-args", "ffmpeg_o:${options.joinToString(" ")}")
+        if (OptionalStep.WriteForIpod in without) {
+            OptionalStep.WriteForIpod.names.forEach {
+                this += listOf("--postprocessor-args", "$it+ffmpeg_o:$AS_MP4")
+            }
+        }
         connection.archive
             ?.takeUnless { preferences.incognito || preferences.again }
             ?.let { this += listOf("--download-archive", it.path) }
@@ -409,6 +421,7 @@ class YtDlpArguments(private val certificates: String, private val decodesAv1: (
 
         /** For ffmpeg: an MP4 with an index for each fragment instead of one at its end. */
         const val WITH_INDEXES = "-movflags +frag_keyframe+empty_moov"
+        const val AS_MP4 = "-f mp4"
 
         const val CHAPTER_NAME =
             OutputTemplate.BASENAME +
