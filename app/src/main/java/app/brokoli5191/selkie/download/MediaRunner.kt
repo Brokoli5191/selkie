@@ -37,21 +37,18 @@ class MediaRunner(
             return cannotSave(e)
         }
         return logs.open(task.id).use { log ->
-            suspend fun attempt(preferences: DownloadPreferences, allowsGaps: Boolean = false) =
+            suspend fun attempt(plan: Plan) =
                 retries.askUntilAnswered(
                     outputOf = { it.output.takeIf { _ -> it.media == null } },
                 ) {
-                    Attempt(task, preferences, allowsGaps, staging, updates, log).also { it.run() }
+                    Attempt(task, plan, staging, updates, log).also { it.run() }
                 }
-            var attempt = attempt(preferences)
-            if (!attempt.output.succeeded && SPONSORBLOCK_IS_DOWN in attempt.output.stderr) {
-                // Better a video with its advertising than none at all.
-                log.add("[selkie] SponsorBlock does not answer, trying again without it")
-                attempt = attempt(preferences.copy(sponsorBlock = ""))
-            }
-            if (attempt.lacksFragment) {
-                log.add("[selkie] The website lacks a part of the video, trying again without it")
-                attempt = attempt(attempt.preferences, allowsGaps = true)
+            var attempt = attempt(Plan(preferences))
+            // Nothing can be left out twice, so this comes to an end.
+            while (true) {
+                val (problem, plan) = attempt.simplerPlan() ?: break
+                log.add("[selkie] $problem, trying again without it")
+                attempt = attempt(plan)
             }
             if (attempt.output.succeeded || attempt.finishesUnknownFile()) save(attempt)
             else attempt.failed(attempt.category, attempt.output.errorMessage())
@@ -82,17 +79,26 @@ class MediaRunner(
         return result ?: attempt.failed(attempt.output.whyNothingWasDone(), attempt.output.stdout)
     }
 
+    /**
+     * How an attempt goes about it. What fails here is left out, because the video matters more.
+     */
+    private data class Plan(
+        val preferences: DownloadPreferences,
+        val allowsGaps: Boolean = false,
+        val useAria2c: Boolean = true,
+    )
+
     /** One run of yt-dlp. */
     private inner class Attempt(
         val task: Task,
-        val preferences: DownloadPreferences,
-        private val allowsGaps: Boolean,
+        private val plan: Plan,
         val staging: Staging,
         private val updates: TaskRunner.Updates,
         private val log: TaskLogs.Log,
     ) {
+        val preferences = plan.preferences
         private val tracker = ProgressTracker(preferences.clips.map(VideoClip::seconds))
-        private val gaps = GapWatcher(allowsGaps)
+        private val gaps = GapWatcher(plan.allowsGaps)
         private var gap: GapException? = null
 
         // A post with several videos has an announcement for each of them.
@@ -117,10 +123,6 @@ class MediaRunner(
         private val isLive: Boolean
             get() = media?.info?.isLive == true
 
-        /** Whether the website does not have all of the video, or the links are too old. */
-        val lacksFragment: Boolean
-            get() = gap?.isLack == true
-
         /** The answer to an earlier lookup, if yt-dlp got one. */
         private var known: File? = null
 
@@ -131,7 +133,7 @@ class MediaRunner(
             val asks =
                 task.media.item?.isPicked == true ||
                     task.wasRepaired ||
-                    allowsGaps ||
+                    plan.allowsGaps ||
                     task.recording != null
             output = download(asks)
             // Signing out deletes the answers, and so does Android when it needs the space.
@@ -143,8 +145,30 @@ class MediaRunner(
             readAnnouncement()
         }
 
+        /** What has failed, and the plan without it. Null if the video itself is the problem. */
+        fun simplerPlan(): Pair<String, Plan>? =
+            when {
+                output.succeeded -> null
+                preferences.sponsorBlock.isNotEmpty() && SPONSORBLOCK_IS_DOWN in output.stderr ->
+                    "SponsorBlock does not answer" to
+                        plan.copy(preferences = preferences.copy(sponsorBlock = ""))
+
+                // yt-dlp would have no better connection.
+                plan.useAria2c &&
+                    ARIA2C_HAS_FAILED in output.stderr &&
+                    category == ErrorCategory.Unknown ->
+                    "aria2c has failed" to plan.copy(useAria2c = false)
+
+                // The website does not have all of the video, or the links are too old.
+                !plan.allowsGaps && gap?.isLack == true ->
+                    "The website lacks a part of the video" to plan.copy(allowsGaps = true)
+
+                else -> null
+            }
+
         /** @param asks whether the website is asked even if there is an answer from before */
-        private suspend fun download(asks: Boolean): ProcessOutput = connections.use { connection ->
+        private suspend fun download(asks: Boolean): ProcessOutput = connections.use { settings ->
+            val connection = settings.copy(useAria2c = settings.useAria2c && plan.useAria2c)
             if (!connection.useAria2c) staging.clearAria2c()
             // It is only known that there are pictures. If somebody has seen a video as well, that
             // one is wanted, wherever it is.
@@ -165,7 +189,7 @@ class MediaRunner(
                     known = known,
                     extractor = extractor,
                     postNumber = extractor?.let { PhotoSites.numberOfPost(task.url) },
-                    allowsGaps = allowsGaps,
+                    allowsGaps = plan.allowsGaps,
                     isLive = task.info.isLive,
                     // Afterwards, many websites have the whole stream from its beginning.
                     onlyLive = staging.recordings.isNotEmpty(),
@@ -256,6 +280,7 @@ class MediaRunner(
     private companion object {
         const val ANNOUNCEMENT = """[info] Writing '{"info":"""
         const val SPONSORBLOCK_IS_DOWN = "Unable to communicate with SponsorBlock API"
+        const val ARIA2C_HAS_FAILED = "ERROR: aria2c exited with code "
     }
 }
 

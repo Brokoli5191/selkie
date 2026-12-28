@@ -352,3 +352,8 @@ Technology
 - The page for backups has "Save backup" and "Restore" below its list, where they stay. Restoring used to be a row at the end of a long list, but somebody with a new phone comes for nothing else.
 - The switch for updates says "Check automatically". That it is once a day at most helps nobody to decide.
 - What was called "Cookies" is now called "Logins", because this is what somebody looks for who cannot see a video. The cookie is still the icon, for those who know the word.
+
+## Milestone 14: bugs that Seal still has
+
+- If aria2c fails and the connection is not the reason, yt-dlp downloads the file itself, and the log says so. aria2c is there to be faster and not to decide whether there is a video, and yt-dlp also says why a website refuses something.
+- aria2c gets no option for finding the addresses of servers. Its builds for Android ask the system by default, and only `--async-dns=true` would make it look for DNS servers in a file that no phone has. The program from the app was tried with both.

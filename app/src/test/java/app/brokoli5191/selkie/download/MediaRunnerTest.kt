@@ -549,14 +549,17 @@ class MediaRunnerTest {
     }
 
     @Test
-    fun `goes on only once and still without SponsorBlock`() = runTest {
+    fun `goes without everything that has failed, and only once`() = runTest {
+        connections.settings = ConnectionSettings(useAria2c = true)
         val ytDlp = FakeYtDlp { arguments, onLine ->
             with(Run(arguments, onLine)) {
                 announce(video())
-                if ("--sponsorblock-remove" in arguments) {
-                    fail("ERROR: Preprocessing: Unable to communicate with SponsorBlock API: x")
-                } else {
-                    lacksFragment()
+                when {
+                    "--sponsorblock-remove" in arguments ->
+                        fail("ERROR: Preprocessing: Unable to communicate with SponsorBlock API: x")
+
+                    "--downloader" in arguments -> fail("ERROR: aria2c exited with code 22")
+                    else -> lacksFragment()
                 }
             }
         }
@@ -565,11 +568,12 @@ class MediaRunnerTest {
 
         assertEquals(ErrorCategory.Unknown, result.error().category)
         assertEquals(
-            listOf(true, false, false),
+            listOf(true, false, false, false),
             ytDlp.calls.map { "--sponsorblock-remove" in it },
         )
+        assertEquals(listOf(true, true, false, false), ytDlp.calls.map { "--downloader" in it })
         assertEquals(
-            listOf(true, true, false),
+            listOf(true, true, true, false),
             ytDlp.calls.map { "--abort-on-unavailable-fragments" in it },
         )
     }
@@ -696,7 +700,9 @@ class MediaRunnerTest {
     // yt-dlp passes on what aria2c says on the same stream, and that is not the one for errors.
     @Test
     fun `hears from aria2c that the connection has broken`() = runTest {
+        connections.settings = ConnectionSettings(useAria2c = true)
         val runner = runner {
+            attempts++
             announce(video())
             leaveParts()
             fail("ERROR: aria2c exited with code 1")
@@ -709,6 +715,36 @@ class MediaRunnerTest {
 
         assertEquals(ErrorCategory.Network, runner.run().error().category)
         assertEquals(listOf("One.mp4.part"), parts())
+        assertEquals("Without aria2c, there is no connection either", 1, attempts)
+    }
+
+    // This is what aria2c says to HTTP 403 and to whatever else it does not like.
+    @Test
+    fun `tries again without aria2c if that has failed at something else`() = runTest {
+        connections.settings = ConnectionSettings(useAria2c = true)
+        val left = mutableListOf<List<String>>()
+        val ytDlp = FakeYtDlp { arguments, onLine ->
+            with(Run(arguments, onLine)) {
+                left += parts()
+                announce(video())
+                if ("--downloader" in arguments) {
+                    leaveParts()
+                    File(library.staging("1", hidden = false).parts, "One.mp4.part.aria2")
+                        .writeText("state")
+                    fail("ERROR: aria2c exited with code 22")
+                } else {
+                    finish("One.mp4")
+                    ProcessOutput(0)
+                }
+            }
+        }
+
+        val result = runner(ytDlp).run()
+
+        assertEquals(listOf("One.mp4"), result.names())
+        assertEquals(listOf(true, false), ytDlp.calls.map { "--downloader" in it })
+        assertEquals("Nobody else can go on with its file", listOf<String>(), left.last())
+        assertTrue("[selkie] aria2c has failed, trying again without it" in logs.read("1"))
     }
 
     @Test

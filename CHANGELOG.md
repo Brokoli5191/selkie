@@ -103,6 +103,7 @@ All notable changes to Selkie are documented here. The format is based on
 - Subtitles that are chosen for a single video are embedded and converted as the settings say.
 - A command that turns a saved video into something else, for example into sound, no longer deletes
   the video.
+- If aria2c cannot download something, yt-dlp does it instead.
 
 ### Removed
 
