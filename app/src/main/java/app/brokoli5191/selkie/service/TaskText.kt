@@ -7,6 +7,7 @@ import androidx.annotation.StringRes
 import app.brokoli5191.selkie.R
 import app.brokoli5191.selkie.download.Task
 import app.brokoli5191.selkie.download.TaskError
+import app.brokoli5191.selkie.download.TaskState
 import app.brokoli5191.selkie.engine.Tool
 import app.brokoli5191.selkie.errors.Remedy
 import app.brokoli5191.selkie.links.forDisplay
@@ -17,6 +18,16 @@ val Task.title: String
         when (val job = job) {
             is Task.Job.Command -> job.template.name
             else -> preferences?.title.orEmpty().ifEmpty { info.title }.ifEmpty { url.forDisplay }
+        }
+
+/** What a task does that is [TaskState.Downloading]. */
+val Task.downloadingText: Int
+    @StringRes
+    get() =
+        when (recording) {
+            Task.Recording.Running -> R.string.state_recording
+            Task.Recording.Stopped -> R.string.state_processing
+            null -> R.string.status_downloading
         }
 
 /**

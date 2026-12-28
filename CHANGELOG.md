@@ -26,6 +26,8 @@ All notable changes to Selkie are documented here. The format is based on
 - A page for all downloads with search, filters and a selection, which can be shared, downloaded
   again or removed. Removed entries can be brought back.
 - Downloads wait when the connection is lost and go on by themselves when it is back.
+- "Stop recording" saves what there is of a live stream. If the connection breaks in between, the
+  stream goes on in another file.
 - On Android 17, Selkie asks for access to your own network if a link or your proxy leads there.
 - Setting "Prefer original audio", on by default. Dubbed versions no longer win because of their
   codec or resolution.

@@ -8,6 +8,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.hasScrollToIndexAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
@@ -228,6 +229,17 @@ class LogScreenTest {
         listOf("Cancel download", "Retry", "Resume").forEach {
             compose.onNodeWithText(it).assertDoesNotExist()
         }
+    }
+
+    @Test
+    fun `a recording can be stopped once`() {
+        task = Samples.recording
+        show()
+        compose.onNodeWithText("Stop recording").performClick()
+        assertEquals(listOf("cancel"), events)
+
+        task = Samples.recording.copy(recording = Task.Recording.Stopped)
+        compose.onNodeWithText("Stop recording").assertIsNotEnabled()
     }
 
     @Test

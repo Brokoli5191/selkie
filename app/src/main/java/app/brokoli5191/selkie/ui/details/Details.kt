@@ -52,6 +52,7 @@ import app.brokoli5191.selkie.ui.component.Notice
 import app.brokoli5191.selkie.ui.component.QuietButton
 import app.brokoli5191.selkie.ui.component.RowGroup
 import app.brokoli5191.selkie.ui.component.RowGroupScope
+import app.brokoli5191.selkie.ui.component.StopButton
 import app.brokoli5191.selkie.ui.component.StrongButton
 import app.brokoli5191.selkie.ui.component.TextRow
 import app.brokoli5191.selkie.ui.component.countsEveryTap
@@ -202,13 +203,7 @@ fun TaskDetails(task: Task, actions: DetailsActions, sheet: SheetScope) {
                         icon = R.drawable.ic_download,
                     )
 
-                else ->
-                    QuietButton(
-                        text = stringResource(R.string.cancel_download),
-                        onClick = { sheet.close { actions.cancel(task) } },
-                        modifier = wide,
-                        icon = R.drawable.ic_close,
-                    )
+                else -> StopButton(task, { sheet.close { actions.cancel(task) } }, modifier = wide)
             }
         },
     ) {

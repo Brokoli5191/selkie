@@ -109,6 +109,13 @@ object Samples {
             state = TaskState.Downloading,
             size = 184 * MB,
         )
+    val recording =
+        task("Puffins, live from the cliff", "Harbour Cam", TaskState.Downloading).run {
+            copy(
+                info = info.copy(duration = null, isLive = true),
+                recording = Task.Recording.Running,
+            )
+        }
     val waiting =
         listOf(
             task("Night train to Trieste, part two", "Slow Windows"),

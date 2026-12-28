@@ -8,6 +8,7 @@
     </plurals>
     <string name="state_waiting_for_network">Wartet auf Netzwerk</string>
     <string name="state_waiting_for_wifi">Wartet auf WLAN</string>
+    <string name="state_recording">Aufnahme läuft</string>
     <string name="state_processing">Wird verarbeitet</string>
     <string name="state_interrupted">Unterbrochen</string>
     <string name="speed">%s/s</string>
@@ -21,6 +22,7 @@
     </plurals>
     <string name="retry">Nochmal versuchen</string>
     <string name="cancel_all">Alle abbrechen</string>
+    <string name="stop_recording">Aufnahme beenden</string>
     <string name="prefer_original_audio">Originalton bevorzugen</string>
     <string name="prefer_original_audio_desc">Bei Videos, die es auch synchronisiert gibt</string>
     <string name="use_mobile_data">Mobile Daten verwenden</string>

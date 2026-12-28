@@ -41,7 +41,6 @@ import app.brokoli5191.selkie.download.TaskState
 import app.brokoli5191.selkie.errors.Remedy
 import app.brokoli5191.selkie.service.label
 import app.brokoli5191.selkie.service.title
-import app.brokoli5191.selkie.service.updateText
 import app.brokoli5191.selkie.ui.component.DownloadProgress
 import app.brokoli5191.selkie.ui.component.IconAction
 import app.brokoli5191.selkie.ui.component.InlineButton
@@ -51,6 +50,7 @@ import app.brokoli5191.selkie.ui.component.MediaTitle
 import app.brokoli5191.selkie.ui.component.NoticeKind
 import app.brokoli5191.selkie.ui.component.PictureGap
 import app.brokoli5191.selkie.ui.component.SmallPicture
+import app.brokoli5191.selkie.ui.component.StopAction
 import app.brokoli5191.selkie.ui.component.animatedShape
 import app.brokoli5191.selkie.ui.component.picture
 import app.brokoli5191.selkie.ui.component.smallPictureWidth
@@ -265,12 +265,7 @@ private fun ItemAction(item: HomeItem, actions: DownloadActions) {
                 { actions.restart(task) },
             )
 
-        state?.isActive == true ->
-            IconAction(
-                R.drawable.ic_close,
-                stringResource(R.string.cancel),
-                { actions.cancel(task) },
-            )
+        state?.isActive == true -> StopAction(task, { actions.cancel(task) })
 
         else ->
             IconAction(
@@ -327,23 +322,22 @@ private fun RunningDownload(
                     )
                 }
                 MediaTitle(task.title, Modifier.weight(1f))
-                IconAction(
-                    icon = R.drawable.ic_close,
-                    label = stringResource(R.string.cancel),
+                StopAction(
+                    task = task,
                     onClick = onCancel,
                     // The cross lines up with what is below it, not the space around it.
                     modifier = Modifier.offset(x = 12.dp, y = (-12).dp),
                 )
             }
-            RunningStatus(task.state, isLarge, progress)
+            RunningStatus(task, isLarge, progress)
         }
     }
 }
 
 /** The percentage of a single download is the most important number on the whole screen. */
 @Composable
-private fun RunningStatus(state: TaskState, isLarge: Boolean, progress: () -> Progress?) {
-    val current = remember(state) { LastProgress() }.update(progress())
+private fun RunningStatus(task: Task, isLarge: Boolean, progress: () -> Progress?) {
+    val current = remember(task.state) { LastProgress() }.update(progress())
     val fraction = current?.fraction
     val isProcessing = current?.stage == Progress.Stage.Processing
     FlowRow(
@@ -363,14 +357,7 @@ private fun RunningStatus(state: TaskState, isLarge: Boolean, progress: () -> Pr
         } else {
             Text(
                 text =
-                    stringResource(
-                        when {
-                            isProcessing -> R.string.state_processing
-                            state == TaskState.LookingUp -> R.string.status_fetching_video_info
-                            state is TaskState.Updating -> updateText(state.error, state.isWaiting)
-                            else -> R.string.status_downloading
-                        },
-                    ),
+                    if (isProcessing) stringResource(R.string.state_processing) else task.status(),
                 modifier = Modifier.padding(vertical = 8.dp),
                 style = MaterialTheme.typography.titleLarge,
             )

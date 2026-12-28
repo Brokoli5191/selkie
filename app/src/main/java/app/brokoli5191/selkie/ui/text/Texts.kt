@@ -19,6 +19,7 @@ import app.brokoli5191.selkie.download.TaskState
 import app.brokoli5191.selkie.history.HistoryEntry
 import app.brokoli5191.selkie.links.host
 import app.brokoli5191.selkie.media.MediaType
+import app.brokoli5191.selkie.service.downloadingText
 import app.brokoli5191.selkie.service.joined
 import app.brokoli5191.selkie.service.title
 import app.brokoli5191.selkie.service.toSizeText
@@ -109,7 +110,7 @@ fun Task.status(): String =
         // The heading above them says already that they wait.
         TaskState.Queued -> info.uploader.ifEmpty { url.host }
         TaskState.LookingUp -> stringResource(R.string.status_fetching_video_info)
-        TaskState.Downloading -> stringResource(R.string.status_downloading)
+        TaskState.Downloading -> stringResource(downloadingText)
         is TaskState.Updating -> stringResource(updateText(state.error, state.isWaiting))
         is TaskState.WaitingForNetwork -> stringResource(state.reason.message)
         is TaskState.Canceled -> state.status()

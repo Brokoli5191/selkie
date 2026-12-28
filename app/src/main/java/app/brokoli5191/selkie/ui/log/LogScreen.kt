@@ -64,6 +64,7 @@ import app.brokoli5191.selkie.ui.component.EmptyState
 import app.brokoli5191.selkie.ui.component.IconAction
 import app.brokoli5191.selkie.ui.component.QuietButton
 import app.brokoli5191.selkie.ui.component.ScreenFrame
+import app.brokoli5191.selkie.ui.component.StopButton
 import app.brokoli5191.selkie.ui.component.StrongButton
 import app.brokoli5191.selkie.ui.component.contentMargin
 import app.brokoli5191.selkie.ui.component.countsEveryTap
@@ -174,14 +175,14 @@ private fun TaskCard(
             val text = Modifier.padding(horizontal = 20.dp, vertical = 16.dp)
             if (maxWidth >= SideBySide * LocalDensity.current.fontScale) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    TaskProgress(task.state, task.statusText(), progress, text.weight(1f))
-                    TaskAction(task.state, actions, Modifier.padding(CardGap))
+                    TaskProgress(task, progress, text.weight(1f))
+                    TaskAction(task, actions, Modifier.padding(CardGap))
                 }
             } else {
                 Column {
-                    TaskProgress(task.state, task.statusText(), progress, text)
+                    TaskProgress(task, progress, text)
                     TaskAction(
-                        state = task.state,
+                        task = task,
                         actions = actions,
                         modifier =
                             Modifier.fillMaxWidth()
@@ -203,12 +204,8 @@ private fun Task.statusText(): String =
     }
 
 @Composable
-private fun TaskProgress(
-    state: TaskState,
-    status: String,
-    progress: () -> Progress?,
-    modifier: Modifier = Modifier,
-) {
+private fun TaskProgress(task: Task, progress: () -> Progress?, modifier: Modifier = Modifier) {
+    val state = task.state
     val current = progress().takeIf { state.isRunning }
     val isProcessing = current?.stage == Progress.Stage.Processing
     val isFailed = state is TaskState.Failed
@@ -219,17 +216,22 @@ private fun TaskProgress(
             val style = MaterialTheme.typography.titleMedium
             if (isFailed) LineIcon(R.drawable.ic_error, style, color)
             Text(
-                text = if (isProcessing) stringResource(R.string.state_processing) else status,
+                text =
+                    if (isProcessing) stringResource(R.string.state_processing)
+                    else task.statusText(),
                 color = color,
                 style = style,
             )
         }
         if (state.isRunning) {
-            Text(
-                text = if (isProcessing) "" else current?.numbers().orEmpty(),
-                color = colors.onSurfaceVariant,
-                style = MaterialTheme.typography.bodyMedium.counting(),
-            )
+            // Nobody can tell how much of a live stream there is to come.
+            if (task.recording == null) {
+                Text(
+                    text = if (isProcessing) "" else current?.numbers().orEmpty(),
+                    color = colors.onSurfaceVariant,
+                    style = MaterialTheme.typography.bodyMedium.counting(),
+                )
+            }
             DownloadProgress(
                 fraction = current?.fraction,
                 isRunning = true,
@@ -262,8 +264,9 @@ private fun Progress.numbers(): String =
         .joined()
 
 @Composable
-private fun TaskAction(state: TaskState, actions: LogActions, modifier: Modifier) {
+private fun TaskAction(task: Task, actions: LogActions, modifier: Modifier) {
     val shapes = SelkieShapes.ButtonInCard
+    val state = task.state
     when {
         state is TaskState.Completed -> {}
         state is TaskState.Failed -> {
@@ -283,14 +286,7 @@ private fun TaskAction(state: TaskState, actions: LogActions, modifier: Modifier
                 icon = R.drawable.ic_download,
                 shapes = shapes,
             )
-        else ->
-            QuietButton(
-                text = stringResource(R.string.cancel_download),
-                onClick = actions::cancel,
-                modifier = modifier,
-                icon = R.drawable.ic_close,
-                shapes = shapes,
-            )
+        else -> StopButton(task, actions::cancel, modifier, shapes)
     }
 }
 

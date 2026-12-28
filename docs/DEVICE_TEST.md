@@ -131,6 +131,8 @@ This needs a second release, so it is for another day.
 - [ ] Turn the phone sideways while the sheet is open.
 - [ ] Turn on Settings > Downloads > "Download at once" and share a link. Only a short message appears,
       and the download starts.
+- [ ] Download a live stream, best a news channel. Turn on airplane mode for half a minute, let it go
+      on for a while and tap "Stop recording". There are two videos, and both play to their end.
 - [ ] Set the font size to the largest in Android's settings and look at the start page, the sheet
       and the settings.
 - [ ] Turn on TalkBack and add a link with your eyes closed.

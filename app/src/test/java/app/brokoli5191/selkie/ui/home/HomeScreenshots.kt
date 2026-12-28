@@ -29,6 +29,7 @@ class HomeScreenshots(look: Look) : ScreenshotTest(look) {
         history: List<HistoryEntry> = emptyList(),
         withoutFiles: Set<String> = emptySet(),
         app: AppUpdateState = current,
+        progress: Progress? = this.progress,
     ) =
         photograph("home/$name") {
             HomeScreen(
@@ -102,20 +103,11 @@ class HomeScreenshots(look: Look) : ScreenshotTest(look) {
     @Test
     fun updating() {
         val state = TaskState.Updating(Samples.failure.error)
-        photograph("home/updating") {
-            HomeScreen(
-                state =
-                    HomeState(
-                        homeSections(listOf(Samples.running.copy(state = state)), Samples.done),
-                    ),
-                progressOf = { null },
-                app = current,
-                canInstall = true,
-                actions = nobody<HomeActions>(),
-                snackbars = SnackbarHostState(),
-            )
-        }
+        home("updating", listOf(Samples.running.copy(state = state)), Samples.done, progress = null)
     }
+
+    @Test
+    fun recording() = home("recording", listOf(Samples.recording), Samples.done, progress = null)
 
     @Test fun done() = home("done", history = Samples.done, withoutFiles = setOf("entry 1"))
 
@@ -145,16 +137,19 @@ class HomeScreenshots(look: Look) : ScreenshotTest(look) {
             }
         }
 
-    private fun details(name: String, category: ErrorCategory) {
-        val task = Samples.failed.copy(state = TaskState.Failed(Samples.error(category)))
+    private fun details(name: String, task: Task) =
         photograph("home/$name") {
             Sheet(onClosed = {}) { sheet -> TaskDetails(task, nobody(), sheet) }
         }
-    }
+
+    private fun details(name: String, category: ErrorCategory) =
+        details(name, Samples.failed.copy(state = TaskState.Failed(Samples.error(category))))
 
     @Test fun failure() = details("failure", ErrorCategory.StorageFull)
 
     @Test fun drm() = details("drm", ErrorCategory.Drm)
+
+    @Test fun live() = details("live", Samples.recording)
 
     @Test
     fun remove() =

@@ -33,8 +33,14 @@ class LogScreenshots(look: Look) : ScreenshotTest(look) {
             "[Example] 1: Downloading player information" +
             "ERROR: [Example] 1: This video is not available"
 
-    private fun log(name: String, task: Task, lines: List<String>, prepare: () -> Unit = {}) {
-        val progress = Progress(fraction = 0.64f, bytesPerSecond = 3_400_000, secondsLeft = 95)
+    private fun log(
+        name: String,
+        task: Task,
+        lines: List<String>,
+        progress: Progress? =
+            Progress(fraction = 0.64f, bytesPerSecond = 3_400_000, secondsLeft = 95),
+        prepare: () -> Unit = {},
+    ) {
         show {
             SelkieTheme(selkieColors(look.isDark)) {
                 LogScreen(task, { progress }, LogText(lines), nobody(), SnackbarHostState())
@@ -45,6 +51,8 @@ class LogScreenshots(look: Look) : ScreenshotTest(look) {
     }
 
     @Test fun running() = log("running", Samples.running, start)
+
+    @Test fun recording() = log("recording", Samples.recording, start, progress = null)
 
     @Test fun failed() = log("failed", Samples.failed, end)
 

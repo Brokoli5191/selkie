@@ -78,9 +78,12 @@ class DownloadNotifications(
             fraction?.let { builder.setShortCriticalText(percentFormat.format(it)) }
         }
         // The one that stands in the title, or else the only one there is.
-        (running.singleOrNull() ?: active.singleOrNull())?.let {
-            builder.addAction(0, texts.getString(R.string.cancel), cancel(it))
-        }
+        (running.singleOrNull() ?: active.singleOrNull())
+            ?.takeUnless { it.recording == Task.Recording.Stopped }
+            ?.let {
+                val text = if (it.isRecording) R.string.stop_recording else R.string.cancel
+                builder.addAction(0, texts.getString(text), cancel(it))
+            }
         if (active.size > 1) {
             builder.addAction(0, texts.getString(R.string.cancel_all), cancelAll())
         }
@@ -123,7 +126,7 @@ class DownloadNotifications(
                 },
             )
             .joined(texts)
-            .ifEmpty { texts.getString(R.string.status_downloading) }
+            .ifEmpty { texts.getString(task.downloadingText) }
     }
 
     fun showResult(task: Task) {
