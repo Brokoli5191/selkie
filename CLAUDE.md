@@ -107,6 +107,8 @@ library, ffmpeg and aria2c are unpacked to `noBackupFilesDir/youtubedl-android/p
 - Icons are Material Symbols (Rounded, weight 500) as `ic_<name>.xml`.
 - Strings: English in `values`, German in `values-de` with Austrian wording and "du", one file for
   each area (`strings_home.xml`). Other languages fall back to English. No exclamation marks.
+- Texts outside of a window, for example in notifications, come from `Context.inChosenLanguage()`. Without
+  an open window, Android gives the app the language of the phone.
 - A text says in plain words what the title, the button or the switch leave open, as short as a whole
   sentence can be. If they leave nothing open, there is no text. German is written for the situation
   and not translated from English.

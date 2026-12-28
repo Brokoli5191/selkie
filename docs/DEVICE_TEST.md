@@ -161,12 +161,22 @@ instead of websites:
   original, picture for picture. So was a video that aria2c had downloaded.
 - The entries of a feed became a playlist, and the files got the titles from the feed.
 - On mobile data, a download waited for Wi-Fi and then began by itself.
+- Without a connection, two links went into the queue and were downloaded later without a tap.
 - Selkie cut a part out of a video, turned sound into MP3 and recorded a live stream until "Stop
   recording".
 - "You already have this" came up for a video that was saved, but not for its sound.
 - A download in Incognito left nothing in the history. Another entry was deleted there together with its
   file, and a third one came back with "Undo".
-- A command was written, chosen in the sheet and followed in its log.
+- A command was written, chosen in the sheet and followed in its log. A video that had been saved
+  before was still there after a command had made sound out of the same link.
+- Selkie was installed anew and got everything back from a backup with a password: the settings, the
+  language, the history, the commands and the cookies of five websites. They were the same as before,
+  and yt-dlp downloaded a video that this test server only gives to members. A script had made these
+  cookies, because the browser of this emulator crashes as soon as it draws a page.
+- A link that was shared while the sheet for the last one was closing got a sheet of its own.
+- Notifications were still in the language of Selkie after its last window was closed.
+- This emulator has no quick settings and nothing to pull down. So a script did what the tile and "Use
+  mobile data" in a notification do: the link came from the clipboard, and the download started.
 - Selkie asked for access to the local network when a link led there. The emulator has no such network,
   so nothing could be downloaded from it.
 - A double tap on buttons, rows, dialogs and "Back" counted once.
