@@ -5,6 +5,7 @@ import app.brokoli5191.selkie.engine.ProcessOutput
 import app.brokoli5191.selkie.engine.YtDlp
 import app.brokoli5191.selkie.errors.YtDlpErrors
 import app.brokoli5191.selkie.errors.ofLookup
+import app.brokoli5191.selkie.links.isYouTubeClip
 import app.brokoli5191.selkie.storage.writeAtomically
 import java.io.File
 import java.security.MessageDigest
@@ -69,7 +70,8 @@ class MediaLookup(
         // If it cannot be stored, the download asks again. The same link can be looked up twice at
         // a time, from the app and from a sheet above another app.
         runCatching { synchronized(this) { remember(url, isSignedIn, lasting) } }
-        return Result.Media(info)
+        // yt-dlp gives a clip from YouTube the chapters of the whole video.
+        return Result.Media(if (url.isYouTubeClip) info.copy(chapters = null) else info)
     }
 
     /** yt-dlp adds the time to the title of a live stream, and once more when it reads this. */

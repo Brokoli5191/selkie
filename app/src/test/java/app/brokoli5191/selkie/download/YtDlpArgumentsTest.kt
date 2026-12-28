@@ -324,6 +324,18 @@ class YtDlpArgumentsTest {
     }
 
     @Test
+    fun `a clip that was made on YouTube gets no chapters either`() {
+        for (type in listOf(MediaType.Video, MediaType.Audio)) {
+            val preferences = DownloadPreferences(type = type)
+            val clip = download(preferences, url = "https://www.youtube.com/clip/UgkxZ1")
+            val video = download(preferences, url = "https://www.youtube.com/watch?v=x1")
+
+            assertTrue("$type", "--no-embed-chapters" in clip)
+            assertFalse("$type", "--no-embed-chapters" in video)
+        }
+    }
+
+    @Test
     fun `only the wanted item of a playlist is downloaded`() {
         val picked = download(item = PlaylistItem("Mix", 7, isPicked = true))
         val own = download(item = PlaylistItem("Mix", 7, isPicked = false))

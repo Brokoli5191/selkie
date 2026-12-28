@@ -472,6 +472,32 @@ class RealYtDlpTest {
         }
     }
 
+    // yt-dlp takes the length of the clip for the end of the last chapter, which can begin later.
+    @Test
+    fun `a clip that was made on YouTube does not fail because of its chapters`() {
+        val known =
+            info(
+                video("137", 1080, "avc1.640028"),
+                audio("140", "en", 10, "mp4a.40.2", "en.m4a"),
+                extra = """"section_start":1,"section_end":3,""",
+            )
+        known.writeText(known.readText().replace(""""end_time":6,""", ""))
+        for (type in listOf(MediaType.Video, MediaType.Audio)) {
+            staging = newStaging("$type")
+
+            val result =
+                download(
+                    "https://www.youtube.com/clip/UgkxZ1",
+                    DownloadPreferences(type = type),
+                    known = known,
+                )
+
+            assertTrue(result.output.stderr, result.output.succeeded)
+            assertEquals("$type", 2.0, duration(result.media.single()), 0.3)
+            assertEquals("$type", emptyList<String>(), chapters(result.media.single()))
+        }
+    }
+
     @Test
     fun `chapters become files next to the whole video`() {
         val result =

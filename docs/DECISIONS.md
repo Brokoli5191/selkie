@@ -357,3 +357,4 @@ Technology
 
 - If aria2c fails and the connection is not the reason, yt-dlp downloads the file itself, and the log says so. aria2c is there to be faster and not to decide whether there is a video, and yt-dlp also says why a website refuses something.
 - aria2c gets no option for finding the addresses of servers. Its builds for Android ask the system by default, and only `--async-dns=true` would make it look for DNS servers in a file that no phone has. The program from the app was tried with both.
+- A clip that somebody has made on YouTube gets no chapters, and the sheet does not offer to split it by them. yt-dlp takes them from the whole video, so their times are wrong. If the last one begins later than the clip is long, ffmpeg even gives up with "Out of memory".

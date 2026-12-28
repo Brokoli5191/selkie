@@ -1,5 +1,6 @@
 package app.brokoli5191.selkie.download
 
+import app.brokoli5191.selkie.links.isYouTubeClip
 import app.brokoli5191.selkie.links.withoutMirror
 import app.brokoli5191.selkie.media.MediaType
 import app.brokoli5191.selkie.storage.Staging
@@ -139,8 +140,11 @@ class YtDlpArguments(private val certificates: String, private val decodesAv1: (
         this += listOf("--paths", "thumbnail:${staging.images.path}")
         addNames(preferences, item)
 
-        if (preferences.type == MediaType.Audio) addAudio(preferences, item)
-        else addVideo(preferences)
+        // The chapters of the whole video have wrong times in a part of it. For a clip that was
+        // made on YouTube, the last one can even end before it begins, and then ffmpeg gives up.
+        val hasChapters = preferences.clips.isEmpty() && !url.isYouTubeClip
+        if (preferences.type == MediaType.Audio) addAudio(preferences, item, hasChapters)
+        else addVideo(preferences, hasChapters)
         // yt-dlp begins with them, and the chat of a live stream does not end before the stream.
         if (!isLive) addSubtitles(preferences)
         if (preferences.saveThumbnail) {
@@ -242,20 +246,23 @@ class YtDlpArguments(private val certificates: String, private val decodesAv1: (
         }
     }
 
-    private fun MutableList<String>.addVideo(preferences: DownloadPreferences) {
+    private fun MutableList<String>.addVideo(
+        preferences: DownloadPreferences,
+        hasChapters: Boolean,
+    ) {
         addFormat(preferences)
         if (preferences.mergeToMkv) {
             this += listOf("--remux-video", VIDEOS_TO_MKV, "--merge-output-format", "mkv")
         }
         this += listOf("--embed-metadata", "--no-embed-info-json")
-        // The chapters of the whole video have wrong times in a clip of it.
-        this += if (preferences.clips.isEmpty()) "--embed-chapters" else "--no-embed-chapters"
+        this += if (hasChapters) "--embed-chapters" else "--no-embed-chapters"
         if (preferences.embedThumbnail) this += "--embed-thumbnail"
     }
 
     private fun MutableList<String>.addAudio(
         preferences: DownloadPreferences,
         item: PlaylistItem?,
+        hasChapters: Boolean,
     ) {
         addFormat(preferences)
         this += "--extract-audio"
@@ -266,7 +273,7 @@ class YtDlpArguments(private val certificates: String, private val decodesAv1: (
         if (!preferences.embedsCover) return
 
         this += listOf("--embed-metadata", "--embed-thumbnail")
-        if (preferences.clips.isNotEmpty()) this += "--no-embed-chapters"
+        if (!hasChapters) this += "--no-embed-chapters"
         // Cropping is a part of the conversion, and yt-dlp skips that if there is a JPEG already.
         this +=
             listOf("--convert-thumbnails", if (preferences.cropArtwork) "jpg>png/jpg" else "jpg")

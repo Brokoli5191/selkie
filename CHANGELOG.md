@@ -104,6 +104,7 @@ All notable changes to Selkie are documented here. The format is based on
 - A command that turns a saved video into something else, for example into sound, no longer deletes
   the video.
 - If aria2c cannot download something, yt-dlp does it instead.
+- Clips from YouTube (`youtube.com/clip/…`) no longer fail with "Out of memory".
 
 ### Removed
 

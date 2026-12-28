@@ -98,6 +98,18 @@ class MediaLookupTest {
         assertEquals(answer, lookup.find(url, isSignedIn = false)?.readText())
     }
 
+    // yt-dlp says so, but they have the times of the whole video.
+    @Test
+    fun `a clip that was made on YouTube has no chapters`() = runTest {
+        val answer =
+            """{"id": "x1", "title": "T", "chapters": [{"start_time": 0}, {"start_time": 90}]}"""
+        suspend fun chapters(link: String) =
+            (answering(answer).lookUp(link, preferences) as MediaLookup.Result.Media).info.chapters
+
+        assertEquals(2, chapters("https://www.youtube.com/watch?v=x1")?.size)
+        assertNull(chapters("https://www.youtube.com/clip/UgkxZ1"))
+    }
+
     // The cookies are in the answer, and yt-dlp would send them again.
     @Test
     fun `an answer for somebody who was signed in is not used without cookies`() = runTest {
