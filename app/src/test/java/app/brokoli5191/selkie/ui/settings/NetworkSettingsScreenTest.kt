@@ -74,7 +74,7 @@ class NetworkSettingsScreenTest {
     }
 
     @Test
-    fun `the number of parts can be chosen until something else decides it`() {
+    fun `the number of parts can be chosen as long as there is no speed limit`() {
         val slider = compose.onNode(keyIsDefined(SemanticsProperties.ProgressBarRangeInfo))
         row("Connections per download")
         slider.performSemanticsAction(SemanticsActions.SetProgress) { assertTrue(it(20f)) }
@@ -83,6 +83,10 @@ class NetworkSettingsScreenTest {
 
         row("Download with aria2c").performClick()
         assertTrue(settings[Connection.Aria2c])
+        compose.onNodeWithText("aria2c loads the rest", substring = true).assertExists()
+        slider.assertIsEnabled()
+
+        settings[Connection.LimitRate] = true
         slider.assertIsNotEnabled()
     }
 

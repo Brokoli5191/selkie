@@ -121,15 +121,14 @@ fun NetworkSettingsScreen(
 
 @Composable
 private fun RowPlace.PartsRow(settings: Settings) {
-    val usesAria2c = settings.usesAria2c
     val isLimited = settings[Connection.LimitRate]
     SliderRow(
         title = stringResource(R.string.network_parts),
         text =
             stringResource(
                 when {
-                    usesAria2c -> R.string.network_parts_aria2c
                     isLimited -> R.string.network_parts_limited
+                    settings.usesAria2c -> R.string.network_parts_beside_aria2c
                     else -> R.string.network_parts_desc
                 },
             ),
@@ -137,7 +136,7 @@ private fun RowPlace.PartsRow(settings: Settings) {
         onValueChange = { settings[Connection.Fragments] = it },
         range = 1..32,
         label = { numberText(it) },
-        enabled = !usesAria2c && !isLimited,
+        enabled = !isLimited,
     )
 }
 

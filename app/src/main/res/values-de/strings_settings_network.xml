@@ -5,7 +5,7 @@
     <string name="network_speed">Geschwindigkeit</string>
     <string name="network_parts">Verbindungen pro Download</string>
     <string name="network_parts_desc">Mit mehr geht es oft schneller, aber manche Websites sperren dich dafür</string>
-    <string name="network_parts_aria2c">Das entscheidet aria2c selbst</string>
+    <string name="network_parts_beside_aria2c">Nur für Videos in vielen Teilen, den Rest lädt aria2c</string>
     <string name="network_parts_limited">Mit Tempolimit immer 1</string>
     <string name="network_aria2c">Mit aria2c herunterladen</string>
     <string name="network_aria2c_desc">Hilft mit bis zu 16 Verbindungen pro Datei, wenn eine Website das Tempo drosselt</string>

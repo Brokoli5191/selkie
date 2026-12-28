@@ -6,7 +6,8 @@
     <!-- A video often comes in many small parts. The number of those that are loaded at once -->
     <string name="network_parts">Connections per download</string>
     <string name="network_parts_desc">More is often faster, but some websites block you for it</string>
-    <string name="network_parts_aria2c">aria2c decides this by itself</string>
+    <!-- While "Download with aria2c" is on -->
+    <string name="network_parts_beside_aria2c">Only for videos in many parts, aria2c loads the rest</string>
     <string name="network_parts_limited">Always 1 with a speed limit</string>
     <string name="network_aria2c">Download with aria2c</string>
     <string name="network_aria2c_desc">Up to 16 connections per file, for websites that limit the speed</string>

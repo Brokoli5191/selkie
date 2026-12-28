@@ -191,7 +191,9 @@ class YtDlpArguments(private val certificates: String, private val decodesAv1: (
             this += listOf("--downloader", "libaria2c.so")
             this += "--downloader-args"
             this += "aria2c:--ca-certificate=$certificates"
-        } else if (connection.concurrentFragments > 1) {
+        }
+        // yt-dlp loads fragments itself, with or without aria2c.
+        if (connection.concurrentFragments > 1) {
             this += listOf("--concurrent-fragments", "${connection.concurrentFragments}")
         }
         // yt-dlp takes 0 literally and would wait for ever.

@@ -165,17 +165,18 @@ class YtDlpArgumentsTest {
     }
 
     @Test
-    fun `aria2c replaces the parallel fragments and trusts the given authorities`() {
+    fun `aria2c trusts the given authorities and leaves fragments to yt-dlp`() {
         val connection = ConnectionSettings(concurrentFragments = 8)
 
         val without = download(connection = connection)
         val with = download(connection = connection.copy(useAria2c = true))
 
-        assertEquals("8", without.valueOf("--concurrent-fragments"))
         assertFalse("--downloader" in without)
         assertEquals("libaria2c.so", with.valueOf("--downloader"))
         assertTrue("--ca-certificate=/etc/cert.pem" in with.valueOf("--downloader-args").orEmpty())
-        assertFalse("--concurrent-fragments" in with)
+        for (command in listOf(without, with)) {
+            assertEquals("8", command.valueOf("--concurrent-fragments"))
+        }
     }
 
     // Formats
@@ -402,12 +403,12 @@ class YtDlpArgumentsTest {
     }
 
     @Test
-    fun `a command uses aria2c in place of several connections`() {
+    fun `a command uses aria2c as well`() {
         val connection = ConnectionSettings(useAria2c = true, concurrentFragments = 8)
 
         val config = arguments.commandConfig("-x", connection, null, false)
 
-        assertTrue(config, "libaria2c.so" in config)
-        assertFalse(config, "--concurrent-fragments" in config)
+        assertTrue(config, "'--downloader' 'libaria2c.so'" in config)
+        assertTrue(config, "'--concurrent-fragments' '8'" in config)
     }
 }
