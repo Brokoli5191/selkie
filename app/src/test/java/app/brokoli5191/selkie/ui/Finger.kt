@@ -95,6 +95,9 @@ class Finger(private val compose: AndroidComposeTestRule<*, ComponentActivity>) 
 
         fun end() = send(MotionEvent.ACTION_UP)
 
+        /** Android takes the touch back, for example because it has become a gesture. */
+        fun cancel() = send(MotionEvent.ACTION_CANCEL)
+
         private fun send(action: Int) {
             // The one on top gets everything, also what is next to it.
             val window = WindowInspector.getGlobalWindowViews().last { it.isModal }
@@ -129,9 +132,11 @@ class Finger(private val compose: AndroidComposeTestRule<*, ComponentActivity>) 
         }
     }
 
-    fun tap(place: Offset) {
+    /** @param slip how far it moves in the meantime */
+    fun tap(place: Offset, slip: Offset = Offset.Zero) {
         val touch = Touch(place)
         letPass(16)
+        if (slip != Offset.Zero) touch.moveBy(slip)
         touch.end()
         letPass(16)
     }

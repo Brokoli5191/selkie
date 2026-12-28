@@ -30,6 +30,7 @@ import app.brokoli5191.selkie.ui.component.DialogButton
 import app.brokoli5191.selkie.ui.component.Notice
 import app.brokoli5191.selkie.ui.component.NoticeKind
 import app.brokoli5191.selkie.ui.component.copyToClipboard
+import app.brokoli5191.selkie.ui.component.countsEveryTap
 import app.brokoli5191.selkie.ui.theme.SelkieShapes
 import app.brokoli5191.selkie.ui.theme.codeBlock
 import app.brokoli5191.selkie.ui.theme.inset
@@ -111,7 +112,7 @@ fun MessageDialog(message: String, onDismiss: () -> Unit) {
         leave = stringResource(R.string.close),
     ) {
         Surface(shape = SelkieShapes.Field, color = MaterialTheme.colorScheme.inset) {
-            SelectionContainer(Modifier.verticalScroll(rememberScrollState())) {
+            SelectionContainer(Modifier.countsEveryTap().verticalScroll(rememberScrollState())) {
                 Text(
                     text = message,
                     modifier = Modifier.padding(16.dp),

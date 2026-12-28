@@ -10,6 +10,7 @@ import android.view.ViewConfiguration
 import android.view.Window
 import androidx.activity.compose.LocalActivity
 import androidx.annotation.RequiresApi
+import androidx.compose.foundation.gestures.ScrollableState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.ui.Modifier
@@ -38,12 +39,21 @@ internal fun DoubleTapsCountOnce() {
 }
 
 /** For what does something of its own with a second tap, such as a text that can be selected. */
-internal fun Modifier.countsEveryTap(): Modifier =
-    pointerInput(Unit) {
+internal fun Modifier.countsEveryTap(): Modifier = forgetsTouches(Unit) { true }
+
+/**
+ * For a long list. Whoever moves it, or stops it with a tap, has not tapped on anything yet, so the
+ * next tap is the first one.
+ */
+internal fun Modifier.movesAreNoTaps(list: ScrollableState): Modifier =
+    forgetsTouches(list) { list.isScrollInProgress }
+
+private fun Modifier.forgetsTouches(key: Any, isNeeded: () -> Boolean): Modifier =
+    pointerInput(key) {
         awaitPointerEventScope {
             while (true) {
                 awaitPointerEvent(PointerEventPass.Initial)
-                Taps.forget()
+                if (isNeeded()) Taps.forget()
             }
         }
     }
@@ -55,26 +65,29 @@ internal object Taps {
     /** Where the finger has come down. */
     private var place = Offset.Zero
 
-    /** Whether it has stayed there. */
+    /** Whether it has stayed near there. */
     private var isTap = false
 
     /** When the last tap ended, or null if the next one counts in any case. */
     private var last: Long? = null
     private var isSecond = false
 
-    private val MotionEvent.place
-        get() = Offset(rawX, rawY)
+    /** Whether the touch that a window gets right now ends without having counted. */
+    var isCancelled = false
+
+    private fun MotionEvent.isAt(place: Offset, reach: Float) =
+        (Offset(rawX, rawY) - place).getDistance() <= reach
 
     fun begin(event: MotionEvent, reach: Float) {
         isSecond =
-            last?.let { event.eventTime - it in 0..pause } == true &&
-                (event.place - place).getDistance() <= reach
+            last?.let { event.eventTime - it in 0..pause } == true && event.isAt(place, reach)
         isTap = true
-        place = event.place
+        place = Offset(event.rawX, event.rawY)
     }
 
-    fun move(event: MotionEvent, slop: Int) {
-        if ((event.place - place).getDistance() > slop) isTap = false
+    /** A finger that slips a little still taps, a button would see it that way too. */
+    fun move(event: MotionEvent, reach: Float) {
+        if (!event.isAt(place, reach)) isTap = false
     }
 
     /**
@@ -90,9 +103,10 @@ internal object Taps {
         return counts
     }
 
+    /** Neither the last touch was a tap nor the one that is on now. */
     fun forget() {
         last = null
-        isSecond = false
+        isTap = false
     }
 }
 
@@ -100,7 +114,7 @@ internal object Taps {
 private class OneTapOfTwo(private val callback: Window.Callback, context: Context) :
     Window.Callback by callback {
     private val opened = SystemClock.uptimeMillis()
-    private val slop = ViewConfiguration.get(context).scaledTouchSlop
+
     // A second tap comes down close to the first one. Whoever quickly selects several rows hits
     // the next one, which is at least 48 dp away.
     private val reach = 32 * context.resources.displayMetrics.density
@@ -108,12 +122,17 @@ private class OneTapOfTwo(private val callback: Window.Callback, context: Contex
     override fun dispatchTouchEvent(event: MotionEvent): Boolean {
         when (event.actionMasked) {
             MotionEvent.ACTION_DOWN -> Taps.begin(event, reach)
-            MotionEvent.ACTION_MOVE -> Taps.move(event, slop)
+            MotionEvent.ACTION_MOVE -> Taps.move(event, reach)
             // Until now it could have become a scroll or a long press, and both of them count.
             MotionEvent.ACTION_UP ->
                 if (!Taps.end(event, opened)) event.action = MotionEvent.ACTION_CANCEL
         }
-        return callback.dispatchTouchEvent(event)
+        Taps.isCancelled = event.actionMasked == MotionEvent.ACTION_CANCEL
+        try {
+            return callback.dispatchTouchEvent(event)
+        } finally {
+            Taps.isCancelled = false
+        }
     }
 
     // Kotlin does not pass these two on, because they have a default in Java.

@@ -109,6 +109,7 @@ fun Screen(
             LazyColumn(
                 modifier =
                     Modifier.fillMaxSize()
+                        .movesAreNoTaps(listState)
                         .padding(top = if (isAtTop) 0.dp else top, bottom = keyboard),
                 state = listState,
                 contentPadding = padding.forList(if (isAtTop) top - BarHeight else 0.dp, bottom),

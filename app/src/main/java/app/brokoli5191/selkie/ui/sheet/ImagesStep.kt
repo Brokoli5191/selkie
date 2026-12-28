@@ -57,6 +57,7 @@ import app.brokoli5191.selkie.ui.component.RowGroup
 import app.brokoli5191.selkie.ui.component.goToEnd
 import app.brokoli5191.selkie.ui.component.inCornerOf
 import app.brokoli5191.selkie.ui.component.isLow
+import app.brokoli5191.selkie.ui.component.movesAreNoTaps
 import app.brokoli5191.selkie.ui.text.lengthText
 import app.brokoli5191.selkie.ui.theme.LocalMotion
 import app.brokoli5191.selkie.ui.theme.SelkieShapes
@@ -112,7 +113,7 @@ internal fun ImagesStep(
     ) { place ->
         LazyVerticalGrid(
             columns = GridCells.Adaptive(minSize = 100.dp),
-            modifier = place,
+            modifier = place.movesAreNoTaps(grid),
             state = grid,
             horizontalArrangement = Arrangement.spacedBy(TileGap),
             verticalArrangement = Arrangement.spacedBy(TileGap),

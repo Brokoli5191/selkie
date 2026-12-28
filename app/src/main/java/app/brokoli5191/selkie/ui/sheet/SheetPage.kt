@@ -15,6 +15,7 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import app.brokoli5191.selkie.ui.component.isLow
+import app.brokoli5191.selkie.ui.component.movesAreNoTaps
 
 /**
  * One step on a sheet. Its button stays in view while everything above it scrolls.
@@ -40,7 +41,7 @@ internal fun SheetPage(
         },
         modifier = modifier,
     ) { place ->
-        Column(place.verticalScroll(scroll)) {
+        Column(place.movesAreNoTaps(scroll).verticalScroll(scroll)) {
             if (isLow) notices()
             content()
         }

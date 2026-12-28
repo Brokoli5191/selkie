@@ -29,6 +29,7 @@ import app.brokoli5191.selkie.ui.component.ActionRow
 import app.brokoli5191.selkie.ui.component.PlainRow
 import app.brokoli5191.selkie.ui.component.RowPlace
 import app.brokoli5191.selkie.ui.component.SwitchRow
+import app.brokoli5191.selkie.ui.component.Taps
 import app.brokoli5191.selkie.ui.component.group
 import app.brokoli5191.selkie.ui.text.lengthText
 import app.brokoli5191.selkie.ui.theme.CardGap
@@ -146,7 +147,8 @@ private fun RowPlace.ClipRow(
             RangeSlider(
                 state = slider,
                 modifier = Modifier.padding(start = 12.dp, top = 6.dp, end = 12.dp),
-                onValueChange = { slider.move(it.start, it.endInclusive) },
+                // This slider does not notice that a tap has been cancelled.
+                onValueChange = { if (!Taps.isCancelled) slider.move(it.start, it.endInclusive) },
                 onValueChangeFinished = {
                     onChange(clipBetween(slider.startValue, slider.endValue, length))
                 },

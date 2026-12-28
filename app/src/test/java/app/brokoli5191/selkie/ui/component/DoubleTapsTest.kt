@@ -7,7 +7,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.material3.Text
@@ -18,12 +17,15 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.unit.dp
 import app.brokoli5191.selkie.ui.Finger
+import app.brokoli5191.selkie.ui.details.MessageDialog
 import app.brokoli5191.selkie.ui.theme.SelkieTheme
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -78,6 +80,27 @@ class DoubleTapsTest {
         }
     }
 
+    // Android itself takes 8 dp for a movement, but a button does not mind that.
+    @Test
+    fun `a finger that slips has tapped all the same`() {
+        show { Row("A") }
+
+        val place = placeOf("A")
+        val slip = Offset(28 * compose.activity.resources.displayMetrics.density, 0f)
+        for (slips in listOf(listOf(slip, Offset.Zero), listOf(Offset.Zero, slip))) {
+            finger.quickly {
+                slips.forEach {
+                    finger.tap(place, it)
+                    finger.letPass(100)
+                }
+            }
+            finger.letPass(400)
+
+            assertEquals(listOf("A"), tapped)
+            tapped.clear()
+        }
+    }
+
     @Test
     fun `whoever takes the time taps as often as they want`() {
         show { Row("A") }
@@ -123,18 +146,13 @@ class DoubleTapsTest {
     @Test
     fun `a list can be scrolled right after a tap`() {
         val list = LazyListState()
-        show { LazyColumn(state = list) { items(100) { Row("Row $it") } } }
+        showList(list)
 
         val place = placeOf("Row 8")
         var end = 0
         finger.quickly {
             finger.tap(place)
-            val touch = finger.Touch(place)
-            repeat(6) {
-                finger.letPass(16)
-                touch.moveBy(Offset(0f, -60f))
-            }
-            touch.end()
+            fling(place)
             finger.letPass(16)
             end = list.firstVisibleItemIndex
         }
@@ -142,6 +160,59 @@ class DoubleTapsTest {
         assertEquals(listOf("Row 8"), tapped)
         assertTrue("The list has not moved", end > 0)
         assertTrue("It has stopped at once", list.firstVisibleItemIndex > end)
+    }
+
+    private fun showList(list: LazyListState = LazyListState()) = show {
+        Screen(title = "Rows", listState = list) { items(100) { Row("Row $it") } }
+    }
+
+    /** Lets go while the finger is still moving. */
+    private fun fling(place: Offset) {
+        val touch = finger.Touch(place)
+        repeat(6) {
+            finger.letPass(16)
+            touch.moveBy(Offset(0f, -60f))
+        }
+        touch.end()
+    }
+
+    @Test
+    fun `a tap that stops a list is not the first one of two`() {
+        val list = LazyListState()
+        showList(list)
+
+        val place = placeOf("Row 8")
+        finger.quickly {
+            fling(place)
+            finger.letPass(100)
+            assertTrue("It has stopped by itself", list.isScrollInProgress)
+            finger.tap(place)
+            assertEquals(emptyList<String>(), tapped)
+            finger.letPass(100)
+            finger.tap(place)
+        }
+
+        assertEquals(1, tapped.size)
+    }
+
+    @Test
+    fun `a row counts right after a short way with the list`() {
+        showList()
+
+        val place = placeOf("Row 8")
+        finger.quickly {
+            val touch = finger.Touch(place)
+            finger.letPass(16)
+            touch.moveBy(Offset(0f, -60f))
+            // It rests for a moment, so the list does not move any further.
+            finger.letPass(200)
+            touch.end()
+            assertEquals(emptyList<String>(), tapped)
+            finger.letPass(100)
+            finger.tap(place)
+        }
+
+        assertEquals(1, tapped.size)
     }
 
     @Test
@@ -169,6 +240,19 @@ class DoubleTapsTest {
         finger.tapTwice(place, pause = 100)
 
         assertEquals(TextRange(0, 6), text.selection)
+    }
+
+    @Test
+    fun `a double tap on an error message selects a word`() {
+        show { MessageDialog("ERROR: HTTP Error 403: Forbidden", onDismiss = {}) }
+
+        finger.tapTwice(compose.onNodeWithText("ERROR", substring = true), pause = 100)
+
+        val isHandle =
+            SemanticsMatcher("is at an end of what is selected") { node ->
+                node.config.any { it.key.name == "SelectionHandleInfo" }
+            }
+        compose.onAllNodes(isHandle).assertCountEquals(2)
     }
 
     /** The dialog lies in the middle, and the row that opens it below that. */

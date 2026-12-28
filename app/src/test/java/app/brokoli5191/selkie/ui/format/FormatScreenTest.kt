@@ -2,7 +2,9 @@ package app.brokoli5191.selkie.ui.format
 
 import android.app.Application
 import android.content.Intent
+import androidx.activity.ComponentActivity
 import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
@@ -16,7 +18,7 @@ import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isDialog
 import androidx.compose.ui.test.junit4.StateRestorationTester
-import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performScrollToKey
@@ -28,10 +30,13 @@ import app.brokoli5191.selkie.download.VideoClip
 import app.brokoli5191.selkie.download.VideoInfo
 import app.brokoli5191.selkie.settings.DownloadKind
 import app.brokoli5191.selkie.settings.Subtitles
+import app.brokoli5191.selkie.ui.Finger
+import app.brokoli5191.selkie.ui.component.DoubleTapsCountOnce
 import app.brokoli5191.selkie.ui.fakeSettings
 import app.brokoli5191.selkie.ui.theme.SelkieTheme
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -41,7 +46,7 @@ import org.robolectric.Shadows.shadowOf
 
 @RunWith(RobolectricTestRunner::class)
 class FormatScreenTest {
-    @get:Rule val compose = createComposeRule()
+    @get:Rule val compose = createAndroidComposeRule<ComponentActivity>()
 
     private val settings = fakeSettings()
     private val choices = mutableListOf<FormatChoice>()
@@ -52,6 +57,7 @@ class FormatScreenTest {
         kind: DownloadKind = DownloadKind.Video,
     ) = restoration.setContent {
         SelkieTheme(settings) {
+            DoubleTapsCountOnce()
             FormatScreen(info, kind, settings, onDownload = { choices += it }, onBack = {})
         }
     }
@@ -226,6 +232,34 @@ class FormatScreenTest {
         enter("End", "1000")
 
         compose.onNode(hasText("Apply")).assertIsEnabled()
+    }
+
+    // It can lie behind the button that has just closed the dialog for the times.
+    @Test
+    fun `the second one of two taps does not move the part`() {
+        show()
+        pressRow("part", "Download only a part")
+        pressRow("clip", "Start")
+        enter("End", "245")
+        press("Apply")
+        // Away from the main action, which lies above the end of the list.
+        compose.onNode(hasScrollToKeyAction()).performSemanticsAction(SemanticsActions.ScrollBy) {
+            it(0f, Float.MAX_VALUE)
+        }
+        val finger = Finger(compose)
+        finger.letPass(400)
+
+        val isEnd = SemanticsMatcher.keyIsDefined(SemanticsProperties.ProgressBarRangeInfo)
+        val (start, end) = (0..1).map { finger.boundsOf(compose.onAllNodes(isEnd)[it]).center }
+        // Closer to the start, so this is the one that a tap moves.
+        val place = start + (end - start) / 3f
+        finger.Touch(place).cancel()
+        compose.waitForIdle()
+        assertEquals(listOf(VideoClip(0, 165)), download().clips)
+
+        finger.tap(place)
+        compose.waitForIdle()
+        assertNotEquals(listOf(VideoClip(0, 165)), download().clips)
     }
 
     @Test
