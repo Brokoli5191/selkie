@@ -2,16 +2,14 @@ package app.brokoli5191.selkie.download
 
 import app.brokoli5191.selkie.errors.ErrorCategory
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
-import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /** The lines are from real runs of yt-dlp 2026.12.12 and of the ffmpeg 7.1.1 in the app. */
 class GapWatcherTest {
     /** Why the program is stopped, or null if it may go on to its end. */
-    private fun follow(lines: List<String>): ErrorCategory? {
-        val gaps = GapWatcher()
+    private fun follow(lines: List<String>, allowsGaps: Boolean = true): ErrorCategory? {
+        val gaps = GapWatcher(allowsGaps)
         return try {
             lines.forEach(gaps::follow)
             null
@@ -109,6 +107,42 @@ class GapWatcherTest {
         }
     }
 
+    // The first attempt, in which nothing may be missing
+
+    private fun refused(number: Int, times: Int, error: String = NOT_FOUND) =
+        "[download] Got error: $error. Retrying fragment $number ($times/10)..."
+
+    @Test
+    fun `yt-dlp does not ask for ever for what a website does not have`() {
+        val lines = listOf(total(8)) + (1..3).map { refused(8, it) }
+
+        assertEquals(ErrorCategory.Unknown, follow(lines, allowsGaps = false))
+        assertNull(follow(lines.dropLast(1), allowsGaps = false))
+        assertNull("It is allowed then", follow(lines))
+    }
+
+    @Test
+    fun `yt-dlp has all its time if it is something else`() {
+        val busy = "HTTP Error 503: Service Unavailable"
+        val others = (1..3).map { refused(it, 1) }
+        val inBetween = listOf(refused(8, 1), refused(8, 2), refused(8, 3, busy), refused(8, 4))
+        val lines =
+            listOf(total(8)) + others + inBetween + (1..9).map { refused(5, it, "Timed out") }
+
+        assertNull(follow(lines, allowsGaps = false))
+    }
+
+    // For example if it has got another answer in between.
+    @Test
+    fun `the end of its attempts counts as well`() {
+        fun gaveUp(error: String) =
+            listOf("[download] Got error: $error. Giving up after 10 retries")
+
+        assertEquals(ErrorCategory.Unknown, follow(gaveUp(NOT_FOUND), allowsGaps = false))
+        assertNull(follow(gaveUp("HTTP Error 429: Too Many Requests"), allowsGaps = false))
+        assertNull(follow(gaveUp("The read operation timed out"), allowsGaps = false))
+    }
+
     // ffmpeg
 
     @Test
@@ -116,15 +150,19 @@ class GapWatcherTest {
         val lines = listOf(opening(6)) + withoutSegment(7)
 
         assertEquals(ErrorCategory.Network, follow(lines))
+        assertEquals(ErrorCategory.Network, follow(listOf(DASH)))
     }
 
     @Test
-    fun `ffmpeg may leave out what a website does not have`() {
+    fun `ffmpeg may leave out one piece that a website does not have`() {
         val gone = "[http @ 0x557fdcfd0540] HTTP error 404 Not Found"
 
-        assertNull(follow(withoutSegment(7, gone) + withoutSegment(8, gone) + opening(9)))
-        assertNull(follow(listOf(gone, DASH)))
-        assertEquals(ErrorCategory.Network, follow(listOf(DASH)))
+        for (without in listOf(withoutSegment(7, gone), listOf(gone, DASH))) {
+            assertNull(follow(without + opening(9)))
+            assertEquals(ErrorCategory.Unknown, follow(without + without))
+            // The links may be too old, and new ones cost nothing.
+            assertEquals(ErrorCategory.Unknown, follow(without, allowsGaps = false))
+        }
     }
 
     @Test
@@ -162,24 +200,7 @@ class GapWatcherTest {
             )
 
         assertNull(follow(lines))
-    }
-
-    // What yt-dlp says when it gives up
-
-    @Test
-    fun `yt-dlp can go on without a fragment that a website lacks`() {
-        fun gaveUp(error: String) =
-            "ERROR: \n[download] Got error: $error. Giving up after 10 retries\n" +
-                "ERROR: fragment 8 not found, unable to continue\n"
-
-        assertTrue(GapWatcher.lacksFragment(gaveUp(NOT_FOUND)))
-        assertTrue(GapWatcher.lacksFragment(gaveUp("HTTP Error 403: Forbidden")))
-        assertFalse(GapWatcher.lacksFragment(gaveUp("HTTP Error 429: Too Many Requests")))
-        assertFalse(GapWatcher.lacksFragment(gaveUp("The read operation timed out")))
-        // This is about all of the video.
-        assertFalse(
-            GapWatcher.lacksFragment("ERROR: unable to download video data: $NOT_FOUND\n"),
-        )
+        assertNull(follow(lines, allowsGaps = false))
     }
 
     private companion object {

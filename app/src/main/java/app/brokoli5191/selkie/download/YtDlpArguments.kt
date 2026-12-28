@@ -110,11 +110,10 @@ class YtDlpArguments(private val certificates: String, private val decodesAv1: (
 
         addConnection(connection)
         addTransfer(connection)
-        if (!allowsGaps) {
-            this += "--abort-on-unavailable-fragments"
-            // Otherwise there is no need to wait, because the first attempt has done that.
-            this += listOf("--retry-sleep", "fragment:$PAUSES")
-        }
+        this += listOf("--retry-sleep", "fragment:$PAUSES")
+        // The website does not have the fragment, so it shall not take long to find that out.
+        if (allowsGaps) this += listOf("--fragment-retries", "5")
+        else this += "--abort-on-unavailable-fragments"
         connection.archive
             ?.takeUnless { preferences.incognito || preferences.again }
             ?.let { this += listOf("--download-archive", it.path) }

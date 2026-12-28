@@ -49,7 +49,7 @@ class MediaRunner(
                 log.add("[selkie] SponsorBlock does not answer, trying again without it")
                 attempt = attempt(preferences.copy(sponsorBlock = ""))
             }
-            if (!attempt.output.succeeded && GapWatcher.lacksFragment(attempt.output.stderr)) {
+            if (attempt.lacksFragment) {
                 log.add("[selkie] The website lacks a part of the video, trying again without it")
                 attempt = attempt(attempt.preferences, allowsGaps = true)
             }
@@ -91,7 +91,7 @@ class MediaRunner(
         private val log: TaskLogs.Log,
     ) {
         private val tracker = ProgressTracker(preferences.clips.map(VideoClip::seconds))
-        private val gaps = GapWatcher()
+        private val gaps = GapWatcher(allowsGaps)
         private var gap: GapException? = null
 
         // A post with several videos has an announcement for each of them.
@@ -112,6 +112,10 @@ class MediaRunner(
         /** Why there is no video. */
         val category: ErrorCategory
             get() = gap?.category ?: YtDlpErrors.categoryOf(output.stderr, output.stdout)
+
+        /** Whether the website does not have all of the video, or the links are too old. */
+        val lacksFragment: Boolean
+            get() = gap?.isLack == true
 
         /** The answer to an earlier lookup, if yt-dlp got one. */
         private var known: File? = null
@@ -160,8 +164,8 @@ class MediaRunner(
             } catch (e: GapException) {
                 log.add("[selkie] A part of the video is missing, stopping here")
                 gap = e
-                // What comes after the gap can be in the unfinished file already.
-                staging.clearParts()
+                // It may even have finished its file before it could be stopped.
+                if (e.isSkipped) staging.clear()
                 ProcessOutput(exitCode = 1, stderr = e.message.orEmpty())
             }
         }

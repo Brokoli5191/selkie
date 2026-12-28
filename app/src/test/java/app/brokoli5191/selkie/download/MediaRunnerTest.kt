@@ -471,8 +471,15 @@ class MediaRunnerTest {
 
     private fun parts() = library.staging("1", hidden = false).parts.list().orEmpty().toList()
 
-    private val lacksFragment =
-        "ERROR: [download] Got error: HTTP Error 404: Not Found. Giving up after 10 retries"
+    /** yt-dlp is stopped before it can say more. */
+    private fun Run.lacksFragment(): ProcessOutput {
+        repeat(10) {
+            print(
+                "[download] Got error: HTTP Error 404: Not Found. Retrying fragment 8 ($it/10)...",
+            )
+        }
+        return fail("ERROR: fragment 8 not found, unable to continue")
+    }
 
     @Test
     fun `goes on without a fragment that the website does not have`() = runTest {
@@ -483,7 +490,7 @@ class MediaRunnerTest {
                 announce(video())
                 if ("--abort-on-unavailable-fragments" in arguments) {
                     leaveParts()
-                    fail(lacksFragment)
+                    lacksFragment()
                 } else {
                     left += parts()
                     finish("One.mp4")
@@ -511,7 +518,7 @@ class MediaRunnerTest {
                 if ("--sponsorblock-remove" in arguments) {
                     fail("ERROR: Preprocessing: Unable to communicate with SponsorBlock API: x")
                 } else {
-                    fail(lacksFragment)
+                    lacksFragment()
                 }
             }
         }
@@ -548,6 +555,23 @@ class MediaRunnerTest {
         assertEquals(emptyList<String>(), parts())
         assertTrue(library.staging("1", hidden = false).media.list().orEmpty().isEmpty())
         assertTrue(history.isEmpty())
+    }
+
+    // ffmpeg can be done before anybody has read what it said.
+    @Test
+    fun `a file that was finished with a gap does not count`() = runTest {
+        val left = mutableListOf<List<String>>()
+        val runner = runner {
+            left += library.staging("1", hidden = false).media.list()!!.toList()
+            announce(video())
+            finish("One.mp4")
+            print("[https @ 0x557fdcfd0540] HTTP error 404 Not Found")
+            print("[hls @ 0x561601f7b740] Segment 7 of playlist 0 failed too many times, skipping")
+            ProcessOutput(0)
+        }
+
+        assertEquals(listOf("One.mp4"), runner.run().names())
+        assertEquals(listOf(emptyList<String>(), emptyList()), left)
     }
 
     @Test

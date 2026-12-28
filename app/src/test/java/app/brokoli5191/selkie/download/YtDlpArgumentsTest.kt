@@ -159,11 +159,12 @@ class YtDlpArgumentsTest {
     }
 
     @Test
-    fun `yt-dlp does not wait for a part that the website does not have`() {
+    fun `yt-dlp does not wait long for a part that the website does not have`() {
         val command = download(allowsGaps = true)
 
         assertFalse("--abort-on-unavailable-fragments" in command)
-        assertEquals("http:linear=1:5", command.valueOf("--retry-sleep"))
+        assertEquals("5", command.valueOf("--fragment-retries"))
+        assertFalse("--fragment-retries" in download())
     }
 
     @Test
@@ -175,7 +176,7 @@ class YtDlpArgumentsTest {
 
         assertFalse("--downloader" in without)
         assertEquals("libaria2c.so", with.valueOf("--downloader"))
-        assertTrue("--ca-certificate=/etc/cert.pem" in with.valueOf("--downloader-args").orEmpty())
+        assertTrue("aria2c:--ca-certificate=/etc/cert.pem" in with.valuesOf("--downloader-args"))
         for (command in listOf(without, with)) {
             assertEquals("8", command.valueOf("--concurrent-fragments"))
         }

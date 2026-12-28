@@ -9,16 +9,18 @@ import app.brokoli5191.selkie.errors.ErrorCategory
  *
  * yt-dlp only does so if it may, see [YtDlpArguments.download]. ffmpeg has no such switch, and it
  * loads every clip and the videos with an encryption that yt-dlp does not know.
+ *
+ * @param allowsGaps whether a few fragments may be missing if the website does not have them
  */
-internal class GapWatcher {
+internal class GapWatcher(private val allowsGaps: Boolean) {
     private var fragments = 0
     private var missing = 0
 
     /**
-     * The numbers of the fragments that are not there at all, so it was not the connection. ffmpeg
+     * How often in a row the website has said that a fragment is not there, by its number. ffmpeg
      * loads one after the other and gives no number for what has failed.
      */
-    private val gone = mutableSetOf<String?>()
+    private val refusals = mutableMapOf<String?, Int>()
 
     /** @throws GapException as soon as the rest is not worth having */
     fun follow(line: String) {
@@ -26,45 +28,50 @@ internal class GapWatcher {
             fragments = it.groupValues[1].toInt()
             missing = 0
         }
+        if (BROKEN_OFF.containsMatchIn(line)) throw GapException(line)
+
         val number = NUMBER.find(line)?.groupValues?.get(1)
+        val isGone = GONE.containsMatchIn(line)
         if (ERROR.containsMatchIn(line)) {
-            if (GONE.containsMatchIn(line)) gone += number else gone -= number
+            if (isGone) refusals[number] = (refusals[number] ?: 0) + 1 else refusals -= number
         }
-        if (BROKEN_OFF.containsMatchIn(line)) throw GapException(ErrorCategory.Network, line)
+        // yt-dlp would ask ten times, get new links, and do the same with those. That is more than
+        // a minute in which nothing happens.
+        val isHopeless =
+            number != null && refusals[number] == PATIENCE || isGone && GIVEN_UP in line
+        if (!allowsGaps && isHopeless) throw GapException(line, isLack = true, isSkipped = false)
+
         if (!SKIPPED.containsMatchIn(line)) return
-        if (!gone.remove(number)) throw GapException(ErrorCategory.Network, line)
+        if (refusals.remove(number) == null) throw GapException(line)
         missing++
         // Links that have become too old would leave out everything from here on. ffmpeg does not
         // say how many fragments there are.
-        if (fragments > 0 && missing > 1 + fragments / ENOUGH) {
-            throw GapException(ErrorCategory.Unknown, line)
-        }
+        val limit = if (allowsGaps) 1 + fragments / ENOUGH else 0
+        if (missing > limit) throw GapException(line, isLack = true)
     }
 
-    companion object {
-        /**
-         * Whether yt-dlp has given up because the website does not have a fragment. Some lists
-         * promise one more than there is.
-         */
-        fun lacksFragment(stderr: String): Boolean =
-            stderr.lineSequence().any { "Giving up after" in it && GONE.containsMatchIn(it) }
+    private companion object {
+        /** So often a website may say that it does not have a fragment. */
+        const val PATIENCE = 3
 
         /** Among so many fragments, one more may be missing. */
-        private const val ENOUGH = 50
+        const val ENOUGH = 50
 
-        private val TOTAL = Regex("""^\[\w+] Total fragments: (\d+)""")
-        private val ERROR = Regex("""^\[[^\]]+] (?:Got error: |HTTP error \d)""")
-        private val NUMBER = Regex("""^\[download].* (?:Retrying|Skipping) fragment (\d+) """)
+        const val GIVEN_UP = "Giving up after"
+
+        val TOTAL = Regex("""^\[\w+] Total fragments: (\d+)""")
+        val ERROR = Regex("""^\[[^\]]+] (?:Got error: |HTTP error \d)""")
+        val NUMBER = Regex("""^\[download].* (?:Retrying|Skipping) fragment (\d+) """)
 
         /** Not if a login is missing or if it was too much at once. */
-        private val GONE = Regex("""HTTP [Ee]rror 4(?!01|07|08|25|29)\d\d\b""")
-        private val SKIPPED =
+        val GONE = Regex("""HTTP [Ee]rror 4(?!01|07|08|25|29)\d\d\b""")
+        val SKIPPED =
             Regex(
                 """^\[download].* Skipping fragment \d+ """ +
                     """|^\[hls @ \w+] Segment \d+ of playlist \d+ failed too many times""" +
                     """|^\[dash @ \w+] Failed to open fragment of playlist""",
             )
-        private val BROKEN_OFF =
+        val BROKEN_OFF =
             Regex(
                 """^\[https? @ \w+] Stream ends prematurely at \d+, should be \d+""" +
                     """|^\[in#\d+/[^\]]+] Error during demuxing: """ +
@@ -73,5 +80,17 @@ internal class GapWatcher {
     }
 }
 
-/** Something is missing. Thrown while a program runs, it ends that program right away. */
-internal class GapException(val category: ErrorCategory, message: String) : Exception(message)
+/**
+ * Something is missing. Thrown while a program runs, it ends that program right away.
+ *
+ * @param isLack whether the website does not have it. Otherwise the connection has broken.
+ * @param isSkipped whether the program has gone on without it, so the files are not worth anything
+ */
+internal class GapException(
+    message: String,
+    val isLack: Boolean = false,
+    val isSkipped: Boolean = true,
+) : Exception(message) {
+    val category: ErrorCategory
+        get() = if (isLack) ErrorCategory.Unknown else ErrorCategory.Network
+}

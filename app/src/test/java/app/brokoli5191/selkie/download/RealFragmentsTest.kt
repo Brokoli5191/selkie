@@ -49,6 +49,9 @@ class RealFragmentsTest {
     /** The connection breaks behind this many bytes of the video in one piece. */
     @Volatile private var end = Int.MAX_VALUE
 
+    /** Between two attempts of yt-dlp. In the app, that would take a minute and a half. */
+    private var pause = "0"
+
     private var program = YT_DLP
     private var options = emptyList<String>()
 
@@ -61,8 +64,7 @@ class RealFragmentsTest {
     private val retries = LookupRetries({ true })
     private val processes = realProcesses()
     private val ytDlp = FakeYtDlp { arguments, onLine ->
-        // Without the pauses between its attempts. They would take a minute and a half.
-        val command = program + options + arguments.map { it.replace("linear=1:5", "0") }
+        val command = program + options + arguments.map { it.replace("linear=1:5", pause) }
         processes.run(command, WITHOUT_PROXY, onLine = onLine)
     }
     private val lookup by lazy {
@@ -296,6 +298,31 @@ class RealFragmentsTest {
 
         refused = emptyMap()
         assertEquals(8.0, download().seconds(), 0.3)
+    }
+
+    @Test
+    fun `nobody waits long for what a website does not have`() {
+        pause = "0.3"
+        refused = mapOf(7 to 404)
+
+        assertEquals(70, download().pictures())
+
+        // Three times until the first attempt ends, and six times in the second one. It can take a
+        // moment to stop yt-dlp.
+        val count = requests.count { it == "clip7.ts" }
+        assertTrue("$count", count in 9..11)
+    }
+
+    @Test
+    fun `a clip may lack one piece that its website does not have`() {
+        val clip = VideoClip(1, 7)
+        val all = download(clip = clip).pictures()
+
+        refused = mapOf(5 to 404)
+        assertEquals(all - 10, download(clip = clip).pictures())
+
+        refused = (4..7).associateWith { 403 }
+        assertEquals(ErrorCategory.Unknown, download(clip = clip).error())
     }
 
     @Test

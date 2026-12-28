@@ -20,16 +20,18 @@ class Staging(val root: File) {
     /** What yt-dlp found out about the media, one JSON object per line. */
     val info = File(root, "info.jsonl")
 
+    private val folders = listOf(parts, media, images)
+
     fun create() {
-        listOf(parts, media, images).forEach(File::mkdirs)
+        folders.forEach(File::mkdirs)
         // Keeps gallery apps away from unfinished files.
         File(root, ".nomedia").createNewFile()
     }
 
-    /** For unfinished files that are not what they seem. */
-    fun clearParts() {
-        parts.deleteRecursively()
-        parts.mkdirs()
+    /** For files that are not what they seem, even finished ones. */
+    fun clear() {
+        folders.forEach(File::deleteRecursively)
+        folders.forEach(File::mkdirs)
     }
 
     /**
