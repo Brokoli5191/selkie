@@ -5,12 +5,16 @@ import app.brokoli5191.selkie.gallery.PhotoSites
 import app.brokoli5191.selkie.gallery.PostPart
 import app.brokoli5191.selkie.history.SavedMedia
 import app.brokoli5191.selkie.media.MediaType
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.withContext
 
 /**
  * Passes every task on to the runner that knows how to do its job. Nobody has looked at some of the
  * links before, and then it shows only during the work that there are pictures behind one, or that
  * the same is on the phone already.
  *
+ * @param sizeOf how many bytes a finished file has, or 0 if nobody can tell
  * @param isBlocked whether Android keeps all of them from a link
  */
 class JobRunner(
@@ -19,6 +23,7 @@ class JobRunner(
     private val commands: TaskRunner,
     private val logs: TaskLogs,
     private val savedMedia: suspend () -> SavedMedia,
+    private val sizeOf: (file: String) -> Long,
     private val isBlocked: suspend (url: String) -> Boolean = { false },
 ) : TaskRunner {
 
@@ -29,13 +34,23 @@ class JobRunner(
         if (task.url.lines().any { isBlocked(it) }) {
             return TaskRunner.Result.Failed(TaskError.ofLocalNetwork())
         }
-        return when (task.job) {
-            is Task.Job.Command -> commands.run(task, updates)
-            is Task.Job.Post -> posts.run(task, updates)
-            is Task.Job.Media ->
-                if (task.isUnseen) runUnlessSaved(task, updates) else runMedia(task, updates)
-        }
+        val result =
+            when (task.job) {
+                is Task.Job.Command -> commands.run(task, updates)
+                is Task.Job.Post -> posts.run(task, updates)
+                is Task.Job.Media ->
+                    if (task.isUnseen) runUnlessSaved(task, updates) else runMedia(task, updates)
+            }
+        return if (result is TaskRunner.Result.Completed) result.measured() else result
     }
+
+    /** What yt-dlp says about the size is often only an estimate, and a command says nothing. */
+    private suspend fun TaskRunner.Result.Completed.measured(): TaskRunner.Result =
+        // If the task is canceled now, it is too late: its files are where they belong.
+        withContext(NonCancellable) {
+            val size = withContext(Dispatchers.IO) { files.sumOf(sizeOf) }
+            copy(size = size.takeIf { it > 0 })
+        }
 
     /** Two links can lead to the same, and that shows only when the website has answered. */
     private suspend fun runUnlessSaved(

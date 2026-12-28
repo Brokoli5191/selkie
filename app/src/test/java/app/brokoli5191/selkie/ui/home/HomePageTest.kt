@@ -4,13 +4,18 @@ import android.app.Application
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.LocalActivityResultRegistryOwner
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
 import app.brokoli5191.selkie.crash.Reports
 import app.brokoli5191.selkie.database.AppDatabase
+import app.brokoli5191.selkie.download.MediaInfo
+import app.brokoli5191.selkie.download.MediaStream
 import app.brokoli5191.selkie.download.TaskError
 import app.brokoli5191.selkie.download.TaskLogs
 import app.brokoli5191.selkie.download.TaskState
@@ -26,6 +31,7 @@ import app.brokoli5191.selkie.ui.FakeUser
 import app.brokoli5191.selkie.ui.fakeSettings
 import app.brokoli5191.selkie.ui.navigation.RecordingNavigator
 import app.brokoli5191.selkie.ui.navigation.Route
+import app.brokoli5191.selkie.ui.press
 import app.brokoli5191.selkie.ui.theme.SelkieTheme
 import app.brokoli5191.selkie.ui.update.AppUpdateViewModel
 import app.brokoli5191.selkie.update.AppUpdates
@@ -54,7 +60,12 @@ class HomePageTest {
     private val database = Room.inMemoryDatabaseBuilder(app, AppDatabase::class.java).build()
     private val user = FakeUser()
     private val blocked = video("Otters", TaskState.Failed(TaskError.ofLocalNetwork()))
-    private val queue = TestQueue(listOf(blocked))
+
+    /** Not in the history. What yt-dlp has said about its size is only an estimate. */
+    private val secret =
+        video("Lanterns", TaskState.Completed(listOf("/Lanterns.mp4"), size = 84_000_000))
+            .copy(info = MediaInfo(streams = listOf(MediaStream(size = 120_000_000))))
+    private val queue = TestQueue(listOf(blocked, secret))
     private val settings = fakeSettings()
     private val updates =
         AppUpdates(
@@ -101,13 +112,17 @@ class HomePageTest {
         database.close()
     }
 
-    private fun tap(text: String) {
+    private fun await(text: String): SemanticsNodeInteraction {
         // The list comes from the database, which takes a moment.
         compose.waitUntil(timeoutMillis = 10_000) {
             queue.settle()
             compose.onAllNodes(hasText(text)).fetchSemanticsNodes().isNotEmpty()
         }
-        compose.onNode(hasText(text)).performClick()
+        return compose.onNode(hasText(text))
+    }
+
+    private fun tap(text: String) {
+        await(text).performClick()
         queue.settle()
     }
 
@@ -129,6 +144,20 @@ class HomePageTest {
         tap("Allow")
 
         assertFalse(queue.isRunning(blocked))
+    }
+
+    @Test
+    fun `a download that is not in the history shows how large its files are`() {
+        val size = "84\u00A0MB"
+        show()
+        await("Video, $size").assertExists()
+
+        compose.onNodeWithContentDescription("More about Lanterns").press()
+        compose.onNode(hasText("Size") and hasText(size)).assertExists()
+
+        compose.onNodeWithText("Remove").press()
+        compose.waitForIdle()
+        compose.onNode(hasText("Delete the file as well") and hasText(size)).assertExists()
     }
 
     @Test

@@ -224,6 +224,7 @@ fun appModule(context: Context, scope: CoroutineScope): Module = module {
         JobRunner(
             logs = get(),
             savedMedia = history::savedMedia,
+            sizeOf = get<SavedFiles>()::size,
             isBlocked = get<LocalNetwork>()::blocks,
             media =
                 LiveRunner(

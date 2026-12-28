@@ -177,7 +177,7 @@ fun TaskDetails(task: Task, actions: DetailsActions, sheet: SheetScope) {
                 R.string.website to websiteName(info.extractor, task.url),
                 R.string.duration to info.duration?.let(::lengthText),
                 R.string.format to info.streams.map { it.describe() }.joinToString("\n"),
-                R.string.size to info.size?.let { sizeText(it) },
+                R.string.size to task.size?.let { sizeText(it) },
             ),
         mainActions = {
             val wide = Modifier.weight(1f)

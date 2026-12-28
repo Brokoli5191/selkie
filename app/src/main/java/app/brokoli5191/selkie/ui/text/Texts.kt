@@ -115,7 +115,7 @@ fun Task.status(): String =
         is TaskState.WaitingForNetwork -> stringResource(state.reason.message)
         is TaskState.Canceled -> state.status()
         is TaskState.Failed -> stringResource(state.error.title)
-        is TaskState.Completed -> summary(types, info.size, state.missing)
+        is TaskState.Completed -> summary(types, size, state.missing)
     }
 
 @Composable

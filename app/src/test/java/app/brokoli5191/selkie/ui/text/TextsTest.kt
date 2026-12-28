@@ -108,15 +108,17 @@ class TextsTest {
 
     @Test
     fun `a finished task says what came of it`() {
-        val info = MediaInfo(streams = listOf(MediaStream(size = 84_000_000)))
         val post = TaskState.Completed(listOf("/a/1.jpg", "/a/2.mp4", "/a/2.en.srt", "/a/3.jpg"))
-
         assertStatus("Video, Images", "Video, Bilder", post)
+
+        // What yt-dlp has said before was only an estimate.
+        val info = MediaInfo(streams = listOf(MediaStream(size = 120_000_000)))
         assertStatus(
             "Video, Images, 84 MB",
             "Video, Bilder, 84 MB",
-            task.copy(state = post, info = info),
+            task.copy(state = post.copy(size = 84_000_000), info = info),
         )
+        assertStatus("Video, Images", "Video, Bilder", task.copy(state = post, info = info))
         // A command can make any kind of file.
         assertStatus("Finished", "Fertig", TaskState.Completed(listOf("/a/chat.json")))
     }

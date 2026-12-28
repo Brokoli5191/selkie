@@ -85,8 +85,9 @@ class DownloaderTest {
         assertEquals(TaskState.Downloading, queue.stateOf(1))
         assertEquals(streams, queue.downloader.tasks.value.single().info)
 
-        queue.finish(1)
-        assertEquals(TaskState.Completed(listOf("/video.mp4")), queue.stateOf(1))
+        queue.finish(1, TaskRunner.Result.Completed(listOf("/video.mp4"), missing = 1, size = 84))
+        val done = TaskState.Completed(listOf("/video.mp4"), missing = 1, size = 84)
+        assertEquals(done, queue.stateOf(1))
     }
 
     @Test

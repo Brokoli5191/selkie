@@ -41,8 +41,16 @@ interface TaskRunner {
     }
 
     sealed interface Result {
-        /** @param missing how many parts of a post could not be downloaded */
-        data class Completed(val files: List<String>, val missing: Int = 0) : Result
+        /**
+         * @param missing how many parts of a post could not be downloaded
+         * @param size of all [files] in bytes. Only [JobRunner] looks at them, and it is null if
+         *   nobody can tell.
+         */
+        data class Completed(
+            val files: List<String>,
+            val missing: Int = 0,
+            val size: Long? = null,
+        ) : Result
 
         data class Failed(val error: TaskError) : Result
 

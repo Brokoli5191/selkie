@@ -52,6 +52,8 @@ class FileTaskStoreTest {
                 task(6, TaskState.Updating(failure(ErrorCategory.ExtractorBroken).error)),
                 failed(7, ErrorCategory.ExtractorBroken).copy(wasRepaired = true),
                 task(8, TaskState.Downloading).copy(recording = Task.Recording.Stopped),
+                task(9, TaskState.Completed(listOf("/a.mp4"), missing = 1, size = 84)),
+                task(10, TaskState.Completed(listOf("/b.mp4"))),
             )
 
         store.save(tasks)

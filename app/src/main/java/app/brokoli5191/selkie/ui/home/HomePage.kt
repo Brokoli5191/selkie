@@ -144,7 +144,7 @@ private suspend fun SnackbarHostState.saySkipped(
 private val HomeItem.size: Long?
     get() =
         when (this) {
-            is HomeItem.InQueue -> task.info.size
+            is HomeItem.InQueue -> task.size
             is HomeItem.InHistory -> entry.size
         }
 

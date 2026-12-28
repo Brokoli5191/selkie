@@ -126,6 +126,7 @@ class MixedPostTest {
                 commands = media,
                 logs = logs,
                 savedMedia = history::savedMedia,
+                sizeOf = { File(it).length() },
             )
         return runner.run(task, updates)
     }

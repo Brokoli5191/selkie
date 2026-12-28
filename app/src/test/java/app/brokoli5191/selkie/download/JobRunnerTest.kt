@@ -10,8 +10,12 @@ import app.brokoli5191.selkie.gallery.postJson
 import app.brokoli5191.selkie.history.SavedMedia
 import app.brokoli5191.selkie.media.MediaType
 import java.io.File
+import kotlinx.coroutines.CoroutineStart
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -63,14 +67,16 @@ class JobRunnerTest {
                     logs,
                     remember = { _, _, _, _ -> },
                 ),
-            commands = NamedRunner("command") { DONE },
+            commands = NamedRunner("command") { media(it) },
             logs = logs,
             savedMedia = { SavedMedia { link, info, type -> saved(link, info, type) } },
+            sizeOf = { sizeOf(it) },
             isBlocked = { it == blocked },
         )
     }
 
     private var blocked = ""
+    private var sizeOf: (String) -> Long = { File(it).length() }
 
     /** What the history says. */
     private var saved: (link: String, info: MediaInfo, type: MediaType) -> Boolean = { _, _, _ ->
@@ -120,6 +126,8 @@ class JobRunnerTest {
 
     private fun TaskRunner.Result.error() = (this as TaskRunner.Result.Failed).error
 
+    private fun TaskRunner.Result.size() = (this as TaskRunner.Result.Completed).size
+
     private val music = MediaInfo(title = "Song", streams = listOf(MediaStream(audioCodec = "mp3")))
 
     @Test
@@ -141,6 +149,43 @@ class JobRunnerTest {
             calls,
         )
         assertTrue(galleryDl.calls.isEmpty())
+    }
+
+    @Test
+    fun `says how large the files are, whoever has brought them`() {
+        val command = task().copy(job = Task.Job.Command(CommandTemplate(1, "Audio", "-x")))
+        val files =
+            listOf("song.mp3" to 5, "cover.jpg" to 7).map { (name, size) ->
+                temporary.newFile(name).apply { writeBytes(ByteArray(size)) }.path
+            }
+        media = { TaskRunner.Result.Completed(files) }
+        galleryDlHas("jpg", "jpg", "jpg")
+
+        val sizes = listOf(task(), command, task(photo)).map { run(it).size() }
+
+        assertEquals(listOf(12L, 12L, 3L), sizes)
+    }
+
+    @Test
+    fun `says nothing about the size if nobody can tell`() {
+        assertNull(run(task()).size())
+    }
+
+    // Otherwise it would count as canceled, and nothing would lead to its files.
+    @Test
+    fun `a task is done even if somebody cancels it while its files are measured`() = runBlocking {
+        lateinit var job: Job
+        sizeOf = {
+            job.cancel()
+            5
+        }
+        var result: TaskRunner.Result? = null
+
+        job = launch(start = CoroutineStart.LAZY) { result = runner.run(task(), updates) }
+        job.join()
+
+        assertTrue(job.isCancelled)
+        assertEquals(5L, result?.size())
     }
 
     @Test

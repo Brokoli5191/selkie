@@ -87,6 +87,10 @@ data class Task(
             }
         }
 
+    /** In bytes: what came of it, or else what will probably come of it. Null if nobody knows. */
+    val size: Long?
+        get() = if (state is TaskState.Completed) state.size else info.size
+
     /** Whether this goes on until somebody stops it. */
     val isRecording: Boolean
         get() = recording == Recording.Running && state.isActive
@@ -177,8 +181,14 @@ sealed interface TaskState {
     /**
      * @param files paths or content URIs
      * @param missing how many parts of a post could not be downloaded
+     * @param size of all [files] in bytes, or null if nobody knows
      */
-    @Serializable data class Completed(val files: List<String>, val missing: Int = 0) : TaskState
+    @Serializable
+    data class Completed(
+        val files: List<String>,
+        val missing: Int = 0,
+        val size: Long? = null,
+    ) : TaskState
 
     enum class Reason {
         Offline,
