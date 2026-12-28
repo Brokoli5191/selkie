@@ -39,6 +39,17 @@ class SubtitleLanguagesTest {
     }
 
     @Test
+    fun `a live stream has no subtitles for what is still to come`() {
+        val chat = mapOf("live_chat" to listOf(SubtitleFormat("json")))
+
+        assertEquals(
+            emptyList<SubtitleLanguage>(),
+            VideoInfo(subtitles = chat, isLive = true).subtitleLanguages(),
+        )
+        assertEquals(listOf("live_chat"), VideoInfo(subtitles = chat).subtitleLanguages().codes())
+    }
+
+    @Test
     fun `patterns have to match the whole code`() {
         val languages = written("en", "en-US", "en-orig", "de", "den", "zh-Hans")
 

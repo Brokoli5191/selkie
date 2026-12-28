@@ -32,11 +32,13 @@ data class SubtitleLanguage(
 
 /**
  * All of them, first those that a person wrote. An automatic one with the same code as one of these
- * is not there for yt-dlp.
+ * is not there for yt-dlp. A live stream has none for what is still to come.
  */
 fun VideoInfo.subtitleLanguages(): List<SubtitleLanguage> =
-    subtitles.toLanguages(isAutomatic = false) +
-        automaticCaptions.filterKeys { it !in subtitles }.toLanguages(isAutomatic = true)
+    if (isLive == true) emptyList()
+    else
+        subtitles.toLanguages(isAutomatic = false) +
+            automaticCaptions.filterKeys { it !in subtitles }.toLanguages(isAutomatic = true)
 
 private fun Map<String, List<SubtitleFormat>>.toLanguages(isAutomatic: Boolean) = filterValues {
     it.isNotEmpty()

@@ -273,6 +273,10 @@ class YtDlpArguments(private val certificates: String, private val decodesAv1: (
         }
         if (!subtitles.translated) skipTranslatedSubtitles()
         if (subtitles.languages.isNotEmpty()) this += listOf("--sub-langs", subtitles.languages)
+        // Nobody may have seen yet that the stream is live.
+        if ("live_chat" !in subtitles.languages) {
+            this += listOf("--compat-options", "no-live-chat")
+        }
         subtitles.conversion.format?.let { this += listOf("--convert-subs", it) }
     }
 

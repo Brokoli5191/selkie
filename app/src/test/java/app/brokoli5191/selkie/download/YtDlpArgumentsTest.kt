@@ -350,6 +350,20 @@ class YtDlpArgumentsTest {
         assertEquals("youtube:skip=translated_subs", command.valueOf("--extractor-args"))
     }
 
+    // yt-dlp writes it down before it begins with the video, and a stream can go on for hours.
+    @Test
+    fun `the chat of a stream does not get in the way of the stream`() {
+        fun chosen(languages: String) =
+            DownloadPreferences(subtitles = SubtitlePreferences(languages = languages))
+
+        val chat = download(chosen("live_chat"))
+        assertEquals("live_chat", chat.valueOf("--sub-langs"))
+        assertFalse("--compat-options" in chat)
+        for (languages in listOf("", "all", "en.*")) {
+            assertEquals("no-live-chat", download(chosen(languages)).valueOf("--compat-options"))
+        }
+    }
+
     @Test
     fun `translated subtitles are not skipped if the user wants them`() {
         val preferences =

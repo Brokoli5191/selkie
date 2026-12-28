@@ -49,6 +49,7 @@ One line per decision that the task left open. Newest milestone last.
 - ffmpeg takes a connection that breaks for the end of a fragment and goes on with the next one. Only the encryption of the connection notes that something was wrong. The few websites that still send videos without one can leave a gap in a clip that way, and Selkie does not notice it.
 - yt-dlp waits up to five seconds between its ten attempts. Without that they would all be over in a moment while the phone changes the network. Commands wait as well, but they decide on their own what may be missing.
 - Live streams may have gaps, because what is missing does not come back.
+- yt-dlp writes subtitles before it begins with the video, and the chat of a live stream ends with the stream. So Selkie does not ask for subtitles while something is live, and it takes the chat of an old stream only if somebody has chosen it.
 - Unfinished files lie in `Download/Selkie/.tmp`. The dot hides them from galleries and file managers.
 - The notification also has "Cancel all" if more than one download is active, and at most 20 results stay visible, because Android ignores an app's notifications after the fiftieth.
 - An exported `cookies.txt` stays as it is if WebView's database cannot be read, so nobody is logged out by that.
