@@ -111,8 +111,8 @@ Selkie is an independent fork of [Seal](https://github.com/JunkFood02/Seal) and 
 or its author. It began with Seal's code of December 2026 and keeps its complete history. Since then,
 every page has been redesigned. Pictures from posts, many links at once, errors in plain words, the
 tile and backups with settings and logins are new. The app also contains the JavaScript engine that
-yt-dlp needs for YouTube by now. Selkie speaks English and German. Seal's other languages are still
-there, but most of their texts are missing.
+yt-dlp needs for YouTube by now. Selkie speaks English and German. Seal's other languages come back
+as soon as half of their texts are translated.
 
 <details>
 <summary>Moving from Seal to Selkie</summary>

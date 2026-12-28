@@ -177,6 +177,11 @@ androidComponents {
             CountTranslations::outputDirectory,
         )
         // -PytDlp=<file> runs the tests with another one than that of the app.
+        variant.androidResources.localeFilters.addAll(
+            textFiles.elements.map { files ->
+                Translations(files.map { it.asFile }).readyQualifiers
+            },
+        )
         val ytDlpForTests =
             layout.settingsDirectory
                 .file(providers.gradleProperty("ytDlp"))

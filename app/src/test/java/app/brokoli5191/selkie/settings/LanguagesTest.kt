@@ -49,9 +49,12 @@ class LanguagesTest {
             }
         }
 
-        // Nobody speaks these two. They are only in the debug build, see docs/TRANSLATING.md.
-        val real = offered - setOf("en-XA", "ar-XB")
-        assertEquals(real, Languages.all(app).map { it.locale.toLanguageTag() }.toSet())
+        // Nobody speaks the first two. They are only in the debug build, see docs/TRANSLATING.md.
+        // The
+        // second one is a kind of Arabic to Android, so the debug build always has that as well.
+        val different = setOf("en-XA", "ar-XB", "ar")
+        val inSelkie = Languages.all(app).map { it.locale.toLanguageTag() }.toSet()
+        assertEquals(offered - different, inSelkie - different)
     }
 
     @Test

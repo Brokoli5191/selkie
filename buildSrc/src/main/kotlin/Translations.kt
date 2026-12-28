@@ -32,12 +32,13 @@ class Translations(files: Iterable<File>) {
     private val english = folders["values"].orEmpty().associate { it.name to textsIn(it) }
     private val names = english.values.flatMap { it.keys }
 
+    /** Where the texts of each language are, except for the English ones. */
+    private val folderOf: Map<String, String> =
+        folders.keys.mapNotNull { folder -> languageOf(folder)?.let { it to folder } }.toMap()
+
     private val translated: Map<String, Set<String>> =
-        buildMap {
-            for ((folder, files) in folders) {
-                val language = languageOf(folder) ?: continue
-                put(language, files.flatMap { textsIn(it).keys }.toSet())
-            }
+        folderOf.mapValues { (_, folder) ->
+            folders.getValue(folder).flatMap { textsIn(it).keys }.toSet()
         }
 
     /** How much of the app there is in each language, in percent. */
@@ -49,6 +50,21 @@ class Translations(files: Iterable<File>) {
                 put(language, shareOf(names.count(known::contains)))
             }
         }
+
+    /**
+     * The languages that get into the app, with their shares. Android would even prefer one with a
+     * few texts to another one that the user speaks and that is complete.
+     */
+    val ready: Map<String, Int> = run {
+        val half = shares.filterValues { it >= HALF }.keys
+        // Brazil also needs what is there for all who speak Portuguese.
+        val general = half.map { it.substringBefore('-') }
+        shares.filterKeys { it in half || it in general }
+    }
+
+    /** The same languages the way Android's tools call them, for example `pt-rBR`. */
+    val readyQualifiers: Set<String> =
+        ready.keys.mapNotNull(folderOf::get).map { it.removePrefix("values-") }.toSet()
 
     /** 100 only if nothing is missing, and 0 only if everything is. */
     private fun shareOf(count: Int): Int =
@@ -62,13 +78,21 @@ class Translations(files: Iterable<File>) {
             .filterValues(List<String>::isNotEmpty)
     }
 
-    /** Somebody from Brazil also gets what is only there for all who speak Portuguese. */
-    private fun namesIn(language: String): Set<String> =
-        translated[language].orEmpty() + translated[language.substringBefore('-')].orEmpty()
+    /**
+     * Somebody from Brazil also gets what is only there for all who speak Portuguese, and somebody
+     * from Great Britain everything.
+     */
+    private fun namesIn(language: String): Set<String> {
+        val general = language.substringBefore('-')
+        return if (general == "en") names.toSet()
+        else translated[language].orEmpty() + translated[general].orEmpty()
+    }
 
     companion object {
         /** resources.properties says the same. */
         private const val ENGLISH = "en-US"
+
+        private const val HALF = 50
 
         /** `values-fr`, `values-pt-rBR` or `values-b+sr+Latn`. */
         private val FOLDER = Regex("""values-(?:([a-z]{2,3})(?:-r(\w+))?|b\+([\w+]+))""")
@@ -108,7 +132,7 @@ class Translations(files: Iterable<File>) {
     }
 }
 
-/** Counts the texts of each language. The app shows the shares where somebody chooses one. */
+/** Counts the texts of the languages in the app, which shows the shares where one is chosen. */
 @CacheableTask
 abstract class CountTranslations : DefaultTask() {
     @get:InputFiles
@@ -120,7 +144,7 @@ abstract class CountTranslations : DefaultTask() {
     @TaskAction
     fun count() {
         val lines =
-            Translations(texts).shares.map { (language, share) ->
+            Translations(texts).ready.map { (language, share) ->
                 """    <translation language="$language" percent="$share" />"""
             }
         outputDirectory.file("xml/translations.xml").get().asFile.run {

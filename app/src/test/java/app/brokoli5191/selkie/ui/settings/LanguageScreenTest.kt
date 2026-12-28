@@ -17,12 +17,10 @@ import androidx.compose.ui.test.performScrollToNode
 import androidx.test.core.app.ApplicationProvider
 import app.brokoli5191.selkie.settings.Language
 import app.brokoli5191.selkie.settings.Languages
-import app.brokoli5191.selkie.settings.ownName
 import app.brokoli5191.selkie.ui.fakeSettings
 import app.brokoli5191.selkie.ui.theme.SelkieTheme
 import java.util.Locale
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Rule
 import org.junit.Test
@@ -88,27 +86,23 @@ class LanguageScreenTest {
             listOf(
                 Language(Locale.GERMAN, translated = 100),
                 Language(Locale.FRENCH, translated = 64),
-                Language(Locale.ITALIAN, translated = 0),
+                Language(Locale.ITALIAN, translated = 50),
             )
         show()
 
         row("Partly translated").assertExists()
         row("Français").assertTextContains("64%")
-        row("Italiano").assertTextContains("0%").performClick().assertIsSelected()
+        row("Italiano").assertTextContains("50%").performClick().assertIsSelected()
         row("Deutsch").assertTextEquals("Deutsch")
         assertEquals("it", chosen?.toLanguageTag())
     }
 
     @Test
-    fun `every language has a name and not only a code`() {
-        for (locale in languages.map(Language::locale)) {
-            val name = locale.ownName
-            assertFalse(name, name.equals(locale.toLanguageTag(), ignoreCase = true))
-        }
-    }
-
-    @Test
     fun `marks what comes closest to the choice in Android`() {
+        languages =
+            listOf("de", "pt", "pt-BR", "zh-CN", "zh-TW").map { tag ->
+                Language(Locale.forLanguageTag(tag), translated = 100)
+            }
         fun closestTo(tag: String) =
             languages.closestTo(Locale.forLanguageTag(tag))?.locale?.toLanguageTag()
 

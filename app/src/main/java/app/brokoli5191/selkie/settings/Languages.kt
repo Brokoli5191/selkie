@@ -27,7 +27,7 @@ object Languages {
             AppCompatDelegate.setApplicationLocales(list ?: LocaleListCompat.getEmptyLocaleList())
         }
 
-    /** Everything there is a translation for, sorted by the names that the languages have. */
+    /** The languages that are in the app, sorted by the names that they have. */
     fun all(context: Context): List<Language> {
         val languages = buildList {
             // CountTranslations writes it when the app is built.

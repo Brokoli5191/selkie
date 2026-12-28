@@ -115,8 +115,8 @@ Verbindung zu Seal oder dessen Autor. Es ist aus Seals Code vom Dezember 2026 en
 History. Seither sind alle Seiten neu gestaltet. Dazugekommen sind Bilder aus Beiträgen, viele Links auf
 einmal, verständliche Fehlermeldungen, die Kachel und Backups, in die auch Einstellungen und Logins
 passen. Außerdem bringt die App die JavaScript-Engine mit, die yt-dlp mittlerweile für YouTube braucht.
-Selkie spricht Deutsch und Englisch. Seals andere Sprachen sind noch drin, aber dort fehlen die meisten
-Texte.
+Selkie spricht Deutsch und Englisch. Seals andere Sprachen kommen wieder dazu, sobald sie zur Hälfte
+übersetzt sind.
 
 <details>
 <summary>Von Seal zu Selkie umziehen</summary>

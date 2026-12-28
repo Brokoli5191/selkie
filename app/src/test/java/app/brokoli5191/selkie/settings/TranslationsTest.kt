@@ -70,6 +70,15 @@ class TranslationsTest {
     }
 
     @Test
+    fun `every language has a name and not only a code`() {
+        val unknown =
+            languages.keys.map(::localeOf).filter {
+                it.ownName.equals(it.toLanguageTag(), ignoreCase = true)
+            }
+        assertEquals(emptyList<Locale>(), unknown)
+    }
+
+    @Test
     fun `every translation belongs to an English text`() {
         val lost = languages.flatMap { (folder, texts) ->
             texts.filter { it.isPlural != english[it.name]?.isPlural }.map { "$folder, ${it.name}" }

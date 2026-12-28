@@ -67,6 +67,39 @@ class TranslationsTest {
     }
 
     @Test
+    fun `a language gets into the app as soon as half of it is there`() {
+        write("values/strings.xml", texts("a", "b", "c", "d"))
+        write("values-de/strings.xml", texts("a", "b", "c", "d"))
+        write("values-fr/strings.xml", texts("a"))
+        write("values-zh-rTW/strings.xml", texts("a", "b"))
+        write("values-b+sr+Latn/strings.xml", texts("a", "b", "c"))
+
+        val expected = mapOf("en-US" to 100, "de" to 100, "sr-Latn" to 75, "zh-TW" to 50)
+        assertEquals(expected, translations().ready)
+        assertEquals(setOf("de", "b+sr+Latn", "zh-rTW"), translations().readyQualifiers)
+    }
+
+    @Test
+    fun `a country brings its language along, but no other country`() {
+        write("values/strings.xml", texts("a", "b", "c", "d"))
+        write("values-pt/strings.xml", texts("a"))
+        write("values-pt-rBR/strings.xml", texts("b"))
+        write("values-pt-rPT/strings.xml", "")
+
+        assertEquals(mapOf("en-US" to 100, "pt" to 25, "pt-BR" to 50), translations().ready)
+        assertEquals(setOf("pt", "pt-rBR"), translations().readyQualifiers)
+    }
+
+    @Test
+    fun `British English only needs the words that are different`() {
+        write("values/strings.xml", texts("color", "size", "name"))
+        write("values-en-rGB/strings.xml", texts("color"))
+
+        assertEquals(mapOf("en-US" to 100, "en-GB" to 100), translations().ready)
+        assertEquals(setOf("en-rGB"), translations().readyQualifiers)
+    }
+
+    @Test
     fun `lists what is missing, with the comments and the forms of the plural`() {
         write("values/strings.xml", texts("a"))
         write(

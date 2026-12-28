@@ -1,8 +1,9 @@
 # Translating Selkie
 
-English and German are complete. More than fifty other languages came with Seal, and most of their
-texts are still missing. You can finish one of them or add a new one. A language is only a folder
-with texts, nothing in the code has to change for it.
+English and German are complete. More than fifty other languages came with Seal, but most of their
+texts are still missing. The app leaves a language out until half of its texts are there. You can
+finish one of them or add a new one. A language is only a folder with texts, nothing in the code has
+to change for it.
 
 ## Adding or finishing a language
 
@@ -24,8 +25,8 @@ with texts, nothing in the code has to change for it.
    ./gradlew :app:testGenericDebugUnitTest --tests '*TranslationsTest'
    ```
 
-The next build has the language under Settings > Language and on Android's own page for it. As long as
-something is missing, Selkie shows how much there is.
+As soon as half of the texts are there, the next build has the language under Settings > Language and
+on Android's own page for it. Until it is complete, Selkie shows how much there is.
 
 You can also do all of this on GitHub. The check runs for every pull request.
 

@@ -305,7 +305,7 @@ Technology
 - On an SD card or another volume, a file has a hidden name until all of it is there. If the app behind the folder cannot rename files, it gets its own name at once.
 - An entry stays in the lists if Android does not let Selkie delete its file. Nothing else leads there, and somebody could believe that the file is gone.
 - If neither a link nor its website says what a file is, yt-dlp takes it for a video and fails after the download. Selkie then looks at the first bytes and saves whatever is a picture, sound or a video. Everything else stays an error.
-- Seal's translations stay where a text says the same as before. The redesign has written about nine of ten texts anew, so the other languages are mostly in English until somebody translates them. A few old translations were left out because they say something else, such as "download the archive" instead of "download archive".
+- Seal's translations stay where a text says the same as before. The redesign has written about nine of ten texts anew, so not much is left of the other languages. A few old translations were left out because they say something else, such as "download the archive" instead of "download archive".
 - The credits for Read You, dvd, unDraw and material-motion-compose went together with Seal's screens. Nothing of them is left in the app.
 - A text says what a title, a button or a switch leave open, and nothing else. If they leave nothing open, there is no text.
 - The German texts are written for their place in the app and not translated from the English ones, so they can say something in another way.
@@ -315,7 +315,7 @@ Technology
 - An error has a sentence only if its title and its button leave something open. "Format not available" with "Choose another format" does not.
 - If Selkie does not know an error, it quotes the last sentence of yt-dlp or gallery-dl. That is in English, but often it is the reason that the website has given. Messages keep the marks of the programs for it, such as `ERROR:`, because without them nobody can tell a reason from a warning.
 - The sheet says beforehand that its downloads wait for Wi-Fi. It closes after a tap on "Download", and then nothing would happen. "Use mobile data" counts for these downloads only and does not change the setting.
-- Every language shows how much of it there is, counted from the files with texts when the app is built. Otherwise somebody would choose French and believe that Selkie is broken.
+- A language gets into the app when half of its texts are there, counted from the files when the app is built. Android would even prefer one with a few texts to another one that the user speaks and that is complete. For now this leaves English and German, and the files of the others stay in the repository. If something is missing in a language, the page where it is chosen says how much there is.
 - Debug builds have the two languages that Android invents for tests, `en-XA` and `ar-XB`. They show texts that cannot be translated and pages that do not turn around before there is a translation.
 - Text begins at the edge where the language of the app begins, also an English title in an Arabic app. Logs and commands always begin at the left.
 - The parts of a list are set apart by invisible signs in languages that are read from right to left (`joined()`). Without them, the commas between English names would end up in the wrong place.

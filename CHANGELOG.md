@@ -42,14 +42,14 @@ All notable changes to Selkie are documented here. The format is based on
   version of Selkie, you can skip it.
 - A page with steps for when something does not work, and more about the websites where you are signed
   in.
-- The page for the language shows how much of Selkie there is in each one.
 - A page for the download archive. It shows the entries, removes single ones and imports others from the
   clipboard.
 
 ### Changed
 
 - Every page is new. The design follows Material 3 Expressive.
-- Most texts are new as well, in English and German. In the other languages they appear in English.
+- Most texts are new as well, so Selkie only speaks English and German for now. Another language comes
+  back as soon as half of its texts are translated.
 - The app is now called Selkie and has its own application ID, so it installs next to Seal.
 - A new app icon and notification icon.
 - Subtitles, formats and names of files have settings that explain themselves, with fewer dialogs.
