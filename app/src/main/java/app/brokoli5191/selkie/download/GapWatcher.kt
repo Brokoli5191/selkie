@@ -14,7 +14,9 @@ import app.brokoli5191.selkie.errors.ErrorCategory
  */
 internal class GapWatcher(private val allowsGaps: Boolean) {
     private var fragments = 0
-    private var missing = 0
+
+    /** How many are missing, by the line that says so. ffmpeg names the list of the fragments. */
+    private val missing = mutableMapOf<String, Int>()
 
     /**
      * How often in a row the website has said that a fragment is not there, by its number. ffmpeg
@@ -29,7 +31,7 @@ internal class GapWatcher(private val allowsGaps: Boolean) {
     fun follow(line: String) {
         TOTAL.find(line)?.let {
             fragments = it.groupValues[1].toInt()
-            missing = 0
+            missing.clear()
         }
         followConnection(line)
 
@@ -46,11 +48,16 @@ internal class GapWatcher(private val allowsGaps: Boolean) {
 
         if (!SKIPPED.containsMatchIn(line)) return
         if (refusals.remove(number) == null) throw GapException(line)
-        missing++
         // Links that have become too old would leave out everything from here on. ffmpeg does not
         // say how many fragments there are.
         val limit = if (allowsGaps) 1 + fragments / ENOUGH else 0
-        if (missing > limit) throw GapException(line, isLack = true)
+        if (count(line) > limit) throw GapException(line, isLack = true)
+    }
+
+    /** Picture and sound can have a list each, and then both lack the same moment. */
+    private fun count(line: String): Int {
+        val list = line.replace(WHICH, "")
+        return ((missing[list] ?: 0) + 1).also { missing[list] = it }
     }
 
     /**
@@ -90,6 +97,7 @@ internal class GapWatcher(private val allowsGaps: Boolean) {
         val TOTAL = Regex("""^\[\w+] Total fragments: (\d+)""")
         val ERROR = Regex("""^\[[^\]]+] (?:Got error: |HTTP error \d)""")
         val NUMBER = Regex("""^\[download].* (?:Retrying|Skipping) fragment (\d+) """)
+        val WHICH = Regex("""(?:[Ff]ragment|Segment) \d+""")
 
         /** Not if a login is missing or if it was too much at once. */
         val GONE = Regex("""HTTP [Ee]rror 4(?!01|07|08|25|29)\d\d\b""")

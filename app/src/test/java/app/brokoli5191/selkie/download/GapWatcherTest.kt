@@ -167,6 +167,16 @@ class GapWatcherTest {
         }
     }
 
+    @Test
+    fun `picture and sound of a clip may lack the same piece`() {
+        val picture = withoutSegment(7, "[http @ 0x557fdcfd0540] HTTP error 404 Not Found")
+        val sameList = picture.map { it.replace("playlist 0", "playlist 1") }
+        val otherList = picture.map { it.replace("0x561601f7b740", "0x561601f91c40") }
+
+        assertNull(follow(picture + sameList + otherList))
+        assertEquals(ErrorCategory.Unknown, follow(picture + otherList + picture))
+    }
+
     // It takes the end of the connection for the end of the piece.
     @Test
     fun `ffmpeg does not notice when a connection breaks inside a piece`() {
