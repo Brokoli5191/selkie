@@ -164,6 +164,8 @@ private class Actions(
 
     override fun toggle(type: MediaType) = viewModel.toggle(type)
 
+    override fun resumeAll(tasks: List<Task>) = viewModel.restartAll(tasks)
+
     override fun openHistory() = navigator.open(Route.History)
 
     override fun openSettings() = navigator.open(Route.Settings)

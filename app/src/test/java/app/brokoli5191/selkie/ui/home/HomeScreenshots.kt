@@ -100,6 +100,15 @@ class HomeScreenshots(look: Look) : ScreenshotTest(look) {
         )
     }
 
+    /** The app was closed in the middle of a playlist. */
+    @Test
+    fun interrupted() {
+        val state = TaskState.Canceled(isInterrupted = true)
+        val lessons =
+            (1..3).map { Samples.task("Lesson $it of twelve", "Dutch for sailors", state) }
+        home("interrupted", lessons, Samples.done)
+    }
+
     @Test
     fun updating() {
         val state = TaskState.Updating(Samples.failure.error)

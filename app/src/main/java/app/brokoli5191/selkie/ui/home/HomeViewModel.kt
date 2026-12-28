@@ -91,6 +91,8 @@ class HomeViewModel(
 
     fun restart(taskId: String) = downloader.restart(taskId)
 
+    fun restartAll(tasks: List<Task>) = downloader.restartAll(tasks)
+
     fun updateAndRestart(task: Task) = downloader.updateAndRestart(task.id)
 
     fun restartInSpiteOfArchive(task: Task) = downloader.restartInSpiteOfArchive(task.id)

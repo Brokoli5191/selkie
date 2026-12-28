@@ -8,6 +8,7 @@
     <string name="filter_active">Active</string>
     <string name="filter_stopped">Stopped</string>
     <string name="filter_done">Done</string>
+    <string name="resume_all">Resume all</string>
     <string name="images">Images</string>
     <string name="today">Today</string>
     <string name="yesterday">Yesterday</string>

@@ -4,6 +4,7 @@ import app.brokoli5191.selkie.download.DownloadPreferences
 import app.brokoli5191.selkie.download.MediaInfo
 import app.brokoli5191.selkie.download.Task
 import app.brokoli5191.selkie.download.TaskState
+import app.brokoli5191.selkie.errors.ErrorCategory
 import app.brokoli5191.selkie.history.HistoryEntry
 import app.brokoli5191.selkie.history.HistoryFile
 import app.brokoli5191.selkie.media.MediaType
@@ -182,6 +183,41 @@ class HomeListTest {
             ),
             sections(tasks, history, HomeFilter(type = MediaType.Audio)),
         )
+    }
+
+    private fun resumable(tasks: List<Task>, filter: HomeFilter = HomeFilter()) =
+        homeSections(tasks, emptyList(), filter, vienna).flatMap { it.resumable }.map(Task::id)
+
+    @Test
+    fun `whatever needs nothing but a tap can go on together`() {
+        fun failed(id: String, category: ErrorCategory) =
+            task(id, TaskState.Failed(TestQueue.ERROR.copy(category = category)))
+        val tasks =
+            listOf(
+                task("canceled", TaskState.Canceled(0.4f)),
+                task("interrupted", TaskState.Canceled(isInterrupted = true)),
+                failed("offline", ErrorCategory.Network),
+                failed("private", ErrorCategory.LoginRequired),
+                failed("full", ErrorCategory.StorageFull),
+                failed("strange", ErrorCategory.Unknown),
+                failed("gone", ErrorCategory.Unavailable),
+                task("running", TaskState.Downloading),
+                task("waiting", TaskState.Queued),
+                task("done", TaskState.Completed(listOf("/done"))),
+            )
+
+        assertEquals(listOf("canceled", "interrupted", "offline"), resumable(tasks))
+    }
+
+    @Test
+    fun `what a filter hides does not go on with the others`() {
+        val tasks =
+            listOf(
+                task("song", TaskState.Canceled(), type = MediaType.Audio),
+                task("video", TaskState.Canceled()),
+            )
+
+        assertEquals(listOf("song"), resumable(tasks, HomeFilter(type = MediaType.Audio)))
     }
 
     @Test

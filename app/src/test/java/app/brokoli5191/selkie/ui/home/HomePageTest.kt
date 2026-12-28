@@ -147,6 +147,29 @@ class HomePageTest {
     }
 
     @Test
+    fun `one tap lets everything go on that was canceled`() {
+        val tasks = List(2) { queue.add(video("Puffins $it")) }
+        queue.downloader.cancelAll()
+        show()
+
+        tap("Resume all")
+
+        assertTrue(tasks.all(queue::isRunning))
+        assertFalse(queue.isRunning(blocked))
+    }
+
+    @Test
+    fun `a single download needs no second button`() {
+        queue.add(video("Puffins"))
+        queue.downloader.cancelAll()
+        show()
+
+        await("Puffins").assertExists()
+        compose.onNodeWithContentDescription("Resume").assertExists()
+        compose.onNodeWithText("Resume all").assertDoesNotExist()
+    }
+
+    @Test
     fun `a download that is not in the history shows how large its files are`() {
         val size = "84\u00A0MB"
         show()

@@ -7,6 +7,7 @@
     <string name="filter_active">Aktiv</string>
     <string name="filter_stopped">Gestoppt</string>
     <string name="filter_done">Fertig</string>
+    <string name="resume_all">Alle fortsetzen</string>
     <string name="images">Bilder</string>
     <string name="today">Heute</string>
     <string name="yesterday">Gestern</string>

@@ -117,6 +117,7 @@ General
 Home and history
 
 - Order on Home: running, waiting (four of them, then "more"), stopped, then the finished ones by day.
+- "Resume all" stands beside "Stopped" as soon as two downloads need nothing but that: canceled and interrupted ones, and those that failed and only have to try again. It starts what is in view, so a filter counts.
 - As soon as a download is done, its size is that of its files, even if it does not go into the history. What yt-dlp says before that is often only an estimate, and a command says nothing.
 - Removing an entry from the history also takes the task with the same files out of the queue.
 - Removing can be undone if the files were kept, but tasks do not come back into the queue.

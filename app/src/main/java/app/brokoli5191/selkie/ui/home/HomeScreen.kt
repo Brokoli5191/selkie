@@ -17,6 +17,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import app.brokoli5191.selkie.R
 import app.brokoli5191.selkie.download.Progress
+import app.brokoli5191.selkie.download.Task
 import app.brokoli5191.selkie.media.MediaType
 import app.brokoli5191.selkie.ui.component.ActionRow
 import app.brokoli5191.selkie.ui.component.EmptyState
@@ -48,6 +49,8 @@ interface HomeActions : DownloadActions, AppUpdateActions {
     fun toggle(state: HomeFilter.StateFilter)
 
     fun toggle(type: MediaType)
+
+    fun resumeAll(tasks: List<Task>)
 
     fun openHistory()
 
@@ -132,7 +135,7 @@ fun HomeScreen(
             )
         items(count = rows.size, key = { rows[it].key }) { index ->
             when (val row = rows[index]) {
-                is HomeRow.Head -> Heading(row.kind.title, animatedItem())
+                is HomeRow.Head -> Head(row, actions)
                 is HomeRow.MoreWaiting -> MoreWaiting(row) { showsAllWaiting = true }
                 is HomeRow.Item ->
                     Download(
@@ -182,7 +185,7 @@ private fun Filters(filter: HomeFilter, actions: HomeActions, modifier: Modifier
 private sealed interface HomeRow {
     val key: String
 
-    data class Head(val kind: Kind) : HomeRow {
+    data class Head(val kind: Kind, val resumable: List<Task>) : HomeRow {
         override val key = "head $kind"
     }
 
@@ -196,14 +199,30 @@ private sealed interface HomeRow {
     }
 }
 
-private fun List<HomeSection>.toRows(maxWaiting: Int): List<HomeRow> = flatMap { (kind, items) ->
+private fun List<HomeSection>.toRows(maxWaiting: Int): List<HomeRow> = flatMap { section ->
+    val (kind, items) = section
     val shown = if (kind == Kind.Waiting) items.take(maxWaiting) else items
     val hidden = items.size - shown.size
     val count = shown.size + if (hidden > 0) 1 else 0
     buildList {
-        if (kind != Kind.Running) add(HomeRow.Head(kind))
+        if (kind != Kind.Running) add(HomeRow.Head(kind, section.resumable))
         shown.forEachIndexed { index, item -> add(HomeRow.Item(item, kind, index, count)) }
         if (hidden > 0) add(HomeRow.MoreWaiting(hidden, index = shown.size))
+    }
+}
+
+@Composable
+private fun LazyItemScope.Head(row: HomeRow.Head, actions: HomeActions) {
+    // A single download has a button of its own.
+    if (row.resumable.size < 2) {
+        Heading(row.kind.title, animatedItem())
+    } else {
+        Heading(
+            text = row.kind.title,
+            action = stringResource(R.string.resume_all),
+            onAction = { actions.resumeAll(row.resumable) },
+            modifier = animatedItem(),
+        )
     }
 }
 

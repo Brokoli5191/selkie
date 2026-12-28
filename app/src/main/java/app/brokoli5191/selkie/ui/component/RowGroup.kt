@@ -1,7 +1,9 @@
 package app.brokoli5191.selkie.ui.component
 
 import androidx.annotation.StringRes
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyItemScope
 import androidx.compose.foundation.lazy.LazyListScope
@@ -17,6 +19,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import app.brokoli5191.selkie.ui.theme.SelkieShapes
 import app.brokoli5191.selkie.ui.theme.card
+import app.brokoli5191.selkie.ui.theme.hasLargeText
 import app.brokoli5191.selkie.ui.theme.inset
 
 /** A place in a group of rows. The rows in `Rows.kt` take their shape and color from it. */
@@ -95,6 +98,25 @@ fun Heading(text: String, modifier: Modifier = Modifier) {
         color = MaterialTheme.colorScheme.onSurfaceVariant,
         style = MaterialTheme.typography.titleSmall,
     )
+}
+
+/**
+ * The same with a button that counts for all rows below it. Large text leaves no room for the two
+ * in one line.
+ */
+@Composable
+fun Heading(text: String, action: String, onAction: () -> Unit, modifier: Modifier = Modifier) {
+    if (hasLargeText) {
+        Column(modifier) {
+            Heading(text)
+            Box(Modifier.padding(start = 8.dp)) { InlineButton(action, onAction) }
+        }
+    } else {
+        Row(modifier) {
+            Heading(text, Modifier.weight(1f).alignByBaseline())
+            DialogButton(action, onAction, Modifier.alignByBaseline())
+        }
+    }
 }
 
 /** Fades in and out and moves with the springs of the theme. */

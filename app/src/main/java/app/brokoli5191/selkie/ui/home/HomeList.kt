@@ -2,6 +2,7 @@ package app.brokoli5191.selkie.ui.home
 
 import app.brokoli5191.selkie.download.Task
 import app.brokoli5191.selkie.download.TaskState
+import app.brokoli5191.selkie.errors.Remedy
 import app.brokoli5191.selkie.history.HistoryEntry
 import app.brokoli5191.selkie.media.MediaType
 import java.util.TimeZone
@@ -54,6 +55,13 @@ data class HomeSection(val kind: Kind, val items: List<HomeItem>) {
         data class Done(val day: Long?) : Kind
     }
 }
+
+/** What goes on as soon as somebody wants it to. Everything else needs some other help before. */
+val HomeSection.resumable: List<Task>
+    get() =
+        items.filterIsInstance<HomeItem.InQueue>().map(HomeItem.InQueue::task).filter {
+            it.state is TaskState.Canceled || it.remedy == Remedy.Retry
+        }
 
 /** What the user wants to see. Null stands for everything. */
 data class HomeFilter(val state: StateFilter? = null, val type: MediaType? = null) {
