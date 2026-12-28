@@ -185,6 +185,10 @@ class YtDlpArgumentsTest {
             live.valuesOf("--downloader-args").last(),
         )
         assertEquals("ffmpeg_o:-flush_packets 1", download().valuesOf("--downloader-args").last())
+        assertEquals(
+            "ffmpeg_o:-flush_packets 1 -max_interleave_delta 1000000",
+            download(DownloadPreferences(MediaType.Audio)).valuesOf("--downloader-args").last(),
+        )
         assertFalse("--match-filters" in live)
         assertEquals("is_live", download(onlyLive = true).valueOf("--match-filters"))
         assertEquals(

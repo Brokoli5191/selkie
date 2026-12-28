@@ -122,8 +122,14 @@ class YtDlpArguments(private val certificates: String, private val decodesAv1: (
         if (allowsGaps) this += listOf("--fragment-retries", "5")
         else this += "--abort-on-unavailable-fragments"
         // It can be a live stream that nobody has looked at before.
-        val atOnce = "ffmpeg_o:-flush_packets 1"
-        this += listOf("--downloader-args", if (isLive) "$atOnce $WITH_INDEXES" else atOnce)
+        val options =
+            listOfNotNull(
+                "-flush_packets 1",
+                // Waits for the picture of an advertisement that has none any more.
+                "-max_interleave_delta 1000000".takeIf { preferences.type == MediaType.Audio },
+                WITH_INDEXES.takeIf { isLive },
+            )
+        this += listOf("--downloader-args", "ffmpeg_o:${options.joinToString(" ")}")
         connection.archive
             ?.takeUnless { preferences.incognito || preferences.again }
             ?.let { this += listOf("--download-archive", it.path) }
