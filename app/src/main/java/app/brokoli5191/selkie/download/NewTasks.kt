@@ -132,7 +132,7 @@ fun VideoInfo.toTask(preferences: DownloadPreferences, choice: FormatChoice): Ta
     return Task(
         url = originalUrl ?: info.webpageUrl,
         job = Task.Job.Media(chosen, images = emptyList()),
-        info = info,
+        info = info.cutTo(choice.clips),
     )
 }
 

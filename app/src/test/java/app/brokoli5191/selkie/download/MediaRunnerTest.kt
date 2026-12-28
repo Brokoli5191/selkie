@@ -141,9 +141,9 @@ class MediaRunnerTest {
     private fun TaskRunner.Result.names() =
         (this as TaskRunner.Result.Completed).files.map { File(it).name }
 
-    private fun video(title: String = "One", post: String = "") =
+    private fun video(title: String = "One", post: String = "", duration: Double? = null) =
         """{"info":{"id": "x1", "title": "$title", "extractor_key": "Odd", "format_id": "0", """ +
-            """"ext": "mp4"},"post":{$post},"formats":[]}"""
+            """"ext": "mp4", "duration": $duration},"post":{$post},"formats":[]}"""
 
     private fun part(number: Int) =
         video(
@@ -170,6 +170,20 @@ class MediaRunnerTest {
         assertEquals((result as TaskRunner.Result.Completed).files, files)
         assertFalse(stagingFolder().exists())
         assertEquals(0, connections.borrowed)
+    }
+
+    @Test
+    fun `a part of a video has its own length`() = runTest {
+        val runner = runner {
+            announce(video(duration = 60.0))
+            finish("One [19-31].mp4")
+            ProcessOutput(0)
+        }
+
+        runner.run(task(DownloadPreferences(clips = listOf(VideoClip(19, 31)))))
+
+        assertEquals("In the list", 12, updates.found.single().duration)
+        assertEquals("In the history", 12, history.single().first.duration)
     }
 
     // For example the first part of a live stream that has broken off.

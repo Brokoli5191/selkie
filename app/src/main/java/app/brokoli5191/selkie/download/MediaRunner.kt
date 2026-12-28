@@ -105,7 +105,7 @@ class MediaRunner(
 
         /** Everything that is downloaded, including the pictures next to the video. */
         val info: MediaInfo?
-            get() = media?.whole?.withImages(task.media.images.orEmpty())
+            get() = media?.whole?.cutTo(preferences.clips)?.withImages(task.media.images.orEmpty())
 
         lateinit var output: ProcessOutput
             private set

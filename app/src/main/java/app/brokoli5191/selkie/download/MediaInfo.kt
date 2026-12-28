@@ -57,6 +57,17 @@ data class MediaInfo(
             parts = List(count) { type } + images.map(PostPart::type),
         )
     }
+
+    /** The same if only [clips] of it are wanted, with their share of its size. */
+    fun cutTo(clips: List<VideoClip>): MediaInfo {
+        val length = duration ?: 0
+        if (clips.isEmpty() || length == 0) return this
+        val wanted = clips.sumOf(VideoClip::seconds)
+        return copy(
+            duration = wanted,
+            streams = streams.map { it.copy(size = it.size?.let { all -> all * wanted / length }) },
+        )
+    }
 }
 
 /** One stream of a download. Video and audio often are separate and get merged afterwards. */

@@ -47,6 +47,21 @@ class NewTasksTest {
     }
 
     @Test
+    fun `a part of a video has its own length and its share of the size`() {
+        val long = info.copy(duration = 60.4)
+        val formats = listOf(video.copy(fileSize = 3_000_000.0), german)
+
+        val task =
+            long.toTask(
+                DownloadPreferences(),
+                FormatChoice(formats, clips = listOf(VideoClip(19, 31))),
+            )
+
+        assertEquals(12, task.info.duration)
+        assertEquals(listOf(600_000L, null), task.info.streams.map { it.size })
+    }
+
+    @Test
     fun `whoever keeps the suggestion gets what the settings make of it`() {
         // With a format that is picked by hand, yt-dlp would not convert the song.
         val song = info.copy(requestedFormats = listOf(german))
