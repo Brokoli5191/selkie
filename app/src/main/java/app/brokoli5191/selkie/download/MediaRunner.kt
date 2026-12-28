@@ -133,6 +133,7 @@ class MediaRunner(
 
         /** @param asks whether the website is asked even if there is an answer from before */
         private suspend fun download(asks: Boolean): ProcessOutput = connections.use { connection ->
+            if (!connection.useAria2c) staging.clearAria2c()
             // It is only known that there are pictures. If somebody has seen a video as well, that
             // one is wanted, wherever it is.
             val extractor =

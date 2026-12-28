@@ -44,6 +44,17 @@ class Staging(val root: File) {
         }
     }
 
+    /**
+     * Lets files begin anew that aria2c has begun. It loads many places of a file at once, and
+     * yt-dlp by itself would go on behind the last one, with nothing but zeros in between.
+     */
+    fun clearAria2c() {
+        for (state in parts.walk().filter { it.extension == "aria2" }.toList()) {
+            File(state.path.removeSuffix(".aria2")).delete()
+            state.delete()
+        }
+    }
+
     fun delete() {
         root.deleteRecursively()
     }

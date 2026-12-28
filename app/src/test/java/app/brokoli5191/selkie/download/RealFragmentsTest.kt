@@ -186,6 +186,19 @@ class RealFragmentsTest {
         assertEquals(8.0, download().seconds(), 0.3)
     }
 
+    @Test
+    fun `yt-dlp does not go on with the gaps of aria2c`() {
+        end = 20_000
+        assertEquals(ErrorCategory.Network, download(WHOLE).error())
+        // aria2c loads many places at once, so there is something at the end already.
+        val file = part(".part")
+        file.writeBytes(ByteArray(File(videos.root, WHOLE).length().toInt() - 1_000))
+        File(file.path + ".aria2").writeText("what is missing")
+
+        end = Int.MAX_VALUE
+        assertEquals(80, download(WHOLE).pictures())
+    }
+
     /** The unfinished file of the video or its count. */
     private fun part(ending: String) =
         library.staging("1", hidden = false).parts.listFiles()!!.single {

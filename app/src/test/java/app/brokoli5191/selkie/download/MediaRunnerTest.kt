@@ -591,6 +591,26 @@ class MediaRunnerTest {
     }
 
     @Test
+    fun `only aria2c goes on with its unfinished files`() = runTest {
+        val left = mutableListOf<Set<String>>()
+        val runner = runner {
+            announce(video())
+            left += parts().toSet()
+            fail("ERROR: unable to download video data: The read operation timed out")
+        }
+        val files = setOf("One.f1.mp4.part", "One.f1.mp4.part.aria2", "One.f2.m4a.part")
+        val folder = library.staging("1", hidden = false).apply { create() }.parts
+        files.forEach { File(folder, it).writeText(it) }
+
+        connections.settings = ConnectionSettings(useAria2c = true)
+        runner.run()
+        connections.settings = ConnectionSettings()
+        runner.run()
+
+        assertEquals(listOf(files, setOf("One.f2.m4a.part")), left)
+    }
+
+    @Test
     fun `asks again if the connection breaks before the download has begun`() = runTest {
         val broken =
             "ERROR: [odd] x1: Unable to download webpage: [Errno 104] Connection reset by peer " +

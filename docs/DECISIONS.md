@@ -138,6 +138,7 @@ Network and updates
 
 - With a speed limit, the parts of a video are loaded one after the other, because yt-dlp applies the limit to each part.
 - aria2c is left out while a SOCKS proxy is in use, because it does not know SOCKS.
+- If somebody turns aria2c off, its unfinished files begin anew. They have gaps that only aria2c knows, and yt-dlp would go on behind them.
 - aria2c gives up as soon as a connection breaks, and its own switches for more attempts let it try thousands of times within seconds. The queue starts it again when the phone has a network.
 - Proxies with https:// are refused with an explanation, because the Python in the app lacks what yt-dlp needs for them.
 - The proxy counts for downloads only. Pictures, sign-ins and updates do not use it, and the page says so.
