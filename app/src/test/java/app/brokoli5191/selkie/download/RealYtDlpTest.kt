@@ -631,6 +631,20 @@ class RealYtDlpTest {
         assertEquals(listOf("/feed.xml"), server.requests.map { it.file() }.distinct())
     }
 
+    @Test
+    fun `an entry of a feed has the title that the feed gives it`() {
+        val answer = lookUp(url("feed.xml"), wholePlaylist = true)
+        val playlist = json.decodeFromString<PlaylistResult>(answer.readText())
+        val task = playlist.toTasks(listOf(2), DownloadPreferences()).single()
+        val job = task.job as Task.Job.Media
+
+        val result = download(task.url, job.preferences, job.item)
+
+        assertEquals(url("large.mp4"), task.url)
+        assertEquals(listOf("Two [large].mp4"), result.media)
+        assertEquals("Two", result.announced.single().whole.title)
+    }
+
     // The task leads to the playlist if the entry has no link that works without it.
     @Test
     fun `an entry can be picked out of a playlist by its position`() {

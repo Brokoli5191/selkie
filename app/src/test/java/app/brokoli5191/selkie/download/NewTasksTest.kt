@@ -177,6 +177,21 @@ class NewTasksTest {
     }
 
     @Test
+    fun `an entry gets its title from the playlist only if the playlist knows better`() {
+        fun titleOf(entry: PlaylistEntry) =
+            playlist(entry.copy(url = "https://odd.test/3.mp3"))
+                .toTasks(listOf(1), DownloadPreferences())
+                .single()
+                .media
+                .preferences
+                .title
+
+        assertEquals("Fog", titleOf(PlaylistEntry(type = "url_transparent", title = "Fog")))
+        assertEquals("", titleOf(PlaylistEntry(type = "url_transparent")))
+        assertEquals("", titleOf(PlaylistEntry(type = "url", title = "Fog")))
+    }
+
+    @Test
     fun `an entry without a title is named after its place`() {
         val entry = PlaylistEntry(type = "url", url = "https://odd.test/1", duration = null)
 

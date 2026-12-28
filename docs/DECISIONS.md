@@ -25,6 +25,7 @@ One line per decision that the task left open. Newest milestone last.
 - Finished files that would overwrite others get a number, together with their subtitles.
 - yt-dlp gets a private copy of `cookies.txt` for each process, because it writes to that file when it ends. The original lies in `noBackupFilesDir`.
 - A playlist entry is downloaded through its own link if it has one, otherwise through the playlist and its position.
+- The feed of a podcast has the titles, and its links lead to bare files. Selkie takes the title from the playlist if yt-dlp would do so as well (`url_transparent`).
 - A shared link that turns out to be a playlist downloads nothing and says so, instead of fetching a whole channel by accident.
 - There are two notification channels, one for running downloads and one for results. Both are silent, because nobody wants a sound for each video of a playlist.
 - Tasks that ran when the app was closed come back as "interrupted" with a button to go on. They do not start by themselves, because the app may have been closed on purpose.

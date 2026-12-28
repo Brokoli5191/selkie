@@ -145,7 +145,7 @@ fun PlaylistResult.toTasks(positions: List<Int>, preferences: DownloadPreference
             url = ownUrl ?: originalUrl ?: webpageUrl.orEmpty(),
             job =
                 Task.Job.Media(
-                    preferences,
+                    preferences.copy(title = entry.betterTitle.orEmpty()),
                     PlaylistItem(title.orEmpty(), index = position, isPicked = ownUrl == null),
                 ),
             info = describe(entry, position),
@@ -162,6 +162,14 @@ internal val PlaylistEntry.pageUrl: String?
         (type == "url" || type == "url_transparent") &&
             (it.startsWith("https://") || it.startsWith("http://"))
     }
+
+/**
+ * The title of an entry if its playlist knows it better than the page behind it. The feed of a
+ * podcast has the titles, and its links lead to bare files. yt-dlp believes the playlist as well,
+ * but only while it follows the links by itself.
+ */
+private val PlaylistEntry.betterTitle: String?
+    get() = title.takeIf { type == "url_transparent" }
 
 fun PlaylistResult.toMediaInfo(): MediaInfo =
     MediaInfo(
