@@ -121,7 +121,9 @@ class YtDlpArguments(private val certificates: String, private val decodesAv1: (
         // The website does not have the fragment, so it shall not take long to find that out.
         if (allowsGaps) this += listOf("--fragment-retries", "5")
         else this += "--abort-on-unavailable-fragments"
-        if (isLive) this += listOf("--downloader-args", "ffmpeg_o:$ENDS_ANYWHERE")
+        // It can be a live stream that nobody has looked at before.
+        val atOnce = "ffmpeg_o:-flush_packets 1"
+        this += listOf("--downloader-args", if (isLive) "$atOnce $WITH_INDEXES" else atOnce)
         connection.archive
             ?.takeUnless { preferences.incognito || preferences.again }
             ?.let { this += listOf("--download-archive", it.path) }
@@ -352,8 +354,9 @@ class YtDlpArguments(private val certificates: String, private val decodesAv1: (
         /** In seconds. They get longer from one attempt to the next, all ten take 40 seconds. */
         const val PAUSES = "linear=1:5"
 
-        /** For ffmpeg: write everything at once, and an MP4 with an index for each fragment. */
-        const val ENDS_ANYWHERE = "-flush_packets 1 -movflags +frag_keyframe+empty_moov"
+        /** For ffmpeg: an MP4 with an index for each fragment instead of one at its end. */
+        const val WITH_INDEXES = "-movflags +frag_keyframe+empty_moov"
+
         const val CHAPTER_NAME =
             OutputTemplate.BASENAME +
                 "/%(section_number)d - %(section_title).200B" +

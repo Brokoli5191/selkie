@@ -173,7 +173,7 @@ class YtDlpArgumentsTest {
 
     @Test
     fun `ffmpeg does not wait for ever either`() {
-        assertEquals("ffmpeg_i:-rw_timeout 15000000", download().valueOf("--downloader-args"))
+        assertTrue("ffmpeg_i:-rw_timeout 15000000" in download().valuesOf("--downloader-args"))
     }
 
     @Test
@@ -184,6 +184,7 @@ class YtDlpArgumentsTest {
             "ffmpeg_o:-flush_packets 1 -movflags +frag_keyframe+empty_moov",
             live.valuesOf("--downloader-args").last(),
         )
+        assertEquals("ffmpeg_o:-flush_packets 1", download().valuesOf("--downloader-args").last())
         assertFalse("--match-filters" in live)
         assertEquals("is_live", download(onlyLive = true).valueOf("--match-filters"))
         assertEquals(
