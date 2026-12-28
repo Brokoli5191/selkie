@@ -53,6 +53,18 @@ class ProgressParserTest {
     }
 
     @Test
+    fun `knows whether a step has begun or is done`() {
+        assertEquals(
+            ProgressLine.Processing("EmbedThumbnail", isFinished = false),
+            ProgressParser.parse("selkie-processing|EmbedThumbnail|started"),
+        )
+        assertEquals(
+            ProgressLine.Processing("EmbedThumbnail", isFinished = true),
+            ProgressParser.parse("selkie-processing|EmbedThumbnail|finished"),
+        )
+    }
+
+    @Test
     fun `reads what yt-dlp prints without a template`() {
         assertEquals(
             Transfer(null, 0.136f, secondsLeft = 0),

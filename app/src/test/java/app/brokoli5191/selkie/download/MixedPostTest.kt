@@ -68,7 +68,10 @@ class MixedPostTest {
         }
 
         fun finish(name: String) {
-            print("selkie-transfer|18|finished|1|1|NA|NA|NA|NA|NA", "selkie-processing|MoveFiles")
+            print(
+                "selkie-transfer|18|finished|1|1|NA|NA|NA|NA|NA",
+                "selkie-processing|MoveFiles|started",
+            )
             File(media, name).writeText(name)
         }
 

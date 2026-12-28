@@ -72,7 +72,10 @@ class MediaRunnerTest {
 
         fun finish(name: String) {
             print("[download] Destination: ${staging.parts}/$name")
-            print("selkie-transfer|0|finished|1|1|NA|NA|NA|NA|NA", "selkie-processing|MoveFiles")
+            print(
+                "selkie-transfer|0|finished|1|1|NA|NA|NA|NA|NA",
+                "selkie-processing|MoveFiles|started",
+            )
             File(staging.media, name).writeText(name)
         }
 
@@ -433,6 +436,81 @@ class MediaRunnerTest {
         assertEquals(listOf("One.mp4"), result.names())
         assertEquals("One", history.single().first.title)
         assertTrue(logs.read("1").any { "SponsorBlock API" in it })
+    }
+
+    /** A step that begins and never ends. Only the last line of ffmpeg gets this far. */
+    private fun Run.failAt(step: String, stage: String): ProcessOutput {
+        print("selkie-processing|$step|started")
+        return fail("ERROR: $stage: Conversion failed!")
+    }
+
+    private val song = task(DownloadPreferences(type = MediaType.Audio))
+
+    @Test
+    fun `a song is worth saving without its cover`() = runTest {
+        val ytDlp = FakeYtDlp { arguments, onLine ->
+            with(Run(arguments, onLine)) {
+                announce(video())
+                when {
+                    "--convert-thumbnails" in arguments ->
+                        failAt("ThumbnailsConvertor", "Preprocessing")
+
+                    "--embed-thumbnail" in arguments -> failAt("EmbedThumbnail", "Postprocessing")
+                    else -> {
+                        finish("One.mp3")
+                        ProcessOutput(0)
+                    }
+                }
+            }
+        }
+
+        val result = runner(ytDlp).run(song)
+
+        assertEquals(listOf("One.mp3"), result.names())
+        assertTrue("It still has its tags", "--embed-metadata" in ytDlp.calls.last())
+        assertEquals(
+            listOf(
+                "[selkie] Converting the cover has failed, trying again without it",
+                "[selkie] Embedding the cover has failed, trying again without it",
+            ),
+            logs.read("1").filter { it.startsWith("[selkie]") },
+        )
+    }
+
+    // Without an earlier answer, yt-dlp finishes the file in spite of such an error.
+    @Test
+    fun `the archive does not hide what the first attempt has said about a song`() = runTest {
+        val ytDlp = FakeYtDlp { arguments, onLine ->
+            with(Run(arguments, onLine)) {
+                if ("--convert-thumbnails" in arguments) {
+                    announce(video())
+                    val output = failAt("ThumbnailsConvertor", "Preprocessing")
+                    finish("One.mp3")
+                    output
+                } else {
+                    ProcessOutput(0, inArchive)
+                }
+            }
+        }
+
+        val result = runner(ytDlp).run(song)
+
+        assertEquals(listOf("One.mp3"), result.names())
+        assertEquals("One", history.single().first.title)
+    }
+
+    @Test
+    fun `a cover that is there has no part in what fails later`() = runTest {
+        val runner = runner {
+            attempts++
+            announce(video())
+            print("selkie-processing|ThumbnailsConvertor|started")
+            print("selkie-processing|ThumbnailsConvertor|finished")
+            failAt("Metadata", "Postprocessing")
+        }
+
+        assertEquals(ErrorCategory.Unknown, runner.run(song).error().category)
+        assertEquals(1, attempts)
     }
 
     @Test

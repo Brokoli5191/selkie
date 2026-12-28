@@ -43,6 +43,19 @@ data class PlaylistItem(
 )
 
 /**
+ * What yt-dlp does around a download and can fail at although the video is fine. The next attempt
+ * goes without it.
+ *
+ * @param step what yt-dlp calls it
+ * @param failure for the log
+ */
+enum class OptionalStep(val step: String, val failure: String) {
+    /** ffmpeg believes the name of a picture, and some websites call a JPEG a PNG. */
+    ConvertCover("ThumbnailsConvertor", "Converting the cover has failed"),
+    EmbedCover("EmbedThumbnail", "Embedding the cover has failed"),
+}
+
+/**
  * Translates what the user wants into arguments for yt-dlp.
  *
  * @param certificates the file with the authorities that aria2c shall trust
@@ -84,6 +97,7 @@ class YtDlpArguments(private val certificates: String, private val decodesAv1: (
      * @param isLive makes a file that can be played wherever it ends, because somebody can stop a
      *   live stream at any time
      * @param onlyLive leaves out what is not live any more
+     * @param without what has failed in an earlier attempt
      */
     fun download(
         url: String,
@@ -97,6 +111,7 @@ class YtDlpArguments(private val certificates: String, private val decodesAv1: (
         allowsGaps: Boolean = false,
         isLive: Boolean = false,
         onlyLive: Boolean = false,
+        without: Set<OptionalStep> = emptySet(),
     ): List<String> = buildList {
         this += "--newline"
         this += listOf("--progress-template", "download:${ProgressParser.TEMPLATE}")
@@ -144,14 +159,16 @@ class YtDlpArguments(private val certificates: String, private val decodesAv1: (
         // The chapters of the whole video have wrong times in a part of it. For a clip that was
         // made on YouTube, the last one can even end before it begins, and then ffmpeg gives up.
         val hasChapters = preferences.clips.isEmpty() && !url.isYouTubeClip
-        if (preferences.type == MediaType.Audio) addAudio(preferences, item, hasChapters)
-        else addVideo(preferences, hasChapters)
+        if (preferences.type == MediaType.Audio) addAudio(preferences, item, hasChapters, without)
+        else addVideo(preferences, hasChapters, without)
         // yt-dlp begins with them, and the chat of a live stream does not end before the stream.
         if (!isLive) addSubtitles(preferences)
         if (preferences.saveThumbnail) {
             this += "--write-thumbnail"
             // The cover of a song is a JPEG already, and there is only one file for both.
-            if (!preferences.embedsCover) this += listOf("--convert-thumbnails", "png")
+            if (!preferences.embedsCover && OptionalStep.ConvertCover !in without) {
+                this += listOf("--convert-thumbnails", "png")
+            }
         }
         if (preferences.sponsorBlock.isNotEmpty()) {
             this += listOf("--sponsorblock-remove", preferences.sponsorBlock)
@@ -256,6 +273,7 @@ class YtDlpArguments(private val certificates: String, private val decodesAv1: (
     private fun MutableList<String>.addVideo(
         preferences: DownloadPreferences,
         hasChapters: Boolean,
+        without: Set<OptionalStep>,
     ) {
         addFormat(preferences)
         if (preferences.mergeToMkv) {
@@ -263,13 +281,16 @@ class YtDlpArguments(private val certificates: String, private val decodesAv1: (
         }
         this += listOf("--embed-metadata", "--no-embed-info-json")
         this += if (hasChapters) "--embed-chapters" else "--no-embed-chapters"
-        if (preferences.embedThumbnail) this += "--embed-thumbnail"
+        if (preferences.embedThumbnail && OptionalStep.EmbedCover !in without) {
+            this += "--embed-thumbnail"
+        }
     }
 
     private fun MutableList<String>.addAudio(
         preferences: DownloadPreferences,
         item: PlaylistItem?,
         hasChapters: Boolean,
+        without: Set<OptionalStep>,
     ) {
         addFormat(preferences)
         this += "--extract-audio"
@@ -279,12 +300,15 @@ class YtDlpArguments(private val certificates: String, private val decodesAv1: (
         }
         if (!preferences.embedsCover) return
 
-        this += listOf("--embed-metadata", "--embed-thumbnail")
+        this += "--embed-metadata"
+        if (OptionalStep.EmbedCover !in without) this += "--embed-thumbnail"
         if (!hasChapters) this += "--no-embed-chapters"
-        // Cropping is a part of the conversion, and yt-dlp skips that if there is a JPEG already.
-        this +=
-            listOf("--convert-thumbnails", if (preferences.cropArtwork) "jpg>png/jpg" else "jpg")
-        if (preferences.cropArtwork) this += listOf("--postprocessor-args", CROP_TO_SQUARE)
+        if (OptionalStep.ConvertCover !in without) {
+            // Cropping is a part of it, and yt-dlp skips it if there is a JPEG already.
+            this += "--convert-thumbnails"
+            this += if (preferences.cropArtwork) "jpg>png/jpg" else "jpg"
+            if (preferences.cropArtwork) this += listOf("--postprocessor-args", CROP_TO_SQUARE)
+        }
         // With an empty default nothing is written if the date is not known, instead of "NA".
         this += listOf("--parse-metadata", "%(release_year,upload_date|)s:%(meta_date)s")
         if (item == null) {

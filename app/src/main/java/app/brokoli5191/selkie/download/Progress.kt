@@ -40,7 +40,8 @@ sealed interface ProgressLine {
     /** ffmpeg says how much of the video is done, not how much of the file. */
     data class Played(val seconds: Float) : ProgressLine
 
-    data object Processing : ProgressLine
+    /** @param step what yt-dlp calls it, for example `Metadata` */
+    data class Processing(val step: String, val isFinished: Boolean) : ProgressLine
 }
 
 /** Understands the lines about progress from yt-dlp, aria2c and ffmpeg. */
@@ -56,7 +57,7 @@ object ProgressParser {
             "%(progress.speed)s|%(progress.eta)s"
 
     /** For `--progress-template` with the type `postprocess`. */
-    const val PROCESSING_TEMPLATE = "$PROCESSING|%(progress.postprocessor)s"
+    const val PROCESSING_TEMPLATE = "$PROCESSING|%(progress.postprocessor)s|%(progress.status)s"
 
     private val UNITS =
         mapOf("" to 1L, "K" to 1024L, "M" to 1024L * 1024, "G" to 1024L * 1024 * 1024)
@@ -85,7 +86,7 @@ object ProgressParser {
     fun parse(line: String): ProgressLine? =
         when {
             line.startsWith("$TRANSFER|") -> parseTransfer(line.split('|'))
-            line.startsWith("$PROCESSING|") -> ProgressLine.Processing
+            line.startsWith("$PROCESSING|") -> parseProcessing(line.split('|'))
             line.startsWith("[download]") -> parseStandard(line)
             line.startsWith("[#") -> parseAria2c(line)
             line.startsWith("[DL:") -> parseSeveral(line)
@@ -108,6 +109,11 @@ object ProgressParser {
             secondsLeft = fields[9].toDoubleOrNull()?.toInt(),
             isFinished = isFinished,
         )
+    }
+
+    private fun parseProcessing(fields: List<String>): ProgressLine? {
+        if (fields.size != 3) return null
+        return ProgressLine.Processing(fields[1], isFinished = fields[2] == "finished")
     }
 
     private fun parseStandard(line: String): ProgressLine? {
@@ -215,7 +221,7 @@ class ProgressTracker(private val clips: List<Int> = emptyList()) {
                     if (clips.isEmpty()) transfer(parsed) else clipTransfer(parsed)
 
                 is ProgressLine.Played -> played(parsed.seconds)
-                ProgressLine.Processing -> processing()
+                is ProgressLine.Processing -> processing()
                 null -> null
             }
         if (progress == null || progress == latest) return null

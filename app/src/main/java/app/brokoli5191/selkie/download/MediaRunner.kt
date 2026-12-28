@@ -37,18 +37,18 @@ class MediaRunner(
             return cannotSave(e)
         }
         return logs.open(task.id).use { log ->
-            suspend fun attempt(plan: Plan) =
+            suspend fun attempt(plan: Plan, earlierInfo: MediaInfo) =
                 retries.askUntilAnswered(
                     outputOf = { it.output.takeIf { _ -> it.media == null } },
                 ) {
-                    Attempt(task, plan, staging, updates, log).also { it.run() }
+                    Attempt(task, plan, earlierInfo, staging, updates, log).also { it.run() }
                 }
-            var attempt = attempt(Plan(preferences))
+            var attempt = attempt(Plan(preferences), task.info)
             // Nothing can be left out twice, so this comes to an end.
             while (true) {
                 val (problem, plan) = attempt.simplerPlan() ?: break
                 log.add("[selkie] $problem, trying again without it")
-                attempt = attempt(plan)
+                attempt = attempt(plan, attempt.info ?: attempt.earlierInfo)
             }
             if (attempt.output.succeeded || attempt.finishesUnknownFile()) save(attempt)
             else attempt.failed(attempt.category, attempt.output.errorMessage())
@@ -65,7 +65,7 @@ class MediaRunner(
         if (images?.error != null) return TaskRunner.Result.Failed(images.error)
         attempt.beforeSaving()
         val missing = images?.missing ?: 0
-        val info = attempt.info ?: attempt.task.info
+        val info = attempt.info ?: attempt.earlierInfo
         val result =
             library.deliver(
                 attempt.staging,
@@ -86,12 +86,19 @@ class MediaRunner(
         val preferences: DownloadPreferences,
         val allowsGaps: Boolean = false,
         val useAria2c: Boolean = true,
+        val without: Set<OptionalStep> = emptySet(),
     )
 
-    /** One run of yt-dlp. */
+    /**
+     * One run of yt-dlp.
+     *
+     * @param earlierInfo what was known before. With an archive, yt-dlp says nothing about what an
+     *   earlier attempt has finished.
+     */
     private inner class Attempt(
         val task: Task,
         private val plan: Plan,
+        val earlierInfo: MediaInfo,
         val staging: Staging,
         private val updates: TaskRunner.Updates,
         private val log: TaskLogs.Log,
@@ -100,6 +107,9 @@ class MediaRunner(
         private val tracker = ProgressTracker(preferences.clips.map(VideoClip::seconds))
         private val gaps = GapWatcher(plan.allowsGaps)
         private var gap: GapException? = null
+
+        /** What yt-dlp has begun and not finished. Whatever is left here in the end has failed. */
+        private val openSteps = mutableListOf<String>()
 
         // A post with several videos has an announcement for each of them.
         private var announced = 0
@@ -146,8 +156,10 @@ class MediaRunner(
         }
 
         /** What has failed, and the plan without it. Null if the video itself is the problem. */
-        fun simplerPlan(): Pair<String, Plan>? =
-            when {
+        fun simplerPlan(): Pair<String, Plan>? {
+            val failedStep =
+                OptionalStep.entries.find { it.step in openSteps && it !in plan.without }
+            return when {
                 output.succeeded -> null
                 preferences.sponsorBlock.isNotEmpty() && SPONSORBLOCK_IS_DOWN in output.stderr ->
                     "SponsorBlock does not answer" to
@@ -159,12 +171,16 @@ class MediaRunner(
                     category == ErrorCategory.Unknown ->
                     "aria2c has failed" to plan.copy(useAria2c = false)
 
+                failedStep != null ->
+                    failedStep.failure to plan.copy(without = plan.without + failedStep)
+
                 // The website does not have all of the video, or the links are too old.
                 !plan.allowsGaps && gap?.isLack == true ->
                     "The website lacks a part of the video" to plan.copy(allowsGaps = true)
 
                 else -> null
             }
+        }
 
         /** @param asks whether the website is asked even if there is an answer from before */
         private suspend fun download(asks: Boolean): ProcessOutput = connections.use { settings ->
@@ -193,6 +209,7 @@ class MediaRunner(
                     isLive = task.info.isLive,
                     // Afterwards, many websites have the whole stream from its beginning.
                     onlyLive = staging.recordings.isNotEmpty(),
+                    without = plan.without,
                 )
             try {
                 ytDlp.run(command, ::follow).also { gaps.finish() }
@@ -217,7 +234,11 @@ class MediaRunner(
                 return false
             }
             tracker.update(line)?.let(updates::progress)
-            if (ProgressParser.parse(line) != null) return false
+            val progress = ProgressParser.parse(line)
+            if (progress is ProgressLine.Processing) {
+                if (progress.isFinished) openSteps -= progress.step else openSteps += progress.step
+            }
+            if (progress != null) return false
             log.add(line)
             if (isLive) gaps.followLive(line) else gaps.follow(line)
             return true
@@ -246,8 +267,7 @@ class MediaRunner(
         /** Returns null if nobody wants any or if there is no video. */
         suspend fun downloadImages(): PartDownloader.Result? {
             val parts = task.media.images?.ifEmpty { null } ?: return null
-            // With an archive, yt-dlp says nothing about what an earlier attempt has finished.
-            val info = info ?: task.info.takeIf { hasMedia() } ?: return null
+            val info = info ?: earlierInfo.takeIf { hasMedia() } ?: return null
             // The bar has been full once, and it would have to begin again.
             updates.progress(Progress())
             val result =

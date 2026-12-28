@@ -1,0 +1,166 @@
+package app.brokoli5191.selkie.download
+
+import app.brokoli5191.selkie.gallery.FakeGalleryDl
+import app.brokoli5191.selkie.gallery.GalleryDlArguments
+import app.brokoli5191.selkie.media.MediaType
+import java.io.File
+import java.net.InetAddress
+import java.util.concurrent.CopyOnWriteArrayList
+import kotlin.time.Duration.Companion.seconds
+import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withTimeout
+import okhttp3.mockwebserver.Dispatcher
+import okhttp3.mockwebserver.MockResponse
+import okhttp3.mockwebserver.MockWebServer
+import okhttp3.mockwebserver.RecordedRequest
+import okio.Buffer
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Before
+import org.junit.BeforeClass
+import org.junit.ClassRule
+import org.junit.Rule
+import org.junit.Test
+import org.junit.rules.TemporaryFolder
+
+/**
+ * What a task still saves if the yt-dlp that comes with the app fails at something around the
+ * download. Skipped on computers without Python 3, its package mutagen or ffmpeg.
+ */
+class RealMediaRunnerTest {
+    @get:Rule val temporary = TemporaryFolder()
+
+    private val requests = CopyOnWriteArrayList<String>()
+    private val server = MockWebServer()
+    private val logs by lazy { TaskLogs(File(temporary.root, "logs")) }
+
+    @Before
+    fun start() {
+        server.dispatcher =
+            object : Dispatcher() {
+                override fun dispatch(request: RecordedRequest): MockResponse {
+                    val name = request.requestUrl!!.pathSegments.last()
+                    requests += name
+                    val file = File(files.root, name)
+                    return if (file.exists())
+                        MockResponse().setBody(Buffer().write(file.readBytes()))
+                    else MockResponse().setResponseCode(404)
+                }
+            }
+        server.start(InetAddress.getByName("127.0.0.1"), 0)
+    }
+
+    @After fun stop() = server.shutdown()
+
+    private fun url(name: String) = "http://127.0.0.1:${server.port}/$name"
+
+    /** What an earlier lookup has found. */
+    private fun known(file: String, cover: String): File {
+        val video = if (file.endsWith(".mp4")) "avc1" else "none"
+        return temporary.newFile().apply {
+            writeText(
+                """
+                {"id":"abc","title":"Clip","extractor":"odd","extractor_key":"Odd","duration":2,
+                "webpage_url":"${url("page")}","original_url":"${url("page")}",
+                "thumbnails":[{"id":"0","url":"${url(cover)}"}],
+                "formats":[{"format_id":"1","url":"${url(file)}","protocol":"http",
+                "ext":"${file.substringAfter('.')}","vcodec":"$video","acodec":"mp4a.40.2"}]}
+                """
+                    .trimIndent(),
+            )
+        }
+    }
+
+    /** Returns what is in the folder of the user in the end. */
+    private fun save(known: File, preferences: DownloadPreferences): List<File> {
+        val connections = FakeConnections()
+        val library = FakeMediaLibrary(temporary.newFolder(), temporary.newFolder())
+        val runner =
+            MediaRunner(
+                FakeYtDlp { arguments, onLine ->
+                    realProcesses().run(YT_DLP + arguments, WITHOUT_PROXY, onLine = onLine)
+                },
+                YtDlpArguments("") { false },
+                connections,
+                LookupRetries({ true }),
+                PartDownloader(
+                    FakeGalleryDl { end(64) },
+                    GalleryDlArguments("ffmpeg", File("/cache")),
+                    connections,
+                    isOnline = { true },
+                ),
+                library,
+                logs,
+                { _, _ -> known },
+                { _, _, _, _ -> },
+            )
+        val task = Task(url("page"), Task.Job.Media(preferences), id = "1")
+        val result = runBlocking {
+            withTimeout(60.seconds) { runner.run(task, RecordedUpdates()) }
+        }
+        assertTrue("$result", result is TaskRunner.Result.Completed)
+        return (result as TaskRunner.Result.Completed).files.map(::File)
+    }
+
+    private fun codecs(file: File): List<String> = probe(file, "stream=codec_name")
+
+    private val asMp3 =
+        DownloadPreferences(type = MediaType.Audio, audioConversion = AudioConversion.Mp3)
+
+    // ffmpeg believes a name, and many websites have a JPEG that they call a PNG.
+    @Test
+    fun `a song keeps a cover that is not what it is called`() {
+        for (preferences in listOf(asMp3, asMp3.copy(audioConversion = AudioConversion.None))) {
+            val song = save(known("sound.m4a", cover = "jpeg.png"), preferences).single()
+
+            assertEquals(song.name, listOf("mjpeg"), codecs(song) - "mp3" - "aac")
+        }
+    }
+
+    @Test
+    fun `a song is saved without a cover that is no picture`() {
+        for (preferences in listOf(asMp3, asMp3.copy(audioConversion = AudioConversion.None))) {
+            val song = save(known("sound.m4a", cover = "page.jpg"), preferences).single()
+
+            assertEquals(song.name, 1, codecs(song).size)
+            assertEquals("Clip", probe(song, "format_tags=title").single())
+        }
+    }
+
+    @Test
+    fun `a video is saved without a cover that is no picture`() {
+        val video =
+            save(
+                known("video.mp4", cover = "page.jpg"),
+                DownloadPreferences(embedThumbnail = true),
+            )
+
+        assertEquals(listOf("mpeg4", "aac"), codecs(video.single()))
+        assertEquals("It is there already", 1, requests.count { it == "video.mp4" })
+    }
+
+    private companion object {
+        @ClassRule @JvmField val files = TemporaryFolder()
+
+        @BeforeClass
+        @JvmStatic
+        fun prepare() {
+            need("Python 3", YT_DLP + "--version")
+            need("The Python package mutagen", listOf("python3", "-c", "import mutagen"))
+            need("ffmpeg", FFMPEG + "-version")
+
+            val picture = listOf("-f", "lavfi", "-i", "testsrc=d=2:r=10:s=320x180")
+            val sound = listOf("-f", "lavfi", "-i", "sine=d=2")
+            generate("video.mp4", picture + sound + listOf("-c:v", "mpeg4"))
+            generate("sound.m4a", sound)
+            generate("cover.jpg", picture + listOf("-frames:v", "1"))
+            File(files.root, "cover.jpg").renameTo(File(files.root, "jpeg.png"))
+            File(files.root, "page.jpg").writeText("<html><body>Not found</body></html>")
+        }
+
+        private fun generate(name: String, options: List<String>) {
+            start(FFMPEG + options + File(files.root, name).path)
+        }
+    }
+}

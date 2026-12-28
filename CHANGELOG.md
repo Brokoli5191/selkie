@@ -108,6 +108,8 @@ All notable changes to Selkie are documented here. The format is based on
 - Playlists and channels on YouTube no longer fail while "Appear as the built-in browser" is on.
 - Subtitles in several languages are loaded with a pause between them, so that websites refuse them
   less often.
+- A song or video is saved without its cover if something is wrong with the picture. Until now it was
+  downloaded and then lost.
 
 ### Removed
 
