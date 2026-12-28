@@ -155,11 +155,17 @@ instead of websites:
   in Android's media library afterwards, and the wake lock was held only as long as something was
   running.
 - A video that was canceled in the middle went on at the same byte. In the end it was the same as the
-  original, picture for picture.
+  original, picture for picture. So was a video that aria2c had downloaded.
+- The entries of a feed became a playlist, and the files got the titles from the feed.
 - On mobile data, a download waited for Wi-Fi and then began by itself.
 - Selkie cut a part out of a video, turned sound into MP3 and recorded a live stream until "Stop
   recording".
 - "You already have this" came up for a video that was saved, but not for its sound.
+- A download in Incognito left nothing in the history. Another entry was deleted there together with its
+  file, and a third one came back with "Undo".
+- A command was written, chosen in the sheet and followed in its log.
+- Selkie asked for access to the local network when a link led there. The emulator has no such network,
+  so nothing could be downloaded from it.
 - A double tap on buttons, rows, dialogs and "Back" counted once.
 - The language changed while the app was running, and most pages of the settings have been opened.
 - A newer build was installed over an older one, and the history was still there.
