@@ -56,12 +56,14 @@ import app.brokoli5191.selkie.appModule
 import app.brokoli5191.selkie.cookies.FakeBrowser
 import app.brokoli5191.selkie.cookies.NoBrowser
 import app.brokoli5191.selkie.cookies.add
+import app.brokoli5191.selkie.cookies.loginPageOf
 import app.brokoli5191.selkie.database.CookieProfileDao
 import app.brokoli5191.selkie.database.FakeCookieProfileDao
 import app.brokoli5191.selkie.download.Downloader
 import app.brokoli5191.selkie.download.TaskState
 import app.brokoli5191.selkie.download.TestQueue
 import app.brokoli5191.selkie.download.failure
+import app.brokoli5191.selkie.download.task
 import app.brokoli5191.selkie.errors.ErrorCategory
 import app.brokoli5191.selkie.settings.Connection
 import app.brokoli5191.selkie.settings.Settings
@@ -212,17 +214,20 @@ class CookiePagesTest {
     }
 
     @Test
-    fun `a download that has failed for want of a login starts again with it`() {
-        queue.enqueue(1)
-        queue.finish(1, failure(ErrorCategory.LoginRequired))
-        showPages(Route.SignIn(instagram, taskId = "1"))
+    fun `downloads that have failed for want of a login start again with it`() {
+        val failed = TaskState.Failed(failure(ErrorCategory.LoginRequired).error)
+        val post = task(1, failed).copy(url = "https://www.instagram.com/p/1/")
+        val other = task(2, failed).copy(url = "https://www.instagram.com/p/2/")
+        queue.downloader.enqueue(post, other)
+        showPages(Route.SignIn(loginPageOf(post.pageUrl), taskId = "1"))
 
         val view = waitForWebView()
-        assertTrue(queue.stateOf(1) is TaskState.Failed)
+        assertEquals(List(2) { failed }, listOf(1, 2).map(queue::stateOf))
         view.open(instagram)
         click("Done")
 
         waitUntil { queue.stateOf(1) == TaskState.Queued }
+        assertEquals(TaskState.Queued, queue.stateOf(2))
         assertTrue(settings[Connection.Cookies])
     }
 

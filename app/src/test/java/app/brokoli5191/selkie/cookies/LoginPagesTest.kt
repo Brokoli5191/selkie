@@ -1,5 +1,10 @@
 package app.brokoli5191.selkie.cookies
 
+import app.brokoli5191.selkie.download.DownloadPreferences
+import app.brokoli5191.selkie.download.Task
+import app.brokoli5191.selkie.download.TaskState
+import app.brokoli5191.selkie.download.failure
+import app.brokoli5191.selkie.errors.ErrorCategory
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
@@ -39,5 +44,39 @@ class LoginPagesTest {
             "https://youtube.com.example.net/",
             loginPageOf("https://youtube.com.example.net/"),
         )
+    }
+
+    private fun failed(id: String, url: String, error: ErrorCategory) =
+        Task(
+            url = url,
+            job = Task.Job.Media(DownloadPreferences()),
+            state = TaskState.Failed(failure(error).error),
+            id = id,
+        )
+
+    private val login = ErrorCategory.LoginRequired
+    private val tasks =
+        listOf(
+            failed("reel", "https://www.instagram.com/reel/1/", login),
+            failed("video", "https://www.youtube.com/watch?v=2", login),
+            failed("post", "https://instagr.am/p/3/", login),
+            failed("gone", "https://www.instagram.com/p/4/", ErrorCategory.Unavailable),
+            failed("story", "https://www.instagram.com/stories/5/", login),
+            failed("later", "https://www.instagram.com/p/6/", login).copy(state = TaskState.Queued),
+        )
+
+    @Test
+    fun `one login is enough for everything that has failed for want of it`() {
+        val restarted =
+            tasks.waitingForLogin("https://www.instagram.com/accounts/login/", taskId = "post")
+
+        assertEquals(listOf("reel", "post", "story"), restarted.map { it.id })
+    }
+
+    @Test
+    fun `whoever has signed in for a download wants it in any case`() {
+        val restarted = tasks.waitingForLogin("https://www.youtube.com/signin", taskId = "gone")
+
+        assertEquals(listOf("video", "gone"), restarted.map { it.id })
     }
 }

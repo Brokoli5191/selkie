@@ -1,6 +1,7 @@
 package app.brokoli5191.selkie.ui.cookies
 
 import androidx.navigation.NavGraphBuilder
+import app.brokoli5191.selkie.cookies.waitingForLogin
 import app.brokoli5191.selkie.download.Downloader
 import app.brokoli5191.selkie.ui.navigation.Navigators
 import app.brokoli5191.selkie.ui.navigation.Route
@@ -14,7 +15,10 @@ fun NavGraphBuilder.cookiePages(navigators: Navigators) {
         SignInPage(
             url = url,
             onDone = {
-                taskId?.let { koin.get<Downloader>().restart(it) }
+                taskId?.let {
+                    val downloader = koin.get<Downloader>()
+                    downloader.restartAll(downloader.tasks.value.waitingForLogin(url, it))
+                }
                 navigator.back()
             },
             onBack = navigator::back,

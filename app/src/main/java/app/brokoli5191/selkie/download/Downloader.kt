@@ -107,6 +107,14 @@ class Downloader(
     /** Starts a stopped task again. It continues where it was. */
     fun restart(id: String) = change(id) { if (it.state.isStopped) it.startedAgain() else it }
 
+    /** The same for several. Those that were added first begin. */
+    fun restartAll(tasks: List<Task>) {
+        val ids = tasks.mapTo(mutableSetOf(), Task::id)
+        mutableTasks.update { all ->
+            all.map { if (it.id in ids && it.state.isStopped) it.startedAgain() else it }
+        }
+    }
+
     /** The same for a task that was skipped because the archive knows it already. */
     fun restartInSpiteOfArchive(id: String) =
         change(id) {

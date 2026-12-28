@@ -199,7 +199,7 @@ Technology
 - An update waits until the running downloads are done, and the failed one says so. It would otherwise replace yt-dlp under a running process.
 - If the newest yt-dlp has failed as well, the text says so and does not promise that an update helps.
 - Buttons in notifications are only there for what works without opening the app: canceling, trying again, updating and using mobile data. The last one is there while everything waits, and lets everything go on that waits for Wi-Fi at that moment. A tap on the notification of an error opens Home.
-- After signing in because of an error, the download that needed the login starts again by itself.
+- After signing in because of an error, the download that needed the login starts again by itself, together with all others that have failed for want of the same one.
 - On an SD card all types share the one folder that was chosen there, because Android gives access folder by folder.
 
 ## Milestone 8: images with gallery-dl

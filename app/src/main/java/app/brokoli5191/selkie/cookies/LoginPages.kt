@@ -1,5 +1,7 @@
 package app.brokoli5191.selkie.cookies
 
+import app.brokoli5191.selkie.download.Task
+import app.brokoli5191.selkie.errors.Remedy
 import app.brokoli5191.selkie.links.X_MIRRORS
 import app.brokoli5191.selkie.links.host
 
@@ -10,6 +12,17 @@ fun loginPageOf(url: String): String {
     return LOGIN_PAGES.entries
         .firstOrNull { (domain, _) -> website == domain || website.endsWith(".$domain") }
         ?.value ?: "https://$website/"
+}
+
+/**
+ * What starts again after somebody has signed in at [url] because of the download [taskId]: that
+ * one, and everything else that has failed for want of the same login. In the order of this list.
+ */
+fun List<Task>.waitingForLogin(url: String, taskId: String): List<Task> {
+    val page = loginPageOf(url)
+    return filter {
+        it.id == taskId || it.remedy == Remedy.SignIn && loginPageOf(it.pageUrl) == page
+    }
 }
 
 /** Those that only lead to another website. */

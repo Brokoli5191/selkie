@@ -251,6 +251,23 @@ class DownloaderTest {
     }
 
     @Test
+    fun `several tasks start again in the order of the list`() = runTest {
+        val queue = TestQueue(this)
+        queue.enqueue(1, 2, 3, 4, 5, 6)
+        queue.finish(1)
+        queue.downloader.cancelAll()
+        runCurrent()
+
+        queue.downloader.restartAll(listOf(6, 4, 1, 2, 5).map { queue.taskOf(it)!! })
+        runCurrent()
+
+        assertEquals(listOf("2", "4", "5"), queue.runner.activeIds)
+        assertEquals(TaskState.Queued, queue.stateOf(6))
+        assertEquals(TaskState.Canceled(), queue.stateOf(3))
+        assertTrue(queue.stateOf(1) is TaskState.Completed)
+    }
+
+    @Test
     fun `canceling does not hide why a task has failed`() = runTest {
         val queue = TestQueue(this)
         queue.enqueue(1)
