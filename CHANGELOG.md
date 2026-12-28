@@ -48,6 +48,8 @@ All notable changes to Selkie are documented here. The format is based on
 ### Changed
 
 - Every page is new. The design follows Material 3 Expressive.
+- Pages slide in from the side. When you go back, the page follows your finger and slides out there
+  again.
 - Most texts are new as well, so Selkie only speaks English and German for now. Another language comes
   back as soon as half of its texts are translated.
 - The app is now called Selkie and has its own application ID, so it installs next to Seal.

@@ -8,11 +8,11 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
-import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.rememberNavController
 import androidx.test.core.app.ApplicationProvider
 import app.brokoli5191.selkie.service.DownloadTileService
 import app.brokoli5191.selkie.ui.fakeSettings
+import app.brokoli5191.selkie.ui.navigation.Pages
 import app.brokoli5191.selkie.ui.navigation.PagesOnly
 import app.brokoli5191.selkie.ui.navigation.Route
 import app.brokoli5191.selkie.ui.theme.SelkieTheme
@@ -47,7 +47,7 @@ class DownloadsPageTest {
         compose.setContent {
             val controller = rememberNavController()
             SelkieTheme(settings) {
-                NavHost(controller, startDestination = Route.Downloads) {
+                Pages(controller, start = Route.Downloads) {
                     behaviorPages { PagesOnly(controller, it) }
                 }
             }

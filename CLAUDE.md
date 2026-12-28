@@ -50,7 +50,7 @@ Everything below `app/src/main/java/app/brokoli5191/selkie`:
 | `update`, `crash` | New versions of the app, crash reports |
 | `ui/theme` | Colors, shapes, type, motion |
 | `ui/component` | Everything that more than one screen uses. Experimental Material APIs only in `ui/component/experimental`, one file each |
-| `ui/navigation` | `Route`, `Navigator` (each page has its own), transitions |
+| `ui/navigation` | `Route`, `Navigator` (each page has its own), `PagePile`: pages that slide in and out and follow the finger |
 | `ui/<area>` | One package for each area: `XxxScreen` draws a state, `XxxPages.kt` connects the screens with the rest of the app |
 
 `MainActivity` is the app. `QuickDownloadActivity` takes what other apps share and what the quick

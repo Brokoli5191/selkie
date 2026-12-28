@@ -11,11 +11,11 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollToNode
 import androidx.core.content.getSystemService
-import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.rememberNavController
 import androidx.test.core.app.ApplicationProvider
 import app.brokoli5191.selkie.BuildConfig
 import app.brokoli5191.selkie.appModule
+import app.brokoli5191.selkie.ui.navigation.Pages
 import app.brokoli5191.selkie.ui.navigation.PagesOnly
 import app.brokoli5191.selkie.ui.navigation.Route
 import app.brokoli5191.selkie.ui.theme.SelkieTheme
@@ -51,7 +51,7 @@ class AboutPagesTest {
                 val controller = rememberNavController()
                 KoinIsolatedContext(koin) {
                     SelkieTheme {
-                        NavHost(controller, startDestination = Route.About) {
+                        Pages(controller, start = Route.About) {
                             aboutPages { PagesOnly(controller, it) }
                         }
                     }

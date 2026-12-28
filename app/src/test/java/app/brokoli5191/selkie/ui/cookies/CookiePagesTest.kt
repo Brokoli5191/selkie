@@ -47,7 +47,6 @@ import androidx.compose.ui.window.Dialog
 import androidx.core.app.ActivityOptionsCompat
 import androidx.core.content.getSystemService
 import androidx.core.view.children
-import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.rememberNavController
 import androidx.test.core.app.ApplicationProvider
 import app.brokoli5191.selkie.MainActivity
@@ -68,6 +67,7 @@ import app.brokoli5191.selkie.errors.ErrorCategory
 import app.brokoli5191.selkie.settings.Connection
 import app.brokoli5191.selkie.settings.Settings
 import app.brokoli5191.selkie.ui.fakeSettings
+import app.brokoli5191.selkie.ui.navigation.Pages
 import app.brokoli5191.selkie.ui.navigation.PagesOnly
 import app.brokoli5191.selkie.ui.navigation.Route
 import app.brokoli5191.selkie.ui.nobody
@@ -156,7 +156,7 @@ class CookiePagesTest {
         profiles = FakeCookieProfileDao(*websites)
         show {
             val controller = rememberNavController()
-            NavHost(controller, startDestination = start) {
+            Pages(controller, start = start) {
                 cookiePages { PagesOnly(controller, it) }
             }
         }

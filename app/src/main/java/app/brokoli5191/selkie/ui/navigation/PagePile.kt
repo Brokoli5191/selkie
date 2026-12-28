@@ -1,0 +1,167 @@
+package app.brokoli5191.selkie.ui.navigation
+
+import androidx.activity.compose.PredictiveBackHandler
+import androidx.compose.animation.core.FiniteAnimationSpec
+import androidx.compose.animation.core.snap
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.unit.LayoutDirection
+import androidx.navigationevent.compose.LocalNavigationEventDispatcherOwner
+import androidx.navigationevent.compose.rememberNavigationEventDispatcherOwner
+import app.brokoli5191.selkie.ui.theme.LocalMotion
+import app.brokoli5191.selkie.ui.theme.Motion
+import app.brokoli5191.selkie.ui.theme.SelkieShapes
+import app.brokoli5191.selkie.ui.theme.isDark
+import app.brokoli5191.selkie.ui.theme.screen
+
+/**
+ * Pages on top of each other. A new one slides in from the side. Whoever goes back pushes it out
+ * there again and sees what lies below, and a finger that pulls it can still change its mind.
+ *
+ * @param canGoBack whether the page at the top can go
+ * @param onPull called when a finger begins to pull the page at the top
+ * @param onRest called when everything lies still again
+ */
+@Composable
+internal fun <T : Any> PagePile(
+    state: PagePileState<T>,
+    canGoBack: Boolean,
+    onBack: () -> Unit,
+    onPull: () -> Unit = {},
+    onRest: () -> Unit = {},
+    content: @Composable (T) -> Unit,
+) {
+    val motion = LocalMotion.current
+    val scheme = MaterialTheme.motionScheme
+    val spec by
+        rememberUpdatedState<FiniteAnimationSpec<Float>>(
+            when (motion) {
+                Motion.Full -> scheme.slowSpatialSpec()
+                Motion.Reduced -> scheme.defaultEffectsSpec()
+                Motion.None -> snap()
+            },
+        )
+    // The last one that comes is asked first, so this has to come after what it lies on.
+    if (canGoBack) {
+        PredictiveBackHandler { events ->
+            state.pull(events, canMove = motion != Motion.None, onPull, onBack)
+        }
+    }
+    Box(Modifier.fillMaxSize()) {
+        state.visible.forEach { item ->
+            key(item) {
+                DisposableEffect(item) {
+                    item.isShown = true
+                    onDispose { item.isShown = false }
+                }
+                Sliding(state, item) { content(item.content) }
+                LaunchedEffect(item) { state.keepMoving(item) { spec } }
+            }
+        }
+    }
+    LaunchedEffect(state.changes, state.isAtRest) { if (state.isAtRest) onRest() }
+}
+
+/** An [item] at the place where it is right now, which only its layer knows. */
+@Composable
+private fun <T : Any> Sliding(
+    state: PagePileState<T>,
+    item: PileItem<T>,
+    content: @Composable () -> Unit,
+) {
+    val colors = MaterialTheme.colorScheme
+    val travels = LocalMotion.current == Motion.Full
+    // Where people read from right to left, the next page lies on the left.
+    val ahead = if (LocalLayoutDirection.current == LayoutDirection.Ltr) 1 else -1
+    Box(
+        Modifier.fillMaxSize()
+            .graphicsLayer {
+                val way = item.way.value.coerceAtLeast(0f)
+                if (travels) {
+                    translationX = ahead * size.width * (way - state.coverOf(item) * SHIFT)
+                    if (way > 0f) {
+                        shape = SelkieShapes.page(lift = way * 8)
+                        clip = true
+                    }
+                } else {
+                    alpha = 1f - way
+                }
+            }
+            .then(if (item.isLeaving) Modifier.outOfReach() else Modifier)
+            .background(colors.screen),
+    ) {
+        Box(
+            Modifier.fillMaxSize().graphicsLayer {
+                // The page stops at the edge of the window, and only what is on it swings further.
+                if (travels) {
+                    translationX = ahead * size.width * item.way.value.coerceAtMost(0f)
+                }
+            },
+        ) {
+            // Only the page at the top hears that somebody wants to go back.
+            val back = rememberNavigationEventDispatcherOwner(enabled = state.top === item)
+            CompositionLocalProvider(
+                LocalNavigationEventDispatcherOwner provides back,
+                content = content,
+            )
+        }
+        if (travels) {
+            val shade = if (colors.isDark) 0.5f else 0.2f
+            Box(
+                Modifier.matchParentSize()
+                    .graphicsLayer { alpha = state.coverOf(item) * shade }
+                    .background(colors.scrim),
+            )
+        }
+    }
+}
+
+/** How far a page moves aside for the one that covers it, as a part of its width. */
+private const val SHIFT = 0.25f
+
+/** For a page that is on its way out. Nobody means it any more who touches the screen. */
+private fun Modifier.outOfReach(): Modifier = clearAndSetSemantics {}
+    .pointerInput(Unit) {
+        awaitPointerEventScope {
+            while (true) {
+                awaitPointerEvent(PointerEventPass.Initial).changes.forEach { it.consume() }
+            }
+        }
+    }
+
+/**
+ * Pages that lie on top of everything else in a window and do not belong to the navigation.
+ *
+ * @param page null if there is nothing to show. The last page stays as it is while it leaves.
+ * @param key pages with the same key are the same one with other content
+ */
+@Composable
+internal fun <T : Any> OverlayPages(
+    page: T?,
+    key: (T) -> Any,
+    onBack: () -> Unit,
+    content: @Composable (T) -> Unit,
+) {
+    val state = remember {
+        PagePileState(key).apply { show(listOfNotNull(page), isStill = true) }
+    }
+    // Right away and not in an effect, or whatever somebody types there would come a frame late.
+    state.show(listOfNotNull(page))
+    PagePile(state, canGoBack = page != null, onBack = onBack, content = content)
+}

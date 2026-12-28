@@ -117,7 +117,6 @@ General
 - A screen reader says what a link leads to, what went wrong, what else is in a post and that the same is already there, because the sheet changes by itself and nobody would notice otherwise. It says each of these once, when everything has arrived, and stays silent about what goes away.
 - Each page has a navigator of its own, which does nothing any more once the page has led somewhere else.
 - A double tap counts as one tap everywhere. By the time of the second one something else can lie below the finger: the next link of a list, a download that nobody has seen yet, or the space around a dialog, where a tap closes it. One rule in front of every window takes care of that: a tap does nothing if it follows within 300 ms on the same spot, or if its window is not older than that. All other taps count at once, and so do scrolling, long presses and whatever follows a tap that has only stopped a moving list. Text that can be selected and the built-in browser get every tap. The rule only knows one finger, so it does nothing while another one rests on the screen.
-- The animation of a page ends when there is nothing left to see. The page that leaves lies on top, and until it is gone it takes the taps that are meant for the one below.
 - What somebody chooses in a sheet happens when the sheet is gone, a quarter of a second later. Another app would open above the sheet otherwise, and it would still be there on the way back.
 - The percentage of a single download is the largest number on the screen. If several run at the same time, none of them is more important, and all have a quiet style.
 
@@ -328,3 +327,7 @@ Technology
 ## Milestone 12: things that move
 
 - The icon that Android colors with the wallpaper is a drawing of its own, made of lines. A launcher draws it in one color, dark on light or light on dark, and the filled head of the usual icon turned into a negative in one of the two.
+- Pages have a host of our own, the `PagePile`. The one of the navigation library lets an animation run on at a fixed pace as soon as the finger lets go. Here a page keeps the speed of the finger, and a spring takes over. The library still knows which pages there are, and it keeps their view models and what they remember.
+- A page always leaves to the side that it came from, also if the finger starts at the other edge. Material lets it shrink towards the finger, and then nobody can see where it goes.
+- The edge of a page stops at the edge of the window, and only what is on it swings a little further. Otherwise a strip of the page below would flash up at the end.
+- Only the page at the top hears that somebody wants to go back. A page that is leaving can still be seen, but nobody can use it any more.

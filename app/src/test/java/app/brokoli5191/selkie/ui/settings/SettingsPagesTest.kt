@@ -24,7 +24,6 @@ import androidx.compose.ui.test.performClick
 import androidx.core.content.IntentCompat
 import androidx.core.content.getSystemService
 import androidx.lifecycle.Lifecycle
-import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.rememberNavController
 import androidx.test.core.app.ApplicationProvider
 import app.brokoli5191.selkie.appModule
@@ -34,6 +33,7 @@ import app.brokoli5191.selkie.settings.Settings
 import app.brokoli5191.selkie.settings.Storage
 import app.brokoli5191.selkie.settings.Subtitles
 import app.brokoli5191.selkie.ui.fakeSettings
+import app.brokoli5191.selkie.ui.navigation.Pages
 import app.brokoli5191.selkie.ui.navigation.PagesOnly
 import app.brokoli5191.selkie.ui.navigation.Route
 import app.brokoli5191.selkie.ui.theme.SelkieTheme
@@ -87,7 +87,7 @@ class SettingsPagesTest {
             activity.setContent {
                 val controller = rememberNavController()
                 SelkieTheme(settings) {
-                    NavHost(controller, startDestination = Route.Settings) {
+                    Pages(controller, start = Route.Settings) {
                         settingsPages { PagesOnly(controller, it) }
                         behaviorPages { PagesOnly(controller, it) }
                     }

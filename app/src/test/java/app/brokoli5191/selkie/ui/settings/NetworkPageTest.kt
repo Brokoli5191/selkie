@@ -11,12 +11,12 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performTextReplacement
-import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.rememberNavController
 import androidx.test.core.app.ApplicationProvider
 import app.brokoli5191.selkie.net.LocalNetwork
 import app.brokoli5191.selkie.ui.FakeUser
 import app.brokoli5191.selkie.ui.fakeSettings
+import app.brokoli5191.selkie.ui.navigation.Pages
 import app.brokoli5191.selkie.ui.navigation.PagesOnly
 import app.brokoli5191.selkie.ui.navigation.Route
 import app.brokoli5191.selkie.ui.theme.SelkieTheme
@@ -55,7 +55,7 @@ class NetworkPageTest {
             val controller = rememberNavController()
             CompositionLocalProvider(LocalActivityResultRegistryOwner provides user) {
                 SelkieTheme(settings) {
-                    NavHost(controller, startDestination = Route.Network) {
+                    Pages(controller, start = Route.Network) {
                         behaviorPages { PagesOnly(controller, it) }
                     }
                 }

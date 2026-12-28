@@ -27,8 +27,6 @@ import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performTextInput
 import androidx.core.app.ActivityOptionsCompat
 import androidx.lifecycle.Lifecycle
-import androidx.navigation.compose.NavHost
-import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import androidx.test.core.app.ApplicationProvider
 import app.brokoli5191.selkie.appModule
@@ -48,8 +46,10 @@ import app.brokoli5191.selkie.storage.FolderAccess
 import app.brokoli5191.selkie.storage.FolderProblem
 import app.brokoli5191.selkie.storage.ShadowDocumentsProvider
 import app.brokoli5191.selkie.ui.fakeSettings
+import app.brokoli5191.selkie.ui.navigation.Pages
 import app.brokoli5191.selkie.ui.navigation.PagesOnly
 import app.brokoli5191.selkie.ui.navigation.Route
+import app.brokoli5191.selkie.ui.navigation.page
 import app.brokoli5191.selkie.ui.theme.SelkieTheme
 import java.io.File
 import java.util.Date
@@ -113,8 +113,10 @@ class BackupPagesTest {
                     CompositionLocalProvider(LocalActivityResultRegistryOwner provides picker) {
                         SelkieTheme {
                             val controller = rememberNavController()
-                            NavHost(controller, startDestination = Route.Home) {
-                                composable<Route.Home> { Text("Downloads") }
+                            Pages(controller, start = Route.Home) {
+                                page<Route.Home>({ PagesOnly(controller, it) }) {
+                                    Text("Downloads")
+                                }
                                 backupPages { PagesOnly(controller, it) }
                             }
                             LaunchedEffect(Unit) { controller.navigate(page) }
