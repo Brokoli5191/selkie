@@ -51,6 +51,16 @@ that none is unsigned or has a debug key, and only then creates the tag and the 
 fingerprint of the key stands in the log. If one of the secrets is missing, the workflow stops before
 it builds anything.
 
+## Between two releases
+
+Phones update yt-dlp and gallery-dl by themselves, so the workflow **Newest tools** runs the tests with
+their newest versions once a week. If it fails, get the same versions with
+`scripts/install-test-tools.sh --newest <folder>`, adapt Selkie to them without breaking it for the
+bundled yt-dlp, and publish a new version.
+
+GitHub turns the weekly run off if nothing happens in the repository for 60 days. The tab **Actions**
+then has a button to turn it on again.
+
 ## On your own computer
 
 Put the same details into `keystore.properties` next to `gradlew`. Git ignores that file.

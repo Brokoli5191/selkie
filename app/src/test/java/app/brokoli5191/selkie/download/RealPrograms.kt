@@ -37,7 +37,7 @@ internal fun probe(file: File, entries: String, vararg options: String): List<St
 
 internal val FFMPEG = listOf("ffmpeg", "-v", "error", "-y")
 
-/** The yt-dlp that comes with the app. */
+/** The yt-dlp that comes with the app, or another one that Gradle got with `-PytDlp`. */
 internal val YT_DLP
     get() = startYtDlp(File(System.getProperty("ytDlp")!!))
 

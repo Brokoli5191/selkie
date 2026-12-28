@@ -1,0 +1,53 @@
+name: Newest tools
+
+# Phones update yt-dlp and gallery-dl by themselves. The tests in CI run fixed versions of them, and
+# these here run what the phones get today.
+on:
+  schedule:
+    # Not on the hour, when GitHub has the most to do.
+    - cron: "23 4 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  # Maven Central turns some requests away for a while, and three attempts in three seconds are not
+  # enough then.
+  GRADLE_OPTS: >-
+    -Dorg.gradle.internal.repository.max.tentatives=8
+    -Dorg.gradle.internal.repository.initial.backoff=2000
+
+jobs:
+  test:
+    name: Tests with the newest yt-dlp and gallery-dl
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: 21
+      - uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
+        with:
+          cache-provider: basic
+          # CI has the same cache, and this job does not know the libraries for lint.
+          cache-read-only: true
+      - name: Install the newest yt-dlp and gallery-dl
+        run: scripts/install-test-tools.sh --newest
+      # Gradle does not know which gallery-dl there is, so it must not take an earlier result.
+      - name: Tests that run them
+        run: >-
+          ./gradlew :app:testGenericDebugUnitTest --rerun -PytDlp="$YT_DLP"
+          --tests '*.Real*Test' --tests '*OwnSortingTest'
+
+      - name: Keep the reports of failed tests
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: reports
+          path: app/build/reports
+          retention-days: 7

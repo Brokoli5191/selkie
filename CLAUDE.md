@@ -10,7 +10,8 @@ Why something is the way it is: `docs/DECISIONS.md`. One line for each new decis
 JDK 21 and the Android SDK (platform 37.1) are needed. `python3`, `mutagen` and `ffmpeg` are only
 needed for the tests that run the real yt-dlp, and gallery-dl for those that run the real gallery-dl.
 `scripts/install-test-tools.sh <folder>` installs the Python packages, and `GALLERY_DL_PACKAGES` has to
-name that folder. Without them these tests are skipped, except in CI.
+name that folder. Without them these tests are skipped, except in CI. With `--newest`, the script takes
+the versions that phones get today, and `-PytDlp=<folder>/yt-dlp` runs the tests with that yt-dlp.
 
 ```sh
 ./gradlew :app:assembleGenericDebug                    # APKs in app/build/outputs/apk
@@ -71,8 +72,8 @@ library, ffmpeg and aria2c are unpacked to `noBackupFilesDir/youtubedl-android/p
 - `start_yt_dlp.py` (`res/raw`) makes yt-dlp go on with a video in fragments exactly where it has
   stopped. It knows the functions that it replaces by their checksums. It also makes yt-dlp download
   the fragments for a clip where ffmpeg cannot, and stops it from deleting files that were there
-  before. If `RealFragmentsTest` fails after an update of the bundled yt-dlp, look at what has changed
-  in its `downloader/fragment.py`, `hls.py` and `external.py`.
+  before. If `RealFragmentsTest` fails with a newer yt-dlp, look at what has changed in its
+  `downloader/fragment.py`, `hls.py` and `external.py`.
 - stdout and stderr are read separately. The error matcher needs the complete stderr, so never pass
   `--no-warnings` or `-q`.
 - gallery-dl: `libpython.so -m gallery_dl --config-ignore --no-input --no-colors <arguments>` with

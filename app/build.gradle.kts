@@ -129,7 +129,8 @@ android {
                 test.jvmArgs("-XX:+UseParallelGC", "-XX:MaxMetaspaceSize=1g")
                 test.systemProperty("robolectric.pixelCopyRenderMode", "hardware")
                 // Numbers and dates look the same on every computer, and files can have any name.
-                test.environment("LC_ALL", "C.UTF-8")
+                // If this came earlier, Gradle would keep the whole environment for later runs.
+                test.doFirst { (this as Test).environment("LC_ALL", "C.UTF-8") }
                 test.systemProperty("user.timezone", "UTC")
                 // -ProbolectricJars=<dir> runs without network.
                 providers.gradleProperty("robolectricJars").orNull?.let { dir ->
@@ -175,10 +176,13 @@ androidComponents {
             countTranslations,
             CountTranslations::outputDirectory,
         )
+        // -PytDlp=<file> runs the tests with another one than that of the app.
+        val ytDlpForTests =
+            layout.settingsDirectory
+                .file(providers.gradleProperty("ytDlp"))
+                .orElse(bundleYtDlp.flatMap { it.outputDirectory.file("raw/ytdlp") })
         variant.hostTests.values.forEach { tests ->
-            tests.configureTestTask {
-                it.jvmArgumentProviders += YtDlpLocation(bundleYtDlp.flatMap { it.outputDirectory })
-            }
+            tests.configureTestTask { it.jvmArgumentProviders += YtDlpLocation(ytDlpForTests) }
         }
 
         variant.outputs.forEach { output ->
