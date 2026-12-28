@@ -283,6 +283,8 @@ private val FOUND_NOTHING =
 private val NO_ITEMS = Regex(": Downloading 0 items$", RegexOption.MULTILINE)
 private val IN_OTHER_POST =
     Regex(" does not pass filter \\(display_id=\\d+\\), skipping \\.\\.$", RegexOption.MULTILINE)
+private val IS_OVER =
+    Regex(" does not pass filter \\(is_live\\), skipping \\.\\.$", RegexOption.MULTILINE)
 
 /** yt-dlp was content, but there is no file. */
 private fun ProcessOutput.whyNothingWasDone(): ErrorCategory {
@@ -295,6 +297,8 @@ private fun ProcessOutput.whyNothingWasDone(): ErrorCategory {
 
         // There was one, but in a post that this one only links to.
         IN_OTHER_POST.containsMatchIn(stdout) -> ErrorCategory.NoVideoInPost
+
+        IS_OVER.containsMatchIn(stdout) -> ErrorCategory.Unavailable
 
         // Some of its videos may be in the archive, but not all of them.
         isPlaylist && "[download] Downloading item " in stdout -> ErrorCategory.Playlist

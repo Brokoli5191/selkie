@@ -10,6 +10,8 @@ data class Progress(
 ) {
     enum class Stage {
         Downloading,
+        /** A live stream does not answer, but it may come back. */
+        Waiting,
         /** Merging, converting, cutting, embedding: needs no network any more. */
         Processing,
     }

@@ -288,9 +288,12 @@ class DownloadNotificationsTest {
     fun `a recording is stopped and not canceled`() {
         val recording = downloading.copy(recording = Task.Recording.Running)
         val saving = recording.copy(recording = Task.Recording.Stopped)
+        val waiting = mapOf(recording.id to Progress(Progress.Stage.Waiting))
 
         assertEquals("Recording", ongoing(recording).text)
         assertEquals(listOf("Stop recording"), ongoing(recording).buttons())
+        assertEquals("Waiting for the stream", ongoing(recording, progress = waiting).text)
+        assertEquals(listOf("Stop recording"), ongoing(recording, progress = waiting).buttons())
         assertEquals("Processing", ongoing(saving).text)
         assertEquals(emptyList<String>(), ongoing(saving).buttons())
     }

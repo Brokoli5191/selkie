@@ -116,8 +116,8 @@ class DownloadNotifications(
         (task.state as? TaskState.Updating)?.let {
             return texts.getString(updateText(it.error, it.isWaiting))
         }
-        if (progress?.stage == Progress.Stage.Processing) {
-            return texts.getString(R.string.state_processing)
+        progress?.stage?.text?.let {
+            return texts.getString(it)
         }
         return listOfNotNull(
                 progress?.fraction?.let(percentFormat::format),

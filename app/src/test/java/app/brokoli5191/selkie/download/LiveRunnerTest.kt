@@ -116,7 +116,7 @@ class LiveRunnerTest {
         )
 
     private val broken = failure(ErrorCategory.Network)
-    private val over = failure(ErrorCategory.Unknown)
+    private val over = failure(ErrorCategory.Unavailable)
 
     /** The names of the files in the folder of the user, with their content. */
     private fun TaskRunner.Result.saved(): Map<String, String> {
@@ -274,27 +274,88 @@ class LiveRunnerTest {
         assertEquals(1, begun.size)
     }
 
+    // The router begins anew, or the website has a problem.
     @Test
-    fun `a stream that always breaks off ends after some attempts`() = runTest {
-        // The sixth one shows that the connection is not the problem.
+    fun `a stream can be gone for some minutes`() = runTest {
+        val reasons =
+            listOf(broken, failure(ErrorCategory.Unknown), failure(ErrorCategory.ExtractorBroken))
         val result = runStream {
-            record(if (number == 6) 1.minutes else 2.seconds)
-            if (number == 6) over else broken
+            when {
+                currentTime < 60_000 -> record(1.minutes)
+                currentTime < 600_000 -> delay(5.seconds)
+                else -> {
+                    begin()
+                    return@runStream finish()
+                }
+            }
+            reasons[number % 3]
         }
 
-        assertEquals(5, begun.size)
-        assertEquals(5, result.saved().size)
+        assertEquals(
+            mapOf("Stream.mp4" to 1, "Stream (1).mp4" to begun.size).mapValues {
+                "part ${it.value}"
+            },
+            result.saved(),
+        )
+        // At first it asks often, and later twice a minute.
+        assertTrue("${begun.size} times", begun.size in 15..25)
+        val stages = updates.progress.map { it.stage }
+        val expected =
+            listOf(Progress.Stage.Downloading) +
+                List(begun.size - 1) { Progress.Stage.Waiting } +
+                listOf(Progress.Stage.Downloading, Progress.Stage.Processing)
+        assertEquals(expected, stages)
     }
 
     @Test
-    fun `an hour in between begins the count anew`() = runTest {
+    fun `it is over if it does not come back`() = runTest {
         val result = runStream {
-            record(if (number == 4) 1.hours else 2.seconds)
+            if (number == 1) record(1.hours) else delay(5.seconds)
             broken
         }
 
-        assertEquals(9, begun.size)
-        assertEquals(9, result.saved().size)
+        assertEquals(mapOf("Stream.mp4" to "part 1"), result.saved())
+        assertEquals(70.0, currentTime / 60_000.0, 1.0)
+    }
+
+    @Test
+    fun `a stream that always breaks off ends as well`() = runTest {
+        val result = runStream {
+            record(2.seconds)
+            broken
+        }
+
+        assertEquals(begun.size, result.saved().size)
+        assertEquals(10.0, currentTime / 60_000.0, 1.0)
+    }
+
+    @Test
+    fun `without anything of it nobody waits that long`() = runTest {
+        val result = runStream {
+            begin()
+            broken
+        }
+
+        assertEquals(broken, result)
+        assertEquals(1.0, currentTime / 60_000.0, 0.5)
+    }
+
+    @Test
+    fun `the user has to make room for the rest`() = runTest {
+        val isFull = failure(ErrorCategory.StorageFull)
+        val first = runStream {
+            record(1.hours)
+            isFull
+        }
+
+        assertEquals(isFull, first)
+        assertEquals(1, begun.size)
+        assertEquals("Nothing gets lost until then", 1, staging.recordings.size)
+        assertTrue(ffmpeg.commands.isEmpty())
+
+        val result = runStream(task(Task.Recording.Running)) { over }
+
+        assertEquals(mapOf("Stream.mp4" to "part 1"), result.saved())
     }
 
     // Many websites have the whole stream when it is over.

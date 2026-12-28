@@ -40,6 +40,7 @@ import app.brokoli5191.selkie.download.Task
 import app.brokoli5191.selkie.download.TaskState
 import app.brokoli5191.selkie.errors.Remedy
 import app.brokoli5191.selkie.service.label
+import app.brokoli5191.selkie.service.text
 import app.brokoli5191.selkie.service.title
 import app.brokoli5191.selkie.ui.component.DownloadProgress
 import app.brokoli5191.selkie.ui.component.IconAction
@@ -339,13 +340,13 @@ private fun RunningDownload(
 private fun RunningStatus(task: Task, isLarge: Boolean, progress: () -> Progress?) {
     val current = remember(task.state) { LastProgress() }.update(progress())
     val fraction = current?.fraction
-    val isProcessing = current?.stage == Progress.Stage.Processing
+    val stage = current?.stage?.text
     FlowRow(
         modifier = Modifier.fillMaxWidth().padding(top = 6.dp),
         horizontalArrangement = Arrangement.SpaceBetween,
         itemVerticalAlignment = Alignment.Bottom,
     ) {
-        if (fraction != null && !isProcessing) {
+        if (fraction != null && stage == null) {
             val typography = MaterialTheme.typography
             Text(
                 text = percentText(fraction),
@@ -356,8 +357,7 @@ private fun RunningStatus(task: Task, isLarge: Boolean, progress: () -> Progress
             )
         } else {
             Text(
-                text =
-                    if (isProcessing) stringResource(R.string.state_processing) else task.status(),
+                text = stage?.let { stringResource(it) } ?: task.status(),
                 modifier = Modifier.padding(vertical = 8.dp),
                 style = MaterialTheme.typography.titleLarge,
             )
@@ -374,7 +374,7 @@ private fun RunningStatus(task: Task, isLarge: Boolean, progress: () -> Progress
         fraction = fraction,
         isRunning = true,
         modifier = Modifier.padding(top = 10.dp),
-        isFinishing = isProcessing,
+        isFinishing = current?.stage == Progress.Stage.Processing,
     )
 }
 

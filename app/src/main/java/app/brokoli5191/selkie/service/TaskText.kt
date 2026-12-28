@@ -5,6 +5,7 @@ import android.text.format.Formatter
 import android.view.View
 import androidx.annotation.StringRes
 import app.brokoli5191.selkie.R
+import app.brokoli5191.selkie.download.Progress
 import app.brokoli5191.selkie.download.Task
 import app.brokoli5191.selkie.download.TaskError
 import app.brokoli5191.selkie.download.TaskState
@@ -28,6 +29,16 @@ val Task.downloadingText: Int
             Task.Recording.Running -> R.string.state_recording
             Task.Recording.Stopped -> R.string.state_processing
             null -> R.string.status_downloading
+        }
+
+/** What a task does at this stage, or null if the numbers of the download say more. */
+val Progress.Stage.text: Int?
+    @StringRes
+    get() =
+        when (this) {
+            Progress.Stage.Downloading -> null
+            Progress.Stage.Waiting -> R.string.state_waiting_for_stream
+            Progress.Stage.Processing -> R.string.state_processing
         }
 
 /**

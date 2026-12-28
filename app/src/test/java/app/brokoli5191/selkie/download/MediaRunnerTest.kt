@@ -949,6 +949,17 @@ class MediaRunnerTest {
     }
 
     @Test
+    fun `a stream is not there any more if it is not live`() = runTest {
+        val stdout =
+            "[youtube] x1: Downloading webpage\n" +
+                "[download] Otters does not pass filter (is_live), skipping .."
+
+        val result = runner { ProcessOutput(0, stdout) }.run()
+
+        assertEquals(ErrorCategory.Unavailable, result.error().category)
+    }
+
+    @Test
     fun `a playlist with one known video is still a playlist`() = runTest {
         val stdout =
             "[download] Downloading playlist: P\n" +

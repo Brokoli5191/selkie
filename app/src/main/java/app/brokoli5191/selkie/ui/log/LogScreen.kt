@@ -58,6 +58,7 @@ import app.brokoli5191.selkie.download.TaskError
 import app.brokoli5191.selkie.download.TaskState
 import app.brokoli5191.selkie.errors.Remedy
 import app.brokoli5191.selkie.errors.remedy
+import app.brokoli5191.selkie.service.text
 import app.brokoli5191.selkie.service.title
 import app.brokoli5191.selkie.ui.component.DownloadProgress
 import app.brokoli5191.selkie.ui.component.EmptyState
@@ -207,7 +208,7 @@ private fun Task.statusText(): String =
 private fun TaskProgress(task: Task, progress: () -> Progress?, modifier: Modifier = Modifier) {
     val state = task.state
     val current = progress().takeIf { state.isRunning }
-    val isProcessing = current?.stage == Progress.Stage.Processing
+    val stage = current?.stage?.text
     val isFailed = state is TaskState.Failed
     val colors = MaterialTheme.colorScheme
     val color = if (isFailed) colors.error else colors.onSurface
@@ -216,9 +217,7 @@ private fun TaskProgress(task: Task, progress: () -> Progress?, modifier: Modifi
             val style = MaterialTheme.typography.titleMedium
             if (isFailed) LineIcon(R.drawable.ic_error, style, color)
             Text(
-                text =
-                    if (isProcessing) stringResource(R.string.state_processing)
-                    else task.statusText(),
+                text = stage?.let { stringResource(it) } ?: task.statusText(),
                 color = color,
                 style = style,
             )
@@ -227,7 +226,7 @@ private fun TaskProgress(task: Task, progress: () -> Progress?, modifier: Modifi
             // Nobody can tell how much of a live stream there is to come.
             if (task.recording == null) {
                 Text(
-                    text = if (isProcessing) "" else current?.numbers().orEmpty(),
+                    text = if (stage != null) "" else current?.numbers().orEmpty(),
                     color = colors.onSurfaceVariant,
                     style = MaterialTheme.typography.bodyMedium.counting(),
                 )
@@ -236,7 +235,7 @@ private fun TaskProgress(task: Task, progress: () -> Progress?, modifier: Modifi
                 fraction = current?.fraction,
                 isRunning = true,
                 modifier = Modifier.padding(top = 8.dp),
-                isFinishing = isProcessing,
+                isFinishing = current?.stage == Progress.Stage.Processing,
             )
         }
     }

@@ -109,6 +109,12 @@ class HomeScreenshots(look: Look) : ScreenshotTest(look) {
     @Test
     fun recording() = home("recording", listOf(Samples.recording), Samples.done, progress = null)
 
+    @Test
+    fun interruptedRecording() {
+        val waiting = Progress(Progress.Stage.Waiting)
+        home("recording_waits", listOf(Samples.recording), Samples.done, progress = waiting)
+    }
+
     @Test fun done() = home("done", history = Samples.done, withoutFiles = setOf("entry 1"))
 
     @Test

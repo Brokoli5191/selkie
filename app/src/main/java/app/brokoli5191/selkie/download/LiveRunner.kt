@@ -6,6 +6,7 @@ import app.brokoli5191.selkie.media.MediaType
 import app.brokoli5191.selkie.media.changesSound
 import app.brokoli5191.selkie.storage.MediaLibrary
 import app.brokoli5191.selkie.storage.files
+import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
 import kotlin.time.TimeMark
 import kotlin.time.TimeSource
@@ -48,7 +49,8 @@ class LiveRunner(
     private suspend fun record(stream: Stream): TaskRunner.Result {
         // It has waited for the network, or somebody has closed the app in the meantime.
         if (stream.isLive) stream.keep()
-        var inVain = 0
+        var lastSeen = time.markNow()
+        var pause = PAUSE
         while (true) {
             stream.begin = null
             val result =
@@ -59,14 +61,30 @@ class LiveRunner(
                     return stream.save() ?: TaskRunner.Result.Nothing
                 }
             if (!stream.isLive || result !is TaskRunner.Result.Failed) return result
-            inVain = if (stream.wasWorthIt) 0 else inVain + 1
-            stream.keep()
-            val isBroken = result.error.category == ErrorCategory.Network
-            // The queue goes on as soon as the phone is online again.
-            if (isBroken && !isOnline()) return result
-            // Most of the time, the stream is simply over.
-            if (!isBroken || inVain == ATTEMPTS) return stream.save() ?: result
-            delay(PAUSE)
+            if (stream.keep() && stream.wasWorthIt) {
+                lastSeen = time.markNow()
+                pause = PAUSE
+            }
+            when (result.error.category) {
+                // The website says that the stream is over.
+                ErrorCategory.Unavailable,
+                ErrorCategory.NoVideoInPost -> return stream.save() ?: result
+
+                // Nobody but the user can help, and nothing gets lost until then.
+                ErrorCategory.StorageFull,
+                ErrorCategory.FolderProblem -> return result
+
+                // The queue goes on as soon as the phone is online again.
+                ErrorCategory.Network -> if (!isOnline()) return result
+
+                // Without anything to lose, this is an error like any other.
+                else -> if (stream.isEmpty) return result
+            }
+            val patience = if (stream.isEmpty) PATIENCE_AT_THE_BEGINNING else PATIENCE
+            if (lastSeen.elapsedNow() >= patience) return stream.save() ?: result
+            stream.progress(Progress(Progress.Stage.Waiting))
+            delay(pause)
+            pause = minOf(pause * 2, LONGEST_PAUSE)
         }
     }
 
@@ -131,6 +149,8 @@ class LiveRunner(
             val recording = if (info.isLive) Task.Recording.Running else null
             task = task.copy(info = info, recording = recording)
             updates.found(info, images)
+            // It is not waiting any more.
+            if (info.isLive) updates.progress(Progress())
         }
 
         /**
@@ -166,9 +186,15 @@ class LiveRunner(
     private class SoundHasChanged : Exception()
 
     private companion object {
-        /** So many times in a row, a stream may break off right after its beginning. */
-        const val ATTEMPTS = 5
+        /** Whatever breaks off sooner than that can break off again and again. */
         val WORTH_IT = 30.seconds
+
+        /** So long, a stream may be gone. After that it is over, whatever the website says. */
+        val PATIENCE = 10.minutes
+        val PATIENCE_AT_THE_BEGINNING = 1.minutes
+
+        /** Before the first attempt. Each of the next ones waits twice as long. */
         val PAUSE = 3.seconds
+        val LONGEST_PAUSE = 30.seconds
     }
 }

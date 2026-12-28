@@ -40,6 +40,7 @@ class RealLiveTest {
     private enum class State {
         Live,
         Unreachable,
+        Forbidden,
         Ended,
         Over,
     }
@@ -55,6 +56,7 @@ class RealLiveTest {
 
     /** Fragments that somebody has got. */
     private val sent = CopyOnWriteArrayList<String>()
+    @Volatile private var refused = 0
     private val server = MockWebServer()
 
     @Before
@@ -68,6 +70,11 @@ class RealLiveTest {
                         State.Over -> MockResponse().setResponseCode(404)
                         State.Unreachable ->
                             MockResponse().setSocketPolicy(SocketPolicy.DISCONNECT_AFTER_REQUEST)
+
+                        State.Forbidden -> {
+                            refused++
+                            MockResponse().setResponseCode(403)
+                        }
                     }
             }
         server.start(InetAddress.getByName("127.0.0.1"), 0)
@@ -179,6 +186,9 @@ class RealLiveTest {
             library.staging("1", hidden = false).recordings.isNotEmpty()
         }
         val first = sent.size
+        // Some websites need a moment until everything is in order again.
+        state = State.Forbidden
+        recording.waitUntil("another attempt") { refused > 0 }
         state = State.Live
         recording.waitUntil("the second part") { sent.size >= first + 5 }
         updates.stop()
