@@ -8,10 +8,9 @@ body:
       options:
         - label: I use the [latest version](https://github.com/Brokoli5191/selkie/releases) of Selkie.
           required: true
-        - label: I updated yt-dlp in the app and tried again.
-          required: true
         - label: I searched the existing issues.
           required: true
+        - label: "If a download fails: I have updated yt-dlp in the app and tried again."
   - type: textarea
     id: what
     attributes:
