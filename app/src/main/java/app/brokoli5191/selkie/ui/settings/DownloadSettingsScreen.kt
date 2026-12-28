@@ -150,7 +150,6 @@ private fun RowPlace.SharedLinkRow(settings: Settings) {
         label = { asksFirst ->
             stringResource(if (asksFirst) R.string.share_ask else R.string.share_at_once)
         },
-        accent = true,
     )
 }
 

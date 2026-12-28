@@ -93,7 +93,6 @@ private fun RowGroupScope.videoRows(settings: Settings) {
             onSelect = { settings[Formats.Video] = it },
             label = { stringResource(it.title) },
             text = settings.whyNoChoice() ?: stringResource(format.explanation),
-            accent = true,
             enabled = !settings.hasOwnSorting,
         )
     }

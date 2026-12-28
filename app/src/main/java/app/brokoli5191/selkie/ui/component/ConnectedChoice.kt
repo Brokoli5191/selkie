@@ -35,7 +35,6 @@ import app.brokoli5191.selkie.ui.theme.inset
  * A few buttons that belong together, of which one is always chosen. They stand side by side, or on
  * top of each other if that leaves too little space for the words.
  *
- * @param accent gives the chosen one the dog-ear, for places without a main action in view
  * @param isInCard if they fill a card, with [CardGap][app.brokoli5191.selkie.ui.theme.CardGap]
  *   around them
  */
@@ -47,7 +46,6 @@ fun <T> ConnectedChoice(
     label: @Composable (T) -> String,
     modifier: Modifier = Modifier,
     icon: ((T) -> Int)? = null,
-    accent: Boolean = false,
     isInCard: Boolean = false,
     enabled: (T) -> Boolean = { true },
 ) {
@@ -67,8 +65,8 @@ fun <T> ConnectedChoice(
                 isEnabled = enabled(value),
                 onSelect = { onSelect(value) },
                 shapes =
-                    if (isStacked) shapes.stacked(index, options.size, accent)
-                    else shapes.sideBySide(index, options.size, accent),
+                    if (isStacked) shapes.stacked(index, options.size)
+                    else shapes.sideBySide(index, options.size),
                 modifier = optionModifier,
             )
         }

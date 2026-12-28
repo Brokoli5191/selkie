@@ -53,8 +53,7 @@ class PairedAction(
  *
  * It needs [CardGap][app.brokoli5191.selkie.ui.theme.CardGap] around it.
  *
- * @param isMain whether the page is there for this. Then the second one has the dog-ear and the
- *   strongest color
+ * @param isMain whether the page is there for this. Then the second one has the strongest color
  */
 @Composable
 fun ButtonPair(
@@ -93,7 +92,7 @@ fun ButtonPair(
                     action = strong,
                     onClick = onStrong,
                     colors = strongColors,
-                    shapes = if (isMain) SelkieShapes.PairTopMain else SelkieShapes.PairTop,
+                    shapes = SelkieShapes.PairTop,
                     modifier = Modifier.fillMaxWidth(),
                     hasIcon = iconFits,
                 )
@@ -117,12 +116,7 @@ fun ButtonPair(
                     action = if (isQuiet) quiet else strong,
                     onClick = if (isQuiet) quiet.onClick else onStrong,
                     colors = if (isQuiet) quietColors else strongColors,
-                    shapes =
-                        when {
-                            isQuiet -> SelkieShapes.PairStart
-                            isMain -> SelkieShapes.PairEndMain
-                            else -> SelkieShapes.PairEnd
-                        },
+                    shapes = if (isQuiet) SelkieShapes.PairStart else SelkieShapes.PairEnd,
                     modifier = buttonModifier,
                     hasIcon = iconFits,
                     interactions = interactions,

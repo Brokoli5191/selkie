@@ -100,8 +100,7 @@ library, ffmpeg and aria2c are unpacked to `noBackupFilesDir/youtubedl-android/p
   inner radius = outer radius - space between the two (`SelkieShape.within`). Pictures outside of cards
   are the rounder the larger they are (`SelkieShapes.Media`).
 - Windows come from `setSelkieContent`, `Sheet` and `CardDialog`, where a double tap counts once.
-- At most one cut corner in view. `MainButton` and `MainSplitButton` have it, and the chosen one of a
-  group (`accent`) on a page without a main button.
+- At most one main action in view, a `MainButton` or a `MainSplitButton`.
 - Text can be twice as large: no fixed heights around text, no `fontSize`, dialogs scroll.
 - The pictures in the READMEs come from `ReadmeScreenshots` and are recorded and compared like all
   the others.

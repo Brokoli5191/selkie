@@ -86,8 +86,8 @@ One line per decision that the task left open. Newest milestone last.
 
 ## Milestone 5: Design system
 
-- The signature is one cut-off upper corner, like the dog-ear on a file icon. The main action has it. Where no main action is in view, the chosen one of a group may have it.
-- All corners are tokens in `SelkieShapes`. The shapes are a class of our own, because the ones in Compose cannot change from a round corner into a cut one.
+- Every corner is round. The first design had one cut-off corner on the main action, like the dog-ear on a file icon, but on a phone it only looked like a mistake.
+- All corners are tokens in `SelkieShapes`. The shapes are a class of our own, because the ones in Compose do not know what fits into them, and a spring that swings too far breaks them.
 - Screens have a title of their own that scrolls with the list. The large app bars of Material 3 have a fixed height and cut the title off at 200 % font size.
 - Text has no extra space between the letters. Material Design adds some, One UI does not.
 - Without dynamic color the app is water blue. Seven other colors can be chosen, among them the amber of the app icon.
@@ -291,7 +291,7 @@ Technology
 
 ## Milestone 11: final pass
 
-- Pictures have round corners. The plan had crisp ones, but between everything else that is round they looked like a mistake. The cut corner is the only sharp edge that is left, on the main action or on the chosen one of a group.
+- Pictures have round corners. The plan had crisp ones, but between everything else that is round they looked like a mistake.
 - What fills a card follows its corners: the inner radius is the outer one less the space between the two (`SelkieShape.within`). Otherwise the space gets wider in the bend. This is why a large picture and the buttons in a card lie 8 dp from its edges and not 20 dp like the text.
 - Buttons and chips that do not fill a card stay pills and line up with the text.
 - A direct link to a picture has the name of its file, and the name of the website is its address. "Directlink", as gallery-dl calls it, says nothing to anybody.

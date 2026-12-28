@@ -314,7 +314,6 @@ fun <T> RowPlace.ConnectedChoiceRow(
     label: @Composable (T) -> String,
     modifier: Modifier = Modifier,
     text: String? = null,
-    accent: Boolean = false,
     enabled: Boolean = true,
 ) {
     PlainRow(modifier, enabled, PaddingValues(CardGap)) {
@@ -327,7 +326,6 @@ fun <T> RowPlace.ConnectedChoiceRow(
                 selected = selected,
                 onSelect = onSelect,
                 label = label,
-                accent = accent,
                 isInCard = true,
                 enabled = { enabled },
             )

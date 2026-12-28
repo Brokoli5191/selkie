@@ -35,10 +35,7 @@ import app.brokoli5191.selkie.R
 import app.brokoli5191.selkie.ui.theme.SelkieShapes
 import app.brokoli5191.selkie.ui.theme.inset
 
-/**
- * What a screen is there for. It has the dog-ear, so there is only one of it in view, either this
- * one or a [MainSplitButton].
- */
+/** What a screen is there for. Only one is in view, either this one or a [MainSplitButton]. */
 @Composable
 fun MainButton(
     text: String,

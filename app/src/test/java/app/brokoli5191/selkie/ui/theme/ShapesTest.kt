@@ -28,43 +28,63 @@ import org.robolectric.RobolectricTestRunner
 class ShapesTest {
     private val size = Size(200f, 100f)
     private val round = SelkieShape(all = CornerSize(40.dp))
-    private val dogEar = SelkieShape(all = CornerSize(40.dp), dogEar = CornerSize(40.dp))
+    private val sharp = SelkieShape(all = CornerSize(0.dp))
 
     @Test
-    fun `the dog-ear cuts the upper corner at the end`() {
-        assertTrue(round.contains(185, 15))
-        assertFalse(dogEar.contains(185, 15))
-        assertTrue(dogEar.contains(175, 20))
-        // The other corners stay round.
-        assertTrue(dogEar.contains(15, 15))
-        assertTrue(dogEar.contains(15, 85))
-        assertTrue(dogEar.contains(185, 85))
-        assertFalse(dogEar.contains(5, 5))
+    fun `no button has a corner that is cut off`() {
+        val shapes =
+            with(SelkieShapes) {
+                val buttons =
+                    listOf(MainAction, ButtonInCard, PairStart, PairEnd, PairTop, PairBottom)
+                val halves = listOf(MainActionStart, MainActionEnd)
+                val choices =
+                    (0..2).flatMap { index ->
+                        listOf(Choice, ChoiceInCard).flatMap {
+                            listOf(it.sideBySide(index, 3), it.stacked(index, 3))
+                        }
+                    }
+                buttons.flatMap { listOf(it.shape, it.pressedShape) } +
+                    halves.flatMap { listOfNotNull(it.shape, it.pressedShape, it.checkedShape) } +
+                    choices.flatMap { listOf(it.shape, it.pressedShape, it.checkedShape) }
+            }
+
+        for (shape in shapes) {
+            for (direction in LayoutDirection.entries) {
+                val outline = shape.createOutline(size, direction, Density(1f))
+                val corners =
+                    (outline as Outline.Rounded).roundRect.run {
+                        listOf(
+                            topLeftCornerRadius,
+                            topRightCornerRadius,
+                            bottomRightCornerRadius,
+                            bottomLeftCornerRadius,
+                        )
+                    }
+                assertTrue("$shape: $corners", corners.all { it.x == it.y && it.x >= 4f })
+            }
+        }
     }
 
     @Test
-    fun `the dog-ear is on the other side for right to left`() {
-        assertFalse(dogEar.contains(15, 15, LayoutDirection.Rtl))
-        assertTrue(dogEar.contains(185, 15, LayoutDirection.Rtl))
+    fun `the end is on the other side for right to left`() {
+        val shape = SelkieShape(start = CornerSize(0.dp), end = CornerSize(40.dp))
+
+        assertTrue(shape.contains(2, 2))
+        assertFalse(shape.contains(197, 2))
+        assertFalse(shape.contains(2, 2, LayoutDirection.Rtl))
+        assertTrue(shape.contains(197, 2, LayoutDirection.Rtl))
     }
 
     @Test
     fun `a shape changes step by step into another one`() {
-        val start = dogEar.lerp(round, 0f) as Shape
-        val end = dogEar.lerp(round, 1f) as Shape
+        val radii = (0..4).map { (sharp.lerp(round, it / 4f) as SelkieShape).radius(200f, 100f) }
 
-        assertFalse(start.contains(185, 15))
-        assertTrue(end.contains(185, 15))
-        // The point lies between the cut and the curve, so it comes in on the way.
-        val steps = (0..10).map { (dogEar.lerp(round, it / 10f) as Shape).contains(183, 17) }
-        assertEquals(steps.sorted(), steps)
-        assertTrue(true in steps && false in steps)
+        assertEquals(listOf(0f, 10f, 20f, 30f, 40f), radii)
     }
 
     @Test
     fun `a spring may swing too far`() {
-        val shapes: List<CornerBasedShape> =
-            listOf(round, dogEar, SelkieShape(all = CornerSize(0.dp)), RoundedCornerShape(50))
+        val shapes: List<CornerBasedShape> = listOf(round, sharp, RoundedCornerShape(50))
         for (from in shapes.filterIsInstance<SelkieShape>()) {
             for (to in shapes) {
                 for (t in listOf(-0.6f, -0.1f, 0.3f, 1.2f, 1.7f)) {
@@ -135,7 +155,7 @@ class ShapesTest {
 
         assertSame(SelkieShapes.row(1, 3), SelkieShapes.row(2, 5))
         assertSame(choice.sideBySide(0, 3), choice.sideBySide(0, 4))
-        assertSame(choice.stacked(0, 3, true), choice.stacked(0, 4, true))
+        assertSame(choice.stacked(0, 3), choice.stacked(0, 4))
     }
 
     private fun CornerBasedShape.radius(

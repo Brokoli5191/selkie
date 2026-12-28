@@ -61,7 +61,6 @@ fun AppearanceScreen(settings: Settings, onBack: () -> Unit, onLanguage: () -> U
                     selected = settings[Appearance.Theme],
                     onSelect = { settings[Appearance.Theme] = it },
                     label = { stringResource(it.label) },
-                    accent = true,
                 )
             }
             row {

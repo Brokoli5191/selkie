@@ -40,7 +40,6 @@ internal fun RowGroupScope.fileNameRows(settings: Settings, onEditTemplate: () -
             },
             label = { stringResource(it.label) },
             text = exampleName(template, sampleVideo(), settings[Storage.PlainNames]),
-            accent = true,
         )
     }
     if (style == NameStyle.Own) {

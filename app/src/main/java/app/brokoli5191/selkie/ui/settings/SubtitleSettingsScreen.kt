@@ -157,7 +157,6 @@ private fun RowGroupScope.fileRows(settings: Settings, isOn: Boolean) {
             onSelect = { settings.subtitlePlace = it },
             label = { stringResource(it.label) },
             text = place.explanation?.let { stringResource(it) },
-            accent = true,
             enabled = isOn,
         )
     }
