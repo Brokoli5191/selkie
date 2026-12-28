@@ -1,7 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="channel_running">Running downloads</string>
-    <string name="channel_results">Finished and failed downloads</string>
+    <string name="channel_finished">Finished downloads</string>
+    <string name="channel_failed">Failed downloads</string>
     <plurals name="downloads_running">
         <item quantity="one">%d download running</item>
         <item quantity="other">%d downloads running</item>

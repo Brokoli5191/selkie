@@ -49,12 +49,11 @@ class QueueObserver(
 
     private fun announceResults(before: List<Task>, now: List<Task>) {
         val states = before.associate { it.id to it.state }
-        for (task in now) {
-            if (states[task.id] == task.state) continue
-            if (task.state.isResult) notifications.showResult(task)
-            else if (states[task.id]?.isResult == true) notifications.hideResult(task.id)
-        }
-        (states.keys - now.map(Task::id).toSet()).forEach(notifications::hideResult)
+        val gone = states.keys - now.map(Task::id).toSet()
+        val again = now.filter { !it.state.isResult && states[it.id]?.isResult == true }
+        notifications.hideResults(gone + again.map(Task::id))
+        now.filter { it.state.isResult && it.state != states[it.id] }
+            .forEach(notifications::showResult)
     }
 
     private val TaskState.isResult: Boolean

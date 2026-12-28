@@ -4,6 +4,7 @@ import android.app.Notification
 import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
+import androidx.annotation.StringRes
 import androidx.core.app.NotificationChannelCompat
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
@@ -36,19 +37,23 @@ class DownloadNotifications(
         get() = ContextCompat.getContextForLanguage(context)
 
     fun createChannels() {
+        // Low means without a sound. Nobody wants to hear one for each video of a playlist.
+        val low = NotificationManagerCompat.IMPORTANCE_LOW
         manager.createNotificationChannelsCompat(
             listOf(
-                channel(RUNNING, texts.getString(R.string.channel_running)),
-                channel(RESULTS, texts.getString(R.string.channel_results)),
+                channel(RUNNING, R.string.channel_running, low),
+                channel(FINISHED, R.string.channel_finished, low),
+                channel(
+                    FAILED,
+                    R.string.channel_failed,
+                    NotificationManagerCompat.IMPORTANCE_DEFAULT,
+                ),
             ),
         )
     }
 
-    // Low means without a sound. Nobody wants to hear one for each video of a playlist.
-    private fun channel(id: String, name: String) =
-        NotificationChannelCompat.Builder(id, NotificationManagerCompat.IMPORTANCE_LOW)
-            .setName(name)
-            .build()
+    private fun channel(id: String, @StringRes name: Int, importance: Int) =
+        NotificationChannelCompat.Builder(id, importance).setName(texts.getString(name)).build()
 
     fun showOngoing(tasks: List<Task>, progress: Map<String, Progress>) =
         show(ONGOING_ID, null, ongoing(tasks, progress))
@@ -135,12 +140,9 @@ class DownloadNotifications(
     fun showResult(task: Task) {
         if (!areResultsWanted()) return
         val texts = texts
-        val builder =
-            NotificationCompat.Builder(context, RESULTS)
-                .setSmallIcon(R.drawable.ic_stat_selkie)
-                .setContentTitle(task.title)
-                .setAutoCancel(true)
-        when (val state = task.state) {
+        val state = task.state
+        val builder = result(if (state is TaskState.Failed) FAILED else FINISHED, task.title)
+        when (state) {
             is TaskState.Completed -> {
                 val text =
                     if (state.missing == 0) texts.getString(R.string.download_finish_notification)
@@ -163,6 +165,8 @@ class DownloadNotifications(
                     .setContentText(title)
                     .setStyle(NotificationCompat.BigTextStyle().bigText(all))
                     .setContentIntent(openApp())
+                    .setGroup(FAILED)
+                    .setGroupAlertBehavior(NotificationCompat.GROUP_ALERT_SUMMARY)
                 when (task.remedy) {
                     Remedy.Retry,
                     Remedy.ShowDetails ->
@@ -184,18 +188,51 @@ class DownloadNotifications(
         }
         makeRoomForResult()
         show(RESULT_ID, task.id, builder.build())
+        if (state is TaskState.Failed) show(FAILURES_ID, null, failures(texts))
     }
+
+    private fun result(channel: String, title: String) =
+        NotificationCompat.Builder(context, channel)
+            .setSmallIcon(R.drawable.ic_stat_selkie)
+            .setContentTitle(title)
+            .setAutoCancel(true)
+
+    /**
+     * Stands above all failures and makes the sound for them, but only when it is new. A playlist
+     * can fail thirty times in a row.
+     *
+     * If they were only silent, older versions of Android would not put them together, and each
+     * would have a row of its own.
+     */
+    private fun failures(texts: Context): Notification =
+        result(FAILED, texts.getString(R.string.channel_failed))
+            .setContentIntent(openApp())
+            .setGroup(FAILED)
+            .setGroupSummary(true)
+            .setOnlyAlertOnce(true)
+            // Android 7 has no channels.
+            .setDefaults(NotificationCompat.DEFAULT_SOUND)
+            .build()
 
     /** Android gives every app 50 places and ignores what comes after that. */
     private fun makeRoomForResult() {
-        manager.activeNotifications
-            .filter { it.id == RESULT_ID }
-            .sortedByDescending { it.postTime }
-            .drop(MAX_RESULTS - 1)
-            .forEach { manager.cancel(it.tag, it.id) }
+        val results = manager.activeNotifications.filter { it.id == RESULT_ID }
+        hideResults(
+            results.sortedByDescending { it.postTime }.drop(MAX_RESULTS - 1).map { it.tag },
+        )
     }
 
-    fun hideResult(taskId: String) = manager.cancel(taskId, RESULT_ID)
+    /**
+     * Takes all of them at once. Android needs a moment to remove each, so one after the other
+     * would always find some that are still there.
+     */
+    fun hideResults(taskIds: Collection<String>) {
+        if (taskIds.isEmpty()) return
+        taskIds.forEach { manager.cancel(it, RESULT_ID) }
+        val others = manager.activeNotifications.filter { it.id == RESULT_ID && it.tag !in taskIds }
+        // Android only does this by itself when somebody opens or swipes away the last failure.
+        if (others.none { it.notification.group == FAILED }) manager.cancel(FAILURES_ID)
+    }
 
     // Showing nothing is right if there is no permission.
     @Suppress("MissingPermission")
@@ -234,9 +271,11 @@ class DownloadNotifications(
     companion object {
         const val ONGOING_ID = 1
         private const val RESULT_ID = 2
+        private const val FAILURES_ID = 3
         private const val MAX_RESULTS = 20
         private const val RUNNING = "running"
-        private const val RESULTS = "results"
+        private const val FINISHED = "finished"
+        private const val FAILED = "failed"
         private const val FLAGS = PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
 
         private val percentFormat: NumberFormat

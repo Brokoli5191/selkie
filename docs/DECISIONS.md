@@ -28,7 +28,7 @@ One line per decision that the task left open. Newest milestone last.
 - A playlist entry is downloaded through its own link if it has one, otherwise through the playlist and its position.
 - The feed of a podcast has the titles, and its links lead to bare files. Selkie takes the title from the playlist if yt-dlp would do so as well (`url_transparent`).
 - A shared link that turns out to be a playlist downloads nothing and says so, instead of fetching a whole channel by accident.
-- There are two notification channels, one for running downloads and one for results. Both are silent, because nobody wants a sound for each video of a playlist.
+- There are three notification channels, for running, finished and failed downloads. Only a failure makes a sound, and only as long as no other failure is there, because a playlist can fail thirty times in a row. The sound comes from a heading above all failures. If the next ones were only silent, older versions of Android would not put them together.
 - Tasks that ran when the app was closed come back as "interrupted" with a button to go on. They do not start by themselves, because the app may have been closed on purpose.
 - Whether the phone decodes AV1 is asked when it matters and no longer stored as a setting.
 - `accompanist-permissions` stayed until the redesign. Since then, Android's own calls do the same in a few lines.

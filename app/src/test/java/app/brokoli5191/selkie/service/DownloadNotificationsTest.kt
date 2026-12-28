@@ -17,8 +17,10 @@ import app.brokoli5191.selkie.download.Task
 import app.brokoli5191.selkie.download.TaskState
 import app.brokoli5191.selkie.errors.ErrorCategory
 import java.io.File
+import java.time.Duration
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotEquals
+import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -27,6 +29,7 @@ import org.junit.rules.TemporaryFolder
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows.shadowOf
+import org.robolectric.shadows.ShadowSystemClock
 
 @RunWith(RobolectricTestRunner::class)
 class DownloadNotificationsTest {
@@ -43,13 +46,28 @@ class DownloadNotificationsTest {
     private fun ongoing(vararg tasks: Task, progress: Map<String, Progress> = emptyMap()) =
         notifications.ongoing(tasks.asList(), progress)
 
+    /** Without what stands above the failures. */
+    private val results
+        get() = manager.allNotifications.filterNot { it.isHeading }
+
+    private val heading
+        get() = manager.allNotifications.singleOrNull { it.isHeading }
+
+    private val Notification.isHeading
+        get() = flags and Notification.FLAG_GROUP_SUMMARY != 0
+
     @Test
-    fun `makes no sound`() {
+    fun `only failures make a sound`() {
         notifications.createChannels()
 
-        val channels = manager.notificationChannels
-        assertEquals(2, channels.size)
-        assertTrue(channels.all { it.importance == NotificationManager.IMPORTANCE_LOW })
+        assertEquals(
+            mapOf(
+                "Running downloads" to NotificationManager.IMPORTANCE_LOW,
+                "Finished downloads" to NotificationManager.IMPORTANCE_LOW,
+                "Failed downloads" to NotificationManager.IMPORTANCE_DEFAULT,
+            ),
+            manager.notificationChannels.associate { it.name to it.importance },
+        )
     }
 
     @Test
@@ -57,10 +75,54 @@ class DownloadNotificationsTest {
         notifications.createChannels()
         notifications.showOngoing(listOf(downloading), emptyMap())
         notifications.showResult(failed)
+        notifications.showResult(video("Puffins", TaskState.Completed(emptyList())))
 
-        val channels = manager.notificationChannels.map { it.id }
-        assertEquals(2, manager.size())
-        assertTrue(manager.allNotifications.all { it.channelId in channels })
+        val names = manager.notificationChannels.associate { it.id to it.name }
+        assertEquals(
+            mapOf(
+                "Otters" to setOf("Running downloads", "Failed downloads"),
+                "Failed downloads" to setOf("Failed downloads"),
+                "Puffins" to setOf("Finished downloads"),
+            ),
+            manager.allNotifications.groupBy({ it.title }, { names[it.channelId] }).mapValues {
+                it.value.toSet()
+            },
+        )
+    }
+
+    @Test
+    fun `a playlist that fails is heard once`() {
+        notifications.showResult(failed)
+        notifications.showResult(video("Puffins", failed.state))
+
+        val group = heading?.group
+        assertEquals(listOf(group, group), results.map { it.group })
+        // Only the heading can be heard, and nobody hears what changes in it later.
+        assertTrue(results.all { it.groupAlertBehavior == Notification.GROUP_ALERT_SUMMARY })
+        assertTrue(heading!!.flags and Notification.FLAG_ONLY_ALERT_ONCE != 0)
+    }
+
+    @Test
+    fun `the next failure is heard again as soon as nothing is left of the others`() {
+        val other = video("Puffins", failed.state)
+        notifications.showResult(failed)
+        notifications.showResult(other)
+
+        notifications.hideResults(listOf(failed.id))
+        assertNotNull(heading)
+
+        notifications.hideResults(listOf(other.id))
+        assertNull(heading)
+    }
+
+    @Test
+    fun `a failure that makes room for others takes its heading along`() {
+        notifications.showResult(failed)
+        ShadowSystemClock.advanceBy(Duration.ofSeconds(1))
+        repeat(20) { notifications.showResult(video("$it", TaskState.Completed(emptyList()))) }
+
+        assertEquals(20, results.size)
+        assertNull(heading)
     }
 
     @Test
@@ -170,15 +232,13 @@ class DownloadNotificationsTest {
         notifications.showResult(other)
 
         val (first, second) =
-            manager.allNotifications.map {
-                shadowOf(it.actions.single().actionIntent).savedIntent.data
-            }
+            results.map { shadowOf(it.actions.single().actionIntent).savedIntent.data }
         assertNotEquals(first, second)
     }
 
     private fun resultOf(task: Task): Notification {
         notifications.showResult(task)
-        return manager.allNotifications.single().also { notifications.hideResult(task.id) }
+        return results.single().also { notifications.hideResults(listOf(task.id)) }
     }
 
     private fun failed(category: ErrorCategory) =
@@ -238,6 +298,7 @@ class DownloadNotificationsTest {
         areResultsWanted = false
 
         notifications.showResult(failed)
+        notifications.showResult(video("Puffins", TaskState.Completed(emptyList())))
         assertEquals(0, manager.size())
 
         notifications.showOngoing(listOf(downloading), emptyMap())
@@ -260,9 +321,9 @@ class DownloadNotificationsTest {
         notifications.showResult(failed)
         notifications.showResult(other)
 
-        notifications.hideResult(failed.id)
+        notifications.hideResults(listOf(failed.id))
 
-        assertEquals("Puffins", manager.allNotifications.single().title)
+        assertEquals("Puffins", results.single().title)
         assertNull(manager.getNotification(DownloadNotifications.ONGOING_ID))
     }
 

@@ -21,12 +21,12 @@ class TaskActionReceiver : BroadcastReceiver(), KoinComponent {
         when (intent.action) {
             ACTION_CANCEL -> downloader.cancel(taskId)
             ACTION_RETRY -> {
-                notifications.hideResult(taskId)
+                notifications.hideResults(listOf(taskId))
                 downloader.restart(taskId)
             }
 
             ACTION_UPDATE -> {
-                notifications.hideResult(taskId)
+                notifications.hideResults(listOf(taskId))
                 downloader.updateAndRestart(taskId)
             }
         }

@@ -246,6 +246,17 @@ class QueueObserverTest {
     }
 
     @Test
+    fun `nothing is left of failures that start again together`() {
+        startApp()
+        val tasks = List(3) { queue.add(video("Otters $it")).also { queue.fail(it) } }
+
+        queue.downloader.restartAll(tasks)
+        queue.settle()
+
+        assertEquals(0, manager.size())
+    }
+
+    @Test
     fun `removing a download from the list takes the notification away`() {
         startApp()
         val task = queue.add(video())
