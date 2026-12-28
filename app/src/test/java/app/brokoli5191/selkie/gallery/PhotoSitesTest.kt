@@ -193,6 +193,33 @@ class PhotoSitesTest {
         assertFalse(hasLeft("https://www.instagram.com/p/BoHk1haB5tM/", "generic"))
     }
 
+    /** The links are real forms that FxTwitter explains. gallery-dl knows only the last ones. */
+    @Test
+    fun `gallery-dl gets the address on X`() {
+        val post = "https://x.com/mira/status/20"
+        for (url in
+            listOf(
+                "https://d.fxtwitter.com/mira/status/20",
+                "https://i.fixupx.com/mira/status/20",
+                "https://fxtwitter.com/mira/status/20/de",
+                "https://fxtwitter.com/mira/status/20.jpg",
+                "https://vxtwitter.com/mira/status/20?s=46",
+                "https://x.com/mira/status/20/analytics",
+                post,
+            )) {
+            assertEquals(url, post, PhotoSites.addressOfPost(url))
+        }
+        for (url in
+            listOf(
+                "$post/photo/1",
+                "https://twitter.com/i/web/status/20",
+                "https://mobile.twitter.com/mira/status/20/video/1?s=46",
+                "https://x.com/mira/media",
+            )) {
+            assertEquals(url, PhotoSites.addressOfPost(url))
+        }
+    }
+
     @Test
     fun `on VK a post can lie above another page`() {
         fun address(url: String) = PhotoSites.addressOfPost(url)

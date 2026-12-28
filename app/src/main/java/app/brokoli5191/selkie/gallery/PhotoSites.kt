@@ -3,6 +3,7 @@ package app.brokoli5191.selkie.gallery
 import app.brokoli5191.selkie.links.X_MIRRORS
 import app.brokoli5191.selkie.links.forDisplay
 import app.brokoli5191.selkie.links.host
+import app.brokoli5191.selkie.links.withoutMirror
 
 /**
  * Knows where there are pictures. yt-dlp looks only for videos and music, and of a post with
@@ -67,11 +68,13 @@ object PhotoSites {
     fun hasPicturesWithMusic(url: String): Boolean = url.isOn(setOf("tiktok.com", "tiktokv.com"))
 
     /**
+     * The address under which gallery-dl finds the post behind [url].
+     *
      * VK opens posts and pictures above another page, such as `vk.com/somebody?w=wall1_2`.
-     * gallery-dl only sees the page behind them and would take all pictures of that person. This is
-     * the address of what lies above, and [url] itself everywhere else.
+     * gallery-dl only sees the page behind them and would take all pictures of that person.
      */
-    fun addressOfPost(url: String): String = url.replace(ABOVE_A_PAGE, "$1/$2")
+    fun addressOfPost(url: String): String =
+        url.withoutMirror.replace(BEHIND_A_POST, "$1").replace(ABOVE_A_PAGE, "$1/$2")
 
     private fun String.isOn(hosts: Set<String>): Boolean {
         val host = host.lowercase()
@@ -109,6 +112,13 @@ object PhotoSites {
         Regex(
             """^[^/?#]+/[^?#]+\.(?:jpe?g|png|webp|gif|avif|heic|bmp)(?:[?#:].*)?$""",
             RegexOption.IGNORE_CASE,
+        )
+
+    // The mirrors take more than X does: a language, the ending of a picture. gallery-dl knows only
+    // the number of a picture there.
+    private val BEHIND_A_POST =
+        Regex(
+            """^(https?://(?:\w+\.)?(?:x|twitter)\.com/.+/status/\d+)(?!\d|/(?:photo|video)/).+$""",
         )
 
     // What lies above a post or an album is a part of it.
