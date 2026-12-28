@@ -96,6 +96,8 @@ One line per decision that the task left open. Newest milestone last.
 - `LoadingIndicator`, bottom sheets and tooltips are still experimental in Material 3 1.5.0. Each has one wrapper in `ui/component/experimental`. `MaterialShapes` is not used.
 - New strings go into one file for each area, such as `strings_appearance.xml`.
 - Screenshot tests draw their sample pictures themselves, so no picture in the repository belongs to somebody else.
+- The picture at the top of the READMEs is drawn by `ReadmeScreenshots` as well, out of the icon and three of the screenshots below it. It never shows an old state of the app that way.
+- The badges in the READMEs come from shields.io. Versions are read out of `gradle/libs.versions.toml` on `main`, so nobody has to remember them. The building instructions are in `CONTRIBUTING.md`, because whoever wants the app does not need them.
 
 ## Milestone 6: redesign
 

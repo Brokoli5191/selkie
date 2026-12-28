@@ -41,15 +41,16 @@ abstract class PictureTest {
      * Takes a picture of what is in view now, with everything that lies on top of it.
      *
      * @param path of the picture, beginning at the folder of this module
+     * @param scale how large it is, compared with the screen
      */
     @OptIn(ExperimentalRoborazziApi::class)
-    protected fun takePicture(path: String) {
+    protected fun takePicture(path: String, scale: Double = 2.0 / 3) {
         compose.waitForIdle()
         captureScreenRoboImage(
             filePath = path,
             roborazziOptions =
                 RoborazziOptions(
-                    recordOptions = RoborazziOptions.RecordOptions(resizeScale = 2.0 / 3),
+                    recordOptions = RoborazziOptions.RecordOptions(resizeScale = scale),
                 ),
         )
     }

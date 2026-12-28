@@ -12,6 +12,17 @@ Selkie is a spare-time project. Bug reports and pull requests are welcome, answe
 - Tap the failed download and then "Copy report". That has the versions and the log in it.
 - Do not post cookies, passwords or links to private content.
 
+## Building
+
+You need JDK 21 and the Android SDK with platform 37.1.
+
+```sh
+./gradlew :app:assembleGenericDebug
+```
+
+The APKs are in `app/build/outputs/apk`. [CLAUDE.md](CLAUDE.md) has the other commands and a map of the
+code, and [docs/DECISIONS.md](docs/DECISIONS.md) says why something is the way it is.
+
 ## Pull requests
 
 - Open an issue first if the change is larger than a bug fix.
