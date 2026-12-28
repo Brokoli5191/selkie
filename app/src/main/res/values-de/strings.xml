@@ -92,4 +92,6 @@
     <string name="allowed">Erlaubt</string>
     <string name="not_allowed">In den Android-Einstellungen ausgeschaltet</string>
     <string name="list_separator">,\u0020</string>
+    <string name="close_sheet">Schließen</string>
+    <string name="switch_role">Schalter</string>
 </resources>

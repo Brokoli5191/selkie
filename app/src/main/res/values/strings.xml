@@ -1,4 +1,4 @@
-<resources>
+<resources xmlns:tools="http://schemas.android.com/tools">
     <string name="app_name" translatable="false">Selkie</string>
     <string name="selkie" translatable="false">Selkie</string>
     <string name="create_thumbnail">Save thumbnail</string>
@@ -100,4 +100,7 @@
     <string name="not_allowed">Turned off in Android\'s settings</string>
     <!-- Between the parts of a list in one line: Video, 84 MB -->
     <string name="list_separator">,\u0020</string>
+    <!-- These two replace texts of Jetpack Compose that only TalkBack reads. Its German ones say "Tabelle schließen" and "Wechseln". -->
+    <string name="close_sheet" tools:ignore="UnusedResources" tools:override="true">Close sheet</string>
+    <string name="switch_role" tools:ignore="UnusedResources" tools:override="true">Switch</string>
 </resources>

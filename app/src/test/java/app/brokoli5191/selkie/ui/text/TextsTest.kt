@@ -1,5 +1,8 @@
 package app.brokoli5191.selkie.ui.text
 
+import android.app.Application
+import androidx.compose.ui.R as LibraryR
+import androidx.test.core.app.ApplicationProvider
 import app.brokoli5191.selkie.download.DownloadPreferences
 import app.brokoli5191.selkie.download.MediaInfo
 import app.brokoli5191.selkie.download.MediaStream
@@ -11,6 +14,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
 
 @RunWith(RobolectricTestRunner::class)
 class TextsTest {
@@ -104,6 +108,16 @@ class TextsTest {
             "Unterbrochen bei 40 %",
             TaskState.Canceled(fraction = 0.4f, isInterrupted = true),
         )
+    }
+
+    // Jetpack Compose says "Tabelle schließen" and "Wechseln", and TalkBack reads that out loud.
+    @Test
+    @Config(qualifiers = "de-rAT")
+    fun `TalkBack knows what a sheet and a switch are called in German`() {
+        val app = ApplicationProvider.getApplicationContext<Application>()
+
+        assertEquals("Schließen", app.getString(LibraryR.string.close_sheet))
+        assertEquals("Schalter", app.getString(LibraryR.string.switch_role))
     }
 
     @Test
