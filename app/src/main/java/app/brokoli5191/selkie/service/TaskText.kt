@@ -1,6 +1,7 @@
 package app.brokoli5191.selkie.service
 
 import android.content.Context
+import android.text.format.DateUtils
 import android.text.format.Formatter
 import android.view.View
 import androidx.annotation.StringRes
@@ -74,6 +75,9 @@ fun List<String>.joined(separator: String, isMirrored: Boolean): String =
 
 private const val ISOLATE = '\u2068'
 private const val END_OF_ISOLATE = '\u2069'
+
+/** The length of a video as players write it, for example "1:12:40". */
+fun Int.toLengthText(): String = DateUtils.formatElapsedTime(toLong()).removePrefix("0")
 
 /** For example "12 MB". No line ends between the number and its unit. */
 fun Long.toSizeText(context: Context): String =

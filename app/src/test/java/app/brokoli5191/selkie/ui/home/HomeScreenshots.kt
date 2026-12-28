@@ -116,7 +116,10 @@ class HomeScreenshots(look: Look) : ScreenshotTest(look) {
     }
 
     @Test
-    fun recording() = home("recording", listOf(Samples.recording), Samples.done, progress = null)
+    fun recording() {
+        val amount = Progress(secondsRecorded = 5025, bytesRecorded = 1_200_000_000)
+        home("recording", listOf(Samples.recording), Samples.done, progress = amount)
+    }
 
     @Test
     fun interruptedRecording() {

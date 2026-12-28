@@ -7,6 +7,9 @@ data class Progress(
     val fraction: Float? = null,
     val bytesPerSecond: Long? = null,
     val secondsLeft: Int? = null,
+    /** What there is of a live stream. Nobody knows how much of it is still to come. */
+    val secondsRecorded: Int? = null,
+    val bytesRecorded: Long? = null,
 ) {
     enum class Stage {
         Downloading,
@@ -174,6 +177,7 @@ class ProgressTracker(private val clips: List<Int> = emptyList()) {
     private var clipSeconds = 0f
     private var isClipFinished = false
 
+    private var isLive = false
     private var latest = Progress()
 
     /** Has to be called whenever the download of a new medium begins. */
@@ -189,6 +193,7 @@ class ProgressTracker(private val clips: List<Int> = emptyList()) {
         isClipFinished = false
         position = media.position
         count = media.count
+        isLive = media.info.isLive
         streams = weigh(media.info.streams)
         aria2cStreams.clear()
         isInPieces = false
@@ -277,7 +282,11 @@ class ProgressTracker(private val clips: List<Int> = emptyList()) {
     }
 
     private fun played(seconds: Float): Progress? =
-        if (latest.stage == Progress.Stage.Processing) null else inClips(seconds)
+        when {
+            latest.stage == Progress.Stage.Processing -> null
+            isLive -> Progress(secondsRecorded = seconds.toInt())
+            else -> inClips(seconds)
+        }
 
     private fun inClips(seconds: Float): Progress? {
         val total = clips.sum()

@@ -80,7 +80,10 @@ class DownloadNotifications(
                 .setRequestPromotedOngoing(running.isNotEmpty())
         if (running.isNotEmpty()) {
             builder.setProgress(100, fraction.toPercent(), fraction == null)
-            fraction?.let { builder.setShortCriticalText(percentFormat.format(it)) }
+            val recorded = running.singleOrNull()?.let { progress[it.id]?.secondsRecorded }
+            (recorded?.toLengthText() ?: fraction?.let(percentFormat::format))?.let(
+                builder::setShortCriticalText,
+            )
         }
         if (running.isEmpty() && active.any { it.state.isWaitingForWifi }) {
             builder.addAction(0, texts.getString(R.string.use_mobile_data), useMobileData())
@@ -127,14 +130,19 @@ class DownloadNotifications(
         progress?.stage?.text?.let {
             return texts.getString(it)
         }
-        return listOfNotNull(
+        val numbers =
+            listOfNotNull(
+                progress?.secondsRecorded?.toLengthText(),
+                progress?.bytesRecorded?.toSizeText(texts),
                 progress?.fraction?.let(percentFormat::format),
                 progress?.bytesPerSecond?.let {
                     texts.getString(R.string.speed, it.toSizeText(texts))
                 },
             )
-            .joined(texts)
-            .ifEmpty { texts.getString(task.downloadingText) }
+        // A percentage speaks for itself, a time does not.
+        val needsWord = numbers.isEmpty() || task.recording != null
+        val word = texts.getString(task.downloadingText).takeIf { needsWord }
+        return (listOfNotNull(word) + numbers).joined(texts)
     }
 
     fun showResult(task: Task) {

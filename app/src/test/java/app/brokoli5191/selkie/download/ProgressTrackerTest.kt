@@ -147,6 +147,28 @@ class ProgressTrackerTest {
     }
 
     @Test
+    fun `a live stream only says how much there is of it`() {
+        val live = single.copy(isLive = true)
+        val tracker = ProgressTracker().apply { begin(AnnouncedMedia(live)) }
+
+        assertEquals(Progress(secondsRecorded = 5), tracker.update(played(5)))
+        // ffmpeg says so twice a second.
+        assertNull(tracker.update(played(5)))
+        assertEquals(Progress(secondsRecorded = 6), tracker.update(played(6)))
+
+        // Whatever ffmpeg does with the file afterwards is no recording.
+        tracker.updateAll(finished("c"), processing("FixupM3u8"))
+        assertNull(tracker.update(played(2)))
+    }
+
+    @Test
+    fun `nobody wants to know how much ffmpeg has written of any other video`() {
+        val tracker = ProgressTracker().apply { begin(AnnouncedMedia(single)) }
+
+        assertNull(tracker.update(played(5)))
+    }
+
+    @Test
     fun `a clip in fragments moves with them`() {
         val tracker = ProgressTracker(clips = listOf(10)).apply { begin(AnnouncedMedia(merged)) }
 

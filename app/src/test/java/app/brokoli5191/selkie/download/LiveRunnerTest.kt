@@ -61,6 +61,10 @@ class LiveRunnerTest {
             delay(duration)
         }
 
+        fun say(progress: Progress) = updates.progress(progress)
+
+        fun say(secondsRecorded: Int) = say(Progress(secondsRecorded = secondsRecorded))
+
         suspend fun finish(): TaskRunner.Result {
             File(staging.parts, "Stream.mp4.part").delete()
             File(staging.media, "Stream.mp4").writeText("part $number")
@@ -71,37 +75,43 @@ class LiveRunnerTest {
         }
     }
 
+    private lateinit var play: suspend Part.() -> TaskRunner.Result
+    private val media =
+        object : TaskRunner {
+            override suspend fun run(task: Task, updates: TaskRunner.Updates): TaskRunner.Result {
+                begun += task
+                return Part(begun.size, updates).play()
+            }
+
+            override suspend fun cleanUp(task: Task) = Unit
+        }
+
+    /** The same one until the app is closed. */
+    private var runner: LiveRunner? = null
+
+    private fun TestScope.newRunner(): LiveRunner {
+        val runtime = PythonRuntime(File("/lib"), File("/packages"), File("/yt-dlp"), File("/tmp"))
+        val remember: Remember = { _, info, files, _ -> history += info to files }
+        return LiveRunner(
+            media,
+            Recordings(ffmpeg, runtime, prepare = {}),
+            library,
+            logs,
+            { isOnline },
+            remember,
+            testTimeSource,
+        )
+    }
+
     /** Runs [task] with a program that does the same as [play] each time that it is started. */
     private suspend fun TestScope.runStream(
         task: Task = task(),
         play: suspend Part.() -> TaskRunner.Result,
     ): TaskRunner.Result {
         staging
-        val media =
-            object : TaskRunner {
-                override suspend fun run(
-                    task: Task,
-                    updates: TaskRunner.Updates,
-                ): TaskRunner.Result {
-                    begun += task
-                    return Part(begun.size, updates).play()
-                }
-
-                override suspend fun cleanUp(task: Task) = Unit
-            }
-        val runtime = PythonRuntime(File("/lib"), File("/packages"), File("/yt-dlp"), File("/tmp"))
-        val remember: Remember = { _, info, files, _ -> history += info to files }
-        val recordings = Recordings(ffmpeg, runtime, prepare = {})
-        return LiveRunner(
-                media,
-                recordings,
-                library,
-                logs,
-                { isOnline },
-                remember,
-                testTimeSource,
-            )
-            .run(task, updates)
+        this@LiveRunnerTest.play = play
+        val runner = runner ?: newRunner().also { runner = it }
+        return runner.run(task, updates)
     }
 
     private val stream = MediaInfo(id = "x1", title = "Stream", isLive = true)
@@ -239,6 +249,72 @@ class LiveRunnerTest {
 
         val files = mapOf("Stream.mp4" to "part 1", "Stream (1).mp4" to "part 2")
         assertEquals(files, result.saved())
+    }
+
+    private val lengths
+        get() = updates.progress.map { it.secondsRecorded }
+
+    @Test
+    fun `a recording says how much there is and not how far it is`() = runTest {
+        runStream {
+            record(1.minutes)
+            say(60)
+            // The stream is over, and its file is complete.
+            say(Progress(fraction = 1f))
+            finish()
+        }
+
+        val amount = Progress(secondsRecorded = 60, bytesRecorded = PART)
+        assertEquals(listOf(Progress(), amount, amount), updates.progress)
+    }
+
+    @Test
+    fun `all parts of a stream count`() = runTest {
+        runStream {
+            record(1.minutes)
+            say(60)
+            if (number < 3) broken else finish()
+        }
+
+        // In between it waits, and in the end the videos are made.
+        assertEquals(listOf(null, 60, null, 60, 120, null, 120, 180, null), lengths)
+        assertEquals(3 * PART, updates.progress.last { it.bytesRecorded != null }.bytesRecorded)
+    }
+
+    @Test
+    fun `what has left no file does not count`() = runTest {
+        runStream {
+            begin()
+            say(10)
+            if (number == 1) broken else finish()
+        }
+
+        assertEquals(listOf(null, 10, null, null, 10), lengths)
+    }
+
+    @Test
+    fun `the length goes on after a break and begins anew after the app was closed`() = runTest {
+        isOnline = false
+        suspend fun recordAgain() =
+            runStream(task(Task.Recording.Running)) {
+                record(1.minutes)
+                say(60)
+                broken
+            }
+
+        recordAgain()
+        recordAgain()
+        assertEquals(
+            Progress(secondsRecorded = 120, bytesRecorded = 2 * PART),
+            updates.progress.last(),
+        )
+
+        runner = null
+        recordAgain()
+        assertEquals(
+            Progress(secondsRecorded = 60, bytesRecorded = 3 * PART),
+            updates.progress.last(),
+        )
     }
 
     @Test
@@ -416,5 +492,10 @@ class LiveRunnerTest {
             }
 
         assertEquals("no such program", exception.message)
+    }
+
+    private companion object {
+        /** The size of every file that has "part 1" or the like in it. */
+        const val PART = 6L
     }
 }

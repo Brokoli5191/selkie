@@ -222,6 +222,28 @@ class RealLiveTest {
     }
 
     @Test
+    fun `everybody sees how long a recording is while it goes on`() = runBlocking {
+        val recording = async(Dispatchers.IO) { record() }
+        fun lengths() = updates.progress.mapNotNull { it.secondsRecorded }
+        recording.waitUntil("the length of the first part") { lengths().any { it >= 5 } }
+
+        state = State.Unreachable
+        recording.waitUntil("its end") {
+            library.staging("1", hidden = false).recordings.isNotEmpty()
+        }
+        val first = lengths().last()
+        state = State.Live
+        recording.waitUntil("the length of both") { lengths().last() >= first + 5 }
+        state = State.Ended
+
+        val seconds = recording.files().sumOf { it.pictures() } / 10
+        val lengths = lengths()
+        assertEquals("It never goes back", lengths.sorted(), lengths)
+        // ffmpeg says it once a second, and the end of the first part is missing.
+        assertTrue("$lengths of $seconds s", lengths.last() in seconds - 5..seconds)
+    }
+
+    @Test
     fun `a stream that is not there any more is over`() = runBlocking {
         val recording = async(Dispatchers.IO) { record() }
         recording.waitUntil("the recording") { sent.size >= 5 }

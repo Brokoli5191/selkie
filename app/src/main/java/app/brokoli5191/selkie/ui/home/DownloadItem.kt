@@ -14,6 +14,7 @@ import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -57,6 +58,7 @@ import app.brokoli5191.selkie.ui.component.picture
 import app.brokoli5191.selkie.ui.component.smallPictureWidth
 import app.brokoli5191.selkie.ui.details.icon
 import app.brokoli5191.selkie.ui.details.kind
+import app.brokoli5191.selkie.ui.text.lengthText
 import app.brokoli5191.selkie.ui.text.percentText
 import app.brokoli5191.selkie.ui.text.sizeText
 import app.brokoli5191.selkie.ui.text.status
@@ -335,21 +337,26 @@ private fun RunningDownload(
     }
 }
 
-/** The percentage of a single download is the most important number on the whole screen. */
+/**
+ * The percentage of a single download is the most important number on the whole screen. A live
+ * stream has none, but it has a length.
+ */
 @Composable
 private fun RunningStatus(task: Task, isLarge: Boolean, progress: () -> Progress?) {
     val current = remember(task.state) { LastProgress() }.update(progress())
     val fraction = current?.fraction
     val stage = current?.stage?.text
+    val recorded = current?.secondsRecorded?.let(::lengthText)
+    val number = recorded ?: fraction?.let { percentText(it) }
     FlowRow(
         modifier = Modifier.fillMaxWidth().padding(top = 6.dp),
         horizontalArrangement = Arrangement.SpaceBetween,
         itemVerticalAlignment = Alignment.Bottom,
     ) {
-        if (fraction != null && stage == null) {
+        if (number != null && stage == null) {
             val typography = MaterialTheme.typography
             Text(
-                text = percentText(fraction),
+                text = number,
                 // Of several numbers, none is more important than the others.
                 style =
                     if (isLarge) typography.displaySmallEmphasized.counting()
@@ -363,9 +370,12 @@ private fun RunningStatus(task: Task, isLarge: Boolean, progress: () -> Progress
             )
         }
         Column(
-            modifier = Modifier.padding(bottom = 4.dp),
+            // It stays on the right as well if large text leaves no room for it beside the number.
+            modifier = Modifier.weight(1f).width(IntrinsicSize.Max).padding(bottom = 4.dp),
             horizontalAlignment = Alignment.End,
         ) {
+            if (recorded != null) Fact(task.status())
+            current?.bytesRecorded?.let { Fact(sizeText(it)) }
             current?.bytesPerSecond?.let { Fact(stringResource(R.string.speed, sizeText(it))) }
             current?.secondsLeft?.let { Fact(stringResource(R.string.time_left, timeText(it))) }
         }

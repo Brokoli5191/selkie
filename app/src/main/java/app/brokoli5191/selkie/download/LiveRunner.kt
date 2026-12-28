@@ -6,6 +6,7 @@ import app.brokoli5191.selkie.media.MediaType
 import app.brokoli5191.selkie.media.changesSound
 import app.brokoli5191.selkie.storage.MediaLibrary
 import app.brokoli5191.selkie.storage.files
+import java.util.concurrent.ConcurrentHashMap
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
 import kotlin.time.TimeMark
@@ -33,6 +34,11 @@ class LiveRunner(
     private val remember: Remember,
     private val time: TimeSource = TimeSource.Monotonic,
 ) : TaskRunner by media {
+    /**
+     * How long the recording of each task is so far, in seconds. The programs say that while they
+     * write, and nobody asks the files for it, so it begins anew after the app was closed.
+     */
+    private val lengths = ConcurrentHashMap<String, Int>()
 
     override suspend fun run(task: Task, updates: TaskRunner.Updates): TaskRunner.Result {
         val stream = Stream(task, updates)
@@ -52,7 +58,7 @@ class LiveRunner(
         var lastSeen = time.markNow()
         var pause = PAUSE
         while (true) {
-            stream.begin = null
+            stream.beginPart()
             val result =
                 try {
                     media.run(stream.task, stream)
@@ -125,7 +131,10 @@ class LiveRunner(
             get() = task.recording != null
 
         /** When yt-dlp has begun with the latest part. */
-        var begin: TimeMark? = null
+        private var begin: TimeMark? = null
+
+        /** What there was before that. */
+        private var secondsBefore = 0
 
         val wasWorthIt: Boolean
             get() = begin?.let { it.elapsedNow() >= WORTH_IT } == true
@@ -144,13 +153,19 @@ class LiveRunner(
         val isEmpty: Boolean
             get() = staging.recordings.isEmpty()
 
+        fun beginPart() {
+            begin = null
+            if (isEmpty) lengths -= task.id
+            secondsBefore = lengths[task.id] ?: 0
+        }
+
         override fun found(info: MediaInfo, images: List<PostPart>?) {
             begin = time.markNow()
             val recording = if (info.isLive) Task.Recording.Running else null
             task = task.copy(info = info, recording = recording)
             updates.found(info, images)
             // It is not waiting any more.
-            if (info.isLive) updates.progress(Progress())
+            if (info.isLive) progress(Progress())
         }
 
         /**
@@ -158,9 +173,20 @@ class LiveRunner(
          * has tags and everything else that somebody wants. But it does not care about the sound.
          */
         override fun progress(progress: Progress) {
-            updates.progress(progress)
+            val isRecording = isLive && progress.stage == Progress.Stage.Downloading
+            updates.progress(if (isRecording) progress.ofAllParts() else progress)
             val isOver = isLive && progress.stage == Progress.Stage.Processing
             if (isOver && staging.parts.files().any { it.changesSound() }) throw SoundHasChanged()
+        }
+
+        /** The programs only know their own part, and only that is complete when they say so. */
+        private fun Progress.ofAllParts(): Progress {
+            secondsRecorded?.let { lengths[task.id] = secondsBefore + it }
+            return copy(
+                fraction = null,
+                secondsRecorded = lengths[task.id]?.takeIf { it > 0 },
+                bytesRecorded = staging.size.takeIf { it > 0 },
+            )
         }
 
         /** Returns whether there is something new. */

@@ -3,7 +3,6 @@ package app.brokoli5191.selkie.ui.text
 import android.icu.text.MeasureFormat
 import android.icu.util.Measure
 import android.icu.util.MeasureUnit
-import android.text.format.DateUtils
 import androidx.annotation.StringRes
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.ReadOnlyComposable
@@ -22,6 +21,7 @@ import app.brokoli5191.selkie.media.MediaType
 import app.brokoli5191.selkie.service.downloadingText
 import app.brokoli5191.selkie.service.joined
 import app.brokoli5191.selkie.service.title
+import app.brokoli5191.selkie.service.toLengthText
 import app.brokoli5191.selkie.service.toSizeText
 import app.brokoli5191.selkie.service.updateText
 import java.text.NumberFormat
@@ -66,8 +66,7 @@ fun percentText(fraction: Float): String =
 fun sizeText(bytes: Long): String = bytes.toSizeText(LocalContext.current)
 
 /** The length of a video as players write it, for example "1:12:40". */
-fun lengthText(seconds: Int): String =
-    DateUtils.formatElapsedTime(seconds.toLong()).removePrefix("0")
+fun lengthText(seconds: Int): String = seconds.toLengthText()
 
 /** For example "2 min" or "1 hr, 20 min". Nobody needs the seconds if there are minutes. */
 @Composable

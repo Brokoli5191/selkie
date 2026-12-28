@@ -27,6 +27,10 @@ class Staging(val root: File) {
     /** What yt-dlp found out about the media, one JSON object per line. */
     val info = File(root, "info.jsonl")
 
+    /** How much there is of the media so far, in bytes. */
+    val size: Long
+        get() = (recordings + media + parts).flatMap(File::files).sumOf(File::length)
+
     private val folders = listOf(parts, media, images)
 
     fun create() {

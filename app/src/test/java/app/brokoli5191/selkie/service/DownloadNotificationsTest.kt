@@ -370,6 +370,24 @@ class DownloadNotificationsTest {
     }
 
     @Test
+    fun `a recording says how long and how large it is`() {
+        val recording = downloading.copy(recording = Task.Recording.Running)
+        fun ongoing(vararg progress: Pair<String, Progress>) =
+            ongoing(recording, progress = progress.toMap())
+
+        val hour =
+            ongoing(recording.id to Progress(secondsRecorded = 5025, bytesRecorded = 1_200_000_000))
+        assertEquals("Recording, 1:23:45, 1.2\u00A0GB", hour.text)
+        assertEquals("1:23:45", hour.shortCriticalText)
+
+        // Not every program says how long it is.
+        val radio =
+            ongoing(recording.id to Progress(bytesPerSecond = 16_000, bytesRecorded = 12_000_000))
+        assertEquals("Recording, 12\u00A0MB, 16\u00A0kB/s", radio.text)
+        assertNull(radio.shortCriticalText)
+    }
+
+    @Test
     fun `says what a download does while its progress is not known`() {
         val looking = video("Otters", TaskState.LookingUp)
         val merging = Progress(Progress.Stage.Processing)

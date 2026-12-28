@@ -12,7 +12,7 @@ class RecordedUpdates : TaskRunner.Updates {
     var images: List<PostPart>? = null
         private set
 
-    val progress = mutableListOf<Progress>()
+    val progress = CopyOnWriteArrayList<Progress>()
 
     override fun found(info: MediaInfo, images: List<PostPart>?) {
         found += info
