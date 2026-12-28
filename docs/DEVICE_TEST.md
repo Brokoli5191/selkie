@@ -109,7 +109,7 @@ the words of the program behind "Details".
 | [ ] | `https://www.youtube.com/watch?v=aaaaaaaaaaa` | Not available | Retry |
 | [ ] | `https://example.com` | Link not supported | Retry |
 | [ ] | `https://open.spotify.com/track/4uLU6hMCjMI75M1A2tKUQC` | Copy protection | Download, but it is off |
-| [ ] | Any link, with airplane mode turned on | Connection problem | Download, with "Retry" in the message |
+| [ ] | Any link, with airplane mode turned on | You are offline | Download, with "Retry" in the message |
 | [ ] | The link from item 4, after Settings > Updates > Remove gallery-dl | gallery-dl is not installed | Install |
 
 The other errors are hard to provoke. Their texts come from yt-dlp and gallery-dl and are covered by

@@ -55,6 +55,7 @@ import kotlin.math.roundToInt
  * Begins with the bare link and grows as soon as there is more to see.
  *
  * @param onFix does what helps against an error, null if the main button does that
+ * @param isOffline whether the answer failed because the phone has no connection
  * @param isSettingUp whether it takes longer than usual because of the first start
  */
 @Composable
@@ -63,6 +64,7 @@ internal fun LinkPreview(
     answer: Answer,
     onFix: ((Remedy) -> Unit)?,
     modifier: Modifier = Modifier,
+    isOffline: Boolean = false,
     isSettingUp: Boolean = false,
 ) {
     val motion = MaterialTheme.motionScheme
@@ -119,6 +121,7 @@ internal fun LinkPreview(
                         isNewest = shown.isNewest,
                         onFix = onFix,
                         modifier = Modifier.padding(top = 12.dp),
+                        isOffline = isOffline,
                     )
                 }
         }

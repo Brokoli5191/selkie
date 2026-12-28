@@ -319,4 +319,5 @@ Technology
 - Debug builds have the two languages that Android invents for tests, `en-XA` and `ar-XB`. They show texts that cannot be translated and pages that do not turn around before there is a translation.
 - Text begins at the edge where the language of the app begins, also an English title in an Arabic app. Logs and commands always begin at the left.
 - The parts of a list are set apart by invisible signs in languages that are read from right to left (`joined()`). Without them, the commas between English names would end up in the wrong place.
+- If the phone has no connection, the sheet says so and does not blame the website.
 - A screen reader says what is new on a page 150 ms after it has arrived. Compose reports movements up to 100 ms late, and two places that spoke at the same time were read twice.

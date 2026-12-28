@@ -86,9 +86,13 @@ data class SheetState(
      */
     fun expectedFailure(obstacle: TaskState.Reason?): Answer.Failed? =
         (answer as? Answer.Failed)?.takeUnless {
-            kind == DownloadKind.Command ||
-                obstacle == TaskState.Reason.Offline && it.error.category == ErrorCategory.Network
+            kind == DownloadKind.Command || isOffline(obstacle)
         }
+
+    /** Nobody could ask the website, because the phone itself has no connection. */
+    fun isOffline(obstacle: TaskState.Reason?): Boolean =
+        obstacle == TaskState.Reason.Offline &&
+            (answer as? Answer.Failed)?.error?.category == ErrorCategory.Network
 }
 
 /** What a website has to say about a link. */

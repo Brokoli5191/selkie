@@ -33,6 +33,8 @@
     <string name="download_started">Download started</string>
     <string name="already_saved">You already have this</string>
     <string name="downloads_wait_for_wifi">Downloads wait for Wi-Fi.</string>
+    <string name="offline">You are offline</string>
+    <string name="offline_desc">The download starts as soon as you have a connection.</string>
     <string name="storage_permission_missing">Selkie is not allowed to save files.</string>
 
     <!-- The parts of a post. The numbers are for example "3 of 12". -->

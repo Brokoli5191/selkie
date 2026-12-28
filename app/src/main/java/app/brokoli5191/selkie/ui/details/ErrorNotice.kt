@@ -43,6 +43,8 @@ import app.brokoli5191.selkie.ui.theme.inset
  * @param isNewest whether this has happened with the newest version there is
  * @param onFix gets everything except [Remedy.ShowDetails]. Null if the main button of the screen
  *   does what helps, and then this only explains.
+ * @param isOffline whether the phone has no connection. Then the website is not to blame, and the
+ *   download can wait.
  */
 @Composable
 fun ErrorNotice(
@@ -51,16 +53,17 @@ fun ErrorNotice(
     isNewest: Boolean,
     onFix: ((Remedy) -> Unit)?,
     modifier: Modifier = Modifier,
+    isOffline: Boolean = false,
 ) {
     var showsMessage by rememberSaveable { mutableStateOf(false) }
     val remedy = error.remedy.takeIf { onFix != null }
     val isUnknown = remedy == Remedy.ShowDetails
     Notice(
-        text = error.advice(isNewest),
-        icon = error.icon,
+        text = if (isOffline) stringResource(R.string.offline_desc) else error.advice(isNewest),
+        icon = if (isOffline) R.drawable.ic_wifi_off else error.icon,
         modifier = modifier,
-        title = stringResource(error.title),
-        kind = error.kind,
+        title = stringResource(if (isOffline) R.string.offline else error.title),
+        kind = if (isOffline) NoticeKind.Hint else error.kind,
         action = remedy?.let { stringResource(it.label) },
         onAction = { if (isUnknown) showsMessage = true else remedy?.let { onFix?.invoke(it) } },
         // If nobody knows what is wrong, it can only be tried once more.

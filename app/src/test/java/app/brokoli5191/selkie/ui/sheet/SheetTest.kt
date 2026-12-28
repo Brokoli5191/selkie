@@ -264,6 +264,8 @@ class SheetTest {
     fun `without a connection the link can wait for one`() {
         obstacle = TaskState.Reason.Offline
         show(failed(ErrorCategory.Network))
+        compose.onNodeWithText("You are offline").assertExists()
+        compose.onNodeWithText("Connection problem").assertDoesNotExist()
         press("Retry")
         press("Download")
         assertEquals(listOf(Remedy.Retry), fixes)
@@ -279,6 +281,8 @@ class SheetTest {
         for (reason in listOf(null, TaskState.Reason.MobileData)) {
             obstacle = reason
             press("Retry")
+            compose.onNodeWithText("Connection problem").assertExists()
+            compose.onNodeWithText("You are offline").assertDoesNotExist()
             compose.onNodeWithText("Download").assertDoesNotExist()
         }
         assertEquals(1, downloads)

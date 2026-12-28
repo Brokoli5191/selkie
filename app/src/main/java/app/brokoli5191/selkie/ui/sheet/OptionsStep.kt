@@ -114,6 +114,7 @@ internal fun OptionsStep(
                 answer = state.answer,
                 // Otherwise the main button does it.
                 onFix = if (failure == null) actions::fix else null,
+                isOffline = state.isOffline(obstacle),
                 isSettingUp = isSettingUp,
             )
         }
