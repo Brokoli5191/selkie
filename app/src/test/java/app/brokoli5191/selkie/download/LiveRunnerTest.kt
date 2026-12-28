@@ -320,6 +320,23 @@ class LiveRunnerTest {
         assertTrue(history.isEmpty())
     }
 
+    // Otherwise the queue would download it again.
+    @Test
+    fun `whatever has been saved stays saved when the task is canceled`() = runTest {
+        var result: TaskRunner.Result? = null
+        val job = launch {
+            result = runStream {
+                begin(isLive = false)
+                withContext(NonCancellable) { delay(5.seconds) }
+                finish()
+            }
+        }
+        delay(2.seconds)
+        job.cancelAndJoin()
+
+        assertEquals(mapOf("Stream.mp4" to "part 1"), result!!.saved())
+    }
+
     @Test
     fun `an exception does not count as the end of a recording`() {
         val exception =

@@ -7,6 +7,7 @@ import app.brokoli5191.selkie.storage.MediaLibrary
 import kotlin.time.Duration.Companion.seconds
 import kotlin.time.TimeMark
 import kotlin.time.TimeSource
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
@@ -65,20 +66,27 @@ class LiveRunner(
     private suspend fun untilStopped(
         updates: TaskRunner.Updates,
         work: suspend () -> TaskRunner.Result,
-    ): TaskRunner.Result? = coroutineScope {
+    ): TaskRunner.Result? {
         var end: Result<TaskRunner.Result>? = null
-        val recording = launch { end = runCatching { work() } }
         var isStopped = false
-        val watcher = launch {
-            updates.awaitStop()
-            isStopped = true
-            recording.cancel()
+        // Whatever happens in the last moment: what is in the folder of the user is there.
+        fun saved() = end?.getOrNull() as? TaskRunner.Result.Completed
+        try {
+            coroutineScope {
+                val recording = launch { end = runCatching { work() } }
+                val watcher = launch {
+                    updates.awaitStop()
+                    isStopped = true
+                    recording.cancel()
+                }
+                recording.join()
+                watcher.cancelAndJoin()
+            }
+        } catch (e: CancellationException) {
+            // This is about the whole task, for example because the phone has lost the network.
+            return saved() ?: throw e
         }
-        recording.join()
-        watcher.cancelAndJoin()
-        // In the very moment in which somebody stops it, it can have broken off, but it can also be
-        // over and on its way to the folder of the user.
-        if (isStopped) end?.getOrNull() as? TaskRunner.Result.Completed else end?.getOrThrow()
+        return if (isStopped) saved() else end?.getOrThrow()
     }
 
     /** Knows the stream even when the website does not know it any more. */
