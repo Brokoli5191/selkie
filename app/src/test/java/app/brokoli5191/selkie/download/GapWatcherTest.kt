@@ -223,6 +223,39 @@ class GapWatcherTest {
         assertNull(follow(closed + opening(6) + reset + opening(7) + reset + opening(8)))
     }
 
+    // It asks for the next piece while it still reads the one before, and again and again until it
+    // gets it. At the end of a clip, nobody needs that piece.
+    @Test
+    fun `asking for a piece in advance may fail`() {
+        val timedOut =
+            listOf(
+                "[tls @ 0x7f70bde25580] Error in the pull function.",
+                "[tls @ 0x7f70bde25580] IO error: Connection timed out",
+            )
+        val replaced =
+            "[hls @ 0x561601f7b740] keepalive request failed for 'https://odd.test/clip7.ts' " +
+                "with error: 'Connection timed out' when opening url, retrying with new connection"
+        val notOpened = "[hls @ 0x561601f7b740] Failed to open segment 7 of playlist 0"
+        val failed = timedOut + replaced + opening(7) + timedOut + notOpened + opening(7)
+
+        assertNull(follow(failed + timedOut + notOpened, allowsGaps = false))
+        assertNull(follow(failed + opening(8), allowsGaps = false))
+        assertEquals(
+            "It did need this one",
+            ErrorCategory.Network,
+            follow(failed + withoutSegment(7, *timedOut.toTypedArray()), allowsGaps = false),
+        )
+        // The line in between says that this was about another connection.
+        val other = "[https @ 0x557fdcfd0540] HTTP error 503 Service Unavailable"
+        val broken = timedOut + opening(8) + other + notOpened
+        assertThrows(GapException::class.java) {
+            GapWatcher(allowsGaps = false).run {
+                broken.forEach(::follow)
+                finish()
+            }
+        }
+    }
+
     @Test
     fun `ffmpeg does not take the first half of a file for all of it`() {
         val lines =

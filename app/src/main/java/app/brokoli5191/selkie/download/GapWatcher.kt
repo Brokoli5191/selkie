@@ -26,6 +26,7 @@ internal class GapWatcher(private val allowsGaps: Boolean) {
 
     /** What ffmpeg has said about broken connections that somebody may have been using. */
     private val broken = mutableListOf<String>()
+    private var lineBefore = ""
 
     /** @throws GapException as soon as the rest is not worth having */
     fun follow(line: String) {
@@ -34,6 +35,7 @@ internal class GapWatcher(private val allowsGaps: Boolean) {
             missing.clear()
         }
         followConnection(line)
+        lineBefore = line
 
         val number = NUMBER.find(line)?.groupValues?.get(1)
         val isGone = GONE.containsMatchIn(line)
@@ -76,7 +78,8 @@ internal class GapWatcher(private val allowsGaps: Boolean) {
     /**
      * ffmpeg takes the end of a connection for the end of a fragment. Only the encryption below
      * says that something is wrong, and it does the same if the connection was at rest between two
-     * fragments. Then ffmpeg opens a new one, says so, and has lost nothing.
+     * fragments. Then ffmpeg opens a new one, says so, and has lost nothing. It also asks for a
+     * fragment in advance, and once more when it needs it.
      */
     private fun followConnection(line: String) {
         if (BROKEN_OFF.containsMatchIn(line)) throw GapException(line)
@@ -84,8 +87,13 @@ internal class GapWatcher(private val allowsGaps: Boolean) {
         if (SESSION_IS_OVER.containsMatchIn(line)) {
             throw GapException(broken.lastOrNull() ?: line)
         }
-        val reason = REPLACED.find(line)?.groupValues?.get(1) ?: return
-        val index = broken.indexOfLast { it.endsWith(": $reason") }
+        val reason = REPLACED.find(line)?.groupValues?.get(1)
+        val index =
+            when {
+                reason != null -> broken.indexOfLast { it.endsWith(": $reason") }
+                NOT_OPENED.containsMatchIn(line) -> broken.lastIndexOf(lineBefore)
+                else -> -1
+            }
         if (index >= 0) broken.removeAt(index)
     }
 
@@ -141,6 +149,7 @@ internal class GapWatcher(private val allowsGaps: Boolean) {
         val BROKEN = Regex("""^\[tls @ \w+] IO error: (?!End of file)""")
         val SESSION_IS_OVER = Regex("""^\[tls @ \w+] The specified session has been invalidated""")
         val REPLACED = Regex("""^\[hls @ \w+] keepalive request failed for .+ with error: '(.+)'""")
+        val NOT_OPENED = Regex("""^\[hls @ \w+] Failed to open segment \d+ of playlist""")
     }
 }
 
