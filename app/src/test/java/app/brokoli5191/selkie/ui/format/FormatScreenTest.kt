@@ -17,6 +17,8 @@ import androidx.compose.ui.test.hasScrollToKeyAction
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isDialog
+import androidx.compose.ui.test.isOn
+import androidx.compose.ui.test.isSelected
 import androidx.compose.ui.test.junit4.StateRestorationTester
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
@@ -43,6 +45,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows.shadowOf
+import org.robolectric.annotation.Config
 
 @RunWith(RobolectricTestRunner::class)
 class FormatScreenTest {
@@ -123,6 +126,26 @@ class FormatScreenTest {
         pressRow("suggestion", "AV1, AAC, mp4, 184\u00A0MB")
 
         assertEquals(FormatSamples.video.suggestedFormats, download().formats)
+    }
+
+    private fun ticked(): List<String> =
+        compose.onAllNodes(isSelected() or isOn()).fetchSemanticsNodes().map {
+            it.config[SemanticsProperties.Text].first().text
+        }
+
+    // The whole page is in view.
+    @Config(qualifiers = "w412dp-h4000dp")
+    @Test
+    fun `the suggested formats are not ticked twice`() {
+        show()
+        assertEquals("Only the suggestion", listOf("1080p60"), ticked())
+
+        press("130\u00A0kbps")
+        assertEquals("What it consists of", listOf("1080p60", "130\u00A0kbps"), ticked())
+        assertEquals(FormatSamples.video.suggestedFormats, download().formats)
+
+        press("No video")
+        assertEquals(listOf("No video", "130\u00A0kbps"), ticked())
     }
 
     @Test

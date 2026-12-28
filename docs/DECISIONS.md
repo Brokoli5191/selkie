@@ -133,6 +133,7 @@ Format and playlist selection
 
 - If nobody changes the suggestion, the settings decide when the download starts. The page says so if the settings were changed after the lookup.
 - A video picked by hand brings the suggested sound with it. Without any sound it is silent, and the page says that.
+- As long as the suggestion is chosen, only the suggestion has a tick, although its formats are in the lists as well. So the first tap on one of them takes them over and does not take anything away.
 - A group shows its six best formats and offers the rest behind "Show all".
 - Languages of subtitles are remembered for other videos only if somebody turns that on, and only when the download starts.
 - In playlists of up to 50 videos all of them are selected at first, in longer ones none, so nobody starts hundreds of downloads with one tap.

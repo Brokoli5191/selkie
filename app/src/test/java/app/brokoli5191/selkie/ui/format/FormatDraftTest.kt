@@ -41,12 +41,25 @@ class FormatDraftTest {
         assertEquals(listOf("302", "140"), draft.choice().ids())
     }
 
+    // Then the settings still apply, for example the one that makes MP3 files.
     @Test
-    fun `whoever comes back to the suggestion has chosen nothing`() {
+    fun `whoever picks the suggested formats by hand wants nothing else`() {
+        val info = info.copy(requestedFormats = info.suggestedFormats.map { it.copy(note = "") })
+        val offer = OfferedFormats(info, DownloadKind.Video)
+
         val draft = FormatDraft().choose(option("302"), offer).choose(option("399"), offer)
 
-        assertNull(draft.formats)
-        assertEquals(info.suggestedFormats, draft.choice().formats)
+        assertEquals(listOf("399", "140"), draft.formats)
+        assertEquals(info.suggestedFormats, draft.toChoice(info, offer, subtitles).formats)
+    }
+
+    // The lists do not tick it before that, so nobody could know that the tap takes it away.
+    @Test
+    fun `the first tap on a suggested sound does not take it away`() {
+        val draft = FormatDraft().choose(option("140"), offer)
+
+        assertEquals(listOf("399", "140"), draft.formats)
+        assertEquals(listOf("399"), draft.choose(option("140"), offer).formats)
     }
 
     @Test
@@ -62,7 +75,7 @@ class FormatDraftTest {
 
         assertEquals(listOf("140"), draft.choice().ids())
         assertEquals(listOf("251"), draft.choose(option("251"), offer).choice().ids())
-        assertNull(draft.choose(option("399"), offer).formats)
+        assertEquals(listOf("399", "140"), draft.choose(option("399"), offer).choice().ids())
     }
 
     @Test

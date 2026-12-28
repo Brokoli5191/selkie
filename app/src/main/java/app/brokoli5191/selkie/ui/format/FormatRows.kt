@@ -111,6 +111,8 @@ internal fun LazyListScope.suggestion(
  * One of the groups that a format can be in.
  *
  * @param hint what a choice in this group means
+ * @param isPicked whether somebody has picked [chosen] by hand. Otherwise only the suggestion above
+ *   is ticked.
  * @param isOpen whether all of them are in view and not only the best ones
  * @param onLeaveOut chooses none of them, or is null if that is not possible
  */
@@ -118,6 +120,7 @@ internal fun LazyListScope.formatGroup(
     group: FormatGroup,
     @StringRes hint: Int?,
     chosen: Combination?,
+    isPicked: Boolean,
     isOpen: Boolean,
     onOpen: () -> Unit,
     onChoose: (FormatOption) -> Unit,
@@ -132,7 +135,7 @@ internal fun LazyListScope.formatGroup(
             FormatRow(
                 option = option,
                 label = group.labels.getValue(option.id),
-                isChosen = chosen != null && option in chosen,
+                isChosen = isPicked && chosen != null && option in chosen,
                 canBeOneOfMany =
                     option.parts == FormatParts.SoundOnly && chosen?.takesSeveralSounds == true,
                 onChoose = { onChoose(option) },
@@ -148,7 +151,7 @@ internal fun LazyListScope.formatGroup(
             row(key = "no video") {
                 ChoiceRow(
                     title = stringResource(R.string.format_no_video),
-                    selected = chosen?.isOnlySound == true,
+                    selected = isPicked && chosen?.isOnlySound == true,
                     onClick = onLeaveOut,
                 )
             }

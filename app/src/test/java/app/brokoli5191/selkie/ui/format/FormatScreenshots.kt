@@ -79,7 +79,8 @@ class FormatScreenshots(look: Look) : ScreenshotTest(look) {
     fun silent() =
         page("silent", FormatSamples.dubbed) {
             scrollTo("format 140-2")
-            press("English, original, 130\u00A0kbps")
+            // It is only suggested before the first tap.
+            repeat(2) { press("English, original, 130\u00A0kbps") }
             scrollTo("format 399")
         }
 

@@ -99,6 +99,7 @@ fun FormatScreen(
                 group = group,
                 hint = offer.hintFor(group.parts, chosen),
                 chosen = chosen,
+                isPicked = draft.formats != null,
                 isOpen = group.parts in openGroups,
                 onOpen = { openGroups += group.parts },
                 onChoose = { draft = draft.choose(it, offer) },

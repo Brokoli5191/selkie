@@ -25,17 +25,18 @@ data class FormatDraft(
     fun chosenFrom(offer: OfferedFormats): Combination? =
         if (formats == null) offer.suggestion else offer.combinationOf(formats)
 
-    fun choose(option: FormatOption, offer: OfferedFormats): FormatDraft =
-        change(offer) { choose(option, offer.usualSound) }
+    fun choose(option: FormatOption, offer: OfferedFormats): FormatDraft {
+        // The lists do not tick what is only suggested. A tap on it there means that somebody wants
+        // it, and does not take it away.
+        val isSuggested = formats == null && offer.suggestion?.contains(option) == true
+        return change(offer) { if (isSuggested) this else choose(option, offer.usualSound) }
+    }
 
     fun leaveOutVideo(offer: OfferedFormats): FormatDraft =
         change(offer) { withoutVideo(offer.usualSound) }
 
-    private fun change(offer: OfferedFormats, to: Combination.() -> Combination): FormatDraft {
-        val chosen = (chosenFrom(offer) ?: Combination()).to().ids
-        // With the same formats as in the suggestion it counts as untouched.
-        return copy(formats = chosen.takeUnless { it == offer.suggestion?.ids })
-    }
+    private fun change(offer: OfferedFormats, to: Combination.() -> Combination): FormatDraft =
+        copy(formats = (chosenFrom(offer) ?: Combination()).to().ids)
 
     fun toggle(language: SubtitleLanguage): FormatDraft =
         copy(
@@ -57,13 +58,14 @@ data class FormatDraft(
     ): FormatChoice {
         val wanted = offeredLanguages.filter { it.code in languages }
         val (automatic, written) = wanted.partition { it.isAutomatic }
+        val chosen = chosenFrom(offer)
         return FormatChoice(
             formats =
                 when {
-                    formats != null -> offer.combinationOf(formats).formats.map { it.format }
-                    // The very same list tells the task that nobody has picked anything.
-                    offer.suggestion != null -> info.suggestedFormats
-                    else -> emptyList()
+                    chosen == null -> emptyList()
+                    // The very same list tells the task that nobody wants anything else.
+                    chosen.ids == offer.suggestion?.ids -> info.suggestedFormats
+                    else -> chosen.formats.map { it.format }
                 },
             clips = listOfNotNull(clip?.takeIf { it.seconds < info.length }),
             splitByChapter = splitsChapters,
