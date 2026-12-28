@@ -98,15 +98,15 @@ check that items 2 and 3 work all the same.
 
 ## 10. Errors
 
-Share these links with Selkie. The sheet should show the title and the button from the table, and the
-words of the program behind "Details".
+Share these links with Selkie. The sheet should show the title and the main button from the table, and
+the words of the program behind "Details".
 
 | | Link | Title | Button |
 | --- | --- | --- | --- |
 | [ ] | A YouTube video that is only for adults, without being signed in | Login required | Sign in |
-| [ ] | `https://www.youtube.com/watch?v=aaaaaaaaaaa` | Not available | none |
-| [ ] | `https://example.com` | Link not supported | none |
-| [ ] | `https://open.spotify.com/track/4uLU6hMCjMI75M1A2tKUQC` | Copy protection | none |
+| [ ] | `https://www.youtube.com/watch?v=aaaaaaaaaaa` | Not available | Retry |
+| [ ] | `https://example.com` | Link not supported | Retry |
+| [ ] | `https://open.spotify.com/track/4uLU6hMCjMI75M1A2tKUQC` | Copy protection | Download, but it is off |
 | [ ] | Any link, with airplane mode turned on | Connection problem | Retry |
 | [ ] | The link from item 4, after Settings > Updates > Remove gallery-dl | gallery-dl is not installed | Install |
 

@@ -125,11 +125,11 @@ class AnnouncementTest(animations: AnimationLevel) {
     }
 
     @Test
-    fun `why nobody knows what the link leads to, and that there is another try`() {
+    fun `why nobody knows what the link leads to`() {
         assertEquals(
             listOf(
                 "example.com | example.com/1 | Connection problem | The website cannot be " +
-                    "reached or is getting too many requests. Try again later. | Retry | Details",
+                    "reached or is getting too many requests. Try again later. | Details",
             ),
             heardAfter { copy(answer = failed(ErrorCategory.Network)) },
         )

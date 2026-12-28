@@ -75,10 +75,15 @@ fun DownloadFlow(viewModel: SheetViewModel, settings: Settings, onClosed: () -> 
             openSettings = context::openAppSettings,
             onAllowed = { viewModel.fix(Remedy.Retry) },
         )
+    val openStorageSettings =
+        rememberWayToSettings(
+            open = context::openStorageSettings,
+            onReturn = { viewModel.fix(Remedy.Retry) },
+        )
     fun fix(remedy: Remedy) {
         when (remedy) {
             Remedy.SignIn -> viewModel.showSignIn()
-            Remedy.FreeSpace -> context.openStorageSettings()
+            Remedy.FreeSpace -> openStorageSettings()
             Remedy.AllowLocalNetwork -> askForLocalNetwork()
             else -> viewModel.fix(remedy)
         }

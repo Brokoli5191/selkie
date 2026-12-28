@@ -24,6 +24,7 @@ import app.brokoli5191.selkie.R
 import app.brokoli5191.selkie.database.objects.CommandTemplate
 import app.brokoli5191.selkie.download.toMediaInfo
 import app.brokoli5191.selkie.media.MediaType
+import app.brokoli5191.selkie.service.label
 import app.brokoli5191.selkie.settings.Behavior
 import app.brokoli5191.selkie.settings.Connection
 import app.brokoli5191.selkie.settings.DownloadKind
@@ -44,6 +45,7 @@ import app.brokoli5191.selkie.ui.component.SwitchRow
 import app.brokoli5191.selkie.ui.component.icon
 import app.brokoli5191.selkie.ui.component.isLow
 import app.brokoli5191.selkie.ui.details.ErrorNotice
+import app.brokoli5191.selkie.ui.details.icon
 import app.brokoli5191.selkie.ui.text.addImagesText
 import app.brokoli5191.selkie.ui.text.audioFormatText
 import app.brokoli5191.selkie.ui.text.videoFormatText
@@ -93,8 +95,17 @@ internal fun OptionsStep(
         notices = { StorageNotice(isStorageClosed, actions) },
     ) {
         val link = state.links.singleOrNull()
-        if (link == null) LinkList(state, actions)
-        else LinkPreview(link, state.answer, onFix = actions::fix, isSettingUp = isSettingUp)
+        if (link == null) {
+            LinkList(state, actions)
+        } else {
+            LinkPreview(
+                link = link,
+                answer = state.answer,
+                // The main button does it, unless it starts a command.
+                onFix = if (isCommand) actions::fix else null,
+                isSettingUp = isSettingUp,
+            )
+        }
         // It comes and goes with the type, and nothing below it moves because of that.
         SavedHint(state.savedFile, actions::open, Modifier.padding(top = 16.dp))
         if (!isCommand) AboutImages(state, actions)
@@ -239,17 +250,27 @@ private fun StartButton(
     val isCommand = state.kind == DownloadKind.Command
     val count = state.links.size
     val videos = state.chosenVideos?.size
+    // The download would fail for the same reason.
+    val failure = (state.answer as? Answer.Failed)?.takeUnless { isCommand }
+    val remedy = failure?.nextStep
     MainSplitButton(
         text =
             when {
                 isCommand -> stringResource(R.string.start)
+                remedy != null -> stringResource(remedy.label)
                 state.isPlaylist -> stringResource(R.string.choose_videos)
                 count > 1 -> pluralStringResource(R.plurals.download_links, count, count)
                 videos != null -> pluralStringResource(R.plurals.playlist_download, videos, videos)
                 state.savedFile != null -> stringResource(R.string.download_again)
                 else -> stringResource(R.string.download)
             },
-        onClick = if (state.isPlaylist) actions::showPlaylist else actions::download,
+        onClick = {
+            when {
+                remedy != null -> actions.fix(remedy)
+                state.isPlaylist -> actions.showPlaylist()
+                else -> actions.download()
+            }
+        },
         isOpen = showsMore,
         onOpenChange = onShowMore,
         moreLabel = stringResource(R.string.more_options),
@@ -257,10 +278,11 @@ private fun StartButton(
         icon =
             when {
                 isCommand -> R.drawable.ic_play_arrow
+                remedy != null -> remedy.icon
                 state.isPlaylist -> R.drawable.ic_playlist_play
                 else -> R.drawable.ic_download
             },
-        enabled = !isCommand || hasTemplate,
+        enabled = if (isCommand) hasTemplate else failure == null || remedy != null,
     )
 }
 

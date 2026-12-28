@@ -103,7 +103,8 @@ General
 - There is no navigation bar at the bottom. Home is the list, history and settings are two buttons at its top, and the one floating button adds a link.
 - A picture, a title and one line of facts make up every download, on Home, in the history and in playlists. What can be done with it stands behind the button at the end of the row.
 - Two entry points are enough: the icon opens Home, and everything that is shared or opened as a link goes to a transparent page of its own, so the app that shared it stays in view.
-- The sheet has its main action always at the same place: Paste, then Continue, then Download. The clipboard is only read after a tap on "Paste", on an import or on the tile.
+- The sheet has its main action always at the same place: Paste, then Continue, then Download. If nobody could find out what is behind the link, the download would fail for the same reason. Then the button does what helps or tries again, and the card above only explains. Nothing helps against copy protection, so there "Download" stays and is off. The clipboard is only read after a tap on "Paste", on an import or on the tile.
+- The sheet looks the link up again when somebody comes back from the storage settings, because the main button has led there and there is no other one for it.
 - Changing the type or the format in the sheet does not ask the website again.
 - Format selection, clips and several audio tracks have no switch in the settings any more, because they are always there.
 - Titles of rows, headings and buttons are divided between syllables if a word does not fit in large letters, and only then. In titles of pages and dialogs and on the main button the letters shrink until every word is whole. Other text stays as it is, because Android would then divide words only to fill the lines.

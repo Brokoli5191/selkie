@@ -41,18 +41,19 @@ import app.brokoli5191.selkie.ui.theme.inset
  *
  * @param details everything that the program has written
  * @param isNewest whether this has happened with the newest version there is
- * @param onFix gets everything except [Remedy.ShowDetails]
+ * @param onFix gets everything except [Remedy.ShowDetails]. Null if the main button of the screen
+ *   does what helps, and then this only explains.
  */
 @Composable
 fun ErrorNotice(
     error: TaskError,
     details: String,
     isNewest: Boolean,
-    onFix: (Remedy) -> Unit,
+    onFix: ((Remedy) -> Unit)?,
     modifier: Modifier = Modifier,
 ) {
     var showsMessage by rememberSaveable { mutableStateOf(false) }
-    val remedy = error.remedy
+    val remedy = error.remedy.takeIf { onFix != null }
     val isUnknown = remedy == Remedy.ShowDetails
     Notice(
         text = error.advice(isNewest)?.let { stringResource(it) },
@@ -61,10 +62,10 @@ fun ErrorNotice(
         title = stringResource(error.title),
         kind = error.kind,
         action = remedy?.let { stringResource(it.label) },
-        onAction = { if (isUnknown) showsMessage = true else remedy?.let(onFix) },
+        onAction = { if (isUnknown) showsMessage = true else remedy?.let { onFix?.invoke(it) } },
         // If nobody knows what is wrong, it can only be tried once more.
         quietAction = stringResource(if (isUnknown) R.string.retry else R.string.details),
-        onQuietAction = { if (isUnknown) onFix(Remedy.Retry) else showsMessage = true },
+        onQuietAction = { if (isUnknown) onFix?.invoke(Remedy.Retry) else showsMessage = true },
     )
     if (showsMessage) MessageDialog(details, onDismiss = { showsMessage = false })
 }

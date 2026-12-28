@@ -13,6 +13,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsEnabled
+import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.hasScrollToNodeAction
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
@@ -27,6 +29,8 @@ import androidx.core.content.FileProvider
 import androidx.lifecycle.Lifecycle
 import app.brokoli5191.selkie.download.DownloadPreferences
 import app.brokoli5191.selkie.download.VideoInfo
+import app.brokoli5191.selkie.errors.ErrorCategory
+import app.brokoli5191.selkie.errors.Remedy
 import app.brokoli5191.selkie.gallery.Post
 import app.brokoli5191.selkie.gallery.PostPart
 import app.brokoli5191.selkie.history.HistoryFile
@@ -34,6 +38,7 @@ import app.brokoli5191.selkie.history.SavedCopy
 import app.brokoli5191.selkie.history.Wanted
 import app.brokoli5191.selkie.media.MediaType
 import app.brokoli5191.selkie.settings.DownloadKind
+import app.brokoli5191.selkie.ui.Samples
 import app.brokoli5191.selkie.ui.fakeSettings
 import app.brokoli5191.selkie.ui.nobody
 import app.brokoli5191.selkie.ui.press
@@ -60,6 +65,7 @@ class SheetTest {
     private val taken = mutableListOf<List<String>>()
     private val removed = mutableListOf<String>()
     private val opened = mutableListOf<String>()
+    private val fixes = mutableListOf<Remedy>()
 
     private val actions =
         object : SheetActions by nobody() {
@@ -73,6 +79,10 @@ class SheetTest {
 
             override fun open(file: String) {
                 opened += file
+            }
+
+            override fun fix(remedy: Remedy) {
+                fixes += remedy
             }
         }
 
@@ -199,6 +209,46 @@ class SheetTest {
 
         compose.onNodeWithText("You already have this").assertDoesNotExist()
         compose.onNodeWithText("Download").assertIsDisplayed()
+    }
+
+    private fun failed(category: ErrorCategory, kind: DownloadKind = DownloadKind.Video) =
+        SheetState(Step.Options, listOf(link), kind, Answer.Failed(Samples.error(category)))
+
+    @Test
+    fun `if nobody knows what is behind the link, the main button is what helps`() {
+        show(failed(ErrorCategory.LoginRequired))
+        compose.onNodeWithText("Download").assertDoesNotExist()
+        // There is no other button that says the same, or this could not tell which one it means.
+        press("Sign in")
+
+        state = failed(ErrorCategory.Unavailable)
+        press("Retry")
+        state = failed(ErrorCategory.Unknown)
+        press("Retry")
+
+        assertEquals(listOf(Remedy.SignIn, Remedy.Retry, Remedy.Retry), fixes)
+        press("Details")
+        compose.onNodeWithText("This video is not available", substring = true).assertExists()
+    }
+
+    @Test
+    fun `nothing helps against DRM, but the link can be kept`() {
+        show(failed(ErrorCategory.Drm))
+
+        compose.onNodeWithText("Download").assertIsNotEnabled()
+        compose.onNodeWithContentDescription("More options").assertIsEnabled().press()
+        compose.waitForIdle()
+        compose.onNodeWithText("Save for later").assertIsEnabled()
+    }
+
+    @Test
+    fun `a command starts anyway, so the card helps with the link`() {
+        show(failed(ErrorCategory.LoginRequired, DownloadKind.Command))
+
+        compose.onNodeWithText("Start").assertExists()
+        press("Sign in")
+
+        assertEquals(listOf(Remedy.SignIn), fixes)
     }
 
     private var timesLeft = 0

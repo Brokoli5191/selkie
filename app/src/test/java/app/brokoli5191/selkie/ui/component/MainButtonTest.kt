@@ -18,6 +18,7 @@ import androidx.compose.ui.unit.dp
 import app.brokoli5191.selkie.R
 import app.brokoli5191.selkie.ui.theme.SelkieTheme
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -57,6 +58,7 @@ class MainButtonTest {
             it(results)
         }
         val result = results.single()
+        assertFalse("Something is cut off", result.hasVisualOverflow)
         return List(result.lineCount) {
             text.substring(result.getLineStart(it), result.getLineEnd(it)).trim()
         }
@@ -80,6 +82,24 @@ class MainButtonTest {
 
         val lines = linesOf("12 Videos herunterladen")
         assertEquals(listOf("12 Videos", "herunterladen"), lines)
+    }
+
+    // On a narrow phone and in the largest letters.
+    @Test
+    fun `the longest thing that helps after an error fits`() {
+        val text = "Aktualisieren und wiederholen"
+        show(text, fontScale = 2f, width = 288.dp)
+
+        assertEquals(listOf("Aktualisieren", "und", "wiederholen"), linesOf(text))
+    }
+
+    // Its first word is the widest one that can stand there.
+    @Test
+    fun `the way to the storage settings fits`() {
+        val text = "Speichereinstellungen öffnen"
+        show(text, fontScale = 2f)
+
+        assertEquals(listOf("Speichereinstellungen", "öffnen"), linesOf(text))
     }
 
     @Test

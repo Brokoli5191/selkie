@@ -19,6 +19,8 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
 import androidx.core.content.ContextCompat
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import app.brokoli5191.selkie.net.LocalNetwork
 import app.brokoli5191.selkie.settings.Behavior
@@ -119,6 +121,25 @@ internal fun rememberLocalNetworkQuestion(
             couldExplain = canExplain()
             launcher.launch(LocalNetwork.PERMISSION)
         }
+    }
+}
+
+/**
+ * For something that somebody changes in the settings of Android.
+ *
+ * @param open shows them
+ * @param onReturn goes on when somebody comes back from there
+ */
+@Composable
+internal fun rememberWayToSettings(open: () -> Unit, onReturn: () -> Unit): () -> Unit {
+    var isThere by rememberSaveable { mutableStateOf(false) }
+    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) {
+        if (isThere) onReturn()
+        isThere = false
+    }
+    return {
+        isThere = true
+        open()
     }
 }
 

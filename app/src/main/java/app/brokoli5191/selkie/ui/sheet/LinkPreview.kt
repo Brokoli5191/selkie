@@ -54,13 +54,14 @@ import kotlin.math.roundToInt
 /**
  * Begins with the bare link and grows as soon as there is more to see.
  *
+ * @param onFix does what helps against an error, null if the main button does that
  * @param isSettingUp whether it takes longer than usual because of the first start
  */
 @Composable
 internal fun LinkPreview(
     link: String,
     answer: Answer,
-    onFix: (Remedy) -> Unit,
+    onFix: ((Remedy) -> Unit)?,
     modifier: Modifier = Modifier,
     isSettingUp: Boolean = false,
 ) {

@@ -6,6 +6,8 @@ import app.brokoli5191.selkie.download.PlaylistResult
 import app.brokoli5191.selkie.download.TaskError
 import app.brokoli5191.selkie.download.VideoInfo
 import app.brokoli5191.selkie.download.toParts
+import app.brokoli5191.selkie.errors.Remedy
+import app.brokoli5191.selkie.errors.isFinal
 import app.brokoli5191.selkie.gallery.Post
 import app.brokoli5191.selkie.gallery.PostPart
 import app.brokoli5191.selkie.history.SavedCopy
@@ -187,6 +189,18 @@ sealed interface Answer {
         /** For whoever wants to know more than the short explanation. */
         val details: String
             get() = log.ifEmpty { error.message }
+
+        /**
+         * What the main button of the sheet does against it. If nobody knows what helps, that is
+         * another try, and null means that nothing does.
+         */
+        val nextStep: Remedy?
+            get() =
+                when {
+                    error.category.isFinal -> null
+                    error.remedy == Remedy.ShowDetails -> Remedy.Retry
+                    else -> error.remedy ?: Remedy.Retry
+                }
     }
 
     /** Whether there is more to come without any help. */

@@ -34,6 +34,7 @@ class PermissionsTest {
     private val files = mutableListOf<String>()
     private lateinit var ask: () -> Unit
     private lateinit var storage: StorageAccess
+    private lateinit var makeSpace: () -> Unit
 
     @Before
     fun show() = compose.setContent {
@@ -45,6 +46,7 @@ class PermissionsTest {
                     onAllowed = { calls += "allowed" },
                 )
             storage = rememberStorageAccess { files += if (it) "allowed" else "refused" }
+            makeSpace = rememberWayToSettings({ calls += "settings" }, { calls += "back" })
         }
     }
 
@@ -163,5 +165,21 @@ class PermissionsTest {
 
         assertEquals(listOf("refused", "allowed"), files)
         assertFalse(storage.isDenied)
+    }
+
+    @Test
+    fun `goes on once somebody has made some space`() {
+        fun comeBack() {
+            compose.activityRule.scenario.moveToState(Lifecycle.State.STARTED)
+            compose.activityRule.scenario.moveToState(Lifecycle.State.RESUMED)
+        }
+        comeBack()
+        assertEquals("Nobody has been there", emptyList<String>(), calls)
+
+        compose.runOnUiThread(makeSpace)
+        assertEquals(listOf("settings"), calls)
+        repeat(2) { comeBack() }
+
+        assertEquals(listOf("settings", "back"), calls)
     }
 }

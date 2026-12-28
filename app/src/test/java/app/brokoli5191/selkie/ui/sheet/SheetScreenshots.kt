@@ -192,6 +192,8 @@ class SheetScreenshots(look: Look) : ScreenshotTest(look) {
 
     @Test fun unavailable() = sheet("unavailable", failed(ErrorCategory.Unavailable))
 
+    @Test fun drm() = sheet("drm", failed(ErrorCategory.Drm))
+
     @Test fun message() = sheet("message", failed(ErrorCategory.LoginRequired), press = "Details")
 
     @Test

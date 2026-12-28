@@ -68,6 +68,7 @@ fun MainButton(
  *
  * @param isOpen whether the other ways are in view
  * @param moreLabel what a screen reader says about the second part
+ * @param enabled whether the first part can be pressed. The other ways are always there.
  */
 @Composable
 fun MainSplitButton(
@@ -102,7 +103,6 @@ fun MainSplitButton(
                     contentDescription = moreLabel
                     role = Role.DropdownList
                 },
-            enabled = enabled,
             shapes = SelkieShapes.MainActionEnd,
             colors = mainColors(),
             contentPadding = PaddingValues(0.dp),
