@@ -13,11 +13,14 @@ import kotlinx.coroutines.flow.update
 /** One thing the user can set. Everything is kept as text, so a backup can hold it as well. */
 class Setting<T>(
     val key: String,
-    /** Counts until the user chooses something, and when the stored text makes no sense. */
-    val default: T,
+    private val usual: () -> T,
     private val parse: (String) -> T?,
     private val format: (T) -> String = { it.toString() },
 ) {
+    /** Counts until the user chooses something, and when the stored text makes no sense. */
+    val default: T
+        get() = usual()
+
     fun read(text: String?): T = text?.let(parse) ?: default
 
     fun write(value: T): String = format(value)
@@ -34,16 +37,25 @@ abstract class SettingGroup {
         get() = declared
 
     protected fun switch(key: String, default: Boolean): Setting<Boolean> =
-        add(Setting(key, default, parse = String::toBooleanStrictOrNull))
+        add(Setting(key, { default }, parse = String::toBooleanStrictOrNull))
 
     protected fun number(
         key: String,
         default: Int,
         range: IntRange = Int.MIN_VALUE..Int.MAX_VALUE,
     ): Setting<Int> =
-        add(Setting(key, default, parse = { text -> text.toIntOrNull()?.takeIf { it in range } }))
+        add(
+            Setting(
+                key,
+                { default },
+                parse = { text -> text.toIntOrNull()?.takeIf { it in range } },
+            ),
+        )
 
-    protected fun text(key: String, default: String = ""): Setting<String> =
+    protected fun text(key: String, default: String = ""): Setting<String> = text(key) { default }
+
+    /** @param default for one that can change while Selkie is running */
+    protected fun text(key: String, default: () -> String): Setting<String> =
         add(Setting(key, default, parse = { it }))
 
     /** Things without a line break in them, one per line. */
@@ -51,7 +63,7 @@ abstract class SettingGroup {
         add(
             Setting(
                 key = key,
-                default = emptyList(),
+                usual = { emptyList() },
                 parse = { text -> text.lines().filter(String::isNotEmpty) },
                 format = { it.joinToString("\n") },
             ),
@@ -59,7 +71,7 @@ abstract class SettingGroup {
 
     /** Milliseconds since 1970, or 0 if it never happened. */
     protected fun time(key: String): Setting<Long> =
-        add(Setting(key, 0L, parse = String::toLongOrNull))
+        add(Setting(key, { 0L }, parse = String::toLongOrNull))
 
     /** One of the values of an enum, kept by its name. */
     protected inline fun <reified T : Enum<T>> choice(key: String, default: T): Setting<T> =
@@ -69,7 +81,7 @@ abstract class SettingGroup {
         add(
             Setting(
                 key = key,
-                default = default,
+                usual = { default },
                 parse = { text -> values.find { it.name == text } },
                 format = { it.name },
             ),

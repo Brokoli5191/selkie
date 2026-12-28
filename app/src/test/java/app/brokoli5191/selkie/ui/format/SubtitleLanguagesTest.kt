@@ -87,6 +87,7 @@ class SubtitleLanguagesTest {
     @Test
     fun `begins with what the settings ask for`() {
         val languages = written("en", "de") + automatic("en-orig")
+        settings[Subtitles.Languages] = "en.*,.*-orig"
 
         assertEquals(emptyList<String>(), languages.askedFor(settings).codes())
 
@@ -110,6 +111,7 @@ class SubtitleLanguagesTest {
     @Test
     fun `remembers languages beside those that are there`() {
         settings[Subtitles.IsOn] = true
+        settings[Subtitles.Languages] = "en.*,.*-orig"
 
         settings.remember(written("de", "nl"))
 

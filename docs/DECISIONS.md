@@ -156,6 +156,7 @@ Formats and subtitles
 
 - An own order of formats has to be one that yt-dlp can read. The page starts it with one that chooses the same as the settings do now. `lang` comes after the resolution there, because it would take a small file with picture and sound together otherwise. Without an own order, a second argument prevents that.
 - Translated subtitles need automatic ones and come with a warning, because YouTube may block somebody who asks for too many.
+- Until somebody chooses other languages, subtitles come in the language of the phone, in English and in the original one.
 - An own template for file names needs a limit of at most 160 bytes for the title. Android allows only 255 bytes for a name, and yt-dlp needs some of them.
 
 Network and updates

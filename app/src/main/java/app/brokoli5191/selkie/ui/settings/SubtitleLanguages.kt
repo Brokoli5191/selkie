@@ -7,6 +7,10 @@ import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import app.brokoli5191.selkie.R
+import app.brokoli5191.selkie.settings.ORIGINAL_LANGUAGE
+import app.brokoli5191.selkie.settings.code
+import app.brokoli5191.selkie.settings.languageOf
+import app.brokoli5191.selkie.settings.patternOf
 import app.brokoli5191.selkie.ui.component.MultiChoiceDialog
 import app.brokoli5191.selkie.ui.text.joined
 import java.text.Collator
@@ -17,9 +21,6 @@ import java.util.Locale
  * tick "German". So every part of the list is either a language that Selkie knows, or it is left
  * exactly as somebody wrote it.
  */
-
-/** The language that people speak in a video. YouTube marks it this way. */
-internal const val ORIGINAL_LANGUAGE = ".*-orig"
 
 private const val ALL_LANGUAGES = "all"
 
@@ -42,32 +43,6 @@ internal fun unreadablePattern(patterns: String): String? =
 internal fun tidyPatterns(patterns: String): String = patterns.parts().joinToString(",")
 
 private fun String.parts(): List<String> = split(',').map(String::trim).filter(String::isNotEmpty)
-
-/** The code of the language that [part] stands for, or [part] itself if it says anything else. */
-private fun languageOf(part: String): String {
-    val pattern = part.lowercase()
-    return SpecialPatterns.entries.find { it.value == pattern }?.key
-        ?: PlainPattern.matchEntire(pattern)?.groupValues?.get(1)
-        ?: part
-}
-
-/** A code, or a code with everything that can follow it. */
-private val PlainPattern = Regex("""([a-z]{2,3})(?:\.\*)?""")
-
-/** Finds the variants of a language as well, for example `en-GB`. */
-private fun patternOf(language: String): String =
-    SpecialPatterns[language] ?: if (LanguageCode.matches(language)) "$language.*" else language
-
-private val LanguageCode = Regex("[a-z]{2,3}")
-
-private val SpecialPatterns =
-    mapOf(
-        // Not Filipino, which is "fil".
-        "fi" to "fi(-.*)?",
-        // Websites use old and new codes for these two.
-        "he" to "(he|iw).*",
-        "no" to "(no|nb|nn).*",
-    )
 
 /** Those that most subtitles are written in. */
 private val UsualLanguages =
@@ -125,15 +100,6 @@ internal fun languagesToChoose(
     val phone = phoneLanguages.map { it.code }
     return (subtitleLanguages(patterns) + ORIGINAL_LANGUAGE + phone + byName).distinct()
 }
-
-private val Locale.code: String
-    get() =
-        when (val code = toLanguageTag().substringBefore('-')) {
-            // The two ways to write Norwegian.
-            "nb",
-            "nn" -> "no"
-            else -> code
-        }
 
 /** Asks for the languages of subtitles. */
 @Composable

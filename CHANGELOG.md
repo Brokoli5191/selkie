@@ -50,6 +50,7 @@ All notable changes to Selkie are documented here. The format is based on
 - The app is now called Selkie and has its own application ID, so it installs next to Seal.
 - A new app icon and notification icon.
 - Subtitles, formats and names of files have settings that explain themselves, with fewer dialogs.
+- Subtitles also come in the language of the phone, unless you choose others.
 - Videos, songs and posts appear in the download folders only when they are complete. Commands still
   write straight into their folder.
 - One download engine for everything, including custom commands. Canceling stops ffmpeg and aria2c
