@@ -12,6 +12,7 @@ import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
+import kotlinx.serialization.json.Json
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -66,6 +67,35 @@ class MediaLookupTest {
         assertEquals("T", result.info.title)
         assertEquals(answer, lookup.find(url, isSignedIn = false)?.readText())
         assertNull(lookup.find("https://odd.test/other", isSignedIn = false))
+    }
+
+    // The download reads it, and then yt-dlp adds the time to the title once more.
+    @Test
+    fun `a live stream is remembered without the time in its title`() = runTest {
+        val seen = "Night walk 2026-12-28 08:56"
+        val answer =
+            """{"id": "x1", "title": "$seen", "fulltitle": "Night walk", "is_live": true, """ +
+                """"fps": 29.970, "formats": [{"format_id": "0", "abr": null, """ +
+                """"url": "https://odd.test/\ud83c\udf19.m3u8?a=\"1\""}]}"""
+        val lookup = answering(answer)
+
+        val result = lookup.lookUp(url, preferences) as MediaLookup.Result.Media
+
+        assertEquals(seen, result.info.title)
+        assertEquals(
+            Json.parseToJsonElement(answer.replace(seen, "Night walk")),
+            Json.parseToJsonElement(lookup.find(url, isSignedIn = false)!!.readText()),
+        )
+    }
+
+    @Test
+    fun `a video that is not live is remembered word for word`() = runTest {
+        val answer = """{"id": "x1", "title": "T", "fulltitle": "Other", "is_live": false}"""
+        val lookup = answering(answer)
+
+        lookup.lookUp(url, preferences)
+
+        assertEquals(answer, lookup.find(url, isSignedIn = false)?.readText())
     }
 
     // The cookies are in the answer, and yt-dlp would send them again.

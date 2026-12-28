@@ -112,12 +112,15 @@ class RealLiveTest {
     }
     private val updates = RecordedUpdates()
     private val history = mutableListOf<Pair<MediaInfo, List<String>>>()
+    private val url by lazy { "http://127.0.0.1:${server.port}/$LIST" }
+    private val ytDlp = FakeYtDlp { arguments, onLine ->
+        realProcesses().run(YT_DLP + arguments, WITHOUT_PROXY, onLine = onLine)
+    }
 
-    private suspend fun record(): TaskRunner.Result {
-        val processes = realProcesses()
-        val ytDlp = FakeYtDlp { arguments, onLine ->
-            processes.run(YT_DLP + arguments, WITHOUT_PROXY, onLine = onLine)
-        }
+    /** @param knownInfo what an earlier lookup has found */
+    private suspend fun record(
+        knownInfo: (url: String, isSignedIn: Boolean) -> File? = { _, _ -> null },
+    ): TaskRunner.Result {
         val connections = FakeConnections()
         val logs = TaskLogs(File(temporary.root, "logs"))
         val remember: Remember = { _, info, files, _ -> history += info to files }
@@ -135,10 +138,9 @@ class RealLiveTest {
                 ),
                 library,
                 logs,
-                { _, _ -> null },
+                knownInfo,
                 remember,
             )
-        val url = "http://127.0.0.1:${server.port}/$LIST"
         val task = Task(url, Task.Job.Media(DownloadPreferences()), id = "1")
         return LiveRunner(media, realRecordings(), library, logs, { true }, remember)
             .run(task, updates)
@@ -242,6 +244,29 @@ class RealLiveTest {
         assertTrue("$sent", sent.first().startsWith("clip"))
         assertEquals(sent.size * 10, video.pictures())
         assertEquals(sent.size.toDouble(), video.sound(), 0.2)
+    }
+
+    @Test
+    fun `the title has the time only once after a look at the stream`() = runBlocking {
+        val lookup =
+            MediaLookup(
+                ytDlp,
+                YtDlpArguments("") { false },
+                FakeConnections(),
+                LookupRetries({ true }),
+                File(temporary.root, "lookups"),
+            )
+        val seen = lookup.lookUp(url, DownloadPreferences())
+        assertTrue("$seen", (seen as? MediaLookup.Result.Media)?.info?.isLive == true)
+
+        val recording = async(Dispatchers.IO) { record(lookup::find) }
+        recording.waitUntil("the recording") { sent.size >= 3 }
+        state = State.Ended
+        recording.files()
+
+        assertTrue("The answer was used", ytDlp.calls.any { "--load-info-json" in it })
+        val title = history.single().first.title
+        assertTrue(title, Regex("""live \d{4}-\d\d-\d\d \d\d:\d\d""").matches(title))
     }
 
     private companion object {

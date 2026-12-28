@@ -16,6 +16,8 @@ import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.jsonObject
 
 /** Asks a website what there is behind a link, for the preview and the choice of formats. */
 class MediaLookup(
@@ -63,10 +65,18 @@ class MediaLookup(
             return Result.Playlist(YtDlpJson.decodeFromString<PlaylistResult>(answer))
         }
         val info = YtDlpJson.decodeFromString<VideoInfo>(answer)
+        val lasting = if (info.isLive == true) withoutTime(answer) else answer
         // If it cannot be stored, the download asks again. The same link can be looked up twice at
         // a time, from the app and from a sheet above another app.
-        runCatching { synchronized(this) { remember(url, isSignedIn, answer) } }
+        runCatching { synchronized(this) { remember(url, isSignedIn, lasting) } }
         return Result.Media(info)
+    }
+
+    /** yt-dlp adds the time to the title of a live stream, and once more when it reads this. */
+    private fun withoutTime(answer: String): String {
+        val video = YtDlpJson.parseToJsonElement(answer).jsonObject
+        val title = video["fulltitle"] ?: return answer
+        return JsonObject(video + ("title" to title)).toString()
     }
 
     /**
