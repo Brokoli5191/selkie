@@ -122,6 +122,7 @@ fun HomePage(
             size = item.size,
             onConfirm = { withFiles -> actions.remove(item, withFiles) },
             onDismiss = { keyToRemove = null },
+            losesRecording = (item as? HomeItem.InQueue)?.task?.hasUnsavedRecording == true,
         )
     }
 }

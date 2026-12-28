@@ -42,6 +42,8 @@
     <string name="duration">Length</string>
     <string name="size">Size</string>
     <string name="remove_download">Remove from the list?</string>
+    <!-- Instead of that, for a live stream that has not been saved yet -->
+    <string name="delete_recording">Delete the recording?</string>
     <!-- For more than one. "one" is only for languages in which 21 needs it. -->
     <plurals name="remove_downloads">
         <item quantity="one">Remove %d download from the list?</item>

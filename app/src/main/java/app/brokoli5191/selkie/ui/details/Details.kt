@@ -366,6 +366,7 @@ private fun String.shortCodec(): String? = substringBefore('.').ifEmpty { null }
  *
  * @param fileCount how many finished files belong to it and are still there
  * @param count how many downloads leave the list
+ * @param losesRecording whether a live stream has not been saved yet and will be gone as well
  */
 @Composable
 fun RemoveDialog(
@@ -374,16 +375,23 @@ fun RemoveDialog(
     onConfirm: (withFiles: Boolean) -> Unit,
     onDismiss: () -> Unit,
     count: Int = 1,
+    losesRecording: Boolean = false,
 ) {
     var withFiles by rememberSaveable { mutableStateOf(false) }
     CardDialog(
         title =
-            if (count == 1) stringResource(R.string.remove_download)
-            else pluralStringResource(R.plurals.remove_downloads, count, count),
+            when {
+                losesRecording -> stringResource(R.string.delete_recording)
+                count == 1 -> stringResource(R.string.remove_download)
+                else -> pluralStringResource(R.plurals.remove_downloads, count, count)
+            },
         onDismiss = onDismiss,
         confirm = {
             DialogButton(
-                text = stringResource(if (withFiles) R.string.delete else R.string.remove),
+                text =
+                    stringResource(
+                        if (withFiles || losesRecording) R.string.delete else R.string.remove,
+                    ),
                 onClick = {
                     onDismiss()
                     onConfirm(withFiles)

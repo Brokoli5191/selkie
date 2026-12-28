@@ -179,4 +179,16 @@ class HomeScreenshots(look: Look) : ScreenshotTest(look) {
                 onDismiss = {},
             )
         }
+
+    @Test
+    fun removeRecording() =
+        photograph("home/remove_recording") {
+            RemoveDialog(
+                fileCount = 0,
+                size = null,
+                onConfirm = {},
+                onDismiss = {},
+                losesRecording = true,
+            )
+        }
 }

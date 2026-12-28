@@ -95,6 +95,10 @@ data class Task(
     val isRecording: Boolean
         get() = recording == Recording.Running && state.isActive
 
+    /** Whether there is something of a live stream that has not been saved yet. */
+    val hasUnsavedRecording: Boolean
+        get() = recording != null && state !is TaskState.Completed
+
     enum class Recording {
         Running,
 

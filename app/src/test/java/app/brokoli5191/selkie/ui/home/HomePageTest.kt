@@ -16,6 +16,7 @@ import app.brokoli5191.selkie.crash.Reports
 import app.brokoli5191.selkie.database.AppDatabase
 import app.brokoli5191.selkie.download.MediaInfo
 import app.brokoli5191.selkie.download.MediaStream
+import app.brokoli5191.selkie.download.Task
 import app.brokoli5191.selkie.download.TaskError
 import app.brokoli5191.selkie.download.TaskLogs
 import app.brokoli5191.selkie.download.TaskState
@@ -65,7 +66,11 @@ class HomePageTest {
     private val secret =
         video("Lanterns", TaskState.Completed(listOf("/Lanterns.mp4"), size = 84_000_000))
             .copy(info = MediaInfo(streams = listOf(MediaStream(size = 120_000_000))))
-    private val queue = TestQueue(listOf(blocked, secret))
+
+    /** An error has stopped it, and nobody has saved what there is of it. */
+    private val stream =
+        video("Puffins", TaskState.Failed(TestQueue.ERROR)).copy(recording = Task.Recording.Running)
+    private val queue = TestQueue(listOf(blocked, secret, stream))
     private val settings = fakeSettings()
     private val updates =
         AppUpdates(
@@ -148,7 +153,7 @@ class HomePageTest {
 
     @Test
     fun `one tap lets everything go on that was canceled`() {
-        val tasks = List(2) { queue.add(video("Puffins $it")) }
+        val tasks = List(2) { queue.add(video("Herons $it")) }
         queue.downloader.cancelAll()
         show()
 
@@ -160,11 +165,11 @@ class HomePageTest {
 
     @Test
     fun `a single download needs no second button`() {
-        queue.add(video("Puffins"))
+        queue.add(video("Herons"))
         queue.downloader.cancelAll()
         show()
 
-        await("Puffins").assertExists()
+        await("Herons").assertExists()
         compose.onNodeWithContentDescription("Resume").assertExists()
         compose.onNodeWithText("Resume all").assertDoesNotExist()
     }
@@ -181,6 +186,21 @@ class HomePageTest {
         compose.onNodeWithText("Remove").press()
         compose.waitForIdle()
         compose.onNode(hasText("Delete the file as well") and hasText(size)).assertExists()
+        compose.onNodeWithText("Remove from the list?").assertExists()
+    }
+
+    @Test
+    fun `a recording that is not saved says that it will be deleted`() {
+        show()
+
+        await("Puffins").press()
+        compose.onNodeWithText("Remove").press()
+        compose.waitForIdle()
+        compose.onNodeWithText("Delete the recording?").assertExists()
+
+        compose.onNodeWithText("Delete").press()
+        queue.settle()
+        assertEquals(setOf(blocked, secret), queue.downloader.tasks.value.toSet())
     }
 
     @Test

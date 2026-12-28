@@ -50,6 +50,21 @@ class DownloaderRecordingTest {
 
         assertNull(queue.recording())
         assertFalse(queue.taskOf(1)!!.isRecording)
+        assertFalse(queue.taskOf(1)!!.hasUnsavedRecording)
+    }
+
+    @Test
+    fun `a recording can be lost until it is saved`() = runTest {
+        val queue = recording()
+        assertTrue(queue.taskOf(1)!!.hasUnsavedRecording)
+
+        queue.finish(1, failure(ErrorCategory.StorageFull))
+        assertTrue("What there is of it is still there", queue.taskOf(1)!!.hasUnsavedRecording)
+
+        queue.downloader.restart("1")
+        runCurrent()
+        queue.finish(1)
+        assertFalse(queue.taskOf(1)!!.hasUnsavedRecording)
     }
 
     @Test
