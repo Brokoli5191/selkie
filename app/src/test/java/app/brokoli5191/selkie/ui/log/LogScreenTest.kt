@@ -41,6 +41,7 @@ class LogScreenTest {
 
     private var task by mutableStateOf<Task?>(Samples.running)
     private var text by mutableStateOf(LogText(lines(1..200)))
+    private var progress by mutableStateOf(Progress(fraction = 0.5f))
     private val events = mutableListOf<String>()
 
     private val actions =
@@ -74,7 +75,7 @@ class LogScreenTest {
                 DoubleTapsCountOnce {
                     LogScreen(
                         task,
-                        { Progress(fraction = 0.5f) },
+                        { progress },
                         text,
                         actions,
                         SnackbarHostState(),
@@ -257,6 +258,15 @@ class LogScreenTest {
 
         task = Samples.recording.copy(recording = Task.Recording.Stopped)
         compose.onNodeWithText("Stop recording").assertIsNotEnabled()
+    }
+
+    @Test
+    fun `says how long and how large a recording is`() {
+        task = Samples.recording
+        progress = Progress(secondsRecorded = 5025, bytesRecorded = 1_200_000_000)
+        show()
+
+        compose.onNodeWithText("1:23:45, 1.2\u00A0GB").assertExists()
     }
 
     @Test

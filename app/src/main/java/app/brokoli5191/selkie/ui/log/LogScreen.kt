@@ -71,6 +71,7 @@ import app.brokoli5191.selkie.ui.component.StrongButton
 import app.brokoli5191.selkie.ui.component.contentMargin
 import app.brokoli5191.selkie.ui.component.countsEveryTap
 import app.brokoli5191.selkie.ui.text.joined
+import app.brokoli5191.selkie.ui.text.lengthText
 import app.brokoli5191.selkie.ui.text.percentText
 import app.brokoli5191.selkie.ui.text.sizeText
 import app.brokoli5191.selkie.ui.text.status
@@ -224,14 +225,11 @@ private fun TaskProgress(task: Task, progress: () -> Progress?, modifier: Modifi
             )
         }
         if (state.isRunning) {
-            // Nobody can tell how much of a live stream there is to come.
-            if (task.recording == null) {
-                Text(
-                    text = if (stage != null) "" else current?.numbers().orEmpty(),
-                    color = colors.onSurfaceVariant,
-                    style = MaterialTheme.typography.bodyMedium.counting(),
-                )
-            }
+            Text(
+                text = if (stage != null) "" else current?.numbers().orEmpty(),
+                color = colors.onSurfaceVariant,
+                style = MaterialTheme.typography.bodyMedium.counting(),
+            )
             DownloadProgress(
                 fraction = current?.fraction,
                 isRunning = true,
@@ -253,10 +251,12 @@ private fun LineIcon(@DrawableRes icon: Int, style: TextStyle, tint: Color) {
     )
 }
 
-/** For example "64 %, 3.4 MB/s, 2 min left". */
+/** For example "64 %, 3.4 MB/s, 2 min left", or "1:23:45, 1.2 GB" for a recording. */
 @Composable
 private fun Progress.numbers(): String =
     listOfNotNull(
+            secondsRecorded?.let(::lengthText),
+            bytesRecorded?.let { sizeText(it) },
             fraction?.let { percentText(it) },
             bytesPerSecond?.let { stringResource(R.string.speed, sizeText(it)) },
             secondsLeft?.let { timeLeftText(it) },

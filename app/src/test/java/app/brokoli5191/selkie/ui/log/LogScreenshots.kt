@@ -52,7 +52,11 @@ class LogScreenshots(look: Look) : ScreenshotTest(look) {
 
     @Test fun running() = log("running", Samples.running, start)
 
-    @Test fun recording() = log("recording", Samples.recording, start, progress = null)
+    @Test
+    fun recording() {
+        val amount = Progress(secondsRecorded = 5025, bytesRecorded = 1_200_000_000)
+        log("recording", Samples.recording, start, progress = amount)
+    }
 
     @Test fun failed() = log("failed", Samples.failed, end)
 
