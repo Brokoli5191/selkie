@@ -89,6 +89,14 @@ fun timeText(seconds: Int): String {
         .replace(BEFORE_UNIT, "\u00A0")
 }
 
+/** For example "2 min left". Null from one day on, because then it is only a guess. */
+@Composable
+@ReadOnlyComposable
+fun timeLeftText(seconds: Int): String? =
+    if (seconds < ONE_DAY) stringResource(R.string.time_left, timeText(seconds)) else null
+
+private const val ONE_DAY = 24 * 60 * 60
+
 /** A line must not end between a number and its unit. */
 private val BEFORE_UNIT = Regex("(?<=\\p{Nd}) (?=\\p{L})")
 

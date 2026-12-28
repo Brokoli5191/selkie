@@ -63,7 +63,7 @@ import app.brokoli5191.selkie.ui.text.percentText
 import app.brokoli5191.selkie.ui.text.sizeText
 import app.brokoli5191.selkie.ui.text.status
 import app.brokoli5191.selkie.ui.text.summary
-import app.brokoli5191.selkie.ui.text.timeText
+import app.brokoli5191.selkie.ui.text.timeLeftText
 import app.brokoli5191.selkie.ui.theme.CardGap
 import app.brokoli5191.selkie.ui.theme.SelkieShape
 import app.brokoli5191.selkie.ui.theme.SelkieShapes
@@ -377,7 +377,7 @@ private fun RunningStatus(task: Task, isLarge: Boolean, progress: () -> Progress
             if (recorded != null) Fact(task.status())
             current?.bytesRecorded?.let { Fact(sizeText(it)) }
             current?.bytesPerSecond?.let { Fact(stringResource(R.string.speed, sizeText(it))) }
-            current?.secondsLeft?.let { Fact(stringResource(R.string.time_left, timeText(it))) }
+            current?.secondsLeft?.let { timeLeftText(it) }?.let { Fact(it) }
         }
     }
     DownloadProgress(

@@ -60,6 +60,13 @@ class TextsTest {
     }
 
     @Test
+    fun `nobody has to know that a download takes another week`() {
+        assertSays("2 min left", "noch 2 Min.") { timeLeftText(90).orEmpty() }
+        assertSays("23 hr, 59 min left", "noch 23 Std., 59 Min.") { timeLeftText(86_340).orEmpty() }
+        assertSays("nothing", "nothing") { timeLeftText(86_400) ?: "nothing" }
+    }
+
+    @Test
     fun `sizes are short`() {
         assertSays("0 B", "0 B") { sizeText(0) }
         assertSays("3.4 MB", "3,4 MB") { sizeText(3_400_000) }

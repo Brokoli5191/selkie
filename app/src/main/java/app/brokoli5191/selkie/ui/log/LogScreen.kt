@@ -73,7 +73,7 @@ import app.brokoli5191.selkie.ui.text.joined
 import app.brokoli5191.selkie.ui.text.percentText
 import app.brokoli5191.selkie.ui.text.sizeText
 import app.brokoli5191.selkie.ui.text.status
-import app.brokoli5191.selkie.ui.text.timeText
+import app.brokoli5191.selkie.ui.text.timeLeftText
 import app.brokoli5191.selkie.ui.theme.CardGap
 import app.brokoli5191.selkie.ui.theme.SelkieShapes
 import app.brokoli5191.selkie.ui.theme.card
@@ -258,7 +258,7 @@ private fun Progress.numbers(): String =
     listOfNotNull(
             fraction?.let { percentText(it) },
             bytesPerSecond?.let { stringResource(R.string.speed, sizeText(it)) },
-            secondsLeft?.let { stringResource(R.string.time_left, timeText(it)) },
+            secondsLeft?.let { timeLeftText(it) },
         )
         .joined()
 
