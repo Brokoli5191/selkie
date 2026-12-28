@@ -88,7 +88,6 @@ One line per decision that the task left open. Newest milestone last.
 
 - Every corner is round. The first design had one cut-off corner on the main action, like the dog-ear on a file icon, but on a phone it only looked like a mistake.
 - All corners are tokens in `SelkieShapes`. The shapes are a class of our own, because the ones in Compose do not know what fits into them, and a spring that swings too far breaks them.
-- Screens have a title of their own that scrolls with the list. The large app bars of Material 3 have a fixed height and cut the title off at 200 % font size.
 - Text has no extra space between the letters. Material Design adds some, One UI does not.
 - Without dynamic color the app is water blue. Seven other colors can be chosen, among them the amber of the app icon.
 - Contrast "Same as Android" reads Android's own setting on Android 14 and later. The colors of the wallpaper contain it already, so nothing is added to them.
@@ -331,3 +330,5 @@ Technology
 - A page always leaves to the side that it came from, also if the finger starts at the other edge. Material lets it shrink towards the finger, and then nobody can see where it goes.
 - The edge of a page stops at the edge of the window, and only what is on it swings a little further. Otherwise a strip of the page below would flash up at the end.
 - Only the page at the top hears that somebody wants to go back. A page that is leaving can still be seen, but nobody can use it any more.
+- The title of a screen is one text that the list pulls into the bar, past the arrow, and it becomes smaller on the way. The large app bars of Material 3 have two titles and cut the large one off at the edge of the bar. They also have a fixed height, which is not enough at 200 % font size.
+- A title does not stop halfway. When the finger lets go there, a spring takes the list to the closer end, unless it is a short one and somebody has just pulled it to its last row.

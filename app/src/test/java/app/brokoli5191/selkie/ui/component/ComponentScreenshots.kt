@@ -6,8 +6,12 @@ import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import app.brokoli5191.selkie.R
 import app.brokoli5191.selkie.media.MediaType
@@ -49,6 +53,25 @@ class ComponentScreenshots(look: Look) : ScreenshotTest(look) {
                 }
             }
         }
+
+    /** One that needs more than one line, halfway into the bar and in there. */
+    @Test fun longTitle() = photograph("components/title_long") { LongTitle(moved = 60.dp) }
+
+    @Test fun longTitleInBar() = photograph("components/title_in_bar") { LongTitle(moved = 300.dp) }
+
+    @Composable
+    private fun LongTitle(moved: Dp) {
+        val offset = with(LocalDensity.current) { moved.roundToPx() }
+        Screen(
+            title = "Everything that was downloaded from lighthouses",
+            onBack = {},
+            subtitle = "One sentence that says more",
+            actions = { IconAction(R.drawable.ic_search, "Search", {}) },
+            listState = rememberLazyListState(initialFirstVisibleItemScrollOffset = offset),
+        ) {
+            group { rows((1..20).toList(), key = { it }) { ActionRow("Lighthouse $it", {}) } }
+        }
+    }
 
     @Test
     fun buttons() =

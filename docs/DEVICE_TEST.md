@@ -129,6 +129,8 @@ This needs two releases, so it is for another day. A preview cannot be updated.
 
 ## If you still feel like it
 
+- [ ] Scroll slowly through the settings. The title moves past the arrow into the bar and becomes smaller
+      on the way, and it is never cut off. Let go halfway: it goes on by itself.
 - [ ] Go back from a few pages with a slow swipe from the edge. The page follows your finger to the right,
       and the one before comes out from under it. Let go halfway, throw it, and change your mind: it never
       jumps. The same from the right edge.
