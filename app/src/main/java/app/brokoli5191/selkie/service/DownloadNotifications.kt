@@ -8,7 +8,6 @@ import androidx.annotation.StringRes
 import androidx.core.app.NotificationChannelCompat
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
-import androidx.core.content.ContextCompat
 import androidx.core.net.toUri
 import app.brokoli5191.selkie.MainActivity
 import app.brokoli5191.selkie.R
@@ -16,6 +15,7 @@ import app.brokoli5191.selkie.download.Progress
 import app.brokoli5191.selkie.download.Task
 import app.brokoli5191.selkie.download.TaskState
 import app.brokoli5191.selkie.errors.Remedy
+import app.brokoli5191.selkie.settings.inChosenLanguage
 import app.brokoli5191.selkie.storage.SavedFiles
 import java.text.NumberFormat
 import kotlin.math.roundToInt
@@ -32,9 +32,8 @@ class DownloadNotifications(
 ) {
     private val manager = NotificationManagerCompat.from(context)
 
-    /** Before Android 13, only activities know the language that the user chose for the app. */
     private val texts: Context
-        get() = ContextCompat.getContextForLanguage(context)
+        get() = context.inChosenLanguage()
 
     fun createChannels() {
         // Low means without a sound. Nobody wants to hear one for each video of a playlist.
@@ -81,7 +80,7 @@ class DownloadNotifications(
         if (running.isNotEmpty()) {
             builder.setProgress(100, fraction.toPercent(), fraction == null)
             val recorded = running.singleOrNull()?.let { progress[it.id]?.secondsRecorded }
-            (recorded?.toLengthText() ?: fraction?.let(percentFormat::format))?.let(
+            (recorded?.toLengthText() ?: fraction?.let(texts.percentFormat::format))?.let(
                 builder::setShortCriticalText,
             )
         }
@@ -134,7 +133,7 @@ class DownloadNotifications(
             listOfNotNull(
                 progress?.secondsRecorded?.toLengthText(),
                 progress?.bytesRecorded?.toSizeText(texts),
-                progress?.fraction?.let(percentFormat::format),
+                progress?.fraction?.let(texts.percentFormat::format),
                 progress?.bytesPerSecond?.let {
                     texts.getString(R.string.speed, it.toSizeText(texts))
                 },
@@ -286,8 +285,8 @@ class DownloadNotifications(
         private const val FAILED = "failed"
         private const val FLAGS = PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
 
-        private val percentFormat: NumberFormat
-            get() = NumberFormat.getPercentInstance()
+        private val Context.percentFormat: NumberFormat
+            get() = NumberFormat.getPercentInstance(resources.configuration.locales[0])
 
         private fun Float?.toPercent(): Int = ((this ?: 0f) * 100).roundToInt()
 

@@ -1,12 +1,15 @@
 package app.brokoli5191.selkie.service
 
 import android.app.Application
+import android.app.LocaleManager
 import android.app.PendingIntent
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.content.pm.ServiceInfo
+import android.os.LocaleList
 import android.service.quicksettings.Tile
 import android.service.quicksettings.TileService
+import androidx.core.content.getSystemService
 import androidx.test.core.app.ApplicationProvider
 import app.brokoli5191.selkie.QuickDownloadActivity
 import app.brokoli5191.selkie.R
@@ -46,6 +49,17 @@ class DownloadTileServiceTest {
 
         service.onClick()
         assertEquals(Tile.STATE_INACTIVE, tile.state)
+    }
+
+    @Test
+    fun `speaks the language of Selkie and not the one of the phone`() {
+        val locales = application.getSystemService<LocaleManager>()!!
+        locales.applicationLocales = LocaleList.forLanguageTags("de")
+
+        service.onStartListening()
+
+        assertEquals("Link laden", quickSettings.tile.label)
+        assertEquals("Zwischenablage", quickSettings.tile.subtitle)
     }
 
     @Test

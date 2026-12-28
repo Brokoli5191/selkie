@@ -1,7 +1,10 @@
 package app.brokoli5191.selkie.settings
 
 import android.content.Context
+import android.content.res.Configuration
 import androidx.appcompat.app.AppCompatDelegate
+import androidx.core.app.LocaleManagerCompat
+import androidx.core.os.ConfigurationCompat
 import androidx.core.os.LocaleListCompat
 import app.brokoli5191.selkie.R
 import java.text.Collator
@@ -39,6 +42,20 @@ object Languages {
         }
         return languages.sortedWith(compareBy(Collator.getInstance()) { it.locale.ownName })
     }
+}
+
+/**
+ * Has the texts in the language that was chosen for Selkie. Without an open window, Android gives
+ * an app its own language again, and before Android 13 only windows get the chosen one.
+ * Notifications and the tile have no window.
+ */
+fun Context.inChosenLanguage(): Context {
+    // AppCompatDelegate cannot tell without a window either.
+    val chosen = LocaleManagerCompat.getApplicationLocales(this)
+    if (chosen.isEmpty) return this
+    val configuration = Configuration(resources.configuration)
+    ConfigurationCompat.setLocales(configuration, chosen)
+    return createConfigurationContext(configuration)
 }
 
 /** What speakers of a language call it. */

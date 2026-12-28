@@ -13,6 +13,7 @@ import androidx.core.content.ContextCompat
 import androidx.core.content.getSystemService
 import androidx.documentfile.provider.DocumentFile
 import app.brokoli5191.selkie.R
+import app.brokoli5191.selkie.settings.inChosenLanguage
 import java.io.File
 import java.io.IOException
 
@@ -64,12 +65,14 @@ interface FolderAccess {
 }
 
 class DeviceFolderAccess(private val context: Context) : FolderAccess {
-    override val phone =
-        Volume(
-            folder = Environment.getExternalStorageDirectory(),
-            name = context.getString(R.string.phone_storage),
-            isPhone = true,
-        )
+    /** Its name changes with the language of the app. */
+    override val phone
+        get() =
+            Volume(
+                folder = Environment.getExternalStorageDirectory(),
+                name = context.inChosenLanguage().getString(R.string.phone_storage),
+                isPhone = true,
+            )
 
     private val hasFullAccess: Boolean
         get() =

@@ -1,12 +1,14 @@
 package app.brokoli5191.selkie.service
 
 import android.Manifest
+import android.app.LocaleManager
 import android.app.Notification
 import android.app.NotificationManager
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.os.Environment
+import android.os.LocaleList
 import androidx.core.content.getSystemService
 import androidx.test.core.app.ApplicationProvider
 import app.brokoli5191.selkie.MainActivity
@@ -68,6 +70,26 @@ class DownloadNotificationsTest {
             ),
             manager.notificationChannels.associate { it.name to it.importance },
         )
+    }
+
+    /** Android only gives it to an app while a window is open. */
+    @Test
+    fun `speaks the language of Selkie and not the one of the phone`() {
+        val locales = context.getSystemService<LocaleManager>()!!
+        locales.applicationLocales = LocaleList.forLanguageTags("de")
+
+        notifications.createChannels()
+        notifications.showResult(failed)
+        val progress = Progress(fraction = 0.42f, bytesPerSecond = 1_500_000)
+        val running = ongoing(downloading, progress = mapOf(downloading.id to progress))
+
+        assertEquals(
+            setOf("Laufende Downloads", "Fertige Downloads", "Fehlgeschlagene Downloads"),
+            manager.notificationChannels.map { it.name }.toSet(),
+        )
+        assertEquals("Fehlgeschlagene Downloads", heading?.title)
+        assertEquals("42\u00A0%, 1,5\u00A0MB/s", running.text)
+        assertEquals(listOf("Abbrechen"), running.actions.map { it.title })
     }
 
     @Test

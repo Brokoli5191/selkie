@@ -9,6 +9,7 @@ import androidx.core.service.quicksettings.PendingIntentActivityWrapper
 import androidx.core.service.quicksettings.TileServiceCompat
 import app.brokoli5191.selkie.QuickDownloadActivity
 import app.brokoli5191.selkie.R
+import app.brokoli5191.selkie.settings.inChosenLanguage
 
 /**
  * The tile in the quick settings. A tap opens the sheet for the links in the clipboard.
@@ -22,9 +23,10 @@ class DownloadTileService : TileService() {
         // Up to version 9, Android shows a new tile as if it were turned on.
         tile.state = Tile.STATE_INACTIVE
         // The label from the manifest is in the language of Android, and Selkie can have another.
-        tile.label = getString(R.string.tile_label)
+        val texts = inChosenLanguage()
+        tile.label = texts.getString(R.string.tile_label)
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-            tile.subtitle = getString(R.string.tile_subtitle)
+            tile.subtitle = texts.getString(R.string.tile_subtitle)
         }
         tile.updateTile()
     }
