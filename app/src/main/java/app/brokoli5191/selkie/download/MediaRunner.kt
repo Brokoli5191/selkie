@@ -160,7 +160,7 @@ class MediaRunner(
                     allowsGaps = allowsGaps,
                 )
             try {
-                ytDlp.run(command, ::follow)
+                ytDlp.run(command, ::follow).also { gaps.finish() }
             } catch (e: GapException) {
                 log.add("[selkie] A part of the video is missing, stopping here")
                 gap = e

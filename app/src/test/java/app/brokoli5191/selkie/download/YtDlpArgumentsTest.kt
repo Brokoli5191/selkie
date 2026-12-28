@@ -168,6 +168,11 @@ class YtDlpArgumentsTest {
     }
 
     @Test
+    fun `ffmpeg does not wait for ever either`() {
+        assertEquals("ffmpeg_i:-rw_timeout 15000000", download().valueOf("--downloader-args"))
+    }
+
+    @Test
     fun `aria2c trusts the given authorities and leaves fragments to yt-dlp`() {
         val connection = ConnectionSettings(concurrentFragments = 8)
 

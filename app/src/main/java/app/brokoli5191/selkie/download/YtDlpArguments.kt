@@ -189,6 +189,8 @@ class YtDlpArguments(private val certificates: String, private val decodesAv1: (
     private fun MutableList<String>.addTransfer(connection: ConnectionSettings) {
         // All attempts would be over in a moment while the phone changes the network.
         this += listOf("--retry-sleep", "http:$PAUSES")
+        // ffmpeg does not know the time limit of yt-dlp and would wait for ever.
+        this += listOf("--downloader-args", "ffmpeg_i:-rw_timeout 15000000")
         if (connection.useAria2c) {
             this += listOf("--downloader", "libaria2c.so")
             this += "--downloader-args"

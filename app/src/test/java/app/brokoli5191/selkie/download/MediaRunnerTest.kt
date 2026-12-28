@@ -574,6 +574,25 @@ class MediaRunnerTest {
         assertEquals(listOf(emptyList<String>(), emptyList()), left)
     }
 
+    // Nobody uses the connection after the last piece, so ffmpeg does not say any more about it.
+    @Test
+    fun `does not save a clip that has lost its end`() = runTest {
+        val broken = "[tls @ 0x7f7837e27a00] IO error: Connection reset by peer"
+        val runner = runner {
+            announce(video())
+            print(broken)
+            finish("One.mp4")
+            ProcessOutput(0)
+        }
+
+        val error = runner.run().error()
+
+        assertEquals(ErrorCategory.Network, error.category)
+        assertEquals(broken, error.message)
+        assertTrue(library.staging("1", hidden = false).media.list().orEmpty().isEmpty())
+        assertTrue(history.isEmpty())
+    }
+
     @Test
     fun `a live stream may have gaps`() = runTest {
         val runner = runner {

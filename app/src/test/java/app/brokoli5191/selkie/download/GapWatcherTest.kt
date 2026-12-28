@@ -3,15 +3,17 @@ package app.brokoli5191.selkie.download
 import app.brokoli5191.selkie.errors.ErrorCategory
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertThrows
 import org.junit.Test
 
 /** The lines are from real runs of yt-dlp 2026.12.12 and of the ffmpeg 7.1.1 in the app. */
 class GapWatcherTest {
-    /** Why the program is stopped, or null if it may go on to its end. */
+    /** Why the program is stopped, or null if all is well at its end. */
     private fun follow(lines: List<String>, allowsGaps: Boolean = true): ErrorCategory? {
         val gaps = GapWatcher(allowsGaps)
         return try {
             lines.forEach(gaps::follow)
+            gaps.finish()
             null
         } catch (e: GapException) {
             assertEquals("The last line is the reason", lines.last(), e.message)
@@ -163,6 +165,51 @@ class GapWatcherTest {
             // The links may be too old, and new ones cost nothing.
             assertEquals(ErrorCategory.Unknown, follow(without, allowsGaps = false))
         }
+    }
+
+    // It takes the end of the connection for the end of the piece.
+    @Test
+    fun `ffmpeg does not notice when a connection breaks inside a piece`() {
+        val broken = "[tls @ 0x7f7837e27a00] IO error: Connection reset by peer"
+        val next =
+            listOf(
+                "[tls @ 0x7f7837e27a00] The specified session has been invalidated for some reason.",
+                "[hls @ 0x561601f7b740] keepalive request failed for 'https://odd.test/clip7.ts' " +
+                    "with error: 'I/O error' when opening url, retrying with new connection",
+            )
+        val lines = listOf(opening(5), "[tls @ 0x7f7837e27a00] Error in the pull function.", broken)
+
+        for (all in listOf(lines, lines + opening(6), lines + next)) {
+            val gaps = GapWatcher(allowsGaps = false)
+            val error =
+                assertThrows(GapException::class.java) {
+                    all.forEach(gaps::follow)
+                    gaps.finish()
+                }
+            assertEquals(ErrorCategory.Network, error.category)
+            assertEquals(broken, error.message)
+        }
+        val silent = "[tls @ 0x7f4696e2a340] IO error: Connection timed out"
+        assertEquals(ErrorCategory.Network, follow(listOf(silent)))
+    }
+
+    @Test
+    fun `a connection may break between two pieces`() {
+        val closed =
+            listOf(
+                "[tls @ 0x7f590c01e2c0] Error in the pull function.",
+                "[tls @ 0x7f590c01e2c0] IO error: End of file",
+            )
+        val reset =
+            listOf(
+                "[tls @ 0x7f590c01ed40] Error in the pull function.",
+                "[tls @ 0x7f590c01ed40] IO error: Connection reset by peer",
+                "[hls @ 0x561601f7b740] keepalive request failed for 'https://odd.test/clip7.ts' " +
+                    "with error: 'Connection reset by peer' when opening url, retrying with new " +
+                    "connection",
+            )
+
+        assertNull(follow(closed + opening(6) + reset + opening(7) + reset + opening(8)))
     }
 
     @Test
