@@ -7,6 +7,7 @@ import android.content.pm.PackageManager
 import android.os.Bundle
 import androidx.core.net.toUri
 import app.brokoli5191.selkie.download.MediaInfo
+import app.brokoli5191.selkie.net.NetworkState
 import app.brokoli5191.selkie.settings.Behavior
 import app.brokoli5191.selkie.settings.Memory
 import java.io.File
@@ -102,6 +103,20 @@ class SharedLinkTest : QuickDownloadTest() {
         assertEquals(listOf("https://example.com/a"), queued)
         assertEquals("Download started", ShadowToast.getTextOfLatestToast())
         assertTrue(controller.get().isFinishing)
+    }
+
+    @Test
+    fun `says so if the download has to wait`() {
+        settings[Memory.AskedForNotifications] = true
+
+        queue.network.value = NetworkState(isConnected = true, isMetered = true)
+        downloadAtOnce()
+        assertEquals("Waiting for Wi-Fi", ShadowToast.getTextOfLatestToast())
+
+        queue.network.value = NetworkState.Offline
+        downloadAtOnce()
+        assertEquals("Waiting for network", ShadowToast.getTextOfLatestToast())
+        assertEquals(2, queued.size)
     }
 
     // Android shows no dialog for a window that is closing.

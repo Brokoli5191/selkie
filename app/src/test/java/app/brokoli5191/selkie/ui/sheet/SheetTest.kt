@@ -66,6 +66,7 @@ class SheetTest {
     private val removed = mutableListOf<String>()
     private val opened = mutableListOf<String>()
     private val fixes = mutableListOf<Remedy>()
+    private var waitsForWifi by mutableStateOf(false)
 
     private val actions =
         object : SheetActions by nobody() {
@@ -84,6 +85,10 @@ class SheetTest {
             override fun fix(remedy: Remedy) {
                 fixes += remedy
             }
+
+            override fun allowMobileData() {
+                waitsForWifi = false
+            }
         }
 
     private fun show(state: SheetState) {
@@ -97,6 +102,7 @@ class SheetTest {
                     willFit = false,
                     isStorageClosed = false,
                     actions = actions,
+                    waitsForWifi = waitsForWifi,
                 )
             }
         }
@@ -182,6 +188,23 @@ class SheetTest {
         compose.onNodeWithContentDescription("Video 1 of 1").assertIsDisplayed()
         compose.onNodeWithContentDescription("Image 1 of 1").assertIsDisplayed()
         compose.onNodeWithText("Download 2 files").assertIsDisplayed()
+    }
+
+    @Test
+    fun `on mobile data the sheet says that nothing is going to happen`() {
+        val image = PostPart(MediaType.Image, link, number = 1, position = 1, siblings = 1)
+        val post = Post("Example", "1", "Otters", "Zoo", link, listOf(image))
+        show(SheetState(Step.Options, listOf(link)))
+
+        for (answer in listOf(Answer.None, Answer.Images(post, setOf(image)))) {
+            state = state.copy(answer = answer)
+            waitsForWifi = true
+            compose.waitForIdle()
+            compose.onNodeWithText("Downloads wait for Wi-Fi.").assertIsDisplayed()
+
+            press("Use mobile data")
+            compose.onNodeWithText("Downloads wait for Wi-Fi.").assertDoesNotExist()
+        }
     }
 
     // Only a part of the height of a phone on its side is left for the images.

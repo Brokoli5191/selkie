@@ -157,7 +157,7 @@ private fun summary(types: Set<MediaType>, size: Long?, missing: Int): String {
 }
 
 @get:StringRes
-private val TaskState.Reason.message: Int
+val TaskState.Reason.message: Int
     get() =
         when (this) {
             TaskState.Reason.Offline -> R.string.state_waiting_for_network

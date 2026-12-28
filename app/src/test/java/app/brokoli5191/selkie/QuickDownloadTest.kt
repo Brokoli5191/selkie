@@ -126,6 +126,7 @@ abstract class QuickDownloadTest {
             commands = FakeCommandDao(),
             history = history,
             repairOf = { queue.repair },
+            networks = queue.network,
         )
     }
 

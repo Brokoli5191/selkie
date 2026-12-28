@@ -332,6 +332,7 @@ fun appModule(context: Context, scope: CoroutineScope): Module = module {
             get(),
             get(),
             { get<ToolUpdates>(named(it)) },
+            context.networkStates(),
             get<EngineSetup>().isSlow,
         )
     }

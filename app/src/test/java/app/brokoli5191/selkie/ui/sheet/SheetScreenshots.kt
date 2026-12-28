@@ -80,6 +80,7 @@ class SheetScreenshots(look: Look) : ScreenshotTest(look) {
         press: String? = null,
         isOpen: Boolean = false,
         isStorageClosed: Boolean = false,
+        waitsForWifi: Boolean = false,
         above: @Composable () -> Unit = {},
     ) {
         show {
@@ -93,6 +94,7 @@ class SheetScreenshots(look: Look) : ScreenshotTest(look) {
                         willFit = true,
                         isStorageClosed = isStorageClosed,
                         actions = nobody<SheetActions>(),
+                        waitsForWifi = waitsForWifi,
                     )
                 }
                 above()
@@ -130,6 +132,10 @@ class SheetScreenshots(look: Look) : ScreenshotTest(look) {
             options(Answer.Media(video, DownloadPreferences())),
             isStorageClosed = true,
         )
+
+    @Test
+    fun waiting() =
+        sheet("waiting", options(Answer.Media(video, DownloadPreferences())), waitsForWifi = true)
 
     @Test
     fun several() =
@@ -264,6 +270,8 @@ class SheetScreenshots(look: Look) : ScreenshotTest(look) {
     @Test fun imagesMore() = sheet("imagesMore", allOf(images(3)), isOpen = true)
 
     @Test fun imagesClosed() = sheet("imagesClosed", allOf(images(8)), isStorageClosed = true)
+
+    @Test fun imagesWaiting() = sheet("imagesWaiting", allOf(images(8)), waitsForWifi = true)
 
     @Test fun oneImage() = sheet("oneImage", allOf(images(1)))
 

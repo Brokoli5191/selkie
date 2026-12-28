@@ -77,6 +77,7 @@ internal fun ImagesStep(
     isStorageClosed: Boolean,
     actions: SheetActions,
     modifier: Modifier = Modifier,
+    waitsForWifi: Boolean = false,
 ) {
     var showsMore by rememberSaveable { mutableStateOf(false) }
     val grid = rememberLazyGridState()
@@ -90,7 +91,7 @@ internal fun ImagesStep(
     }
     val notices =
         @Composable {
-            StorageNotice(isStorageClosed, actions)
+            StartNotice(isStorageClosed, waitsForWifi, actions)
             SavedHint(savedFile, actions::open, Modifier.padding(bottom = 16.dp))
         }
     val title = answer.post.toMediaInfo().title

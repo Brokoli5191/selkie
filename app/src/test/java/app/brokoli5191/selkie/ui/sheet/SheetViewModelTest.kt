@@ -12,8 +12,10 @@ import app.brokoli5191.selkie.download.FakeYtDlp
 import app.brokoli5191.selkie.download.FormatChoice
 import app.brokoli5191.selkie.download.LinkLookup
 import app.brokoli5191.selkie.download.LookupRetries
+import app.brokoli5191.selkie.download.MOBILE_DATA
 import app.brokoli5191.selkie.download.MediaInfo
 import app.brokoli5191.selkie.download.MediaLookup
+import app.brokoli5191.selkie.download.OFFLINE
 import app.brokoli5191.selkie.download.Resolution
 import app.brokoli5191.selkie.download.Task
 import app.brokoli5191.selkie.download.TaskState
@@ -32,6 +34,7 @@ import app.brokoli5191.selkie.history.FakeHistoryDao
 import app.brokoli5191.selkie.history.History
 import app.brokoli5191.selkie.media.MediaType
 import app.brokoli5191.selkie.settings.Behavior
+import app.brokoli5191.selkie.settings.Connection
 import app.brokoli5191.selkie.settings.DownloadKind
 import app.brokoli5191.selkie.settings.DownloadSettings
 import app.brokoli5191.selkie.settings.Formats
@@ -48,6 +51,7 @@ import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.awaitCancellation
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.resetMain
@@ -158,6 +162,7 @@ class SheetViewModelTest {
             commands = commands,
             history = history,
             repairOf = queue::repairOf,
+            networks = queue.networks,
         )
 
     private fun TestScope.open(vararg links: String) {
@@ -301,6 +306,7 @@ class SheetViewModelTest {
         viewModel.back()
         viewModel.showSignIn()
         viewModel.fix(Remedy.Retry)
+        viewModel.allowMobileData()
         viewModel.saveForLater()
         assertEquals(done, state)
         assertTrue(settings[Memory.SavedLinks].isEmpty())
@@ -309,10 +315,52 @@ class SheetViewModelTest {
         viewModel.back()
         viewModel.showSignIn()
         viewModel.fix(Remedy.Retry)
+        viewModel.allowMobileData()
         viewModel.download()
         assertEquals(SheetState(), state)
         assertEquals(1, tasks.size)
     }
+
+    @Test
+    fun `knows beforehand what the downloads are going to wait for`() = runSheetTest {
+        open(link)
+        assertNull(viewModel.obstacle.first())
+
+        queue.change(OFFLINE)
+        assertEquals(TaskState.Reason.Offline, viewModel.obstacle.first())
+        queue.change(MOBILE_DATA)
+        assertEquals(TaskState.Reason.MobileData, viewModel.obstacle.first())
+
+        settings[Connection.MobileData] = true
+        assertNull(viewModel.obstacle.first())
+    }
+
+    @Test
+    fun `mobile data is allowed for everything that begins here and for nothing else`() =
+        runSheetTest {
+            queue.change(MOBILE_DATA)
+            open(link)
+            viewModel.allowMobileData()
+            // Somebody has forgotten one of the links.
+            viewModel.editLinks()
+            viewModel.take(listOf(link, otherLink))
+            assertNull(viewModel.obstacle.first())
+
+            viewModel.download()
+            runCurrent()
+
+            assertEquals(listOf(true, true), tasks.map { it.state.isRunning })
+            assertFalse(settings[Connection.MobileData])
+
+            open(photo)
+            assertEquals(TaskState.Reason.MobileData, viewModel.obstacle.first())
+            viewModel.download()
+            runCurrent()
+            assertEquals(
+                TaskState.WaitingForNetwork(TaskState.Reason.MobileData),
+                tasks.last().state,
+            )
+        }
 
     @Test
     fun `the links are still there after Android has ended the app`() = runSheetTest {
@@ -1356,6 +1404,22 @@ class SheetViewModelTest {
 
         assertEquals("Otters", tasks.single().info.title)
         assertFalse(tasks.single().id == "1")
+    }
+
+    @Test
+    fun `whoever chooses again has allowed mobile data already`() = runSheetTest {
+        for (isAllowed in listOf(true, false)) {
+            val failed = failedTask(ErrorCategory.FormatUnavailable)
+            viewModel.chooseAgain(failed.copy(allowMobileData = isAllowed))
+            answer(foundVideo("Otters"))
+
+            viewModel.download(FormatChoice((state.answer as Answer.Media).info.formats.orEmpty()))
+            runCurrent()
+
+            assertEquals(isAllowed, tasks.single().allowMobileData)
+            queue.downloader.remove(tasks.single().id)
+            runCurrent()
+        }
     }
 
     @Test

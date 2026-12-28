@@ -27,6 +27,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.brokoli5191.selkie.R
 import app.brokoli5191.selkie.cookies.loginPageOf
 import app.brokoli5191.selkie.database.objects.CommandTemplate
+import app.brokoli5191.selkie.download.TaskState
 import app.brokoli5191.selkie.errors.Remedy
 import app.brokoli5191.selkie.gallery.PostPart
 import app.brokoli5191.selkie.links.linksInClipboard
@@ -93,6 +94,7 @@ fun DownloadFlow(viewModel: SheetViewModel, settings: Settings, onClosed: () -> 
         // The sheet also disappears when one of the pages takes its place.
         Sheet(onClosed = { if (viewModel.state.value.step.isOnSheet) leave() }) { sheet ->
             LeaveWhenDone(state, settings, leave = sheet::close)
+            val obstacle by viewModel.obstacle.collectAsStateWithLifecycle(initialValue = null)
             val actions =
                 remember(viewModel, settings, storage, sheet, open) {
                     Actions(viewModel, settings, storage, sheet, context, ::fix, open)
@@ -104,6 +106,7 @@ fun DownloadFlow(viewModel: SheetViewModel, settings: Settings, onClosed: () -> 
                 willFit = viewModel.willTakeSuggestion(state),
                 isStorageClosed = storage.isDenied,
                 actions = actions,
+                waitsForWifi = obstacle == TaskState.Reason.MobileData,
                 isSettingUp = isSettingUp,
             )
         }
@@ -225,6 +228,7 @@ internal fun SheetSteps(
     willFit: Boolean,
     isStorageClosed: Boolean,
     actions: SheetActions,
+    waitsForWifi: Boolean = false,
     isSettingUp: Boolean = false,
 ) {
     val motion = MaterialTheme.motionScheme
@@ -249,6 +253,7 @@ internal fun SheetSteps(
                     settings = settings,
                     isStorageClosed = isStorageClosed,
                     actions = actions,
+                    waitsForWifi = waitsForWifi,
                 )
 
             Page.Options ->
@@ -259,6 +264,7 @@ internal fun SheetSteps(
                     willFit = willFit,
                     isStorageClosed = isStorageClosed,
                     actions = actions,
+                    waitsForWifi = waitsForWifi,
                     isSettingUp = isSettingUp,
                 )
         }
@@ -301,6 +307,8 @@ private class Actions(
     override fun showFormats() = sheet.close(viewModel::showFormats)
 
     override fun showPlaylist() = sheet.close(viewModel::showPlaylist)
+
+    override fun allowMobileData() = viewModel.allowMobileData()
 
     override fun download() = storage.use(viewModel::download)
 

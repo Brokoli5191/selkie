@@ -37,6 +37,9 @@ interface SheetActions {
 
     fun showPlaylist()
 
+    /** Lets the downloads begin without Wi-Fi, but only those of this sheet. */
+    fun allowMobileData()
+
     fun download()
 
     /** Shows a file from an earlier download in another app. */

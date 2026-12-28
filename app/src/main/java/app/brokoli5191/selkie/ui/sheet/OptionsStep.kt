@@ -57,6 +57,7 @@ import kotlinx.coroutines.withTimeoutOrNull
  *
  * @param willFit whether the formats that yt-dlp has suggested are those it is going to take
  * @param isStorageClosed whether Android keeps Selkie from saving files
+ * @param waitsForWifi whether nothing begins until then
  * @param isSettingUp whether the answer takes longer because of the first start
  */
 @Composable
@@ -68,6 +69,7 @@ internal fun OptionsStep(
     isStorageClosed: Boolean,
     actions: SheetActions,
     modifier: Modifier = Modifier,
+    waitsForWifi: Boolean = false,
     isSettingUp: Boolean = false,
 ) {
     var showsMore by rememberSaveable { mutableStateOf(false) }
@@ -92,7 +94,7 @@ internal fun OptionsStep(
         },
         modifier = modifier,
         scroll = scroll,
-        notices = { StorageNotice(isStorageClosed, actions) },
+        notices = { StartNotice(isStorageClosed, waitsForWifi, actions) },
     ) {
         val link = state.links.singleOrNull()
         if (link == null) {
@@ -150,9 +152,13 @@ internal fun OptionsStep(
     }
 }
 
-/** @param isStorageClosed whether Android keeps Selkie from saving files */
+/**
+ * Why nothing is going to happen after a tap on the button.
+ *
+ * @param isStorageClosed whether Android keeps Selkie from saving files
+ */
 @Composable
-internal fun StorageNotice(isStorageClosed: Boolean, actions: SheetActions) {
+internal fun StartNotice(isStorageClosed: Boolean, waitsForWifi: Boolean, actions: SheetActions) {
     Arrival(isStorageClosed) {
         Notice(
             text = stringResource(R.string.storage_permission_missing),
@@ -161,6 +167,15 @@ internal fun StorageNotice(isStorageClosed: Boolean, actions: SheetActions) {
             kind = NoticeKind.Problem,
             action = stringResource(R.string.open_settings),
             onAction = actions::openAndroidSettings,
+        )
+    }
+    Arrival(waitsForWifi && !isStorageClosed) {
+        Notice(
+            text = stringResource(R.string.downloads_wait_for_wifi),
+            icon = R.drawable.ic_wifi,
+            modifier = Modifier.padding(bottom = 16.dp),
+            action = stringResource(R.string.use_mobile_data),
+            onAction = actions::allowMobileData,
         )
     }
 }

@@ -17,7 +17,9 @@ import app.brokoli5191.selkie.ui.sheet.DownloadFlow
 import app.brokoli5191.selkie.ui.sheet.SheetState
 import app.brokoli5191.selkie.ui.sheet.SheetViewModel
 import app.brokoli5191.selkie.ui.sheet.canSaveFiles
+import app.brokoli5191.selkie.ui.text.message
 import app.brokoli5191.selkie.ui.theme.setSelkieContent
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import org.koin.android.ext.android.inject
 import org.koin.androidx.viewmodel.ext.android.viewModel
@@ -100,7 +102,7 @@ class QuickDownloadActivity : AppCompatActivity() {
                     if (sheet.downloadAtOnce(links)) {
                         // DownloadFlow closes the window. It may have a question before that.
                         this@QuickDownloadActivity.links = emptyList()
-                        say(R.string.download_started)
+                        say(sheet.obstacle.first()?.message ?: R.string.download_started)
                     }
                 }
         }

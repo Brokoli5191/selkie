@@ -11,8 +11,10 @@ import app.brokoli5191.selkie.download.FormatChoice
 import app.brokoli5191.selkie.download.LinkLookup
 import app.brokoli5191.selkie.download.Task
 import app.brokoli5191.selkie.download.TaskError
+import app.brokoli5191.selkie.download.TaskState
 import app.brokoli5191.selkie.download.ToolRepair
 import app.brokoli5191.selkie.download.choosesLike
+import app.brokoli5191.selkie.download.obstacle
 import app.brokoli5191.selkie.download.toTask
 import app.brokoli5191.selkie.download.toTasks
 import app.brokoli5191.selkie.engine.Tool
@@ -22,7 +24,9 @@ import app.brokoli5191.selkie.gallery.PostPart
 import app.brokoli5191.selkie.history.History
 import app.brokoli5191.selkie.history.Wanted
 import app.brokoli5191.selkie.media.MediaType
+import app.brokoli5191.selkie.net.NetworkState
 import app.brokoli5191.selkie.settings.Behavior
+import app.brokoli5191.selkie.settings.Connection
 import app.brokoli5191.selkie.settings.DownloadKind
 import app.brokoli5191.selkie.settings.DownloadKind.Command
 import app.brokoli5191.selkie.settings.DownloadSettings
@@ -38,6 +42,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.first
@@ -57,6 +62,7 @@ class SheetViewModel(
     private val commands: CommandDao,
     private val history: History,
     private val repairOf: (Tool) -> ToolRepair,
+    networks: Flow<NetworkState>,
     /** Whether answers take longer because the programs have to be unpacked first. */
     val isSettingUp: Flow<Boolean> = flowOf(false),
 ) : ViewModel() {
@@ -66,6 +72,13 @@ class SheetViewModel(
     /** Null until they have been read. */
     val templates: StateFlow<List<CommandTemplate>?> =
         commands.templates().stateIn(viewModelScope, SharingStarted.Eagerly, null)
+
+    /** What the downloads are going to wait for, or null if they can begin. */
+    val obstacle: Flow<TaskState.Reason?> =
+        combine(networks, settings.flow(Connection.MobileData), state) { network, allowed, state ->
+                network.obstacle(allowed || state.allowsMobileData)
+            }
+            .distinctUntilChanged()
 
     private var question: Job? = null
     private var playlistQuestion: Job? = null
@@ -138,6 +151,7 @@ class SheetViewModel(
                 links = listOf(task.url),
                 kind =
                     if (MediaType.Audio in task.types) DownloadKind.Audio else DownloadKind.Video,
+                allowsMobileData = task.allowMobileData,
                 replaces = task.id,
             )
         ask()
@@ -163,8 +177,15 @@ class SheetViewModel(
         val isNew = links != state.value.links
         if (isNew) stopAsking()
         mutableState.update {
-            if (isNew) SheetState(Step.Options, links, it.chosenKind, copies = it.copies)
-            else it.copy(step = Step.Options)
+            if (isNew) {
+                SheetState(
+                    step = Step.Options,
+                    links = links,
+                    kind = it.chosenKind,
+                    copies = it.copies,
+                    allowsMobileData = it.allowsMobileData,
+                )
+            } else it.copy(step = Step.Options)
         }
         askIfUseful()
     }
@@ -416,6 +437,11 @@ class SheetViewModel(
         else close()
     }
 
+    /** Only for what is about to begin. The settings stay as they are. */
+    fun allowMobileData() {
+        if (!isOver) mutableState.update { it.copy(allowsMobileData = true) }
+    }
+
     /** Downloads everything the way the settings say. It does not wait for an answer. */
     fun download() {
         if (!isOver) finish(newTasks(templates.value.orEmpty()))
@@ -523,7 +549,8 @@ class SheetViewModel(
     private fun finish(tasks: List<Task>) {
         // The sheet needs a moment to slide out, and a second tap in that time does not count.
         if (tasks.isEmpty() || isOver) return
-        downloader.enqueue(tasks)
+        val allowsMobileData = state.value.allowsMobileData
+        downloader.enqueue(tasks.map { it.copy(allowMobileData = allowsMobileData) })
         state.value.replaces?.let(downloader::remove)
         settings[Memory.LastType] = state.value.chosenKind
         settings[Memory.SavedLinks] -= state.value.links.toSet()

@@ -153,6 +153,20 @@ class DownloaderNetworkTest {
     }
 
     @Test
+    fun `only mobile data needs a permission`() {
+        val networks = listOf(OFFLINE, MOBILE_DATA, WIFI)
+
+        assertEquals(
+            listOf(TaskState.Reason.Offline, TaskState.Reason.MobileData, null),
+            networks.map { it.obstacle(allowsMobileData = false) },
+        )
+        assertEquals(
+            listOf(TaskState.Reason.Offline, null, null),
+            networks.map { it.obstacle(allowsMobileData = true) },
+        )
+    }
+
+    @Test
     fun `mobile data can be allowed for a single task`() = runTest {
         val queue = TestQueue(this, network = MOBILE_DATA)
         queue.enqueue(1, 2)

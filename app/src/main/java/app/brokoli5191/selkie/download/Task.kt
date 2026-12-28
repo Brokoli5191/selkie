@@ -10,6 +10,7 @@ import app.brokoli5191.selkie.errors.withCauses
 import app.brokoli5191.selkie.gallery.PhotoSites
 import app.brokoli5191.selkie.gallery.PostPart
 import app.brokoli5191.selkie.media.MediaType
+import app.brokoli5191.selkie.net.NetworkState
 import java.util.UUID
 import kotlinx.serialization.Serializable
 
@@ -224,6 +225,18 @@ sealed interface TaskState {
     val isStopped: Boolean
         get() = this is Canceled || this is Failed
 }
+
+/**
+ * What a download waits for in this network, or null if it can begin.
+ *
+ * @param allowsMobileData in the settings, or for this download alone
+ */
+fun NetworkState.obstacle(allowsMobileData: Boolean): TaskState.Reason? =
+    when {
+        !isConnected -> TaskState.Reason.Offline
+        isMetered && !allowsMobileData -> TaskState.Reason.MobileData
+        else -> null
+    }
 
 @Serializable
 data class TaskError(

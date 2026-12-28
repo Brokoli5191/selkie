@@ -145,6 +145,7 @@ class DoubleTapTest(animations: AnimationLevel) {
             commands = FakeCommandDao(),
             history = History(FakeHistoryDao(), SavedFiles(app), Dispatchers.Unconfined),
             repairOf = { queue.repair },
+            networks = queue.network,
         )
     }
 

@@ -221,13 +221,7 @@ class Downloader(
     private fun Task.adaptedTo(situation: Situation): Task {
         // What there is of a live stream can be saved without any network.
         if (!state.isActive || recording == Task.Recording.Stopped) return this
-        val network = situation.network
-        val obstacle =
-            when {
-                !network.isConnected -> TaskState.Reason.Offline
-                !network.isMetered || situation.mobileDataAllowed || allowMobileData -> null
-                else -> TaskState.Reason.MobileData
-            }
+        val obstacle = situation.network.obstacle(situation.mobileDataAllowed || allowMobileData)
         val update =
             when (state) {
                 // What Selkie does by itself follows other rules, for example for mobile data.

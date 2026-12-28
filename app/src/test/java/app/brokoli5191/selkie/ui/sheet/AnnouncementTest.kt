@@ -46,6 +46,7 @@ class AnnouncementTest(animations: AnimationLevel) {
     private var state by
         mutableStateOf(SheetState(Step.Options, listOf(link), answer = Answer.Loading))
     private var isStorageClosed by mutableStateOf(false)
+    private var waitsForWifi by mutableStateOf(false)
     /** On the page with the videos, or null as long as that is closed. */
     private var imagesBelow by mutableStateOf<Int?>(null)
     private lateinit var reader: ScreenReader
@@ -73,6 +74,7 @@ class AnnouncementTest(animations: AnimationLevel) {
                         willFit = false,
                         isStorageClosed = isStorageClosed,
                         actions = nobody(),
+                        waitsForWifi = waitsForWifi,
                     )
                 }
             }
@@ -190,6 +192,13 @@ class AnnouncementTest(animations: AnimationLevel) {
 
         val notice = reader.listen().single()
         assertTrue(notice, notice.endsWith("Open settings"))
+    }
+
+    @Test
+    fun `that the downloads are going to wait`() {
+        waitsForWifi = true
+
+        assertEquals(listOf("Downloads wait for Wi-Fi. | Use mobile data"), reader.listen())
     }
 
     companion object {
