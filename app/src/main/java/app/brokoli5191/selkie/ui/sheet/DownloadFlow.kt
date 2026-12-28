@@ -106,7 +106,7 @@ fun DownloadFlow(viewModel: SheetViewModel, settings: Settings, onClosed: () -> 
                 willFit = viewModel.willTakeSuggestion(state),
                 isStorageClosed = storage.isDenied,
                 actions = actions,
-                waitsForWifi = obstacle == TaskState.Reason.MobileData,
+                obstacle = obstacle,
                 isSettingUp = isSettingUp,
             )
         }
@@ -228,7 +228,7 @@ internal fun SheetSteps(
     willFit: Boolean,
     isStorageClosed: Boolean,
     actions: SheetActions,
-    waitsForWifi: Boolean = false,
+    obstacle: TaskState.Reason? = null,
     isSettingUp: Boolean = false,
 ) {
     val motion = MaterialTheme.motionScheme
@@ -253,7 +253,7 @@ internal fun SheetSteps(
                     settings = settings,
                     isStorageClosed = isStorageClosed,
                     actions = actions,
-                    waitsForWifi = waitsForWifi,
+                    obstacle = obstacle,
                 )
 
             Page.Options ->
@@ -264,7 +264,7 @@ internal fun SheetSteps(
                     willFit = willFit,
                     isStorageClosed = isStorageClosed,
                     actions = actions,
-                    waitsForWifi = waitsForWifi,
+                    obstacle = obstacle,
                     isSettingUp = isSettingUp,
                 )
         }

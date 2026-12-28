@@ -16,6 +16,7 @@ import app.brokoli5191.selkie.download.Format
 import app.brokoli5191.selkie.download.PlaylistEntry
 import app.brokoli5191.selkie.download.PlaylistResult
 import app.brokoli5191.selkie.download.TaskError
+import app.brokoli5191.selkie.download.TaskState
 import app.brokoli5191.selkie.download.VideoInfo
 import app.brokoli5191.selkie.engine.Tool
 import app.brokoli5191.selkie.errors.ErrorCategory
@@ -80,7 +81,7 @@ class SheetScreenshots(look: Look) : ScreenshotTest(look) {
         press: String? = null,
         isOpen: Boolean = false,
         isStorageClosed: Boolean = false,
-        waitsForWifi: Boolean = false,
+        obstacle: TaskState.Reason? = null,
         above: @Composable () -> Unit = {},
     ) {
         show {
@@ -94,7 +95,7 @@ class SheetScreenshots(look: Look) : ScreenshotTest(look) {
                         willFit = true,
                         isStorageClosed = isStorageClosed,
                         actions = nobody<SheetActions>(),
-                        waitsForWifi = waitsForWifi,
+                        obstacle = obstacle,
                     )
                 }
                 above()
@@ -135,7 +136,11 @@ class SheetScreenshots(look: Look) : ScreenshotTest(look) {
 
     @Test
     fun waiting() =
-        sheet("waiting", options(Answer.Media(video, DownloadPreferences())), waitsForWifi = true)
+        sheet(
+            "waiting",
+            options(Answer.Media(video, DownloadPreferences())),
+            obstacle = TaskState.Reason.MobileData,
+        )
 
     @Test
     fun several() =
@@ -197,6 +202,10 @@ class SheetScreenshots(look: Look) : ScreenshotTest(look) {
     @Test fun failure() = sheet("failure", failed(ErrorCategory.LoginRequired))
 
     @Test fun unavailable() = sheet("unavailable", failed(ErrorCategory.Unavailable))
+
+    @Test
+    fun offline() =
+        sheet("offline", failed(ErrorCategory.Network), obstacle = TaskState.Reason.Offline)
 
     @Test fun drm() = sheet("drm", failed(ErrorCategory.Drm))
 
@@ -271,7 +280,9 @@ class SheetScreenshots(look: Look) : ScreenshotTest(look) {
 
     @Test fun imagesClosed() = sheet("imagesClosed", allOf(images(8)), isStorageClosed = true)
 
-    @Test fun imagesWaiting() = sheet("imagesWaiting", allOf(images(8)), waitsForWifi = true)
+    @Test
+    fun imagesWaiting() =
+        sheet("imagesWaiting", allOf(images(8)), obstacle = TaskState.Reason.MobileData)
 
     @Test fun oneImage() = sheet("oneImage", allOf(images(1)))
 

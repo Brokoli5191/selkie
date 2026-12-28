@@ -22,6 +22,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import app.brokoli5191.selkie.R
 import app.brokoli5191.selkie.database.objects.CommandTemplate
+import app.brokoli5191.selkie.download.TaskState
 import app.brokoli5191.selkie.download.toMediaInfo
 import app.brokoli5191.selkie.media.MediaType
 import app.brokoli5191.selkie.service.label
@@ -57,7 +58,7 @@ import kotlinx.coroutines.withTimeoutOrNull
  *
  * @param willFit whether the formats that yt-dlp has suggested are those it is going to take
  * @param isStorageClosed whether Android keeps Selkie from saving files
- * @param waitsForWifi whether nothing begins until then
+ * @param obstacle what the downloads are going to wait for, or null if they can begin
  * @param isSettingUp whether the answer takes longer because of the first start
  */
 @Composable
@@ -69,7 +70,7 @@ internal fun OptionsStep(
     isStorageClosed: Boolean,
     actions: SheetActions,
     modifier: Modifier = Modifier,
-    waitsForWifi: Boolean = false,
+    obstacle: TaskState.Reason? = null,
     isSettingUp: Boolean = false,
 ) {
     var showsMore by rememberSaveable { mutableStateOf(false) }
@@ -88,13 +89,21 @@ internal fun OptionsStep(
         if (isStorageClosed && isLow) scroll.scrollTo(0)
     }
     val isCommand = state.kind == DownloadKind.Command
+    val failure = state.expectedFailure(obstacle)
     SheetPage(
         button = {
-            StartButton(state, templates.isNotEmpty(), showsMore, { showsMore = it }, actions)
+            StartButton(
+                state = state,
+                failure = failure,
+                hasTemplate = templates.isNotEmpty(),
+                showsMore = showsMore,
+                onShowMore = { showsMore = it },
+                actions = actions,
+            )
         },
         modifier = modifier,
         scroll = scroll,
-        notices = { StartNotice(isStorageClosed, waitsForWifi, actions) },
+        notices = { StartNotice(isStorageClosed, obstacle, actions) },
     ) {
         val link = state.links.singleOrNull()
         if (link == null) {
@@ -103,8 +112,8 @@ internal fun OptionsStep(
             LinkPreview(
                 link = link,
                 answer = state.answer,
-                // The main button does it, unless it starts a command.
-                onFix = if (isCommand) actions::fix else null,
+                // Otherwise the main button does it.
+                onFix = if (failure == null) actions::fix else null,
                 isSettingUp = isSettingUp,
             )
         }
@@ -156,9 +165,14 @@ internal fun OptionsStep(
  * Why nothing is going to happen after a tap on the button.
  *
  * @param isStorageClosed whether Android keeps Selkie from saving files
+ * @param obstacle what the downloads are going to wait for
  */
 @Composable
-internal fun StartNotice(isStorageClosed: Boolean, waitsForWifi: Boolean, actions: SheetActions) {
+internal fun StartNotice(
+    isStorageClosed: Boolean,
+    obstacle: TaskState.Reason?,
+    actions: SheetActions,
+) {
     Arrival(isStorageClosed) {
         Notice(
             text = stringResource(R.string.storage_permission_missing),
@@ -169,7 +183,7 @@ internal fun StartNotice(isStorageClosed: Boolean, waitsForWifi: Boolean, action
             onAction = actions::openAndroidSettings,
         )
     }
-    Arrival(waitsForWifi && !isStorageClosed) {
+    Arrival(obstacle == TaskState.Reason.MobileData && !isStorageClosed) {
         Notice(
             text = stringResource(R.string.downloads_wait_for_wifi),
             icon = R.drawable.ic_wifi,
@@ -254,9 +268,11 @@ private fun RowGroupScope.switch(
     }
 }
 
+/** @param failure why the download would fail as well. Then this does what helps against it. */
 @Composable
 private fun StartButton(
     state: SheetState,
+    failure: Answer.Failed?,
     hasTemplate: Boolean,
     showsMore: Boolean,
     onShowMore: (Boolean) -> Unit,
@@ -265,8 +281,6 @@ private fun StartButton(
     val isCommand = state.kind == DownloadKind.Command
     val count = state.links.size
     val videos = state.chosenVideos?.size
-    // The download would fail for the same reason.
-    val failure = (state.answer as? Answer.Failed)?.takeUnless { isCommand }
     val remedy = failure?.nextStep
     MainSplitButton(
         text =

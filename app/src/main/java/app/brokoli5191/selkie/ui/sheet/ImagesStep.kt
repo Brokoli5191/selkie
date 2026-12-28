@@ -44,6 +44,7 @@ import androidx.compose.ui.semantics.paneTitle
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import app.brokoli5191.selkie.R
+import app.brokoli5191.selkie.download.TaskState
 import app.brokoli5191.selkie.gallery.Post
 import app.brokoli5191.selkie.gallery.PostPart
 import app.brokoli5191.selkie.media.MediaType
@@ -77,7 +78,7 @@ internal fun ImagesStep(
     isStorageClosed: Boolean,
     actions: SheetActions,
     modifier: Modifier = Modifier,
-    waitsForWifi: Boolean = false,
+    obstacle: TaskState.Reason? = null,
 ) {
     var showsMore by rememberSaveable { mutableStateOf(false) }
     val grid = rememberLazyGridState()
@@ -91,7 +92,7 @@ internal fun ImagesStep(
     }
     val notices =
         @Composable {
-            StartNotice(isStorageClosed, waitsForWifi, actions)
+            StartNotice(isStorageClosed, obstacle, actions)
             SavedHint(savedFile, actions::open, Modifier.padding(bottom = 16.dp))
         }
     val title = answer.post.toMediaInfo().title

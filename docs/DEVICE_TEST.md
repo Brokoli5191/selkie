@@ -70,8 +70,8 @@ check that items 2 and 3 work all the same.
       download says "Waiting for Wi-Fi" and offers "Use mobile data".
 - [ ] Tap that. It goes on from where it was.
 - [ ] Share another link. The sheet says "Downloads wait for Wi-Fi."
-- [ ] Turn on airplane mode. It says "Waiting for network". Turn airplane mode off again, and it goes
-      on without you.
+- [ ] Turn on airplane mode. It says "Waiting for network". Share one more link. "Download" still
+      takes it, and it waits as well. Turn airplane mode off again, and both go on without you.
 - [ ] The finished video is as long as on its website, and nothing is missing where you have
       interrupted it.
 

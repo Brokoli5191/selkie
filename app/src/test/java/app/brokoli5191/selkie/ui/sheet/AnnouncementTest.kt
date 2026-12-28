@@ -6,6 +6,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import app.brokoli5191.selkie.download.DownloadPreferences
+import app.brokoli5191.selkie.download.TaskState
 import app.brokoli5191.selkie.download.VideoInfo
 import app.brokoli5191.selkie.errors.ErrorCategory
 import app.brokoli5191.selkie.gallery.Post
@@ -46,7 +47,7 @@ class AnnouncementTest(animations: AnimationLevel) {
     private var state by
         mutableStateOf(SheetState(Step.Options, listOf(link), answer = Answer.Loading))
     private var isStorageClosed by mutableStateOf(false)
-    private var waitsForWifi by mutableStateOf(false)
+    private var obstacle by mutableStateOf<TaskState.Reason?>(null)
     /** On the page with the videos, or null as long as that is closed. */
     private var imagesBelow by mutableStateOf<Int?>(null)
     private lateinit var reader: ScreenReader
@@ -74,7 +75,7 @@ class AnnouncementTest(animations: AnimationLevel) {
                         willFit = false,
                         isStorageClosed = isStorageClosed,
                         actions = nobody(),
-                        waitsForWifi = waitsForWifi,
+                        obstacle = obstacle,
                     )
                 }
             }
@@ -196,7 +197,7 @@ class AnnouncementTest(animations: AnimationLevel) {
 
     @Test
     fun `that the downloads are going to wait`() {
-        waitsForWifi = true
+        obstacle = TaskState.Reason.MobileData
 
         assertEquals(listOf("Downloads wait for Wi-Fi. | Use mobile data"), reader.listen())
     }

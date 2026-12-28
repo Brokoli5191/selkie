@@ -4,8 +4,10 @@ import androidx.compose.runtime.Immutable
 import app.brokoli5191.selkie.download.DownloadPreferences
 import app.brokoli5191.selkie.download.PlaylistResult
 import app.brokoli5191.selkie.download.TaskError
+import app.brokoli5191.selkie.download.TaskState
 import app.brokoli5191.selkie.download.VideoInfo
 import app.brokoli5191.selkie.download.toParts
+import app.brokoli5191.selkie.errors.ErrorCategory
 import app.brokoli5191.selkie.errors.Remedy
 import app.brokoli5191.selkie.errors.isFinal
 import app.brokoli5191.selkie.gallery.Post
@@ -75,6 +77,18 @@ data class SheetState(
     /** Nobody has asked for the playlist around a video. */
     internal val isAboutPlaylist: Boolean
         get() = answer is Answer.Playlist || wholePlaylist == Answer.None
+
+    /**
+     * Why the download would fail as well. But a command starts anyway, and without any connection
+     * the download waits in the queue until there is one.
+     *
+     * @param obstacle what the downloads are going to wait for
+     */
+    fun expectedFailure(obstacle: TaskState.Reason?): Answer.Failed? =
+        (answer as? Answer.Failed)?.takeUnless {
+            kind == DownloadKind.Command ||
+                obstacle == TaskState.Reason.Offline && it.error.category == ErrorCategory.Network
+        }
 }
 
 /** What a website has to say about a link. */

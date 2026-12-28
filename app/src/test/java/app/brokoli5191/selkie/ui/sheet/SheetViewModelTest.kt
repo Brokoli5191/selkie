@@ -20,6 +20,7 @@ import app.brokoli5191.selkie.download.Resolution
 import app.brokoli5191.selkie.download.Task
 import app.brokoli5191.selkie.download.TaskState
 import app.brokoli5191.selkie.download.TestQueue
+import app.brokoli5191.selkie.download.WIFI
 import app.brokoli5191.selkie.download.YtDlpArguments
 import app.brokoli5191.selkie.download.failure
 import app.brokoli5191.selkie.engine.ProcessOutput
@@ -46,6 +47,7 @@ import app.brokoli5191.selkie.ui.fakeSettings
 import app.brokoli5191.selkie.ui.sheet.SheetState.Step
 import java.io.File
 import kotlin.coroutines.cancellation.CancellationException
+import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
@@ -54,6 +56,7 @@ import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
@@ -139,7 +142,7 @@ class SheetViewModelTest {
                             ytDlp = ytDlp,
                             arguments = YtDlpArguments("certificates") { false },
                             connections = FakeConnections(),
-                            retries = LookupRetries({ true }),
+                            retries = LookupRetries({ queue.networks.value.isConnected }),
                             folder = folder.root,
                             dispatcher = dispatcher,
                         ),
@@ -334,6 +337,25 @@ class SheetViewModelTest {
         settings[Connection.MobileData] = true
         assertNull(viewModel.obstacle.first())
     }
+
+    @Test
+    fun `without a connection a link goes on in the queue as soon as there is one`() =
+        runSheetTest {
+            queue.change(OFFLINE)
+            // A shorter interruption stops nothing in the queue.
+            advanceTimeBy(4.seconds)
+            open(link)
+            answer(failed("[example] 1: [Errno 7] No address associated with hostname"))
+            assertNull(state.expectedFailure(viewModel.obstacle.first()))
+
+            viewModel.download()
+            runCurrent()
+            val waiting = TaskState.WaitingForNetwork(TaskState.Reason.Offline)
+            assertEquals(waiting, tasks.single().state)
+
+            queue.change(WIFI)
+            assertTrue(tasks.single().state.isRunning)
+        }
 
     @Test
     fun `mobile data is allowed for everything that begins here and for nothing else`() =

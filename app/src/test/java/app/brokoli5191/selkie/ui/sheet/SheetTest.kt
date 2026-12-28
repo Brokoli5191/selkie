@@ -28,6 +28,7 @@ import androidx.compose.ui.test.performTextReplacement
 import androidx.core.content.FileProvider
 import androidx.lifecycle.Lifecycle
 import app.brokoli5191.selkie.download.DownloadPreferences
+import app.brokoli5191.selkie.download.TaskState
 import app.brokoli5191.selkie.download.VideoInfo
 import app.brokoli5191.selkie.errors.ErrorCategory
 import app.brokoli5191.selkie.errors.Remedy
@@ -66,7 +67,8 @@ class SheetTest {
     private val removed = mutableListOf<String>()
     private val opened = mutableListOf<String>()
     private val fixes = mutableListOf<Remedy>()
-    private var waitsForWifi by mutableStateOf(false)
+    private var downloads = 0
+    private var obstacle by mutableStateOf<TaskState.Reason?>(null)
 
     private val actions =
         object : SheetActions by nobody() {
@@ -87,7 +89,11 @@ class SheetTest {
             }
 
             override fun allowMobileData() {
-                waitsForWifi = false
+                obstacle = null
+            }
+
+            override fun download() {
+                downloads++
             }
         }
 
@@ -102,7 +108,7 @@ class SheetTest {
                     willFit = false,
                     isStorageClosed = false,
                     actions = actions,
-                    waitsForWifi = waitsForWifi,
+                    obstacle = obstacle,
                 )
             }
         }
@@ -198,7 +204,7 @@ class SheetTest {
 
         for (answer in listOf(Answer.None, Answer.Images(post, setOf(image)))) {
             state = state.copy(answer = answer)
-            waitsForWifi = true
+            obstacle = TaskState.Reason.MobileData
             compose.waitForIdle()
             compose.onNodeWithText("Downloads wait for Wi-Fi.").assertIsDisplayed()
 
@@ -252,6 +258,30 @@ class SheetTest {
         assertEquals(listOf(Remedy.SignIn, Remedy.Retry, Remedy.Retry), fixes)
         press("Details")
         compose.onNodeWithText("This video is not available", substring = true).assertExists()
+    }
+
+    @Test
+    fun `without a connection the link can wait for one`() {
+        obstacle = TaskState.Reason.Offline
+        show(failed(ErrorCategory.Network))
+        press("Retry")
+        press("Download")
+        assertEquals(listOf(Remedy.Retry), fixes)
+        assertEquals(1, downloads)
+
+        // It has another reason, and that is still true later on.
+        state = failed(ErrorCategory.LoginRequired)
+        press("Sign in")
+        compose.onNodeWithText("Download").assertDoesNotExist()
+
+        // Now it is the website that does not answer.
+        state = failed(ErrorCategory.Network)
+        for (reason in listOf(null, TaskState.Reason.MobileData)) {
+            obstacle = reason
+            press("Retry")
+            compose.onNodeWithText("Download").assertDoesNotExist()
+        }
+        assertEquals(1, downloads)
     }
 
     @Test
