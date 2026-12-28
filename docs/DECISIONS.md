@@ -307,7 +307,7 @@ Technology
 - The German texts are written for their place in the app and not translated from the English ones, so they can say something in another way.
 - The warning about logins in commands only appears if there is one in them, for example `--password` or a header with cookies.
 - A new version of Selkie lies on a card with two connected buttons, "Skip" on the left and "Download" on the right. A version that somebody has skipped comes back only when they look for updates themselves.
-- Progress bars have no dot at the end, and neither has the slider for a part of a video. Material draws one there to mark the end, but the track does that already, and the dot looked like a mistake.
+- Progress bars have no dot at the end, and sliders have none at all. Material draws one there to mark the end, but the track does that already, and the dot looked like a mistake. A slider for numbers would even have one for each of them.
 - An error has a sentence only if its title and its button leave something open. "Format not available" with "Choose another format" does not.
 - If Selkie does not know an error, it quotes the last sentence of yt-dlp or gallery-dl. That is in English, but often it is the reason that the website has given. Messages keep the marks of the programs for it, such as `ERROR:`, because without them nobody can tell a reason from a warning.
 - The sheet says beforehand that its downloads wait for Wi-Fi. It closes after a tap on "Download", and then nothing would happen. "Use mobile data" counts for these downloads only and does not change the setting.

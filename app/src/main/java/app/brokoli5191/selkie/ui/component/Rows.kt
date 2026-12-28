@@ -15,6 +15,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.SegmentedListItem
 import androidx.compose.material3.Slider
+import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchColors
 import androidx.compose.material3.SwitchDefaults
@@ -384,6 +385,15 @@ fun RowPlace.SliderRow(
                     },
                 enabled = enabled,
                 onValueChangeFinished = { onValueChange(slider.value.roundToInt()) },
+                track = {
+                    // Otherwise there would be a dot for every number.
+                    SliderDefaults.Track(
+                        sliderState = it,
+                        enabled = enabled,
+                        drawStopIndicator = null,
+                        drawTick = { _, _ -> },
+                    )
+                },
             )
         }
     }
