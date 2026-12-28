@@ -14,6 +14,13 @@ class Staging(val root: File) {
     /** Finished files, in the subfolders they shall have in the end. */
     val media = File(root, "media")
 
+    /**
+     * The same for a live stream that has broken off, with a folder for each time. What comes after
+     * that can have the same name.
+     */
+    val recordings: List<File>
+        get() = File(root, "recordings").listFiles().orEmpty().sortedBy { it.name.toInt() }
+
     /** Finished pictures that belong to them. */
     val images = File(root, "images")
 
@@ -27,6 +34,9 @@ class Staging(val root: File) {
         // Keeps gallery apps away from unfinished files.
         File(root, ".nomedia").createNewFile()
     }
+
+    /** Another one of the [recordings], which does not exist yet. */
+    fun nextRecording() = File(root, "recordings/${recordings.size + 1}")
 
     /** For files that are not what they seem, even finished ones. */
     fun clear() {
@@ -61,3 +71,9 @@ class Staging(val root: File) {
         root.deleteRecursively()
     }
 }
+
+/** All files in a folder, also those in its subfolders. */
+internal fun File.files(): List<File> =
+    walkTopDown().filter(File::isFile).sortedBy(File::getPath).toList()
+
+internal fun File.pathIn(folder: File): String = relativeTo(folder).invariantSeparatorsPath

@@ -79,6 +79,9 @@ class YtDlpArguments(private val certificates: String, private val decodesAv1: (
      * @param allowsGaps whether yt-dlp goes on without the fragments of a video that it does not
      *   get, whatever the reason is. Without this it gives up, and the next attempt goes on from
      *   there.
+     * @param isLive makes a file that can be played wherever it ends, because somebody can stop a
+     *   live stream at any time
+     * @param onlyLive leaves out what is not live any more
      */
     fun download(
         url: String,
@@ -90,6 +93,8 @@ class YtDlpArguments(private val certificates: String, private val decodesAv1: (
         extractor: String? = null,
         postNumber: String? = null,
         allowsGaps: Boolean = false,
+        isLive: Boolean = false,
+        onlyLive: Boolean = false,
     ): List<String> = buildList {
         this += "--newline"
         this += listOf("--progress-template", "download:${ProgressParser.TEMPLATE}")
@@ -106,7 +111,9 @@ class YtDlpArguments(private val certificates: String, private val decodesAv1: (
         // The picture of a page with several videos is not one of its media.
         this += "--no-write-playlist-metafiles"
         if (extractor != null) this += listOf("--use-extractors", "$extractor,end")
-        if (postNumber != null) this += listOf("--match-filters", "display_id=$postNumber")
+        val filters =
+            listOfNotNull(postNumber?.let { "display_id=$it" }, "is_live".takeIf { onlyLive })
+        if (filters.isNotEmpty()) this += listOf("--match-filters", filters.joinToString(" & "))
 
         addConnection(connection)
         addTransfer(connection)
@@ -114,6 +121,7 @@ class YtDlpArguments(private val certificates: String, private val decodesAv1: (
         // The website does not have the fragment, so it shall not take long to find that out.
         if (allowsGaps) this += listOf("--fragment-retries", "5")
         else this += "--abort-on-unavailable-fragments"
+        if (isLive) this += listOf("--downloader-args", "ffmpeg_o:$ENDS_ANYWHERE")
         connection.archive
             ?.takeUnless { preferences.incognito || preferences.again }
             ?.let { this += listOf("--download-archive", it.path) }
@@ -125,7 +133,8 @@ class YtDlpArguments(private val certificates: String, private val decodesAv1: (
 
         if (preferences.type == MediaType.Audio) addAudio(preferences, item)
         else addVideo(preferences)
-        addSubtitles(preferences)
+        // yt-dlp begins with them, and the chat of a live stream does not end before the stream.
+        if (!isLive) addSubtitles(preferences)
         if (preferences.saveThumbnail) {
             this += "--write-thumbnail"
             // The cover of a song is a JPEG already, and there is only one file for both.
@@ -342,6 +351,9 @@ class YtDlpArguments(private val certificates: String, private val decodesAv1: (
     private companion object {
         /** In seconds. They get longer from one attempt to the next, all ten take 40 seconds. */
         const val PAUSES = "linear=1:5"
+
+        /** For ffmpeg: write everything at once, and an MP4 with an index for each fragment. */
+        const val ENDS_ANYWHERE = "-flush_packets 1 -movflags +frag_keyframe+empty_moov"
         const val CHAPTER_NAME =
             OutputTemplate.BASENAME +
                 "/%(section_number)d - %(section_title).200B" +

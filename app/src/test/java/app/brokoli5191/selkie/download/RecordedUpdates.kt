@@ -1,10 +1,13 @@
 package app.brokoli5191.selkie.download
 
 import app.brokoli5191.selkie.gallery.PostPart
+import java.util.concurrent.CopyOnWriteArrayList
+import kotlinx.coroutines.CompletableDeferred
 
-/** Keeps what a runner reports. */
+/** Keeps what a runner reports, and tells it when somebody stops a recording. */
 class RecordedUpdates : TaskRunner.Updates {
-    val found = mutableListOf<MediaInfo>()
+    private val stopped = CompletableDeferred<Unit>()
+    val found = CopyOnWriteArrayList<MediaInfo>()
     /** What the task shall keep of the last post. */
     var images: List<PostPart>? = null
         private set
@@ -19,4 +22,10 @@ class RecordedUpdates : TaskRunner.Updates {
     override fun progress(progress: Progress) {
         this.progress += progress
     }
+
+    fun stop() {
+        stopped.complete(Unit)
+    }
+
+    override suspend fun awaitStop() = stopped.await()
 }

@@ -85,13 +85,24 @@ class Downloader(
 
     fun enqueue(tasks: List<Task>) = mutableTasks.update { it + tasks }
 
-    /** Stops a task and keeps what it has downloaded so far. */
+    /** Stops a task and keeps what it has downloaded so far. Of a live stream, that gets saved. */
     fun cancel(id: String) = change(id) { it.canceled() }
 
     fun cancelAll() = mutableTasks.update { tasks -> tasks.map { it.canceled() } }
 
     private fun Task.canceled(): Task =
-        if (state.isActive) copy(state = TaskState.Canceled(progress.value[id]?.fraction)) else this
+        when {
+            // What there is of a stopped recording is about to be saved.
+            !state.isActive || recording == Task.Recording.Stopped -> this
+            // The runner notices it. If there is none at the moment, it needs one.
+            isRecording ->
+                copy(
+                    state = if (state.usesYtDlp) state else TaskState.Queued,
+                    recording = Task.Recording.Stopped,
+                )
+
+            else -> copy(state = TaskState.Canceled(progress.value[id]?.fraction))
+        }
 
     /** Starts a stopped task again. It continues where it was. */
     fun restart(id: String) = change(id) { if (it.state.isStopped) it.startedAgain() else it }
@@ -195,7 +206,8 @@ class Downloader(
     }
 
     private fun Task.adaptedTo(situation: Situation): Task {
-        if (!state.isActive) return this
+        // What there is of a live stream can be saved without any network.
+        if (!state.isActive || recording == Task.Recording.Stopped) return this
         val network = situation.network
         val obstacle =
             when {
@@ -246,7 +258,8 @@ class Downloader(
         launchFor(task) {
             val networkAtStart = networkChanges.value
             val versionsAtStart = Tool.entries.associateWith { repairOf(it).version() }
-            val result = run(task)
+            val updates = Updates(task.id)
+            val result = run(task, updates)
             if (result.isOutdated && !task.wasRepaired) {
                 val error = (result as TaskRunner.Result.Failed).error
                 giveSecondChance(task.id, error, versionsAtStart.getValue(error.tool))
@@ -256,14 +269,18 @@ class Downloader(
             // If the connection is gone, the task has to wait for it from now on.
             if (isInterrupted) network.value = latestNetwork
             change(task.id) {
+                val wasStoppedTooLate =
+                    it.recording == Task.Recording.Stopped &&
+                        it.recording != task.recording &&
+                        !updates.hasToldOfStop
                 when {
                     // The files are in their place, even if somebody pressed "Cancel" just now.
-                    result is TaskRunner.Result.Completed ->
-                        it.copy(state = TaskState.Completed(result.files, result.missing))
-
+                    result is TaskRunner.Result.Completed -> it.after(result)
                     !it.state.isRunning -> it
                     isInterrupted -> it.copy(state = TaskState.Queued)
-                    else -> it.copy(state = result.toState())
+                    // The runner was done with it by then, so it has to save what there is.
+                    wasStoppedTooLate -> it.copy(state = TaskState.Queued)
+                    else -> it.after(result)
                 }
             }
         }
@@ -344,9 +361,9 @@ class Downloader(
         return withTimeoutOrNull(NOTICE) { networkChanges.first { it != before } } != null
     }
 
-    private suspend fun run(task: Task): TaskRunner.Result =
+    private suspend fun run(task: Task, updates: Updates): TaskRunner.Result =
         try {
-            runner.run(task, Updates(task.id))
+            runner.run(task, updates)
         } catch (e: Exception) {
             // Asking the job, because a timeout looks the same as being canceled.
             currentCoroutineContext().ensureActive()
@@ -356,23 +373,49 @@ class Downloader(
             TaskRunner.Result.Failed(TaskError.of(e, step))
         }
 
-    private fun TaskRunner.Result.toState(): TaskState =
-        when (this) {
-            is TaskRunner.Result.Completed -> TaskState.Completed(files, missing)
-            is TaskRunner.Result.Failed -> TaskState.Failed(error)
+    private fun Task.after(result: TaskRunner.Result): Task =
+        when (result) {
+            is TaskRunner.Result.Completed ->
+                copy(state = TaskState.Completed(result.files, result.missing))
+
+            is TaskRunner.Result.Failed -> copy(state = TaskState.Failed(result.error))
+            // Whoever goes on with it begins anew.
+            TaskRunner.Result.Nothing -> copy(state = TaskState.Canceled(), recording = null)
         }
 
     private inner class Updates(private val id: String) : TaskRunner.Updates {
+        @Volatile
+        var hasToldOfStop = false
+            private set
+
         override fun found(info: MediaInfo, images: List<PostPart>?) =
             change(id) {
                 if (!it.state.isRunning) it
                 else {
                     val job = (it.job as? Task.Job.Media)?.copy(images = images) ?: it.job
-                    it.copy(state = TaskState.Downloading, info = info, job = job)
+                    val recording =
+                        when {
+                            it.recording == Task.Recording.Stopped -> it.recording
+                            info.isLive -> Task.Recording.Running
+                            else -> null
+                        }
+                    it.copy(
+                        state = TaskState.Downloading,
+                        info = info,
+                        job = job,
+                        recording = recording,
+                    )
                 }
             }
 
         override fun progress(progress: Progress) = mutableProgress.update { it + (id to progress) }
+
+        override suspend fun awaitStop() {
+            tasks.first { all ->
+                all.any { it.id == id && it.recording == Task.Recording.Stopped }
+            }
+            hasToldOfStop = true
+        }
     }
 
     @OptIn(FlowPreview::class)

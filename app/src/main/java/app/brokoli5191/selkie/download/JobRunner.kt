@@ -57,7 +57,9 @@ class JobRunner(
     private suspend fun runMedia(task: Task, updates: TaskRunner.Updates): TaskRunner.Result {
         val images = (task.job as Task.Job.Media).images
         return when {
-            !task.mayBePost || !images.isNullOrEmpty() -> media.run(task, updates)
+            task.info.isLive || !task.mayBePost || !images.isNullOrEmpty() ->
+                media.run(task, updates)
+
             task.info.parts.isNotEmpty() -> posts.run(task, updates)
             PhotoSites.isPhotoLink(task.ownUrl) ->
                 // If there are no pictures after all, yt-dlp may know what it is.

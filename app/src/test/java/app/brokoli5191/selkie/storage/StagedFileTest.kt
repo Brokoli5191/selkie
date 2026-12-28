@@ -43,6 +43,21 @@ class StagedFileTest {
     }
 
     @Test
+    fun `the parts of a live stream come in their order`() {
+        repeat(11) { File(staging.nextRecording(), "Odd").add("Clip.mp4") }
+        staging.nextRecording().add("Last.mp4")
+        staging.media.add("Another.mp4")
+
+        val files = StagedFile.listOf(staging, audioOnly = false)
+
+        assertEquals(
+            List(11) { "Odd/Clip.mp4" } + "Last.mp4" + "Another.mp4",
+            files.map { it.path },
+        )
+        assertEquals("12", files[11].file.parentFile!!.name)
+    }
+
+    @Test
     fun `subtitles go where their video goes`() {
         staging.media.add("Clip.mp4", "Clip.en.vtt", "Song.mp3", "Song.lrc")
 

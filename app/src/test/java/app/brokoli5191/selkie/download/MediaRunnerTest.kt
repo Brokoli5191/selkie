@@ -593,16 +593,54 @@ class MediaRunnerTest {
         assertTrue(history.isEmpty())
     }
 
+    private val stream = video().replace("\"ext\"", "\"is_live\": true, \"ext\"")
+
     @Test
     fun `a live stream may have gaps`() = runTest {
         val runner = runner {
-            announce(video().replace("\"ext\"", "\"is_live\": true, \"ext\""))
+            announce(stream)
             print("[hls @ 0x561601f7b740] Segment 7 of playlist 0 failed too many times, skipping")
             finish("One.mp4")
             ProcessOutput(0)
         }
 
         assertEquals(listOf("One.mp4"), runner.run().names())
+    }
+
+    // ffmpeg would say that all went well.
+    @Test
+    fun `the end of a connection is not the end of a live stream`() = runTest {
+        val runner = runner {
+            announce(stream)
+            leaveParts()
+            print("[hls @ 0x561601f7b740] Failed to reload playlist 0")
+            finish("One.mp4")
+            ProcessOutput(0)
+        }
+
+        assertEquals(ErrorCategory.Network, runner.run().error().category)
+        assertEquals(listOf("One.mp4.part"), parts())
+        assertTrue(history.isEmpty())
+    }
+
+    @Test
+    fun `whoever goes on with a live stream asks whether it still is one`() = runTest {
+        val calls = mutableListOf<List<String>>()
+        val runner = runner {
+            calls += arguments
+            fail("ERROR: [Odd] x1: This video is not available")
+        }
+        known[false] = File(temporary.root, "known.json").apply { writeText("{}") }
+        val task = task(info = MediaInfo(id = "x1", title = "One", isLive = true))
+
+        // The first time, every second counts.
+        runner.run(task)
+        library.staging("1", hidden = false).nextRecording().mkdirs()
+        runner.run(task.copy(recording = Task.Recording.Running))
+
+        assertEquals(listOf(true, false), calls.map { "--load-info-json" in it })
+        assertEquals(listOf(false, true), calls.map { "is_live" in it })
+        assertTrue(calls.all { command -> command.any { it.startsWith("ffmpeg_o:") } })
     }
 
     @Test

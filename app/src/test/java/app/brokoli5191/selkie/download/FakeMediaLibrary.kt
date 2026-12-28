@@ -2,6 +2,7 @@ package app.brokoli5191.selkie.download
 
 import app.brokoli5191.selkie.storage.MediaLibrary
 import app.brokoli5191.selkie.storage.Staging
+import app.brokoli5191.selkie.storage.freeNames
 import java.io.File
 
 /** Moves finished files to [target] without looking at their types. */
@@ -30,8 +31,11 @@ class FakeMediaLibrary(private val temporary: File, val target: File) : MediaLib
             throw it
         }
         target.mkdirs()
-        return staging.media.listFiles().orEmpty().sorted().map { file ->
-            File(target, file.name).also { check(file.renameTo(it)) }.path
+        val files =
+            (staging.recordings + staging.media).flatMap { it.listFiles().orEmpty().sorted() }
+        val names = freeNames(files.map(File::getName)) { false }
+        return files.zip(names) { file, name ->
+            File(target, name).also { check(file.renameTo(it)) }.path
         }
     }
 

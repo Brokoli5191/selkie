@@ -2,6 +2,7 @@ package app.brokoli5191.selkie.download
 
 import app.brokoli5191.selkie.errors.ErrorCategory
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertThrows
 import org.junit.Test
@@ -258,6 +259,54 @@ class GapWatcherTest {
 
         assertNull(follow(lines))
         assertNull(follow(lines, allowsGaps = false))
+    }
+
+    // Live streams
+
+    private fun followLive(vararg lines: String): ErrorCategory? {
+        val gaps = GapWatcher(allowsGaps = false)
+        return try {
+            lines.forEach(gaps::followLive)
+            null
+        } catch (e: GapException) {
+            assertFalse("What is there is still good", e.isSkipped)
+            e.category
+        }
+    }
+
+    @Test
+    fun `a live stream may have gaps`() {
+        val lines =
+            withoutSegment(7) +
+                withoutSegment(8) +
+                "[tls @ 0x7f7837e27a00] IO error: Connection reset by peer" +
+                "[hls @ 0x561601f7b740] Skip ('#EXT-X-VERSION:3')" +
+                "[dash @ 0x7fdbfa815180] No longer receiving stream_index 1"
+
+        assertNull(followLive(*lines.toTypedArray()))
+    }
+
+    @Test
+    fun `programs do not say that a live stream has broken off`() {
+        val lines =
+            listOf(
+                "[hls @ 0x7fe11a9f3540] Failed to reload playlist 0",
+                "[in#0/flv @ 0x557fdd01e640] Error during demuxing: Connection timed out",
+                "[download] Got error: ('Connection broken: IncompleteRead(4096 bytes read)', " +
+                    "IncompleteRead(4096 bytes read)). Retrying (1/10)...",
+            )
+
+        for (line in lines) assertEquals(line, ErrorCategory.Network, followLive(line))
+    }
+
+    // It does not wait for what is not there yet, so it never comes back to the stream.
+    @Test
+    fun `ffmpeg may not run ahead of a live stream`() {
+        val sound = DASH.replace("0x55c791399740", "0x55c7913a1180")
+        val few = List(10) { listOf(DASH, sound) }.flatten().toTypedArray()
+
+        assertNull(followLive(*few))
+        assertEquals(ErrorCategory.Network, followLive(*few, sound))
     }
 
     private companion object {

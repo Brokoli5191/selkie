@@ -36,7 +36,7 @@ Everything below `app/src/main/java/app/brokoli5191/selkie`:
 | --- | --- |
 | `engine` | Starts Python processes, keeps yt-dlp up to date. `ProcessRunner` is the interface that tests replace |
 | `gallery` | gallery-dl: installing it from PyPI, what it says about a post, its arguments |
-| `download` | The queue (`Downloader`), its tasks and states, arguments for yt-dlp. `LinkLookup` decides which program fits a link, `JobRunner` which one downloads it |
+| `download` | The queue (`Downloader`), its tasks and states, arguments for yt-dlp. `LinkLookup` decides which program fits a link, `JobRunner` which one downloads it, and `LiveRunner` records live streams |
 | `errors` | From the output of a tool to an `ErrorCategory`, as pure functions |
 | `storage` | Unfinished files, moving them to their folders, SD card, what became of saved files |
 | `service` | Foreground service, notifications and their buttons, wake lock, the tile for the quick settings |

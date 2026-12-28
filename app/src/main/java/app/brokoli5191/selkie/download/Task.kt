@@ -30,6 +30,8 @@ data class Task(
     val queuedAt: Long = createdAt,
     /** It has had its second chance with the newest version of a program, see [ToolRepair]. */
     val wasRepaired: Boolean = false,
+    /** Null until something of a live stream is there, and for everything else. */
+    val recording: Recording? = null,
 ) {
     /** Null for a command, which says everything itself. */
     val preferences: DownloadPreferences?
@@ -84,6 +86,17 @@ data class Task(
                 else -> setOf(MediaType.Video)
             }
         }
+
+    /** Whether this goes on until somebody stops it. */
+    val isRecording: Boolean
+        get() = recording == Recording.Running && state.isActive
+
+    enum class Recording {
+        Running,
+
+        /** What there is of it gets saved. */
+        Stopped,
+    }
 
     @Serializable
     sealed interface Job {

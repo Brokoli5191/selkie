@@ -1,6 +1,9 @@
 package app.brokoli5191.selkie.download
 
+import app.brokoli5191.selkie.engine.ProcessOutput
+import app.brokoli5191.selkie.engine.ProcessRunner
 import app.brokoli5191.selkie.engine.ProcessTree
+import app.brokoli5191.selkie.engine.PythonRuntime
 import app.brokoli5191.selkie.engine.SystemProcessRunner
 import java.io.File
 import org.junit.Assert.assertTrue
@@ -51,3 +54,23 @@ internal fun realProcesses() =
     SystemProcessRunner(
         ProcessTree(kill = { pid -> ProcessBuilder("kill", "-9", "$pid").start().waitFor() }),
     )
+
+/** Uses the ffmpeg of this computer instead of the one in the app. */
+internal fun realRecordings(prepare: suspend () -> Unit = {}): Recordings {
+    val runtime = PythonRuntime(File("/lib"), File("/packages"), File("/yt-dlp"), File("/tmp"))
+    val ffmpeg =
+        object : ProcessRunner {
+            private val processes = realProcesses()
+
+            override suspend fun run(
+                command: List<String>,
+                environment: Map<String, String>,
+                answer: ((String) -> Unit)?,
+                onLine: (String) -> Boolean,
+            ): ProcessOutput {
+                check(command.first() == runtime.ffmpeg)
+                return processes.run(listOf("ffmpeg") + command.drop(1), emptyMap(), answer, onLine)
+            }
+        }
+    return Recordings(ffmpeg, runtime, prepare)
+}

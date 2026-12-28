@@ -51,6 +51,7 @@ class FileTaskStoreTest {
                 failed(5, ErrorCategory.Drm),
                 task(6, TaskState.Updating(failure(ErrorCategory.ExtractorBroken).error)),
                 failed(7, ErrorCategory.ExtractorBroken).copy(wasRepaired = true),
+                task(8, TaskState.Downloading).copy(recording = Task.Recording.Stopped),
             )
 
         store.save(tasks)

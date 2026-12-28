@@ -15,11 +15,13 @@ import app.brokoli5191.selkie.download.Downloader
 import app.brokoli5191.selkie.download.FileTaskStore
 import app.brokoli5191.selkie.download.JobRunner
 import app.brokoli5191.selkie.download.LinkLookup
+import app.brokoli5191.selkie.download.LiveRunner
 import app.brokoli5191.selkie.download.LookupRetries
 import app.brokoli5191.selkie.download.MediaLookup
 import app.brokoli5191.selkie.download.MediaRunner
 import app.brokoli5191.selkie.download.PartDownloader
 import app.brokoli5191.selkie.download.PostRunner
+import app.brokoli5191.selkie.download.Recordings
 import app.brokoli5191.selkie.download.Remember
 import app.brokoli5191.selkie.download.TaskLogs
 import app.brokoli5191.selkie.download.TaskRunner
@@ -179,7 +181,8 @@ fun appModule(context: Context, scope: CoroutineScope): Module = module {
     single { YtDlpArguments(get<PythonRuntime>().certificates) { decodesAv1 } }
     single<MediaLibrary> { DeviceMediaLibrary(context) { get<DownloadSettings>().folders() } }
     single { TaskLogs(File(context.filesDir, "task-logs")) }
-    single { LookupRetries(isOnline = { context.networkStates().first().isConnected }) }
+    val isOnline = suspend { context.networkStates().first().isConnected }
+    single { LookupRetries(isOnline) }
     single {
         MediaLookup(
             ytDlp = get(),
@@ -194,7 +197,7 @@ fun appModule(context: Context, scope: CoroutineScope): Module = module {
             galleryDl = get(),
             arguments = get(),
             connections = get(),
-            isOnline = { context.networkStates().first().isConnected },
+            isOnline = isOnline,
         )
     }
     single { LocalNetwork(context, settings = get()) }
@@ -206,20 +209,33 @@ fun appModule(context: Context, scope: CoroutineScope): Module = module {
         val remember: Remember = { task, info, files, missing ->
             history.add(info, files, sharedUrl = task.ownUrl, taskId = task.id, missing)
         }
+        val media =
+            MediaRunner(
+                ytDlp = get(),
+                arguments = get(),
+                connections = get(),
+                retries = get(),
+                images = get(),
+                library = get(),
+                logs = get(),
+                knownInfo = get<MediaLookup>()::find,
+                remember = remember,
+            )
         JobRunner(
             logs = get(),
             savedMedia = history::savedMedia,
             isBlocked = get<LocalNetwork>()::blocks,
             media =
-                MediaRunner(
-                    ytDlp = get(),
-                    arguments = get(),
-                    connections = get(),
-                    retries = get(),
-                    images = get(),
+                LiveRunner(
+                    media = media,
+                    recordings =
+                        Recordings(
+                            processes = get(),
+                            runtime = get(),
+                            prepare = { get<EngineSetup>().ensureReady() },
+                        ),
                     library = get(),
-                    logs = get(),
-                    knownInfo = get<MediaLookup>()::find,
+                    isOnline = isOnline,
                     remember = remember,
                 ),
             posts =

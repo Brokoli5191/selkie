@@ -1,6 +1,7 @@
 package app.brokoli5191.selkie.download
 
 import app.brokoli5191.selkie.gallery.PostPart
+import kotlinx.coroutines.awaitCancellation
 
 /** Does the work of a task. The queue decides when. */
 interface TaskRunner {
@@ -23,6 +24,14 @@ interface TaskRunner {
         fun found(info: MediaInfo, images: List<PostPart>? = null)
 
         fun progress(progress: Progress)
+
+        /**
+         * Returns as soon as somebody stops the recording of a live stream. Whoever asks for it has
+         * to save what there is, see [LiveRunner].
+         */
+        suspend fun awaitStop() {
+            awaitCancellation()
+        }
     }
 
     sealed interface Result {
@@ -30,5 +39,8 @@ interface TaskRunner {
         data class Completed(val files: List<String>, val missing: Int = 0) : Result
 
         data class Failed(val error: TaskError) : Result
+
+        /** Somebody has stopped a recording before there was anything of it. */
+        data object Nothing : Result
     }
 }

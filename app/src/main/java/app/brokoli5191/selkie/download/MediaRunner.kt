@@ -113,6 +113,9 @@ class MediaRunner(
         val category: ErrorCategory
             get() = gap?.category ?: YtDlpErrors.categoryOf(output.stderr, output.stdout)
 
+        private val isLive: Boolean
+            get() = media?.info?.isLive == true
+
         /** Whether the website does not have all of the video, or the links are too old. */
         val lacksFragment: Boolean
             get() = gap?.isLack == true
@@ -123,8 +126,12 @@ class MediaRunner(
         suspend fun run() {
             staging.info.delete()
             // An old answer has nothing in it that a new yt-dlp has learned, and its links can be
-            // too old for the rest of a video.
-            val asks = task.media.item?.isPicked == true || task.wasRepaired || allowsGaps
+            // too old for the rest of a video. Nor does it know that a live stream is over.
+            val asks =
+                task.media.item?.isPicked == true ||
+                    task.wasRepaired ||
+                    allowsGaps ||
+                    task.recording != null
             output = download(asks)
             // Signing out deletes the answers, and so does Android when it needs the space.
             if (!output.succeeded && announced == 0 && known?.exists() == false) {
@@ -158,11 +165,17 @@ class MediaRunner(
                     extractor = extractor,
                     postNumber = extractor?.let { PhotoSites.numberOfPost(task.url) },
                     allowsGaps = allowsGaps,
+                    isLive = task.info.isLive,
+                    // Afterwards, many websites have the whole stream from its beginning.
+                    onlyLive = staging.recordings.isNotEmpty(),
                 )
             try {
                 ytDlp.run(command, ::follow).also { gaps.finish() }
             } catch (e: GapException) {
-                log.add("[selkie] A part of the video is missing, stopping here")
+                log.add(
+                    if (isLive) "[selkie] The live stream has broken off"
+                    else "[selkie] A part of the video is missing, stopping here",
+                )
                 gap = e
                 // It may even have finished its file before it could be stopped.
                 if (e.isSkipped) staging.clear()
@@ -181,8 +194,7 @@ class MediaRunner(
             tracker.update(line)?.let(updates::progress)
             if (ProgressParser.parse(line) != null) return false
             log.add(line)
-            // A live stream does not come back, so whatever there is of it is worth having.
-            if (media?.info?.isLive != true) gaps.follow(line)
+            if (isLive) gaps.followLive(line) else gaps.follow(line)
             return true
         }
 

@@ -19,7 +19,8 @@ data class StagedFile(
     companion object {
         /** @param audioOnly there are no pictures in the files, whatever their names say */
         fun listOf(staging: Staging, audioOnly: Boolean): List<StagedFile> {
-            val media = staging.media.files()
+            val folders = staging.recordings + staging.media
+            val media = folders.flatMap(File::files)
 
             fun typeOf(file: File): MediaType? {
                 val type = MediaType.ofFile(file.name)
@@ -43,7 +44,7 @@ data class StagedFile(
                 val type = typeOf(file)
                 StagedFile(
                     file = file,
-                    path = file.pathIn(staging.media),
+                    path = file.pathIn(folders.first(file::startsWith)),
                     type = type ?: typeOfCompanion(file) ?: usual,
                     isMedium = type != null,
                 )
@@ -53,10 +54,5 @@ data class StagedFile(
                     StagedFile(file, file.pathIn(staging.images), MediaType.Image, isMedium = false)
                 }
         }
-
-        private fun File.files(): List<File> =
-            walkTopDown().filter(File::isFile).sortedBy(File::getPath).toList()
-
-        private fun File.pathIn(folder: File): String = relativeTo(folder).invariantSeparatorsPath
     }
 }

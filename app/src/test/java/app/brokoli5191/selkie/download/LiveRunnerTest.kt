@@ -1,0 +1,313 @@
+package app.brokoli5191.selkie.download
+
+import app.brokoli5191.selkie.engine.FakeProcessRunner
+import app.brokoli5191.selkie.engine.ProcessOutput
+import app.brokoli5191.selkie.engine.PythonRuntime
+import app.brokoli5191.selkie.errors.ErrorCategory
+import java.io.File
+import kotlin.time.Duration
+import kotlin.time.Duration.Companion.hours
+import kotlin.time.Duration.Companion.milliseconds
+import kotlin.time.Duration.Companion.minutes
+import kotlin.time.Duration.Companion.seconds
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.awaitCancellation
+import kotlinx.coroutines.cancelAndJoin
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.currentTime
+import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.test.testTimeSource
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertThrows
+import org.junit.Assert.assertTrue
+import org.junit.Rule
+import org.junit.Test
+import org.junit.rules.TemporaryFolder
+
+@OptIn(ExperimentalCoroutinesApi::class)
+class LiveRunnerTest {
+    @get:Rule val temporary = TemporaryFolder()
+
+    private val library by lazy {
+        FakeMediaLibrary(File(temporary.root, "staging"), File(temporary.root, "saved"))
+    }
+    private val staging by lazy { library.staging("1", hidden = false).apply { create() } }
+
+    /** Makes a video by copying what there is of it. */
+    private val ffmpeg = FakeProcessRunner { command, _ ->
+        File(command[command.indexOf("-i") + 1]).copyTo(File(command.last()))
+        ProcessOutput(0)
+    }
+    private val history = mutableListOf<Pair<MediaInfo, List<String>>>()
+    private var isOnline = true
+    private val updates = RecordedUpdates()
+
+    /** The task of each time that the recording has begun. */
+    private val begun = mutableListOf<Task>()
+
+    /** One run of the program that records, the first one has the [number] 1. */
+    private inner class Part(val number: Int, private val updates: TaskRunner.Updates) {
+        fun begin(isLive: Boolean = true) = updates.found(stream.copy(isLive = isLive))
+
+        /** What there is after a [duration] is not a finished file yet. */
+        suspend fun record(duration: Duration) {
+            begin()
+            File(staging.parts, "Stream.mp4.part").writeText("part $number")
+            delay(duration)
+        }
+
+        suspend fun finish(): TaskRunner.Result {
+            File(staging.parts, "Stream.mp4.part").delete()
+            File(staging.media, "Stream.mp4").writeText("part $number")
+            return library.deliver(staging, false, DownloadPreferences()) {
+                history += stream to it
+            }!!
+        }
+    }
+
+    /** Runs [task] with a program that does the same as [play] each time that it is started. */
+    private suspend fun TestScope.runStream(
+        task: Task = task(),
+        play: suspend Part.() -> TaskRunner.Result,
+    ): TaskRunner.Result {
+        staging
+        val media =
+            object : TaskRunner {
+                override suspend fun run(
+                    task: Task,
+                    updates: TaskRunner.Updates,
+                ): TaskRunner.Result {
+                    begun += task
+                    return Part(begun.size, updates).play()
+                }
+
+                override suspend fun cleanUp(task: Task) = Unit
+            }
+        val runtime = PythonRuntime(File("/lib"), File("/packages"), File("/yt-dlp"), File("/tmp"))
+        val remember: Remember = { _, info, files, _ -> history += info to files }
+        val recordings = Recordings(ffmpeg, runtime, prepare = {})
+        return LiveRunner(media, recordings, library, { isOnline }, remember, testTimeSource)
+            .run(task, updates)
+    }
+
+    private val stream = MediaInfo(id = "x1", title = "Stream", isLive = true)
+
+    private fun task(recording: Task.Recording? = null) =
+        Task(
+            url = "https://odd.test/x1",
+            job = Task.Job.Media(DownloadPreferences()),
+            info = if (recording == null) MediaInfo() else stream,
+            id = "1",
+            recording = recording,
+        )
+
+    private val broken = failure(ErrorCategory.Network)
+    private val over = failure(ErrorCategory.Unknown)
+
+    /** The names of the files in the folder of the user, with their content. */
+    private fun TaskRunner.Result.saved(): Map<String, String> {
+        assertTrue("$this", this is TaskRunner.Result.Completed)
+        val files = (this as TaskRunner.Result.Completed).files
+        assertEquals(listOf(stream to files), history)
+        assertTrue("The folder of the task is still there", !staging.root.exists())
+        return files.associate { File(it).name to File(it).readText() }
+    }
+
+    @Test
+    fun `a video is not a live stream`() = runTest {
+        val result = runStream {
+            begin(isLive = false)
+            broken
+        }
+
+        assertEquals(broken, result)
+        assertEquals(1, begun.size)
+        assertTrue(ffmpeg.commands.isEmpty())
+    }
+
+    @Test
+    fun `whoever stops a recording gets what there is`() = runTest {
+        launch {
+            delay(10.seconds)
+            updates.stop()
+        }
+
+        val result = runStream {
+            record(1.hours)
+            broken
+        }
+
+        assertEquals(mapOf("Stream.mp4" to "part 1"), result.saved())
+        assertEquals(10_000, currentTime)
+        assertEquals(Progress.Stage.Processing, updates.progress.last().stage)
+    }
+
+    @Test
+    fun `it may break off in the same moment`() = runTest {
+        isOnline = false
+
+        val result = runStream {
+            record(10.seconds)
+            updates.stop()
+            broken
+        }
+
+        assertEquals(mapOf("Stream.mp4" to "part 1"), result.saved())
+    }
+
+    @Test
+    fun `without anything there is nothing to save`() = runTest {
+        updates.stop()
+
+        val result = runStream {
+            begin()
+            awaitCancellation()
+        }
+
+        assertEquals(TaskRunner.Result.Nothing, result)
+        assertTrue(history.isEmpty())
+    }
+
+    @Test
+    fun `what somebody has stopped before only has to be saved`() = runTest {
+        File(staging.parts, "Stream.mp4.part").writeText("part 0")
+
+        val result = runStream(task(Task.Recording.Stopped)) { finish() }
+
+        assertEquals(mapOf("Stream.mp4" to "part 0"), result.saved())
+        assertTrue(begun.isEmpty())
+    }
+
+    @Test
+    fun `a stream goes on in another file if the connection breaks`() = runTest {
+        val result = runStream {
+            record(1.minutes)
+            if (number < 3) broken else finish()
+        }
+
+        val files = mapOf("Stream.mp4" to 1, "Stream (1).mp4" to 2, "Stream (2).mp4" to 3)
+        assertEquals(files.mapValues { "part ${it.value}" }, result.saved())
+        assertEquals(3.minutes + 6.seconds, currentTime.milliseconds)
+        // It has to ask the website, and it knows how to write a file that can end at any time.
+        assertEquals(listOf(null, Task.Recording.Running), begun.map { it.recording }.distinct())
+        assertEquals(listOf(MediaInfo(), stream, stream), begun.map { it.info })
+    }
+
+    @Test
+    fun `the queue waits for the network, and then the stream goes on`() = runTest {
+        isOnline = false
+        val first = runStream {
+            record(1.seconds)
+            broken
+        }
+        assertEquals(broken, first)
+        assertEquals("Nothing gets lost until then", 1, staging.recordings.size)
+
+        isOnline = true
+        val result = runStream(task(Task.Recording.Running)) { finish() }
+
+        val files = mapOf("Stream.mp4" to "part 1", "Stream (1).mp4" to "part 2")
+        assertEquals(files, result.saved())
+    }
+
+    @Test
+    fun `a recording goes on after the app was closed`() = runTest {
+        File(staging.parts, "Stream.mp4.part").writeText("part 0")
+
+        val result = runStream(task(Task.Recording.Running)) { finish() }
+
+        val files = mapOf("Stream.mp4" to "part 0", "Stream (1).mp4" to "part 1")
+        assertEquals(files, result.saved())
+    }
+
+    @Test
+    fun `nothing gets lost when the stream is over`() = runTest {
+        val result = runStream {
+            if (number == 2) return@runStream over
+            record(1.minutes)
+            broken
+        }
+
+        assertEquals(mapOf("Stream.mp4" to "part 1"), result.saved())
+        assertEquals(2, begun.size)
+    }
+
+    @Test
+    fun `an error is one if there is nothing to save`() = runTest {
+        val result = runStream {
+            begin()
+            over
+        }
+
+        assertEquals(over, result)
+        assertEquals(1, begun.size)
+    }
+
+    @Test
+    fun `a stream that always breaks off ends after some attempts`() = runTest {
+        // The sixth one shows that the connection is not the problem.
+        val result = runStream {
+            record(if (number == 6) 1.minutes else 2.seconds)
+            if (number == 6) over else broken
+        }
+
+        assertEquals(5, begun.size)
+        assertEquals(5, result.saved().size)
+    }
+
+    @Test
+    fun `an hour in between begins the count anew`() = runTest {
+        val result = runStream {
+            record(if (number == 4) 1.hours else 2.seconds)
+            broken
+        }
+
+        assertEquals(9, begun.size)
+        assertEquals(9, result.saved().size)
+    }
+
+    // Many websites have the whole stream when it is over.
+    @Test
+    fun `without anything of the stream there may still be a video of it`() = runTest {
+        val result = runStream {
+            if (number == 1) {
+                begin()
+                broken
+            } else {
+                begin(isLive = false)
+                over
+            }
+        }
+
+        assertEquals("It is not a recording any more", over, result)
+        assertEquals(2, begun.size)
+        assertEquals(listOf(true, false), updates.found.map { it.isLive })
+    }
+
+    @Test
+    fun `canceling the whole task keeps everything for later`() = runTest {
+        val job = launch {
+            runStream {
+                record(1.hours)
+                broken
+            }
+        }
+        delay(1.minutes)
+        job.cancelAndJoin()
+
+        assertEquals(listOf("Stream.mp4.part"), staging.parts.list()!!.toList())
+        assertTrue(history.isEmpty())
+    }
+
+    @Test
+    fun `an exception does not count as the end of a recording`() {
+        val exception =
+            assertThrows(IllegalStateException::class.java) {
+                runTest { runStream { error("no such program") } }
+            }
+
+        assertEquals("no such program", exception.message)
+    }
+}

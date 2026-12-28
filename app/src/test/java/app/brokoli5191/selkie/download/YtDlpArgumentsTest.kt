@@ -22,6 +22,8 @@ class YtDlpArgumentsTest {
         extractor: String? = null,
         postNumber: String? = null,
         allowsGaps: Boolean = false,
+        isLive: Boolean = false,
+        onlyLive: Boolean = false,
         url: String = this.url,
     ) =
         arguments.download(
@@ -34,6 +36,8 @@ class YtDlpArgumentsTest {
             extractor,
             postNumber,
             allowsGaps,
+            isLive,
+            onlyLive,
         )
 
     private fun lookUp(
@@ -170,6 +174,22 @@ class YtDlpArgumentsTest {
     @Test
     fun `ffmpeg does not wait for ever either`() {
         assertEquals("ffmpeg_i:-rw_timeout 15000000", download().valueOf("--downloader-args"))
+    }
+
+    @Test
+    fun `a live stream can end at any time`() {
+        val live = download(isLive = true)
+
+        assertEquals(
+            "ffmpeg_o:-flush_packets 1 -movflags +frag_keyframe+empty_moov",
+            live.valuesOf("--downloader-args").last(),
+        )
+        assertFalse("--match-filters" in live)
+        assertEquals("is_live", download(onlyLive = true).valueOf("--match-filters"))
+        assertEquals(
+            "display_id=7 & is_live",
+            download(postNumber = "7", onlyLive = true).valueOf("--match-filters"),
+        )
     }
 
     @Test
@@ -356,6 +376,7 @@ class YtDlpArgumentsTest {
         fun chosen(languages: String) =
             DownloadPreferences(subtitles = SubtitlePreferences(languages = languages))
 
+        assertFalse("--write-subs" in download(chosen("live_chat"), isLive = true))
         val chat = download(chosen("live_chat"))
         assertEquals("live_chat", chat.valueOf("--sub-langs"))
         assertFalse("--compat-options" in chat)

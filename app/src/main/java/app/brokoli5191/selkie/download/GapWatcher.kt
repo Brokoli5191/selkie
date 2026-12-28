@@ -61,6 +61,19 @@ internal class GapWatcher(private val allowsGaps: Boolean) {
     }
 
     /**
+     * The same for a live stream. What it lacks does not come back, so it may have gaps. But when
+     * the connection breaks, the programs do not record any more: they are content with what they
+     * have, or they begin anew in the same file, or they ask for one fragment after the other that
+     * is not there yet.
+     */
+    fun followLive(line: String) {
+        val isTooFar = DASH_SKIPPED.containsMatchIn(line) && count(line) > TOO_FAR
+        if (isTooFar || LIVE_IS_OVER.containsMatchIn(line)) {
+            throw GapException(line, isSkipped = false)
+        }
+    }
+
+    /**
      * ffmpeg takes the end of a connection for the end of a fragment. Only the encryption below
      * says that something is wrong, and it does the same if the connection was at rest between two
      * fragments. Then ffmpeg opens a new one, says so, and has lost nothing.
@@ -92,6 +105,9 @@ internal class GapWatcher(private val allowsGaps: Boolean) {
         /** Among so many fragments, one more may be missing. */
         const val ENOUGH = 50
 
+        /** So many fragments are not missing by chance. */
+        const val TOO_FAR = 10
+
         const val GIVEN_UP = "Giving up after"
 
         val TOTAL = Regex("""^\[\w+] Total fragments: (\d+)""")
@@ -106,6 +122,13 @@ internal class GapWatcher(private val allowsGaps: Boolean) {
                 """^\[download].* Skipping fragment \d+ """ +
                     """|^\[hls @ \w+] Segment \d+ of playlist \d+ failed too many times""" +
                     """|^\[dash @ \w+] Failed to open fragment of playlist""",
+            )
+        val DASH_SKIPPED = Regex("""^\[dash @ \w+] Failed to open fragment of playlist""")
+        val LIVE_IS_OVER =
+            Regex(
+                """^\[hls @ \w+] Failed to reload playlist \d+""" +
+                    """|^\[in#\d+/[^\]]+] Error during demuxing: """ +
+                    """|^\[download] Got error: """,
             )
         val BROKEN_OFF =
             Regex(
