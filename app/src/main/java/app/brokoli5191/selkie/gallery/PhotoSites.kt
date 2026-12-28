@@ -136,7 +136,8 @@ object PhotoSites {
             Regex("""(?:\w+\.)?reddit\.com/gallery/\w"""),
             Regex("""(?:\w+\.)?imgur\.com/(?:a|gallery|album)/\w"""),
             Regex("""(?:\w+\.)?pinterest\.[a-z.]+/(?!pin/|search/|ideas/|_)[^/?#]+/[^/?#]+"""),
-            Regex("""flickr\.com/photos/[^/?#]+/(?:sets|albums)/\d"""),
+            // A video has the same kind of address there, and gallery-dl gets that one too.
+            Regex("""(?:\w+\.)?flickr\.com/photos/[^/?#]+/(?:(?:sets|albums)/)?\d"""),
             Regex("""(?:[\w-]+\.)?artstation\.com/(?:artwork|projects)/\w"""),
             Regex("""(?:[\w-]+\.)?deviantart\.com/(?:[^/?#]+/)?art/"""),
             Regex("""pixiv\.net/(?:\w\w/)?artworks/\d"""),

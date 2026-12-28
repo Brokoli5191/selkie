@@ -184,6 +184,7 @@ Technology
 ## Milestone 8: images with gallery-dl
 
 - gallery-dl is asked without yt-dlp only for links that are certainly posts with pictures, such as `tiktok.com/@user/photo/…`. Everywhere else yt-dlp comes first.
+- The one exception is Flickr, where photos and videos have the same kind of address. gallery-dl gets both. yt-dlp fails for all of them in December 2026, and its error reads like a problem with the connection.
 - If both programs fail, the more telling error is shown. A login that one of them asks for says more than "not supported" from the other. "Details" has what both of them said, at most the last 20,000 characters.
 - A link that nobody has looked at, one of several for example, goes to gallery-dl first if that is installed and the posts of the website can have pictures next to a video. yt-dlp would take the video and not mention the pictures.
 - gallery-dl does not know every video: on X it leaves out those that a post only quotes, on Pinterest those from another website, on VK all of them. If it mentions none, yt-dlp is asked as well, and then one task has both: the video comes from yt-dlp and the pictures from gallery-dl. Only on Instagram and Weibo is that not necessary.
