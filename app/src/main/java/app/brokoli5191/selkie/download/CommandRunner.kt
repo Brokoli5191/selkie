@@ -30,9 +30,9 @@ class CommandRunner(
             try {
                 own.mkdirs()
                 connections.use { connection ->
-                    val config = File(own, "config.txt")
-                    config.writeText(configFor(task, connection))
                     val urls = task.url.split(Regex("\\s+")).filter(String::isNotEmpty)
+                    val config = File(own, "config.txt")
+                    config.writeText(configFor(task, urls, connection))
                     run(arguments.command(urls, config, results), task, updates)
                 }
             } finally {
@@ -53,9 +53,14 @@ class CommandRunner(
         )
     }
 
-    private fun configFor(task: Task, connection: ConnectionSettings): String {
+    private fun configFor(
+        task: Task,
+        urls: List<String>,
+        connection: ConnectionSettings,
+    ): String {
         val job = task.job as Task.Job.Command
         return arguments.commandConfig(
+            urls = urls,
             template = job.template.template,
             // The setting can have changed since then.
             connection = if (job.incognito) connection.copy(archive = null) else connection,

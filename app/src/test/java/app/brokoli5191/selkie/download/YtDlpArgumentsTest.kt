@@ -47,6 +47,19 @@ class YtDlpArgumentsTest {
         url: String = this.url,
     ) = arguments.lookUp(url, preferences, connection, wholePlaylist)
 
+    private fun commandConfig(
+        template: String = "",
+        connection: ConnectionSettings = ConnectionSettings(),
+        urls: List<String> = listOf(url),
+    ) =
+        arguments.commandConfig(
+            urls,
+            template,
+            connection,
+            folder = null,
+            restrictFilenames = false,
+        )
+
     /** What stands behind each occurrence of [option]. */
     private fun List<String>.valuesOf(option: String): List<String> =
         zipWithNext().filter { it.first == option }.map { it.second }
@@ -110,6 +123,20 @@ class YtDlpArgumentsTest {
             assertTrue("--force-ipv4" in command)
             assertTrue("--verbose" in command)
         }
+    }
+
+    // It is the one of a phone, and yt-dlp cannot read the playlists that YouTube has for phones.
+    @Test
+    fun `YouTube does not get the user agent`() {
+        val connection = ConnectionSettings(userAgent = "Mozilla/5.0 (Linux; Android 15; wv)")
+        for (url in listOf("https://www.youtube.com/playlist?list=PL1", "https://youtu.be/x1")) {
+            assertFalse(url, "--add-headers" in lookUp(connection = connection, url = url))
+            assertFalse(url, "--add-headers" in download(connection = connection, url = url))
+            assertFalse(url, "'--add-headers'" in commandConfig("", connection, listOf(url)))
+            // The rest of the links may need it.
+            assertTrue("'--add-headers'" in commandConfig("", connection, listOf(url, this.url)))
+        }
+        assertTrue("'--add-headers'" in commandConfig("ytsearch:x", connection, emptyList()))
     }
 
     @Test
@@ -446,7 +473,7 @@ class YtDlpArgumentsTest {
 
     @Test
     fun `a command without any settings only gets the template`() {
-        val config = arguments.commandConfig("--foo", ConnectionSettings(), null, false)
+        val config = commandConfig("--foo")
 
         assertEquals("--foo", config.trim().lines().last())
         assertFalse("--paths" in config)
@@ -460,7 +487,7 @@ class YtDlpArgumentsTest {
     fun `a command is as fast as the settings allow unless it says something else`() {
         val connection = ConnectionSettings(concurrentFragments = 8, maxRate = 500)
 
-        val config = arguments.commandConfig("--limit-rate 1M", connection, null, false)
+        val config = commandConfig("--limit-rate 1M", connection)
 
         val (defaults, template) = config.trim().lines()
         assertTrue(defaults, "'--retry-sleep' 'http:linear=1:5'" in defaults)
@@ -473,7 +500,7 @@ class YtDlpArgumentsTest {
     fun `a command uses aria2c as well`() {
         val connection = ConnectionSettings(useAria2c = true, concurrentFragments = 8)
 
-        val config = arguments.commandConfig("-x", connection, null, false)
+        val config = commandConfig("-x", connection)
 
         assertTrue(config, "'--downloader' 'libaria2c.so'" in config)
         assertTrue(config, "'--concurrent-fragments' '8'" in config)

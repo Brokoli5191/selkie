@@ -105,6 +105,7 @@ All notable changes to Selkie are documented here. The format is based on
   the video.
 - If aria2c cannot download something, yt-dlp does it instead.
 - Clips from YouTube (`youtube.com/clip/…`) no longer fail with "Out of memory".
+- Playlists and channels on YouTube no longer fail while "Appear as the built-in browser" is on.
 
 ### Removed
 

@@ -781,8 +781,9 @@ class RealYtDlpTest {
     ): List<String> {
         val config = File(folder, "config.txt")
         val results = File(folder, "100% (%(id)s).txt")
-        config.writeText(arguments.commandConfig(template, connection, target, false))
-        val output = execute(arguments.command(urls.split(' '), config, results))
+        val links = urls.split(' ')
+        config.writeText(arguments.commandConfig(links, template, connection, target, false))
+        val output = execute(arguments.command(links, config, results))
         assertTrue(output.stderr, output.succeeded)
         return results.readLines()
     }

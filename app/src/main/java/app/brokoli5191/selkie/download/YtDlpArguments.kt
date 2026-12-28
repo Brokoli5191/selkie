@@ -1,6 +1,7 @@
 package app.brokoli5191.selkie.download
 
 import app.brokoli5191.selkie.links.isYouTubeClip
+import app.brokoli5191.selkie.links.leadsToYouTube
 import app.brokoli5191.selkie.links.withoutMirror
 import app.brokoli5191.selkie.media.MediaType
 import app.brokoli5191.selkie.storage.Staging
@@ -60,7 +61,7 @@ class YtDlpArguments(private val certificates: String, private val decodesAv1: (
         // The entries of a playlist only with their names. Looking up each one could take hours.
         this += "--flat-playlist"
         this += if (wholePlaylist) "--yes-playlist" else "--no-playlist"
-        addConnection(connection)
+        addConnection(connection, listOf(url))
         if (preferences.type == MediaType.Audio) this += "--extract-audio"
         addSorting(preferences)
         // Some websites are asked for subtitles only if somebody wants them. The answer is used
@@ -116,7 +117,7 @@ class YtDlpArguments(private val certificates: String, private val decodesAv1: (
             listOfNotNull(postNumber?.let { "display_id=$it" }, "is_live".takeIf { onlyLive })
         if (filters.isNotEmpty()) this += listOf("--match-filters", filters.joinToString(" & "))
 
-        addConnection(connection)
+        addConnection(connection, listOf(url))
         addTransfer(connection, isLive)
         this += listOf("--retry-sleep", "fragment:$PAUSES")
         // The website does not have the fragment, so it shall not take long to find that out.
@@ -181,6 +182,7 @@ class YtDlpArguments(private val certificates: String, private val decodesAv1: (
 
     /** The content for the `config` of [command]. */
     fun commandConfig(
+        urls: List<String>,
         template: String,
         connection: ConnectionSettings,
         folder: File?,
@@ -188,7 +190,7 @@ class YtDlpArguments(private val certificates: String, private val decodesAv1: (
     ): String {
         val defaults = buildList {
             folder?.let { addAll(listOf("--paths", it.path)) }
-            addConnection(connection)
+            addConnection(connection, urls)
             addTransfer(connection)
             connection.archive?.let { addAll(listOf("--download-archive", it.path)) }
             if (restrictFilenames) this += "--restrict-filenames"
@@ -196,10 +198,15 @@ class YtDlpArguments(private val certificates: String, private val decodesAv1: (
         return defaults.joinToString(" ") { it.quoted() } + "\n" + template + "\n"
     }
 
-    private fun MutableList<String>.addConnection(connection: ConnectionSettings) {
+    private fun MutableList<String>.addConnection(
+        connection: ConnectionSettings,
+        urls: List<String>,
+    ) {
         this += listOf("--socket-timeout", "15")
         connection.cookies?.let { this += listOf("--cookies", it.path) }
-        if (connection.userAgent.isNotEmpty()) {
+        // It is the one of a phone. yt-dlp cannot read the pages that YouTube has for phones.
+        val isForYouTube = urls.isNotEmpty() && urls.all(String::leadsToYouTube)
+        if (connection.userAgent.isNotEmpty() && !isForYouTube) {
             this += listOf("--add-headers", "User-Agent:${connection.userAgent}")
         }
         if (connection.proxy.isNotEmpty()) this += listOf("--proxy", connection.proxy)
