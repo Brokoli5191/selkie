@@ -60,8 +60,9 @@
 </table>
 
 > [!NOTE]
-> 1.0.0 is still a release candidate. It passes its automated tests and has run in an emulator, but
-> nobody has gone through the [checklist for a real phone](docs/DEVICE_TEST.md) yet.
+> There is only a preview so far. It passes its automated tests and has run in an emulator, but nobody
+> has gone through the [checklist for a real phone](docs/DEVICE_TEST.md) yet. It is called Selkie
+> Preview, and the finished Selkie will install next to it.
 
 ## What it does
 

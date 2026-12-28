@@ -4,8 +4,9 @@ Selkie was built without a phone at hand. This list covers what tests on a compu
 written for a Galaxy S23 and takes about an hour. The most important items come first, so it is fine to
 stop somewhere in the middle.
 
-You need the `arm64-v8a` APK of the newest release, Wi-Fi, mobile data, and an Instagram account that
-you could do without. Instagram sometimes blocks accounts that are used with programs like these.
+You need the `arm64-v8a` APK of the newest release or preview, Wi-Fi, mobile data, and an Instagram
+account that you could do without. Instagram sometimes blocks accounts that are used with programs like
+these.
 
 If a download fails and it should not, tap it and then "Copy report". The report has the versions, the
 link and the output of the program, but no passwords and no cookies. If it already fails in the sheet,
@@ -118,7 +119,7 @@ full phone and a folder that is gone.
 
 ## 11. From one release to the next
 
-This needs a second release, so it is for another day.
+This needs two releases, so it is for another day. A preview cannot be updated.
 
 - [ ] With `1.0.0-rc1` on the phone, publish `1.0.0-rc2`. Selkie offers it under Settings > Updates with
       "Skip" and "Download", at the latest after a tap on "Check for updates".

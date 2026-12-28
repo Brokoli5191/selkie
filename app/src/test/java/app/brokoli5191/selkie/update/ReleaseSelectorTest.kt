@@ -79,6 +79,14 @@ class ReleaseSelectorTest {
         assertNull(select(release("1.1.0", assets = listOf(asset("Selkie-1.1.0-x86.apk")))))
     }
 
+    /** The release workflow gives its previews such a tag. They are an app of their own. */
+    @Test
+    fun `does not offer a preview for testing`() {
+        val preview = release("1.1.0-rc1", preRelease = true).copy(tagName = "preview-1.1.0-rc1")
+
+        assertNull(select(preview, includePreReleases = true))
+    }
+
     @Test
     fun `picks the file for the preferred ABI`() {
         val assets = assets("1.1.0")

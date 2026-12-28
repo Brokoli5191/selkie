@@ -42,14 +42,25 @@ outside of this repository.
 
 1. Write the changes under `## [Unreleased]` in `CHANGELOG.md`. For a finished version, give them a
    heading of their own, for example `## [1.0.0] - 2027-01-15`.
-2. Open **Actions > Release > Run workflow** and enter the version without a `v`. `1.0.0-rc1` becomes
-   a pre-release, `1.0.0` a normal one.
+2. Open **Actions > Release > Run workflow**, leave the branch at `main` and enter the version without
+   a `v`. `1.0.0-rc1` becomes a pre-release, `1.0.0` a normal one.
 
 The workflow checks the format of the code, runs lint and the tests of the app, and builds and signs
 the five APKs. It makes sure that each of them has the right package name, version and processor and
 that none is unsigned or has a debug key, and only then creates the tag and the release. The
 fingerprint of the key stands in the log. If one of the secrets is missing, the workflow stops before
 it builds anything.
+
+## A preview
+
+To try a version on a phone before there is a key, start the same workflow with a check mark at "Selkie
+Preview". It needs no secrets then, and what it publishes is an app of its own. Its name is Selkie
+Preview, and it can be on a phone together with Selkie. The tag begins with `preview-`, so the version
+is still free for the release, and nobody gets it as an update.
+
+The workflow makes a key for each preview and does not keep it. That is why Android does not install one
+preview over another. Uninstall the old one first. A preview does hear of later releases, but they are
+installed as a second app.
 
 ## Between two releases
 

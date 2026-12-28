@@ -5,7 +5,7 @@ One line per decision that the task left open. Newest milestone last.
 ## Milestone 1: import and rename
 
 - Upstream's workflows, fastlane store texts, translated READMEs, `.idea` folder and code of conduct (its contact is Seal's author) are gone. Selkie writes its own where it needs them.
-- The `fdroid` flavor is gone, because Selkie is only published on GitHub. `githubPreview` stays, so a preview can be installed next to the release.
+- The `fdroid` flavor is gone, because Selkie is only published on GitHub. `githubPreview` stays as `preview`, so a preview can be installed next to the release.
 - Room keeps schema version 5 as its starting point and drops versions 1 to 4, because no Selkie installation can have them. Every change from here on gets a migration.
 - The app version lives in `gradle.properties` as `selkie.version`. The release workflow overrides it, and `buildSrc` derives the version code from it.
 - The updater reads the version from the release's tag and takes only a file whose name ends in the exact ABI, otherwise the universal one. Unknown version suffixes are ignored instead of guessed.
@@ -80,6 +80,7 @@ One line per decision that the task left open. Newest milestone last.
 - The release job that builds may only read the repository. A second job that runs no project code gets the write permission and publishes the files.
 - The signing key reaches Gradle through environment variables, never through a file in the workspace or an argument that shows up in the log.
 - A release that already has a tag is refused before anything is built.
+- A preview for testing does not need the owner's key. The release workflow makes one, uses it once and throws it away. The app has a name and an application ID of its own, because nobody could install the real Selkie over one with another key. Tags of previews begin with `preview-`, so the updater does not offer them.
 - `scripts/check-release.sh` checks package, version, processor and signature of every APK before anything is published. It does not know the right key, but it refuses the one for debug builds.
 - Zeros in front of a number, `1.08.0` for example, are no version. Two names would have the same version code.
 

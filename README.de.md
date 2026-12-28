@@ -60,9 +60,10 @@
 </table>
 
 > [!NOTE]
-> 1.0.0 ist noch ein Release Candidate. Die automatischen Tests laufen durch, und im Emulator hat die
-> App funktioniert. Die [Checkliste für ein echtes Handy](docs/DEVICE_TEST.md) (auf Englisch) hat aber
-> noch niemand abgearbeitet.
+> Bisher gibt es nur eine Vorschau. Die automatischen Tests laufen durch, und im Emulator hat die App
+> funktioniert. Die [Checkliste für ein echtes Handy](docs/DEVICE_TEST.md) (auf Englisch) hat aber noch
+> niemand abgearbeitet. Die Vorschau heißt „Selkie Preview“. Das fertige Selkie lässt sich später
+> daneben installieren.
 
 ## Was Selkie kann
 

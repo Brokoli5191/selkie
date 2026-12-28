@@ -102,7 +102,8 @@ android {
             dimension = "publishChannel"
             isDefault = true
         }
-        create("githubPreview") {
+        // Can be on a phone together with the real app and needs no key that has to be kept.
+        create("preview") {
             dimension = "publishChannel"
             applicationIdSuffix = ".preview"
             resValue("string", "app_name", "Selkie Preview")
@@ -176,12 +177,12 @@ androidComponents {
             countTranslations,
             CountTranslations::outputDirectory,
         )
-        // -PytDlp=<file> runs the tests with another one than that of the app.
         variant.androidResources.localeFilters.addAll(
             textFiles.elements.map { files ->
                 Translations(files.map { it.asFile }).readyQualifiers
             },
         )
+        // -PytDlp=<file> runs the tests with another one than that of the app.
         val ytDlpForTests =
             layout.settingsDirectory
                 .file(providers.gradleProperty("ytDlp"))

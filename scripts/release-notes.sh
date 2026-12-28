@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Prints the text of a release: what the changelog says about it, which file to take, and all
 # commits since the release before.
-# Usage: release-notes.sh <version>
+# Usage: release-notes.sh <version> [preview]
 set -euo pipefail
 
 version=$1
@@ -19,12 +19,34 @@ section() {
   ' CHANGELOG.md | sed -e '/./,$!d'
 }
 
+# Makes one line of every paragraph. In a release, GitHub shows each line break of the text as one.
+unwrap() {
+  awk '
+    function finish() { if (line != "") print line; line = "" }
+    /^ *$/ { finish(); print; next }
+    /^#/ || /^ *- / { finish(); line = $0; next }
+    { sub(/^ +/, ""); line = line == "" ? $0 : line " " $0 }
+    END { finish() }
+  '
+}
+
+if [[ ${2:-} == preview ]]; then
+  unwrap <<'TEXT'
+This is a preview for testing, and [this list](https://github.com/Brokoli5191/selkie/blob/main/docs/DEVICE_TEST.md)
+says what to try. It is an app of its own, so it can be on a phone together with Selkie. Each preview
+has another key, and Android does not install one over the other. Uninstall the old one first. A backup
+takes your settings and history along.
+
+TEXT
+fi
+
 changes=$(section "$version")
 [[ -n $changes ]] || changes=$(section Unreleased)
-printf '%s\n\n' "$changes"
+unwrap <<< "$changes"
+echo
 
 # The app shows only what stands above this line.
-cat <<'TEXT'
+unwrap <<'TEXT'
 ---
 
 **Which file?** `arm64-v8a` is right for almost every phone from the last years, including the

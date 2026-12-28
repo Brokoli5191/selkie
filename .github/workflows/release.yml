@@ -1,5 +1,5 @@
 name: Release
-run-name: Release ${{ inputs.version }}
+run-name: Release ${{ inputs.preview && 'preview ' || '' }}${{ inputs.version }}
 
 on:
   workflow_dispatch:
@@ -8,6 +8,10 @@ on:
         description: Without a v, for example 1.0.0 or 1.0.0-rc1
         required: true
         type: string
+      preview:
+        description: Selkie Preview, an app of its own for testing. It needs no secrets.
+        type: boolean
+        default: false
 
 permissions: {}
 
@@ -16,6 +20,10 @@ concurrency:
 
 env:
   VERSION: ${{ inputs.version }}
+  # The flavor in app/build.gradle.kts
+  FLAVOR: ${{ inputs.preview && 'preview' || 'generic' }}
+  # The updater only looks at tags that begin with a v, and the version stays free for the release.
+  TAG: ${{ inputs.preview && 'preview-' || 'v' }}${{ inputs.version }}
   # Maven Central turns some requests away for a while, and three attempts in three seconds are not
   # enough then.
   GRADLE_OPTS: >-
@@ -45,6 +53,7 @@ jobs:
             echo "::error::\"$VERSION\" is not a version. It has to look like 1.0.0 or 1.0.0-rc1, without zeros in front. The highest numbers are 209.99.99 and rc98."
             exit 1
           fi
+          [[ $FLAVOR == preview ]] && exit
           missing=()
           for name in SIGNING_KEYSTORE_B64 SIGNING_STORE_PASSWORD SIGNING_KEY_ALIAS SIGNING_KEY_PASSWORD; do
             [[ -n ${!name} ]] || missing+=("$name")
@@ -60,8 +69,8 @@ jobs:
           fetch-depth: 0 # The release notes list the commits since the last tag.
       - name: Check that the version is new
         run: |
-          if git rev-parse --quiet --verify "refs/tags/v$VERSION" > /dev/null; then
-            echo "::error::There is a tag v$VERSION already. Every release needs a version of its own."
+          if git rev-parse --quiet --verify "refs/tags/$TAG" > /dev/null; then
+            echo "::error::There is a tag $TAG already. Every release needs a version of its own."
             exit 1
           fi
 
@@ -80,6 +89,7 @@ jobs:
         run: ./gradlew ktfmtCheck :app:lintGenericDebug :app:verifyRoborazziGenericDebug
 
       - name: Decode the keystore outside of the checkout
+        if: ${{ !inputs.preview }}
         env:
           SIGNING_KEYSTORE_B64: ${{ secrets.SIGNING_KEYSTORE_B64 }}
           SIGNING_STORE_PASSWORD: ${{ secrets.SIGNING_STORE_PASSWORD }}
@@ -96,26 +106,34 @@ jobs:
             echo "::error::The keystore does not open with SIGNING_STORE_PASSWORD, or it has no key with the name in SIGNING_KEY_ALIAS."
             exit 1
           fi
+      - name: Create a key for this preview
+        if: inputs.preview
+        run: |
+          umask 077
+          mkdir -p "$RUNNER_TEMP/signing"
+          keytool -genkeypair -keystore "$RUNNER_TEMP/signing/release.keystore" -storepass preview \
+            -alias preview -keyalg RSA -keysize 4096 -validity 10000 -dname "CN=Selkie Preview"
       - name: Build
         env:
           SIGNING_STORE_FILE: ${{ runner.temp }}/signing/release.keystore
-          SIGNING_STORE_PASSWORD: ${{ secrets.SIGNING_STORE_PASSWORD }}
-          SIGNING_KEY_ALIAS: ${{ secrets.SIGNING_KEY_ALIAS }}
-          SIGNING_KEY_PASSWORD: ${{ secrets.SIGNING_KEY_PASSWORD }}
+          # The key of a preview never leaves this job, so its password does not have to be secret.
+          SIGNING_STORE_PASSWORD: ${{ inputs.preview && 'preview' || secrets.SIGNING_STORE_PASSWORD }}
+          SIGNING_KEY_ALIAS: ${{ inputs.preview && 'preview' || secrets.SIGNING_KEY_ALIAS }}
+          SIGNING_KEY_PASSWORD: ${{ inputs.preview && 'preview' || secrets.SIGNING_KEY_PASSWORD }}
         # The configuration cache would write the passwords to the disk.
-        run: ./gradlew --no-configuration-cache "-Pselkie.version=$VERSION" :app:assembleGenericRelease
+        run: ./gradlew --no-configuration-cache "-Pselkie.version=$VERSION" ":app:assemble${FLAVOR^}Release"
       - name: Delete the keystore
         if: always()
         run: rm -rf "$RUNNER_TEMP/signing"
 
       - name: Check the APKs
-        run: scripts/check-release.sh "$VERSION" app/build/outputs/apk/generic/release
+        run: scripts/check-release.sh "$VERSION" "app/build/outputs/apk/$FLAVOR/release" "$FLAVOR"
       - name: Collect the files
         run: |
           mkdir release
-          mv app/build/outputs/apk/generic/release/*.apk release/
+          mv "app/build/outputs/apk/$FLAVOR/release/"*.apk release/
           (cd release && sha256sum -- *.apk > SHA256SUMS.txt && cat SHA256SUMS.txt)
-          scripts/release-notes.sh "$VERSION" > release-notes.md
+          scripts/release-notes.sh "$VERSION" "$FLAVOR" > release-notes.md
           cat release-notes.md >> "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
@@ -144,11 +162,13 @@ jobs:
           GH_REPO: ${{ github.repository }}
         run: |
           (cd release && sha256sum --check SHA256SUMS.txt)
+          name=Selkie
+          [[ $FLAVOR == preview ]] && name="Selkie Preview"
           options=(--latest)
-          [[ $VERSION == *-* ]] && options=(--prerelease --latest=false)
+          [[ $VERSION == *-* || $FLAVOR == preview ]] && options=(--prerelease --latest=false)
           # Stays a draft without a tag until all files are there.
-          gh release create "v$VERSION" release/* \
+          gh release create "$TAG" release/* \
             --target "$GITHUB_SHA" \
-            --title "Selkie $VERSION" \
+            --title "$name $VERSION" \
             --notes-file release-notes.md \
             "${options[@]}"

@@ -1,10 +1,16 @@
 #!/usr/bin/env bash
 # Checks the APKs of a release before anybody can download them.
-# Usage: check-release.sh <version> <folder>
+# Usage: check-release.sh <version> <folder> [preview]
 set -euo pipefail
 
 version=$1
 folder=$2
+name=Selkie-$version
+id=app.brokoli5191.selkie
+if [[ ${3:-generic} != generic ]]; then
+  name+=-$3
+  id+=.$3
+fi
 tools=$(find "${ANDROID_HOME:?}/build-tools" -mindepth 1 -maxdepth 1 | sort -V | tail -1)
 
 fail() {
@@ -18,7 +24,7 @@ base=$(((BASH_REMATCH[1] * 1000000 + BASH_REMATCH[2] * 10000 + BASH_REMATCH[3] *
 
 index=0
 for abi in universal armeabi-v7a arm64-v8a x86 x86_64; do
-  apk="$folder/Selkie-$version-$abi.apk"
+  apk="$folder/$name-$abi.apk"
   [[ -f $apk ]] || fail "$apk is missing"
 
   certificates=$("$tools/apksigner" verify --print-certs "$apk") || fail "$apk is not signed"
@@ -26,7 +32,7 @@ for abi in universal armeabi-v7a arm64-v8a x86 x86_64; do
 
   badging=$("$tools/aapt2" dump badging "$apk")
   package=${badging%%$'\n'*}
-  expected="package: name='app.brokoli5191.selkie' versionCode='$((base + index))' versionName='$version'"
+  expected="package: name='$id' versionCode='$((base + index))' versionName='$version'"
   [[ $package == "$expected"* ]] || fail "$apk says $package, expected $expected"
   processors=$abi
   [[ $abi == universal ]] && processors="arm64-v8a armeabi-v7a x86 x86_64"

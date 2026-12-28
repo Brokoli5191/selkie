@@ -22,6 +22,7 @@ the versions that phones get today, and `-PytDlp=<folder>/yt-dlp` runs the tests
 ./gradlew :app:verifyRoborazziGenericDebug             # unit tests, compares the screenshots
 ./gradlew :app:recordRoborazziGenericDebug --tests '*HomeScreenshots'   # new screenshots
 ./gradlew :app:assembleGenericRelease                  # needs the signing variables, see docs/RELEASING.md
+./gradlew :app:assemblePreviewRelease                  # Selkie Preview, can be installed next to Selkie
 ./gradlew -p buildSrc test                             # tests of the version code and the translations
 ./gradlew -q :app:missingTexts --language fr           # what a language does not have yet
 ```
