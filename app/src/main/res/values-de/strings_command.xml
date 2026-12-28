@@ -13,7 +13,7 @@
     <string name="command_use_example">Vorlage übernehmen</string>
 
     <string name="command_add_shortcut">Baustein hinzufügen</string>
-    <string name="command_add_shortcut_desc">Damit fügst du eine Option mit einmal Tippen ein</string>
+    <string name="command_add_shortcut_desc">Damit musst du Optionen nicht jedes Mal eintippen</string>
     <string name="command_shortcut_exists">Den Baustein hast du schon</string>
     <string name="command_remove_shortcut">%s entfernen</string>
     <string name="command_shortcut_removed">Baustein entfernt</string>

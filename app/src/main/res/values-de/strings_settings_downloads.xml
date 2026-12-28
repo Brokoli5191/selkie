@@ -5,7 +5,7 @@
     <string name="share_behavior">Wenn du einen Link teilst</string>
     <string name="share_ask">Zuerst fragen</string>
     <string name="share_at_once">Sofort laden</string>
-    <string name="look_up_first">Beim Nachfragen eine Vorschau zeigen</string>
+    <string name="look_up_first">Vor dem Download Titel und Bild zeigen</string>
 
     <string name="while_downloading">Während Downloads laufen</string>
     <string name="downloads_notifications">Benachrichtigungen</string>

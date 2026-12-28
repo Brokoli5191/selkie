@@ -68,7 +68,7 @@ class DownloadSettingsScreenTest {
 
         row("Download at once").performClick()
         assertFalse(settings[Behavior.AskFirst])
-        row("Show a preview when asking").assertIsOn().performClick().assertIsOff()
+        row("Show title and picture before the download").assertIsOn().performClick().assertIsOff()
         assertFalse(settings[Behavior.Preview])
         row("Save thumbnail").performClick()
         assertTrue(settings[Extras.SaveThumbnail])
@@ -102,7 +102,7 @@ class DownloadSettingsScreenTest {
     fun `offers no tile before Android 13`() {
         show(canAddTile = false)
 
-        row("Show a preview when asking").assertIsDisplayed()
+        row("Show title and picture before the download").assertIsDisplayed()
         compose.onNodeWithText("Add a quick settings tile").assertDoesNotExist()
     }
 

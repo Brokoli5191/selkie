@@ -15,7 +15,7 @@
     <string name="command_use_example">Use this template</string>
 
     <string name="command_add_shortcut">Add shortcut</string>
-    <string name="command_add_shortcut_desc">Adds an option to a template with one tap</string>
+    <string name="command_add_shortcut_desc">Saves you from typing an option every time</string>
     <string name="command_shortcut_exists">You already have this shortcut</string>
     <!-- %s is a shortcut, for example "Remove -x" -->
     <string name="command_remove_shortcut">Remove %s</string>

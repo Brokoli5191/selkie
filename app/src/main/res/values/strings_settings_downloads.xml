@@ -6,7 +6,7 @@
     <string name="share_behavior">When you share a link</string>
     <string name="share_ask">Ask first</string>
     <string name="share_at_once">Download at once</string>
-    <string name="look_up_first">Show a preview when asking</string>
+    <string name="look_up_first">Show title and picture before the download</string>
 
     <string name="while_downloading">While downloads run</string>
     <string name="downloads_notifications">Notifications</string>
