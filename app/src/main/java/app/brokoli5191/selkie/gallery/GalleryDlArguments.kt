@@ -2,13 +2,30 @@ package app.brokoli5191.selkie.gallery
 
 import app.brokoli5191.selkie.download.ConnectionSettings
 import java.io.File
+import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.put
+import kotlinx.serialization.json.putJsonObject
 
 /**
  * Translates what the user wants into arguments for gallery-dl.
  *
  * @param cache where it remembers the sessions of websites
  */
-class GalleryDlArguments(private val ffmpeg: String, private val cache: File) {
+class GalleryDlArguments(ffmpeg: String, private val cache: File) {
+    /**
+     * For yt-dlp, which gallery-dl uses for videos in fragments. By itself, yt-dlp leaves out a
+     * fragment as soon as the website refuses it once, and nobody hears of it.
+     */
+    private val ytDlpOptions = buildJsonObject {
+        put("ffmpeg_location", ffmpeg)
+        put("skip_unavailable_fragments", false)
+        put("retries", RETRIES)
+        put("fragment_retries", RETRIES)
+        putJsonObject("retry_sleep_functions") {
+            put("http", PAUSE)
+            put("fragment", PAUSE)
+        }
+    }
 
     /** Asks for everything there is behind a link. [PostReader] understands the answer. */
     fun lookUp(url: String, connection: ConnectionSettings): List<String> = buildList {
@@ -44,7 +61,10 @@ class GalleryDlArguments(private val ffmpeg: String, private val cache: File) {
         this += "--no-mtime"
         // In KiB per second.
         connection.maxRate?.takeIf { it > 0 }?.let { this += listOf("--limit-rate", "${it}k") }
-        this += listOf("--option", "downloader.ytdl.raw-options={\"ffmpeg_location\":\"$ffmpeg\"}")
+        this += listOf("--option", "downloader.ytdl.raw-options=$ytDlpOptions")
+        // After a second attempt in the same process, a fragment could be missing: yt-dlp counts
+        // wrong when it goes on. PartDownloader repeats these videos instead.
+        this += listOf("--option", "downloader.ytdl.retries=0")
         addAll(PostEvents.arguments)
         this += listOf("--", page)
     }
@@ -53,7 +73,9 @@ class GalleryDlArguments(private val ffmpeg: String, private val cache: File) {
     private fun MutableList<String>.addCommon(connection: ConnectionSettings) {
         // Nobody can answer questions, and other apps could leave a configuration somewhere.
         this += listOf("--config-ignore", "--no-input", "--no-colors")
-        this += listOf("--http-timeout", "15", "--retries", "3", "--sleep-retries", "1")
+        this += listOf("--http-timeout", "15", "--sleep-retries", "1")
+        // As "--retries", it would count more than what is said about yt-dlp.
+        this += listOf("--option", "extractor.retries=3")
         // It would wait for a minute each time, and longer than a quarter of an hour on Twitter.
         this += listOf("--sleep-429", "5", "--option", "extractor.twitter.ratelimit=abort")
         this += listOf("--cache-file", cache.path)
@@ -79,5 +101,12 @@ class GalleryDlArguments(private val ffmpeg: String, private val cache: File) {
     companion object {
         /** Whoever wants more than that does not choose single pictures any more. */
         const val MAX_PARTS = 300
+
+        private const val RETRIES = 10
+
+        /**
+         * In seconds. All of them take half a minute, enough to change from Wi-Fi to mobile data.
+         */
+        private const val PAUSE = 3
     }
 }

@@ -93,18 +93,32 @@ class PartDownloader(
         suspend fun run() {
             val pages = parts.filterNot(finished::contains).groupBy(PostPart::page)
             for ((page, group) in pages) {
-                val output = download(page, group.sortedBy(PostPart::number))
-                if (finished.containsAll(group)) continue
-                category = GalleryDlErrors.categoryOf(output.stderr, output.exitCode)
-                message = GalleryDlErrors.messageOf(output.stderr)
+                var attempts = 0
+                do {
+                    val canGoOn = attempt(page, group.filterNot(finished::contains))
+                    attempts++
+                } while (canGoOn && attempts < ATTEMPTS)
                 // The next page would fail for the same reason.
-                if (!hasEndedWell && category in LASTING) break
+                if (!finished.containsAll(group) && !hasEndedWell && category in LASTING) break
             }
+        }
+
+        /**
+         * @return whether another attempt can help. gallery-dl has made several of its own for each
+         *   file, except for those that it leaves to yt-dlp.
+         */
+        private suspend fun attempt(page: String, group: List<PostPart>): Boolean {
+            val output = download(page, group.sortedBy(PostPart::number))
+            if (finished.containsAll(group)) return false
+            category = GalleryDlErrors.categoryOf(output.stderr, output.exitCode)
+            message = GalleryDlErrors.messageOf(output.stderr)
+            return category == ErrorCategory.Network && GalleryDlErrors.areOfYtDlp(output.stderr)
         }
 
         private suspend fun download(page: String, group: List<PostPart>): ProcessOutput {
             hasBegun = false
             hasEndedWell = false
+            staging.clearFragments()
             val waiting = ArrayDeque(group)
             var current: PostPart? = null
             val numbers = group.map(PostPart::number)
@@ -133,6 +147,13 @@ class PartDownloader(
 
         /** Nothing in [Staging.media] is unfinished, so a restart can rely on it. */
         private fun keep(file: File, part: PostPart): Boolean {
+            // If a video fails, gallery-dl may still know other addresses of the picture before it
+            // in the post, and takes one of those.
+            if (part.type != MediaType.Image && MediaType.ofFile(file.name) == MediaType.Image) {
+                log.add("[selkie] ${file.name} is only a picture")
+                file.delete()
+                return false
+            }
             val target = File(staging.media, paths.getValue(part) + "." + file.extension)
             target.parentFile?.mkdirs()
             if (!file.renameTo(target)) {
@@ -193,6 +214,7 @@ class PartDownloader(
     }
 
     private companion object {
+        const val ATTEMPTS = 3
         val LASTING =
             setOf(ErrorCategory.Network, ErrorCategory.StorageFull, ErrorCategory.FolderProblem)
     }

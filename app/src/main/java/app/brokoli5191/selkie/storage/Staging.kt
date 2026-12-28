@@ -32,6 +32,18 @@ class Staging(val root: File) {
         parts.mkdirs()
     }
 
+    /**
+     * Lets videos in fragments begin anew. Only the yt-dlp that Selkie starts itself goes on with
+     * the right fragment, see `start_yt_dlp.py`.
+     */
+    fun clearFragments() {
+        val files = parts.listFiles().orEmpty()
+        for (state in files.filter { it.extension == "ytdl" }) {
+            val video = state.path.removeSuffix("ytdl")
+            files.filter { it.path.startsWith(video) }.forEach(File::delete)
+        }
+    }
+
     fun delete() {
         root.deleteRecursively()
     }

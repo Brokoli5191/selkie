@@ -2,6 +2,7 @@ package app.brokoli5191.selkie.gallery
 
 import app.brokoli5191.selkie.download.ConnectionSettings
 import app.brokoli5191.selkie.download.DownloadPreferences
+import app.brokoli5191.selkie.download.FFMPEG
 import app.brokoli5191.selkie.download.FakeConnections
 import app.brokoli5191.selkie.download.FakeMediaLibrary
 import app.brokoli5191.selkie.download.MediaInfo
@@ -13,7 +14,9 @@ import app.brokoli5191.selkie.download.Task
 import app.brokoli5191.selkie.download.TaskError
 import app.brokoli5191.selkie.download.TaskLogs
 import app.brokoli5191.selkie.download.TaskRunner
+import app.brokoli5191.selkie.download.need
 import app.brokoli5191.selkie.download.realProcesses
+import app.brokoli5191.selkie.download.start
 import app.brokoli5191.selkie.engine.PythonRuntime
 import app.brokoli5191.selkie.engine.YtDlpGate
 import app.brokoli5191.selkie.errors.ErrorCategory
@@ -21,6 +24,7 @@ import app.brokoli5191.selkie.media.MediaType
 import java.io.File
 import java.net.InetAddress
 import java.nio.file.Files
+import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.CopyOnWriteArrayList
 import java.util.concurrent.TimeUnit
 import kotlin.time.Duration
@@ -63,7 +67,8 @@ class RealGalleryDlTest {
     private val updates = RecordedUpdates()
     private val history = mutableListOf<Pair<MediaInfo, List<String>>>()
 
-    private val arguments by lazy { GalleryDlArguments("ffmpeg", File(folder, "cache.sqlite3")) }
+    private val ffmpeg = runCatching { start(listOf("which", "ffmpeg")) }.getOrDefault("ffmpeg")
+    private val arguments by lazy { GalleryDlArguments(ffmpeg, File(folder, "cache.sqlite3")) }
     private val lookup by lazy { PostLookup(galleryDl, arguments, connections) }
 
     @Before
@@ -292,6 +297,71 @@ class RealGalleryDlTest {
         assertTrue("$seconds s", seconds > 3)
     }
 
+    /**
+     * Puts a video of eight seconds on a page, with a fragment for each second.
+     *
+     * @return what is in the video if nothing is missing
+     */
+    private fun addVideoInFragments(): ByteArray {
+        need("ffmpeg", FFMPEG + "-version")
+        val video = File(folder, "video").apply(File::mkdir)
+        start(
+            FFMPEG +
+                listOf("-f", "lavfi", "-i", "testsrc=d=8:r=10:s=320x180") +
+                listOf("-c:v", "mpeg2video", "-g", "10") +
+                listOf("-f", "hls", "-hls_time", "1", "-hls_list_size", "0") +
+                listOf("-hls_segment_type", "fmp4", File(video, "clip.m3u8").path),
+        )
+        for (file in video.listFiles()!!) website.add("/${file.name}", file.readBytes())
+        // A page of Nitter, because gallery-dl accepts it from any address.
+        website.add(
+            "/i/status/1",
+            """
+            <div class="main-tweet"><a class="fullname" href="/gardener" title="Gardener"></a>
+            <span class="tweet-date"><a href="/gardener/status/1#m"></a></span>
+            <div class="tweet-content">Garden</div>
+            <div class="attachments"><video data-url="/clip.m3u8"></video></div>
+            <div class="tweet-stats"></div>
+                            </div>
+                          </div></div></div>
+            """
+                .trimIndent()
+                .encodeToByteArray(),
+        )
+        return (listOf("/init.mp4") + List(8) { "/clip$it.m4s" })
+            .map(website::contentOf)
+            .reduce(ByteArray::plus)
+    }
+
+    private fun video() = File(library.target, saved().single()).readBytes()
+
+    @Test
+    fun `a video in fragments is complete even if the website refuses one at first`() {
+        val whole = addVideoInFragments()
+        val task = task(1, url = POST)
+        website.refused["/clip3.m4s"] = 1
+
+        val result = run(task)
+
+        assertEquals(0, result.missing())
+        assertArrayEquals(whole, video())
+        assertEquals(2, website.requests.count { "/clip3.m4s" in it.what })
+    }
+
+    @Test
+    fun `a video in fragments that has failed begins anew`() {
+        val whole = addVideoInFragments()
+        val task = task(1, url = POST)
+        website.refused["/clip3.m4s"] = Int.MAX_VALUE
+
+        assertEquals(ErrorCategory.Network, run(task).error().category)
+
+        assertEquals(3, website.requests.count { "/i/status/1" in it.what })
+        website.refused.clear()
+        assertEquals(0, run(task).missing())
+        assertArrayEquals(whole, video())
+    }
+
     /** What the server has been asked for. */
     private class Request(val what: String, request: RecordedRequest) {
         val range: String? = request.getHeader("Range")
@@ -304,6 +374,9 @@ class RealGalleryDlTest {
         private val files = mutableMapOf<String, ByteArray>()
         val requests = CopyOnWriteArrayList<Request>()
         @Volatile var isSlow = false
+
+        /** How often it still refuses some of its files. */
+        val refused = ConcurrentHashMap<String, Int>()
 
         fun add(path: String, content: ByteArray) {
             files[path] = content
@@ -318,6 +391,7 @@ class RealGalleryDlTest {
         fun reset() {
             requests.clear()
             isSlow = false
+            refused.clear()
             files.clear()
             val jpeg = byteArrayOf(0xFF.toByte(), 0xD8.toByte(), 0xFF.toByte(), 0xE0.toByte())
             val png = "\u0089PNG\r\n\u001A\n".toByteArray(Charsets.ISO_8859_1)
@@ -346,6 +420,11 @@ class RealGalleryDlTest {
             requests += Request("$method $url", request)
             val path = "/" + url.substringAfter("://").substringAfter('/', "")
             val content = files[path] ?: return NOT_FOUND
+            val refusals = refused.getOrDefault(path, 0)
+            if (refusals > 0) {
+                refused[path] = refusals - 1
+                return MockResponse().setResponseCode(403)
+            }
             val start = request.getHeader("Range")?.removeSurrounding("bytes=", "-")?.toInt() ?: 0
             val response =
                 MockResponse()
@@ -361,17 +440,21 @@ class RealGalleryDlTest {
         }
     }
 
-    /** Lets gallery-dl look at pages of any website, which it does only if somebody asks for it. */
+    /**
+     * Lets gallery-dl look at pages of any website, which it does only if somebody asks for it, and
+     * without the pauses of yt-dlp.
+     */
     private class ForAnyWebsite(private val real: GalleryDl) : GalleryDl by real {
         override suspend fun run(
             arguments: List<String>,
             limit: Duration,
             answer: ((String) -> Unit)?,
             onLine: (String) -> Boolean,
-        ) = real.run(OPTION + arguments, limit, answer, onLine)
+        ) = real.run(OPTION + arguments.map { it.replace(PAUSE, ":0") }, limit, answer, onLine)
 
         private companion object {
             val OPTION = listOf("--option", "extractor.generic.enabled=true")
+            val PAUSE = Regex(""":3(?=[,}])""")
         }
     }
 
@@ -379,6 +462,7 @@ class RealGalleryDlTest {
         @ClassRule @JvmField val temporary = TemporaryFolder()
 
         private const val PAGE = "http://garden.test/post.html"
+        private const val POST = "nitter:http://garden.test/gardener/status/1"
         private val NOT_FOUND = MockResponse().setStatus("HTTP/1.1 404 Not Found")
         private val website = Website()
         private val server = MockWebServer().apply { dispatcher = website }
@@ -414,7 +498,7 @@ class RealGalleryDlTest {
                 PythonRuntime(
                     nativeLibraries = native,
                     packages = temporary.newFolder("packages"),
-                    ytDlp = File("yt-dlp"),
+                    ytDlp = File(System.getProperty("ytDlp")!!),
                     temporary = temporary.newFolder("tmp"),
                 )
             plainGalleryDl = PythonGalleryDl(realProcesses(), runtime, installed, YtDlpGate()) {}

@@ -218,6 +218,8 @@ Technology
 - The parts of a post have a number that belongs to its page. Before downloading, Selkie does not ask again, so a post that was changed in between can give other files.
 - Lists show the image itself and not the preview of the website, because the addresses of previews stop working after some hours.
 - If a post has a video as well as pictures, the sheet offers the video first, and a row below it adds the pictures. Then everything stands side by side and can be chosen, also a video that only yt-dlp knows.
+- gallery-dl leaves videos in fragments to yt-dlp, for example those on Pinterest, and yt-dlp then skips every fragment that the website refuses once. Selkie forbids that. If such a video fails, it begins anew in a new process, at most three times: when yt-dlp goes on inside of gallery-dl, it can count wrong and leave out a fragment, and `start_yt_dlp.py` cannot repair that there, because gallery-dl has another license.
+- A picture that arrives in place of a video does not count, the video is missing. If a video on Pinterest fails, gallery-dl takes the picture before it a second time and reports that as a success.
 - The tests run a pinned gallery-dl, whose packages are checked by their SHA-256.
 
 ## Milestone 9: backup and restore

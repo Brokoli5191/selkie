@@ -103,10 +103,26 @@ class PostRunnerTest {
         finish(extension)
     }
 
+    /** For the two images and the song of [task]. */
+    private fun FakeGalleryDl.Run.succeedWithAll() =
+        listOf("jpg", "jpg", "mp3").forEach { succeed(it) }
+
     private fun FakeGalleryDl.Run.fail(reason: String) {
         begin()
         print("[downloader.http][warning] $reason")
         print("[download][error] Failed to download 002_x.jpg")
+        print("@selkie@ failed")
+    }
+
+    /** For a video in fragments, which gallery-dl leaves to yt-dlp. */
+    private fun FakeGalleryDl.Run.failWithoutFragment() {
+        begin()
+        val parts = File(valueOf("--directory"))
+        for (ending in listOf("part", "ytdl", "part-Frag4.part")) {
+            File(parts, "002_x.mp4.$ending").writeText(ending)
+        }
+        print("[downloader.ytdl][error] fragment 4 not found, unable to continue (2/1)")
+        print("[download][error] Failed to download 002_x.mp4")
         print("@selkie@ failed")
     }
 
@@ -181,7 +197,7 @@ class PostRunnerTest {
     fun `only real messages get into the log`() {
         run {
             print("[tiktok][info] Solving JavaScript challenge")
-            repeat(3) { succeed("jpg") }
+            succeedWithAll()
             end()
         }
 
@@ -302,7 +318,7 @@ class PostRunnerTest {
 
         run(takesOver = true) {
             print("[tiktok][info] Hello")
-            repeat(3) { succeed("jpg") }
+            succeedWithAll()
             end()
         }
 
@@ -363,6 +379,62 @@ class PostRunnerTest {
         }
         assertEquals(3, second.completed().files.size)
         assertEquals(1f / 3 * 2, updates.progress.first { it.fraction!! > 0.5f }.fraction!!, 0.01f)
+    }
+
+    @Test
+    fun `a video in fragments begins anew because yt-dlp would leave one out`() {
+        val left = mutableListOf<List<String>>()
+        val result =
+            run(task(parts(MediaType.Image, MediaType.Video))) {
+                left += File(valueOf("--directory")).list().orEmpty().toList()
+                if (left.size == 1) succeed("jpg")
+                if (left.size < 3) {
+                    failWithoutFragment()
+                    end(4)
+                } else {
+                    assertEquals("2", valueOf("--range"))
+                    succeed("mp4")
+                    end()
+                }
+            }
+
+        assertEquals(List(3) { emptyList<String>() }, left)
+        assertEquals(0, result.completed().missing)
+        assertEquals(listOf("Garden [7].jpg", "Garden [7].mp4"), saved())
+    }
+
+    @Test
+    fun `gives up on a video in fragments after three attempts`() {
+        var attempts = 0
+        val result =
+            run(task(parts(MediaType.Video))) {
+                attempts++
+                failWithoutFragment()
+                end(4)
+            }
+
+        assertEquals(3, attempts)
+        assertEquals(ErrorCategory.Network, result.error().category)
+    }
+
+    @Test
+    fun `a picture is no video`() {
+        val result =
+            run(task(parts(MediaType.Image, MediaType.Video))) {
+                succeed("jpg")
+                begin()
+                print(
+                    "[downloader.ytdl][error] [generic] x: Unable to download webpage: " +
+                        "HTTP Error 404: Not Found (caused by <HTTPError 404: Not Found>) (1/1)",
+                )
+                // On Pinterest, these are addresses of the picture before.
+                print("[pinterest][info] Trying fallback URL #1")
+                finish("jpg", "002_x")
+                end()
+            }
+
+        assertEquals(1, result.completed().missing)
+        assertEquals(listOf("Garden [7].jpg"), saved())
     }
 
     @Test
@@ -492,7 +564,7 @@ class PostRunnerTest {
     @Test
     fun `the title can be changed`() {
         run(task(preferences = DownloadPreferences(title = "Mine"))) {
-            repeat(3) { succeed("jpg") }
+            succeedWithAll()
             end()
         }
 
@@ -505,7 +577,7 @@ class PostRunnerTest {
         library.problem = IOException("/storage/x: Permission denied")
 
         val result = run {
-            repeat(3) { succeed("jpg") }
+            succeedWithAll()
             end()
         }
 
@@ -516,7 +588,7 @@ class PostRunnerTest {
     @Test
     fun `leaves no trace in incognito mode`() {
         run(task(preferences = DownloadPreferences(incognito = true))) {
-            repeat(3) { succeed("jpg") }
+            succeedWithAll()
             end()
         }
 

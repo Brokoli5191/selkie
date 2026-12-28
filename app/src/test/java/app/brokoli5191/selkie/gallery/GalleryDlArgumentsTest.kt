@@ -40,7 +40,7 @@ class GalleryDlArgumentsTest {
         for (command in listOf(lookUp(), download())) {
             assertEquals(listOf("--config-ignore", "--no-input", "--no-colors"), command.take(3))
             assertEquals("15", command.valueOf("--http-timeout"))
-            assertEquals("3", command.valueOf("--retries"))
+            assertEquals("3", command.settings()["extractor.retries"])
             assertEquals("/data/cache.sqlite3", command.valueOf("--cache-file"))
             // The link of somebody else could look like an option.
             assertEquals(listOf("--", url), command.takeLast(2))
@@ -72,14 +72,24 @@ class GalleryDlArgumentsTest {
     }
 
     @Test
+    fun `yt-dlp leaves nothing out and is asked once`() {
+        val command = download()
+        val settings = command.settings()
+        val ytDlp =
+            Json.parseToJsonElement(settings.getValue("downloader.ytdl.raw-options")).jsonObject
+
+        assertEquals(JsonPrimitive("/native/libffmpeg.so"), ytDlp["ffmpeg_location"])
+        assertEquals(JsonPrimitive(false), ytDlp["skip_unavailable_fragments"])
+        assertEquals(JsonPrimitive(10), ytDlp["fragment_retries"])
+        assertEquals("0", settings["downloader.ytdl.retries"])
+        // gallery-dl would believe this one and not the line above.
+        assertFalse("--retries" in command)
+    }
+
+    @Test
     fun `values that are JSON can be read`() {
         val settings = download().settings()
 
-        assertEquals(
-            JsonPrimitive("/native/libffmpeg.so"),
-            Json.parseToJsonElement(settings.getValue("downloader.ytdl.raw-options"))
-                .jsonObject["ffmpeg_location"],
-        )
         assertEquals(
             setOf("start", "skip", "success", "progress", "progress-total"),
             Json.parseToJsonElement(settings.getValue("output.mode")).jsonObject.keys,

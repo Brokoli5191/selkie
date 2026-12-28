@@ -11,6 +11,7 @@ object GalleryDlErrors {
     /** The exit code for a gallery-dl that Selkie has stopped because it no longer reacted. */
     const val STALLED = 124
     private const val UNSUPPORTED_URL = 64
+    private const val YT_DLP = "downloader.ytdl"
 
     fun categoryOf(stderr: String, exitCode: Int): ErrorCategory {
         val blocks = parse(stderr)
@@ -31,13 +32,17 @@ object GalleryDlErrors {
     /** Whether something went wrong. The rest of the log only says what gallery-dl does. */
     fun areIn(stderr: String): Boolean = parse(stderr).any { it.isError || it.level == "warning" }
 
+    /** Whether gallery-dl has left a file to yt-dlp, and that has failed. */
+    fun areOfYtDlp(stderr: String): Boolean =
+        parse(stderr).any { it.isError && it.source == YT_DLP }
+
     /** The messages that are marked as errors, with the reason if a file is one of them. */
     fun messageOf(stderr: String): String {
         val blocks = parse(stderr)
         return blocks.indices
             .filter { blocks[it].isError }
             .joinToString("\n") { i ->
-                val cause = causeOf(i, blocks)
+                val cause = causeOf(i, blocks).text
                 if (cause == blocks[i].text) cause else "${blocks[i].text}\n$cause"
             }
             .ifEmpty { stderr.trim() }
@@ -69,21 +74,26 @@ object GalleryDlErrors {
      * That a file has failed is an error, the reason for it is a warning in front of that. The
      * error itself contains nothing but the name of the file, which can sound like a reason.
      */
-    private fun causeOf(i: Int, blocks: List<Block>): String {
+    private fun causeOf(i: Int, blocks: List<Block>): Block {
         val block = blocks[i]
-        if (block.source != "download" || !block.text.startsWith(FAILED_FILE)) return block.text
+        if (block.source != "download" || !block.text.startsWith(FAILED_FILE)) return block
         return blocks
             .take(i)
             .takeLastWhile { it.source != "download" || !it.text.startsWith(FAILED_FILE) }
             .lastOrNull { it.source.startsWith("download") && it.level in REASONS }
-            ?.text
-            .orEmpty()
+            ?: Block(block.source, block.level, "")
     }
 
     private const val FAILED_FILE = "Failed to download "
     private val REASONS = setOf("warning", "error")
 
-    private fun classify(text: String): ErrorCategory {
+    private fun classify(cause: Block): ErrorCategory {
+        val text = cause.text
+        if (cause.source == YT_DLP) {
+            // The reason stays hidden, but half a minute of new attempts did not help.
+            if (NO_FRAGMENT.containsMatchIn(text)) return ErrorCategory.Network
+            return YtDlpErrors.categoryOf("ERROR: $text")
+        }
         // The class of an exception is stronger than any wording.
         if (CONNECTION.containsMatchIn(text)) return ErrorCategory.Network
         ERRNO.find(text)?.let {
@@ -130,6 +140,7 @@ object GalleryDlErrors {
             else -> ErrorCategory.Unknown
         }
 
+    private val NO_FRAGMENT = Regex("^fragment \\d+ not found, unable to continue")
     private val CONNECTION =
         rx(
             "\\b(?:NewConnection|NameResolution|MaxRetry|Proxy|SSL|Protocol|Connection|ConnectionReset)Error\\b",

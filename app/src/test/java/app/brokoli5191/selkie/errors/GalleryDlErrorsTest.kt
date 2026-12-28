@@ -3,6 +3,8 @@ package app.brokoli5191.selkie.errors
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class GalleryDlErrorsTest {
@@ -63,6 +65,15 @@ class GalleryDlErrorsTest {
                 .trimIndent()
 
         assertAllRecognized { if (it.startsWith("[")) "$before\n$it" else it }
+    }
+
+    @Test
+    fun `knows whether yt-dlp has failed for gallery-dl`() {
+        val fragment = "[downloader.ytdl][error] fragment 4 not found, unable to continue (2/1)"
+
+        assertTrue(GalleryDlErrors.areOfYtDlp("[site][info] Hello\n$fragment"))
+        assertFalse(GalleryDlErrors.areOfYtDlp("[downloader.ytdl][warning] Hello"))
+        assertFalse(GalleryDlErrors.areOfYtDlp("[downloader.http][error] Hello"))
     }
 
     @Test
