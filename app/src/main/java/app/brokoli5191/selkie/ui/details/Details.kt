@@ -114,7 +114,8 @@ fun EntryDetails(
     val hasFile = files.isNotEmpty() && !isFileGone
     val url = entry.link
     DetailsPage(
-        picture = entry.picture,
+        // Without an address, there was only the picture in the file.
+        picture = entry.picture.takeUnless { isFileGone && entry.thumbnailUrl.isEmpty() },
         type = entry.types.firstOrNull(),
         title = entry.title,
         uploader = entry.uploader,
@@ -158,7 +159,7 @@ fun TaskDetails(task: Task, actions: DetailsActions, sheet: SheetScope) {
     val state = task.state
     val info = task.info
     DetailsPage(
-        picture = info.thumbnailUrl.ifEmpty { null },
+        picture = task.picture,
         type = task.types.firstOrNull(),
         title = task.title,
         uploader = info.uploader,

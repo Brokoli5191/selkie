@@ -17,7 +17,11 @@ import app.brokoli5191.selkie.service.QueueObserver
 import app.brokoli5191.selkie.settings.Settings
 import app.brokoli5191.selkie.settings.forgetOtherPhone
 import app.brokoli5191.selkie.storage.MediaLibrary
+import app.brokoli5191.selkie.ui.component.addDownloadPictures
 import app.brokoli5191.selkie.update.AppUpdates
+import coil3.ImageLoader
+import coil3.PlatformContext
+import coil3.SingletonImageLoader
 import com.google.android.material.color.DynamicColors
 import com.tencent.mmkv.MMKV
 import java.io.File
@@ -28,7 +32,7 @@ import kotlinx.coroutines.launch
 import org.koin.core.Koin
 import org.koin.core.context.startKoin
 
-class App : Application() {
+class App : Application(), SingletonImageLoader.Factory {
     /** For work that goes on whatever is on the screen. */
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
 
@@ -46,6 +50,10 @@ class App : Application() {
         scope.launch(Dispatchers.IO) { prepare(koin) }
         reports = koin.get()
     }
+
+    /** For all pictures on the screen. */
+    override fun newImageLoader(context: PlatformContext): ImageLoader =
+        ImageLoader.Builder(context).components { addDownloadPictures() }.build()
 
     /** Work that takes a moment and that no screen has to wait for. */
     private suspend fun prepare(koin: Koin) {

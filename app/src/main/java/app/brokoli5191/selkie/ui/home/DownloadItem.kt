@@ -425,6 +425,6 @@ val HomeItem.title: String
 private val HomeItem.picture: Any?
     get() =
         when (this) {
-            is HomeItem.InQueue -> task.info.thumbnailUrl.ifEmpty { null }
+            is HomeItem.InQueue -> task.picture
             is HomeItem.InHistory -> entry.picture
         }

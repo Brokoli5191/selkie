@@ -5,6 +5,7 @@ import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.Paint
 import android.graphics.Path
+import app.brokoli5191.selkie.ui.component.DownloadPicture
 import coil3.ImageLoader
 import coil3.asImage
 import coil3.decode.DataSource
@@ -19,8 +20,10 @@ fun sampleImageLoader(context: Context): ImageLoader =
         .components {
             add(
                 Interceptor { chain ->
+                    val data = chain.request.data
+                    val address = (data as? DownloadPicture)?.address ?: data.toString()
                     SuccessResult(
-                        image = samplePicture(chain.request.data.toString()).asImage(),
+                        image = samplePicture(address).asImage(),
                         request = chain.request,
                         dataSource = DataSource.MEMORY,
                     )

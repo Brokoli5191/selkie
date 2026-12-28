@@ -21,14 +21,12 @@ import androidx.compose.ui.layout.layout
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
 import app.brokoli5191.selkie.R
-import app.brokoli5191.selkie.history.HistoryEntry
 import app.brokoli5191.selkie.media.MediaType
 import app.brokoli5191.selkie.ui.text.lengthText
 import app.brokoli5191.selkie.ui.theme.SelkieShapes
 import app.brokoli5191.selkie.ui.theme.counting
 import app.brokoli5191.selkie.ui.theme.inset
 import coil3.compose.AsyncImage
-import java.io.File
 import kotlin.math.roundToInt
 
 /**
@@ -71,21 +69,6 @@ fun MediaPreview(
 /** On top of a picture. */
 class PictureScope internal constructor(box: BoxScope, internal val shape: CornerBasedShape) :
     BoxScope by box
-
-/**
- * What stands for a download in a list. An image can speak for itself, and it is still there when
- * the website has forgotten the address of the preview.
- */
-val HistoryEntry.picture: Any?
-    get() {
-        val image = files.firstOrNull { it.type == MediaType.Image }?.path
-        return when {
-            image == null -> thumbnailUrl.ifEmpty { null }
-            image.startsWith("content:") -> image
-            // Coil would take a text with a "#" in it for a link.
-            else -> File(image)
-        }
-    }
 
 /** How long a video is, in the lower corner of its picture. Nothing if nobody knows. */
 @Composable
