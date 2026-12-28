@@ -173,7 +173,12 @@ class YtDlpArgumentsTest {
 
     @Test
     fun `ffmpeg does not wait for ever either`() {
-        assertTrue("ffmpeg_i:-rw_timeout 15000000" in download().valuesOf("--downloader-args"))
+        fun limit(command: List<String>) =
+            command.valuesOf("--downloader-args").single { it.startsWith("ffmpeg_i:") }
+
+        assertEquals("ffmpeg_i:-rw_timeout 60000000", limit(download()))
+        // It goes on without us.
+        assertEquals("ffmpeg_i:-rw_timeout 15000000", limit(download(isLive = true)))
     }
 
     @Test

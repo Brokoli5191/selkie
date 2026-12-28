@@ -116,7 +116,7 @@ class YtDlpArguments(private val certificates: String, private val decodesAv1: (
         if (filters.isNotEmpty()) this += listOf("--match-filters", filters.joinToString(" & "))
 
         addConnection(connection)
-        addTransfer(connection)
+        addTransfer(connection, isLive)
         this += listOf("--retry-sleep", "fragment:$PAUSES")
         // The website does not have the fragment, so it shall not take long to find that out.
         if (allowsGaps) this += listOf("--fragment-retries", "5")
@@ -203,11 +203,16 @@ class YtDlpArguments(private val certificates: String, private val decodesAv1: (
         if (connection.verbose) this += "--verbose"
     }
 
-    private fun MutableList<String>.addTransfer(connection: ConnectionSettings) {
+    private fun MutableList<String>.addTransfer(
+        connection: ConnectionSettings,
+        isLive: Boolean = false,
+    ) {
         // All attempts would be over in a moment while the phone changes the network.
         this += listOf("--retry-sleep", "http:$PAUSES")
-        // ffmpeg does not know the time limit of yt-dlp and would wait for ever.
-        this += listOf("--downloader-args", "ffmpeg_i:-rw_timeout 15000000")
+        // ffmpeg does not know the time limit of yt-dlp and would wait for ever. It does not ask
+        // again either, so what comes after its limit is missing. A live stream does not wait.
+        val seconds = if (isLive) 15 else 60
+        this += listOf("--downloader-args", "ffmpeg_i:-rw_timeout ${seconds}000000")
         if (connection.useAria2c) {
             this += listOf("--downloader", "libaria2c.so")
             this += "--downloader-args"
