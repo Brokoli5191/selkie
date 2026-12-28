@@ -66,6 +66,7 @@ import app.brokoli5191.selkie.ui.component.QuietButton
 import app.brokoli5191.selkie.ui.component.ScreenFrame
 import app.brokoli5191.selkie.ui.component.StrongButton
 import app.brokoli5191.selkie.ui.component.contentMargin
+import app.brokoli5191.selkie.ui.component.countsEveryTap
 import app.brokoli5191.selkie.ui.text.joined
 import app.brokoli5191.selkie.ui.text.percentText
 import app.brokoli5191.selkie.ui.text.sizeText
@@ -313,7 +314,7 @@ private fun Log(text: LogText, margin: Dp, bottom: Dp) {
     Box(Modifier.fillMaxSize()) {
         // The programs write in English, whatever language Selkie speaks.
         CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
-            SelectionContainer(selection) {
+            SelectionContainer(selection, Modifier.countsEveryTap()) {
                 LazyColumn(
                     modifier = Modifier.fillMaxSize().nestedScroll(end),
                     state = list,

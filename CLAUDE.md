@@ -91,6 +91,7 @@ library, ffmpeg and aria2c are unpacked to `noBackupFilesDir/youtubedl-android/p
 - What fills a card lies `CardGap` from its edges and has `SelkieShapes.InCard`. For any other distance:
   inner radius = outer radius - space between the two (`SelkieShape.within`). Pictures outside of cards
   are the rounder the larger they are (`SelkieShapes.Media`).
+- Windows come from `setSelkieContent`, `Sheet` and `CardDialog`, where a double tap counts once.
 - At most one cut corner in view. `MainButton` and `MainSplitButton` have it, and the chosen one of a
   group (`accent`) on a page without a main button.
 - Text can be twice as large: no fixed heights around text, no `fontSize`, dialogs scroll.

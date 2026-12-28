@@ -1,6 +1,6 @@
 package app.brokoli5191.selkie.ui.navigation
 
-import androidx.compose.foundation.layout.Arrangement
+import androidx.activity.ComponentActivity
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.Button
@@ -11,15 +11,13 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.assertIsDisplayed
-import androidx.compose.ui.test.click
-import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithText
-import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
-import androidx.compose.ui.test.performTouchInput
-import androidx.compose.ui.unit.dp
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.rememberNavController
+import app.brokoli5191.selkie.ui.Finger
+import app.brokoli5191.selkie.ui.component.DoubleTapsCountOnce
 import app.brokoli5191.selkie.ui.fakeSettings
 import app.brokoli5191.selkie.ui.theme.SelkieTheme
 import org.junit.Before
@@ -31,7 +29,7 @@ import org.robolectric.RobolectricTestRunner
 /** Settings, Network and Cookies lie on top of each other and have nothing but buttons. */
 @RunWith(RobolectricTestRunner::class)
 class PageNavigatorTest {
-    @get:Rule val compose = createComposeRule()
+    @get:Rule val compose = createAndroidComposeRule<ComponentActivity>()
 
     private lateinit var controller: NavHostController
 
@@ -41,6 +39,7 @@ class PageNavigatorTest {
             controller = rememberNavController()
             val navigators: Navigators = { PagesOnly(controller, it) }
             SelkieTheme(fakeSettings()) {
+                DoubleTapsCountOnce()
                 Pages(controller, start = Route.Settings) {
                     page<Route.Settings>(navigators) { navigator ->
                         Page("Settings") {
@@ -67,8 +66,7 @@ class PageNavigatorTest {
     @Composable
     private fun Page(name: String, buttons: @Composable () -> Unit) {
         Surface(Modifier.fillMaxSize()) {
-            // Further apart than the two taps of a double tap.
-            Column(verticalArrangement = Arrangement.spacedBy(120.dp)) {
+            Column {
                 Text("Page $name")
                 buttons()
             }
@@ -102,8 +100,6 @@ class PageNavigatorTest {
         compose.mainClock.autoAdvance = true
         assertPage("Cookies")
         tap("Leave cookies")
-        // Otherwise it would be a double tap.
-        compose.mainClock.advanceTimeBy(300)
         tap("Leave network")
         assertPage("Settings")
     }
@@ -152,15 +148,11 @@ class PageNavigatorTest {
         assertPage("Network")
     }
 
-    /** Two touches at the same place, with a [gap] in milliseconds between them. */
-    private fun doubleTap(text: String, gap: Long) {
-        compose.waitForIdle()
-        val place = compose.onNodeWithText(text).fetchSemanticsNode().boundsInRoot.center
-        compose.mainClock.autoAdvance = false
-        compose.onRoot().performTouchInput { click(place) }
-        compose.mainClock.advanceTimeBy(gap)
-        compose.onRoot().performTouchInput { click(place) }
-        compose.mainClock.autoAdvance = true
+    private fun tapTwice(text: String, pause: Long) {
+        val finger = Finger(compose)
+        // Nothing counts in a new window.
+        finger.letPass(400)
+        finger.tapTwice(compose.onNodeWithText(text), pause)
     }
 
     @Test
@@ -168,14 +160,14 @@ class PageNavigatorTest {
         tap("Network")
         tap("Cookies")
 
-        doubleTap("Leave cookies", gap = 250)
+        tapTwice("Leave cookies", pause = 250)
 
         assertPage("Network")
     }
 
     @Test
     fun `a double tap does not touch the page that it has opened`() {
-        doubleTap("Network", gap = 100)
+        tapTwice("Network", pause = 100)
 
         assertPage("Network")
     }

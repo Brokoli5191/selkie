@@ -34,6 +34,7 @@ import app.brokoli5191.selkie.ui.component.ActionRow
 import app.brokoli5191.selkie.ui.component.LeavesSelkie
 import app.brokoli5191.selkie.ui.component.MainButton
 import app.brokoli5191.selkie.ui.component.Screen
+import app.brokoli5191.selkie.ui.component.countsEveryTap
 import app.brokoli5191.selkie.ui.component.group
 import app.brokoli5191.selkie.ui.component.rememberOtherApps
 import app.brokoli5191.selkie.ui.theme.SelkieShapes
@@ -118,7 +119,7 @@ private fun ReportText(report: String) {
         shape = SelkieShapes.Card,
         color = MaterialTheme.colorScheme.card,
     ) {
-        SelectionContainer {
+        SelectionContainer(Modifier.countsEveryTap()) {
             Text(
                 // The long names would leave what is in front of them alone on a line.
                 text = report.replace("\tat ", "\u00A0\u00A0at\u00A0"),

@@ -223,7 +223,10 @@ fun CardDialog(
         confirmButton = confirm ?: leaveButton,
         dismissButton = if (confirm == null) null else leaveButton,
         title = { Text(title, autoSize = LocalTextStyle.current.wholeWords) },
-        text = content,
+        text = {
+            DoubleTapsCountOnce()
+            content()
+        },
         containerColor = MaterialTheme.colorScheme.card,
         properties =
             DialogProperties(

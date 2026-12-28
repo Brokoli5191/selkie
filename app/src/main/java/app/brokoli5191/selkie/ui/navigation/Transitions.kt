@@ -24,8 +24,6 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.LayoutDirection
-import app.brokoli5191.selkie.ui.component.ignoringTaps
-import app.brokoli5191.selkie.ui.component.rememberIsNew
 import kotlin.coroutines.cancellation.CancellationException
 
 /** A new page comes in from the side, just far enough to show the direction. */
@@ -101,7 +99,7 @@ private fun PullablePage(onBack: () -> Unit, content: @Composable () -> Unit) {
         }
     }
     Box(
-        Modifier.fillMaxSize().ignoringTaps(rememberIsNew()).graphicsLayer {
+        Modifier.fillMaxSize().graphicsLayer {
             val scale = 1f - (1f - PULLED_BACK) * pull.value
             scaleX = scale
             scaleY = scale

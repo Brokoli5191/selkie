@@ -4,14 +4,10 @@ package app.brokoli5191.selkie.ui.component.experimental
 
 import androidx.compose.animation.core.FiniteAnimationSpec
 import androidx.compose.animation.core.snap
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
-import androidx.compose.material3.BottomSheetDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.ModalBottomSheetProperties
 import androidx.compose.material3.MotionScheme
 import androidx.compose.material3.SheetState
 import androidx.compose.material3.SheetValue
@@ -25,8 +21,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import app.brokoli5191.selkie.ui.component.ignoringTaps
-import app.brokoli5191.selkie.ui.component.rememberIsNew
+import app.brokoli5191.selkie.ui.component.DoubleTapsCountOnce
 import app.brokoli5191.selkie.ui.theme.LocalMotion
 import app.brokoli5191.selkie.ui.theme.Motion
 import app.brokoli5191.selkie.ui.theme.SelkieShapes
@@ -80,20 +75,16 @@ fun Sheet(
     val sheet = remember(state, scope) { SheetScope(state, scope) { closed() } }
     val motion = MaterialTheme.motionScheme
     val sheetMotion = if (LocalMotion.current == Motion.Full) motion else LeavesAtOnce(motion)
-    val isNew = rememberIsNew()
     MaterialTheme(motionScheme = sheetMotion) {
         ModalBottomSheet(
             onDismissRequest = onClosed,
-            properties = ModalBottomSheetProperties(shouldDismissOnClickOutside = !isNew.value),
             modifier = modifier,
             sheetState = state,
             shape = SelkieShapes.Sheet,
             containerColor = MaterialTheme.colorScheme.sheet,
-            dragHandle = { Box(Modifier.ignoringTaps(isNew)) { BottomSheetDefaults.DragHandle() } },
         ) {
-            MaterialTheme(motionScheme = motion) {
-                Column(Modifier.ignoringTaps(isNew)) { content(sheet) }
-            }
+            DoubleTapsCountOnce()
+            MaterialTheme(motionScheme = motion) { content(sheet) }
         }
     }
 }

@@ -32,6 +32,7 @@ import androidx.lifecycle.viewmodel.compose.rememberViewModelStoreOwner
 import androidx.lifecycle.withResumed
 import app.brokoli5191.selkie.R
 import app.brokoli5191.selkie.ui.component.ConfirmDialog
+import app.brokoli5191.selkie.ui.component.countsEveryTap
 import app.brokoli5191.selkie.ui.theme.isDark
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
@@ -127,7 +128,7 @@ private fun KeepWindowInPlace() {
 private fun BrowserView(window: BrowserWindow, context: Context) {
     AndroidView(
         factory = { window.attach(context) },
-        modifier = Modifier.fillMaxSize(),
+        modifier = Modifier.fillMaxSize().countsEveryTap(),
         onRelease = { window.detach(context) },
         update = { view ->
             // An error message of the browser is covered by one of Selkie, so nobody shall hear it.

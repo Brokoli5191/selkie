@@ -285,8 +285,6 @@ class ComponentTest {
             }
         }
         compose.waitForIdle()
-        // Before that, it could still be the second tap on what has opened the sheet.
-        compose.mainClock.advanceTimeBy(400)
         compose.mainClock.autoAdvance = false
         compose.onNodeWithText("Close").performClick()
         var frames = 0

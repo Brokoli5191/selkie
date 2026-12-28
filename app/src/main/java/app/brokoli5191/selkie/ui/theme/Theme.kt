@@ -30,6 +30,7 @@ import androidx.compose.ui.platform.createLifecycleAwareWindowRecomposer
 import app.brokoli5191.selkie.settings.Appearance
 import app.brokoli5191.selkie.settings.Settings
 import app.brokoli5191.selkie.settings.ThemeMode
+import app.brokoli5191.selkie.ui.component.DoubleTapsCountOnce
 
 /** Shows [content] from edge to edge and in the look that the user chose. */
 fun ComponentActivity.setSelkieContent(settings: Settings, content: @Composable () -> Unit) {
@@ -41,6 +42,7 @@ fun ComponentActivity.setSelkieContent(settings: Settings, content: @Composable 
     setContent(parent = recomposer) {
         SelkieTheme(settings) {
             SystemBars(isDark = settings.isDark())
+            DoubleTapsCountOnce()
             content()
         }
     }

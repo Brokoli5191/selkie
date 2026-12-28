@@ -1,14 +1,16 @@
 package app.brokoli5191.selkie.ui.log
 
+import androidx.activity.ComponentActivity
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasScrollToIndexAction
 import androidx.compose.ui.test.hasText
-import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.longClick
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
@@ -19,7 +21,9 @@ import androidx.compose.ui.test.swipeUp
 import app.brokoli5191.selkie.download.Progress
 import app.brokoli5191.selkie.download.Task
 import app.brokoli5191.selkie.download.TaskState
+import app.brokoli5191.selkie.ui.Finger
 import app.brokoli5191.selkie.ui.Samples
+import app.brokoli5191.selkie.ui.component.DoubleTapsCountOnce
 import app.brokoli5191.selkie.ui.theme.SelkieTheme
 import app.brokoli5191.selkie.ui.theme.selkieColors
 import org.junit.Assert.assertEquals
@@ -31,7 +35,7 @@ import org.robolectric.RobolectricTestRunner
 
 @RunWith(RobolectricTestRunner::class)
 class LogScreenTest {
-    @get:Rule val compose = createComposeRule()
+    @get:Rule val compose = createAndroidComposeRule<ComponentActivity>()
 
     private var task by mutableStateOf<Task?>(Samples.running)
     private var text by mutableStateOf(LogText(lines(1..200)))
@@ -65,6 +69,7 @@ class LogScreenTest {
     private fun show() {
         compose.setContent {
             SelkieTheme(selkieColors(isDark = false)) {
+                DoubleTapsCountOnce()
                 LogScreen(task, { Progress(fraction = 0.5f) }, text, actions, SnackbarHostState())
             }
         }
@@ -159,10 +164,21 @@ class LogScreenTest {
     }
 
     @Test
-    fun `nothing moves while somebody selects a line`() {
+    fun `nothing moves while somebody selects a line`() = select {
+        performTouchInput { longClick() }
+    }
+
+    @Test
+    fun `nothing moves after a double tap on a word`() = select {
+        val finger = Finger(compose)
+        finger.letPass(400)
+        finger.tapTwice(this, pause = 100)
+    }
+
+    private fun select(touch: SemanticsNodeInteraction.() -> Unit) {
         show()
         val before = linesInView().first
-        compose.onNodeWithText("line 200").performTouchInput { longClick() }
+        compose.onNodeWithText("line 200").touch()
 
         print(1..300)
         assertEquals(before, linesInView().first)

@@ -17,14 +17,12 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.unit.Dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.brokoli5191.selkie.R
 import app.brokoli5191.selkie.cookies.loginPageOf
@@ -45,7 +43,6 @@ import app.brokoli5191.selkie.ui.component.openStorageSettings
 import app.brokoli5191.selkie.ui.cookies.SignInPage
 import app.brokoli5191.selkie.ui.format.FormatScreen
 import app.brokoli5191.selkie.ui.navigation.OverlayPages
-import app.brokoli5191.selkie.ui.navigation.onePageForEachDoubleTap
 import app.brokoli5191.selkie.ui.playlist.PlaylistScreen
 import app.brokoli5191.selkie.ui.sheet.SheetState.Step
 
@@ -226,11 +223,9 @@ internal fun SheetSteps(
     isSettingUp: Boolean = false,
 ) {
     val motion = MaterialTheme.motionScheme
-    val page by rememberUpdatedState(state.page)
     AnimatedContent(
         // What disappears keeps what it has shown until then.
         targetState = state,
-        modifier = Modifier.onePageForEachDoubleTap(Unit, reach = Dp.Infinity) { page },
         transitionSpec = {
             fadeIn(motion.defaultEffectsSpec())
                 .togetherWith(fadeOut(motion.fastEffectsSpec()))

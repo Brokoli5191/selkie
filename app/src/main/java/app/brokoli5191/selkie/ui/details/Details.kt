@@ -54,6 +54,7 @@ import app.brokoli5191.selkie.ui.component.RowGroup
 import app.brokoli5191.selkie.ui.component.RowGroupScope
 import app.brokoli5191.selkie.ui.component.StrongButton
 import app.brokoli5191.selkie.ui.component.TextRow
+import app.brokoli5191.selkie.ui.component.countsEveryTap
 import app.brokoli5191.selkie.ui.component.experimental.SheetScope
 import app.brokoli5191.selkie.ui.component.isLow
 import app.brokoli5191.selkie.ui.component.isNarrow
@@ -297,7 +298,7 @@ private fun DetailsPage(
 
 @Composable
 private fun Title(title: String, uploader: String, modifier: Modifier) {
-    SelectionContainer(modifier) {
+    SelectionContainer(modifier.countsEveryTap()) {
         Column {
             Text(
                 text = title,
