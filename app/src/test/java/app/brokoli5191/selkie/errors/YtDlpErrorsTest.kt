@@ -383,6 +383,17 @@ class YtDlpErrorsTest {
                 noBrowser + "ERROR: [tiktok:user] mira: Unable to extract secondary user ID.",
                 // The website has let yt-dlp in, only the file is refused.
                 noBrowser + forbidden,
+                "ERROR: The downloaded file is empty",
+                "\n\nERROR: Did not get any data blocks",
+                "ERROR: [youtube] abc: The page needs to be reloaded.",
+                "ERROR: [youtube] abc: The following content is not available on this app.. Watch " +
+                    "on the latest version of YouTube.",
+                noBrowser +
+                    "ERROR: [facebook] 103: No video found. Check if this post is accessible in " +
+                    "your browser without being logged-in. If it is not, then use " +
+                    "--cookies-from-browser or --cookies for the authentication.",
+                "ERROR: [BiliBili] BV12: Unable to download JSON metadata: HTTP Error 412: " +
+                    "Precondition Failed (caused by <HTTPError 412: Precondition Failed>)",
                 // This is about the subtitles, on YouTube every time.
                 "WARNING: The extractor specified to use impersonation for this download, but no " +
                     "impersonate target is available. If you encounter errors, then see\n" +
@@ -405,6 +416,8 @@ class YtDlpErrorsTest {
                 "ERROR: [Bluesky] 3a: Unable to download JSON metadata: HTTP Error 400: Bad Request",
                 "ERROR: unable to download video data: HTTP Error 404: Not Found",
                 "ERROR: unable to download video data: The read operation timed out",
+                "ERROR: unable to download video data: The read operation timed out\n" +
+                    "ERROR: The downloaded file is empty",
                 "$forbidden\nERROR: [youtube] b: Video unavailable",
                 noBrowser +
                     "ERROR: [XHamster] a: Unable to download webpage: HTTP Error 403: Forbidden",

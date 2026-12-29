@@ -295,3 +295,4 @@
 {"category": "Unknown", "text": "ERROR: [twitter] 1234567890: Twitter API says: Unknown error\n", "source": "extractor/twitter.py:1080", "note": ""}
 {"category": "Unknown", "text": "WARNING: [youtube] dQw4w9WgXcQ: Unable to download webpage: HTTP Error 429: Too Many Requests (caused by <HTTPError 429: Too Many Requests>)\n", "source": "real warning alone", "note": "TRAP: a warning is no error"}
 {"category": "Unknown", "text": "", "source": "process killed or empty stderr", "note": "no text at all"}
+{"category": "LoginRequired", "text": "ERROR: [Instagram] DNWC6sbpUiL: This content may be inappropriate: It's unavailable for certain audiences.", "source": "issue 2486 of Seal", "note": ""}

@@ -49,14 +49,16 @@ object YtDlpErrors {
 
     /**
      * Whether a newer yt-dlp may get further. [ErrorCategory.ExtractorBroken] says so for sure, but
-     * YouTube turns an outdated one away in other ways too, and those can have other reasons.
+     * websites turn an outdated one away in other ways too, and those can have other reasons.
      *
      * @param stdout for aria2c, as in [categoryOf]
      */
     fun mayBeOutdated(stderr: String, stdout: String = ""): Boolean {
         val log = parse(normalize(stderr), stdout)
         val causes = log.errors.filterNot(FOLLOW_UP::containsMatchIn)
-        return causes.isNotEmpty() && causes.all { mayBeOutdated(it, log) }
+        // YouTube can also hand out files with nothing in them.
+        if (causes.isEmpty()) return log.errors.any(NOTHING_CAME::containsMatchIn)
+        return causes.all { mayBeOutdated(it, log) }
     }
 
     private fun mayBeOutdated(e: String, log: Log): Boolean =
@@ -69,7 +71,8 @@ object YtDlpErrors {
                 TRANSFER.containsMatchIn(e) && "HTTP Error 403" in e ||
                     "aria2c exited" in e && ARIA2C_REFUSED.containsMatchIn(log.stdout) ||
                     FORMAT.containsMatchIn(e) ||
-                    BAD_REQUEST.containsMatchIn(e)
+                    BAD_REQUEST.containsMatchIn(e) ||
+                    WAS_OUTDATED.containsMatchIn(e)
 
             // The website may have changed all the same. Nobody can tell the two apart.
             ErrorCategory.BrowserOnly -> BROKEN.containsMatchIn(e)
@@ -276,14 +279,15 @@ object YtDlpErrors {
     private fun rx(vararg alternatives: String) =
         Regex(alternatives.joinToString("|"), RegexOption.IGNORE_CASE)
 
+    private val NOTHING_CAME = rx("^The downloaded file is empty", "^Did not get any data blocks")
+
     /** What comes after the error that says why. */
     internal val FOLLOW_UP =
         rx(
             "^fragment \\d+ not found, unable to continue",
             "^Unable to download video: \\[Errno 2\\] [^\\n]*-Frag\\d+",
             "^(?:write to|flush of) closed file",
-            "^The downloaded file is empty",
-            "^Did not get any data blocks",
+            NOTHING_CAME.pattern,
         )
 
     private val NET_CAUSE =
@@ -465,6 +469,8 @@ object YtDlpErrors {
             "available to Music Premium members",
             "Login details are needed",
             "cookies \\(not necessarily logged in\\) are needed",
+            // Instagram, instead of an age
+            "This content may be inappropriate: It's unavailable for certain audiences",
             "Session cookies are required",
             "only available for (?:registered users|subscribers)",
             "for subscribers only",
@@ -543,6 +549,18 @@ object YtDlpErrors {
     private val EXPECTS_403 = Regex("may yield HTTP Error 403")
     private val BAD_REQUEST =
         rx("Precondition check failed", "Unable to download API page: HTTP Error 400\\b")
+
+    /**
+     * Each of these was the sign of a change on the website that a newer version knew, but can also
+     * mean what it says.
+     */
+    private val WAS_OUTDATED =
+        rx(
+            "^\\[youtube\\S*\\] \\S+: The page needs to be reloaded",
+            "^\\[youtube\\S*\\] \\S+: The following content is not available on this app",
+            "^\\[facebook\\S*\\] \\S+: No video found\\. Check if this post is accessible",
+            "^\\[BiliBili\\S*\\] \\S+: Unable to download [^\\n]*: HTTP Error 412\\b",
+        )
     private val API_BUSY = Regex("Unable to download API page: HTTP Error (?:429|5\\d\\d)")
     private val NO_PLAYER_RESPONSE = rx("Failed to extract any player response")
     private val SITE_REASON = rx("\\b(?:said|says):? ")
