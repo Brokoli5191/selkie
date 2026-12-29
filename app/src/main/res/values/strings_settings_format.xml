@@ -7,7 +7,7 @@
     <string name="format_mkv">Save as MKV</string>
     <string name="format_mkv_desc">Holds every format, but not every device plays it</string>
     <string name="format_mkv_because_of_subtitles">Needed for subtitles in the video</string>
-    <string name="format_preview_picture">Embed the thumbnail</string>
+    <string name="format_preview_picture">Thumbnail as cover</string>
     <string name="format_preview_picture_desc">Some gallery apps show it</string>
     <string name="format_song_details">Song details</string>
     <string name="format_song_details_desc">Title, artist and cover</string>
@@ -36,7 +36,7 @@
     <string name="subtitles_automatic">Automatic subtitles</string>
     <string name="subtitles_automatic_desc">From speech recognition, translated if necessary</string>
     <string name="subtitles_translated">Translated subtitles</string>
-    <string name="subtitles_translated_desc">YouTube also translates subtitles that people wrote</string>
+    <string name="subtitles_translated_desc">Written by people, translated by YouTube</string>
     <string name="subtitles_translated_off">Only works with automatic subtitles</string>
     <string name="subtitles_translated_question">Turn on translated subtitles?</string>
     <string name="subtitles_translated_warning">One video can have dozens of them. With too many, YouTube may block you for a while.</string>

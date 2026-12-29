@@ -126,7 +126,7 @@ class DownloadNotifications(
         (task.state as? TaskState.Updating)?.let {
             return texts.getString(updateText(it.error, it.isWaiting))
         }
-        progress?.stage?.text?.let {
+        progress?.text?.let {
             return texts.getString(it)
         }
         val numbers =

@@ -5,7 +5,7 @@
     <string name="link">Link</string>
     <string name="links_hint">Du kannst auch mehrere Links auf einmal einfügen</string>
     <string name="no_link_in_text">In diesem Text ist kein Link</string>
-    <string name="no_link_in_clipboard">In der Zwischenablage ist kein Link</string>
+    <string name="no_link_in_clipboard">Kopier zuerst einen Link</string>
     <string name="remove_link">Diesen Link entfernen</string>
 
     <!-- What shall become of them -->
@@ -65,8 +65,8 @@
     <string name="and_up_to">%1$s, bis %2$s</string>
     <string name="and_plays_everywhere">%s, läuft überall</string>
     <string name="plays_everywhere">Läuft überall</string>
-    <string name="plays_everywhere_desc">H.264 als MP4. Auf YouTube höchstens 1080p.</string>
-    <string name="best_quality_codecs">AV1 oder VP9. Alte Geräte spielen das oft nicht ab.</string>
+    <string name="plays_everywhere_desc">Als MP4, auf YouTube höchstens 1080p</string>
+    <string name="best_quality_desc">Alte Geräte spielen das oft nicht ab</string>
     <string name="maximum_resolution">Maximale Auflösung</string>
     <string name="highest">Höchste</string>
     <string name="lowest">Niedrigste</string>
@@ -77,4 +77,5 @@
     <string name="only_if_available">Wenn die Website es anbietet</string>
     <string name="converted">Dauert etwas länger und klingt eine Spur schlechter</string>
     <string name="kbps">%d\u00A0kbit/s</string>
+    <string name="best_quality_codecs">AV1 oder VP9. Alte Geräte spielen das oft nicht ab.</string>
 </resources>

@@ -107,7 +107,7 @@ val Remedy.label: Int
             Remedy.ChooseVideos -> R.string.choose_videos
             Remedy.Retry -> R.string.retry
             Remedy.AllowLocalNetwork -> R.string.allow_access
-            Remedy.FreeSpace -> R.string.open_storage_settings
+            Remedy.FreeSpace -> R.string.free_up_space
             Remedy.ChooseFolder -> R.string.choose_folder
             Remedy.InstallComponent -> R.string.install
             Remedy.DownloadAnyway -> R.string.download_anyway

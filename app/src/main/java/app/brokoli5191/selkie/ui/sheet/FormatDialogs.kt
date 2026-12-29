@@ -28,9 +28,9 @@ import app.brokoli5191.selkie.settings.Formats
 import app.brokoli5191.selkie.settings.Settings
 import app.brokoli5191.selkie.ui.component.CardDialog
 import app.brokoli5191.selkie.ui.component.ConnectedChoice
-import app.brokoli5191.selkie.ui.component.DialogButton
 import app.brokoli5191.selkie.ui.component.DialogChoice
 import app.brokoli5191.selkie.ui.component.OptionChips
+import app.brokoli5191.selkie.ui.component.PairedAction
 import app.brokoli5191.selkie.ui.text.label
 
 /** Asks how videos shall look. This is the setting for all of them. */
@@ -108,15 +108,14 @@ private fun FormatDialog(
     CardDialog(
         title = title,
         onDismiss = onDismiss,
-        confirm = {
-            DialogButton(
+        confirm =
+            PairedAction(
                 text = stringResource(R.string.save),
                 onClick = {
                     onSave()
                     onDismiss()
                 },
-            )
-        },
+            ),
     ) {
         Column(Modifier.verticalScroll(rememberScrollState()), content = content)
     }
@@ -141,7 +140,7 @@ val VideoFormat.title: Int
 val VideoFormat.explanation: Int
     get() =
         when (this) {
-            VideoFormat.Quality -> R.string.best_quality_codecs
+            VideoFormat.Quality -> R.string.best_quality_desc
             VideoFormat.Compatible -> R.string.plays_everywhere_desc
         }
 

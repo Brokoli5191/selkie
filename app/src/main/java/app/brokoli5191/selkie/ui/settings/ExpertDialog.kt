@@ -13,7 +13,8 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import app.brokoli5191.selkie.R
 import app.brokoli5191.selkie.ui.component.CardDialog
-import app.brokoli5191.selkie.ui.component.DialogButton
+import app.brokoli5191.selkie.ui.component.InlineButton
+import app.brokoli5191.selkie.ui.component.PairedAction
 import app.brokoli5191.selkie.ui.component.TextInput
 
 /**
@@ -42,7 +43,8 @@ internal fun ExpertDialog(
     CardDialog(
         title = title,
         onDismiss = onDismiss,
-        confirm = { DialogButton(stringResource(R.string.save), ::save, isEnabled = canSave) },
+        confirm =
+            PairedAction(stringResource(R.string.save), onClick = ::save, isEnabled = canSave),
     ) {
         Column(Modifier.verticalScroll(rememberScrollState())) {
             TextInput(
@@ -59,7 +61,7 @@ internal fun ExpertDialog(
                 lineLimits = TextFieldLineLimits.MultiLine(minHeightInLines = 2),
             )
             more()
-            DialogButton(stringResource(R.string.settings_yt_dlp_docs), onOpenDocs)
+            InlineButton(stringResource(R.string.settings_yt_dlp_docs), onOpenDocs)
         }
     }
 }

@@ -32,7 +32,9 @@ import app.brokoli5191.selkie.ui.component.animatedItem
 import app.brokoli5191.selkie.ui.component.group
 import app.brokoli5191.selkie.ui.component.isLow
 import app.brokoli5191.selkie.ui.home.HomeSection.Kind
+import app.brokoli5191.selkie.ui.scene.Picture
 import app.brokoli5191.selkie.ui.text.label
+import app.brokoli5191.selkie.ui.theme.RowGap
 import app.brokoli5191.selkie.ui.theme.SelkieShapes
 import app.brokoli5191.selkie.ui.theme.card
 import app.brokoli5191.selkie.ui.update.AppStatus
@@ -116,7 +118,9 @@ fun HomeScreen(
             }
         }
         if (state.isEmpty) {
-            item(key = "empty") { EmptyState(stringResource(R.string.home_empty), animatedItem()) }
+            item(key = "empty") {
+                EmptyState(Picture.Home, stringResource(R.string.home_empty), animatedItem())
+            }
             return@Screen
         }
         item(key = "filters") {
@@ -124,7 +128,11 @@ fun HomeScreen(
         }
         if (state.sections.isEmpty()) {
             item(key = "nothing") {
-                EmptyState(stringResource(R.string.nothing_matches), animatedItem())
+                EmptyState(
+                    R.drawable.ic_search,
+                    stringResource(R.string.nothing_matches),
+                    animatedItem(),
+                )
             }
         }
         val rows =
@@ -238,7 +246,7 @@ private fun LazyItemScope.Download(
         when {
             row.index == row.count - 1 -> 20.dp
             isRunning -> 10.dp
-            else -> 2.dp
+            else -> RowGap
         }
     DownloadItem(
         item = row.item,
@@ -268,6 +276,7 @@ private fun LazyItemScope.MoreWaiting(row: HomeRow.MoreWaiting, onClick: () -> U
         title = pluralStringResource(R.plurals.show_waiting, row.hidden, row.hidden),
         onClick = onClick,
         modifier = animatedItem().padding(bottom = 20.dp),
+        icon = R.drawable.ic_keyboard_arrow_down,
     )
 }
 

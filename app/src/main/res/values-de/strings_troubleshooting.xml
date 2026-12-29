@@ -4,7 +4,7 @@
     <string name="troubleshooting_update_desc">Hilft, wenn sich eine Website geändert hat</string>
     <string name="troubleshooting_sign_in">Bei der Website anmelden</string>
     <string name="troubleshooting_sign_in_desc">Manche Videos gibt es nur mit Konto</string>
-    <string name="troubleshooting_cache">Cache von yt-dlp leeren</string>
+    <string name="troubleshooting_cache">Cache leeren</string>
     <string name="troubleshooting_cache_desc">Hilft manchmal, wenn YouTube streikt. Macht %s frei.</string>
     <string name="troubleshooting_cache_empty">Ist schon leer</string>
 

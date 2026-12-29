@@ -1,5 +1,7 @@
 package app.brokoli5191.selkie.ui.component
 
+import androidx.annotation.DrawableRes
+import androidx.annotation.StringRes
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ButtonShapes
 import androidx.compose.runtime.Composable
@@ -20,21 +22,26 @@ fun StopButton(
     shapes: ButtonShapes = ButtonDefaults.shapes(),
 ) {
     val text = if (task.isLive) R.string.stop_recording else R.string.cancel_download
-    QuietButton(stringResource(text), onClick, modifier, task.stopIcon, !task.isStopped, shapes)
+    QuietButton(stringResource(text), onClick, modifier, task.stopIcon, task.canBeStopped, shapes)
 }
 
 /** The same for a row, where there is no space for words. */
 @Composable
 fun StopAction(task: Task, onClick: () -> Unit, modifier: Modifier = Modifier) {
-    val text = if (task.isLive) R.string.stop_recording else R.string.cancel
-    IconAction(task.stopIcon, stringResource(text), onClick, modifier, !task.isStopped)
+    IconAction(task.stopIcon, stringResource(task.stopLabel), onClick, modifier, task.canBeStopped)
 }
 
 private val Task.isLive: Boolean
     get() = recording != null
 
-private val Task.isStopped: Boolean
-    get() = recording == Task.Recording.Stopped
+/** Not while the recording of a live stream is being saved. */
+internal val Task.canBeStopped: Boolean
+    get() = recording != Task.Recording.Stopped
 
-private val Task.stopIcon: Int
+@get:DrawableRes
+internal val Task.stopIcon: Int
     get() = if (isLive) R.drawable.ic_stop else R.drawable.ic_close
+
+@get:StringRes
+internal val Task.stopLabel: Int
+    get() = if (isLive) R.string.stop_recording else R.string.cancel

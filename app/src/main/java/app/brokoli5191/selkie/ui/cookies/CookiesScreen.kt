@@ -31,12 +31,12 @@ import app.brokoli5191.selkie.settings.Settings
 import app.brokoli5191.selkie.ui.component.ActionRow
 import app.brokoli5191.selkie.ui.component.CardDialog
 import app.brokoli5191.selkie.ui.component.ConfirmDialog
-import app.brokoli5191.selkie.ui.component.DialogButton
 import app.brokoli5191.selkie.ui.component.EmptyState
 import app.brokoli5191.selkie.ui.component.IconAction
 import app.brokoli5191.selkie.ui.component.MainButton
 import app.brokoli5191.selkie.ui.component.Notice
 import app.brokoli5191.selkie.ui.component.NoticeKind
+import app.brokoli5191.selkie.ui.component.PairedAction
 import app.brokoli5191.selkie.ui.component.Screen
 import app.brokoli5191.selkie.ui.component.SwitchRow
 import app.brokoli5191.selkie.ui.component.TextInput
@@ -73,7 +73,7 @@ fun CookiesScreen(
 ) {
     val websites = state?.websites.orEmpty()
     Screen(
-        title = stringResource(R.string.cookies),
+        title = stringResource(R.string.logins),
         onBack = actions::back,
         subtitle = if (websites.isEmpty()) null else stringResource(R.string.network_cookies_desc),
         mainAction =
@@ -104,6 +104,7 @@ fun CookiesScreen(
         if (websites.isEmpty()) {
             item(key = "empty") {
                 EmptyState(
+                    icon = if (state.hasBrowser) R.drawable.ic_cookie else R.drawable.ic_public,
                     text =
                         stringResource(
                             if (state.hasBrowser) R.string.cookies_empty
@@ -119,7 +120,8 @@ fun CookiesScreen(
             group {
                 row("use cookies") {
                     SwitchRow(
-                        title = stringResource(R.string.use_cookies),
+                        title = stringResource(R.string.use_logins),
+                        icon = R.drawable.ic_cookie,
                         checked = settings[Connection.Cookies],
                         onCheckedChange = { settings[Connection.Cookies] = it },
                         text = stringResource(R.string.cookies_use_desc),
@@ -139,6 +141,7 @@ fun CookiesScreen(
                 row("save file") {
                     ActionRow(
                         title = stringResource(R.string.cookies_save_file),
+                        icon = R.drawable.ic_archive,
                         onClick = actions::saveFile,
                         text =
                             stringResource(
@@ -151,6 +154,7 @@ fun CookiesScreen(
                 row("remove all") {
                     ActionRow(
                         title = stringResource(R.string.cookies_remove_all),
+                        icon = R.drawable.ic_delete,
                         onClick = actions::removeAll,
                     )
                 }
@@ -163,6 +167,7 @@ private fun LazyListScope.websites(websites: List<Website>, actions: CookiesActi
     rows(websites, key = { it.name }) { website ->
         ActionRow(
             title = website.name,
+            icon = R.drawable.ic_public,
             onClick = { actions.open(website) },
             text = website.summary(),
         ) {
@@ -180,6 +185,7 @@ private fun LazyListScope.userAgent(settings: Settings, actions: CookiesActions)
     row("as browser") {
         SwitchRow(
             title = stringResource(R.string.cookies_as_browser),
+            icon = R.drawable.ic_label,
             checked = isOn,
             onCheckedChange = actions::sendUserAgent,
             text = stringResource(R.string.cookies_as_browser_desc),
@@ -187,7 +193,13 @@ private fun LazyListScope.userAgent(settings: Settings, actions: CookiesActions)
     }
     val userAgent = settings[Connection.UserAgent]
     if (isOn && userAgent.isNotEmpty()) {
-        row("user agent") { TextRow(stringResource(R.string.cookies_user_agent), userAgent) }
+        row("user agent") {
+            TextRow(
+                title = stringResource(R.string.cookies_user_agent),
+                text = userAgent,
+                icon = R.drawable.ic_article,
+            )
+        }
     }
 }
 
@@ -232,9 +244,12 @@ fun AddressDialog(onOpen: (String) -> Unit, onDismiss: () -> Unit, onPaste: () -
     CardDialog(
         title = stringResource(R.string.cookies_sign_in),
         onDismiss = onDismiss,
-        confirm = {
-            DialogButton(stringResource(R.string.open), ::open, isEnabled = text.isNotBlank())
-        },
+        confirm =
+            PairedAction(
+                text = stringResource(R.string.open),
+                onClick = ::open,
+                isEnabled = text.isNotBlank(),
+            ),
     ) {
         TextInput(
             state = field,

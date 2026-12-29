@@ -33,6 +33,7 @@ import app.brokoli5191.selkie.ui.component.RowPlace
 import app.brokoli5191.selkie.ui.component.Screen
 import app.brokoli5191.selkie.ui.component.TextInput
 import app.brokoli5191.selkie.ui.component.animatedItem
+import app.brokoli5191.selkie.ui.theme.RowGap
 import app.brokoli5191.selkie.ui.theme.SelkieShapes
 import app.brokoli5191.selkie.ui.theme.card
 
@@ -88,14 +89,22 @@ fun ArchiveScreen(
         if (state == null) return@Screen
         if (state.count == 0) {
             item(key = "empty") {
-                EmptyState(stringResource(R.string.archive_empty), animatedItem())
+                EmptyState(
+                    R.drawable.ic_archive,
+                    stringResource(R.string.archive_empty),
+                    animatedItem(),
+                )
             }
             return@Screen
         }
         item(key = "search") { SearchField(field, Modifier.padding(bottom = 20.dp)) }
         if (found.isEmpty()) {
             item(key = "nothing") {
-                EmptyState(stringResource(R.string.nothing_found), animatedItem())
+                EmptyState(
+                    R.drawable.ic_search,
+                    stringResource(R.string.nothing_found),
+                    animatedItem(),
+                )
             }
         }
         // Not a group, because it would create an object for each of the thousands of rows.
@@ -146,7 +155,7 @@ private fun LazyItemScope.Entry(
 ) {
     val place = RowPlace(SelkieShapes.row(index, count), MaterialTheme.colorScheme.card)
     val entry = item.entry
-    place.PlainRow(animatedItem().padding(bottom = if (index == count - 1) 20.dp else 2.dp)) {
+    place.PlainRow(animatedItem().padding(bottom = if (index == count - 1) 20.dp else RowGap)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
                 Text(item.title ?: entry.mediaId)

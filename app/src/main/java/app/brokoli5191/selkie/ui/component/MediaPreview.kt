@@ -1,6 +1,13 @@
 package app.brokoli5191.selkie.ui.component
 
 import androidx.annotation.DrawableRes
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
@@ -12,9 +19,12 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.layout
@@ -22,6 +32,7 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
 import app.brokoli5191.selkie.R
 import app.brokoli5191.selkie.media.MediaType
+import app.brokoli5191.selkie.ui.icon.LivelyIcon
 import app.brokoli5191.selkie.ui.text.lengthText
 import app.brokoli5191.selkie.ui.theme.SelkieShapes
 import app.brokoli5191.selkie.ui.theme.counting
@@ -85,6 +96,48 @@ fun PictureScope.LengthLabel(seconds: Int?) {
         color = colors.inverseOnSurface,
         style = MaterialTheme.typography.labelMedium.counting(),
     )
+}
+
+/**
+ * A check mark in the middle of the picture, for a download that has just ended well.
+ *
+ * @param isHere it comes up with a small wave and leaves quietly
+ */
+@Composable
+fun PictureScope.DoneMark(isHere: Boolean) {
+    val motion = MaterialTheme.motionScheme
+    AnimatedVisibility(
+        visible = isHere,
+        modifier = Modifier.align(Alignment.Center),
+        enter = scaleIn(motion.defaultSpatialSpec()) + fadeIn(motion.fastEffectsSpec()),
+        exit = scaleOut(motion.fastSpatialSpec()) + fadeOut(motion.fastEffectsSpec()),
+    ) {
+        val colors = MaterialTheme.colorScheme
+        val wave = remember { Animatable(0f) }
+        LaunchedEffect(wave) { wave.animateTo(1f, tween(durationMillis = 700)) }
+        Box(
+            modifier =
+                Modifier.size(36.dp)
+                    .drawBehind {
+                        val share = wave.value
+                        drawCircle(
+                            color = colors.primary,
+                            radius = size.minDimension * (0.5f + 0.6f * share),
+                            alpha = 0.5f * (1f - share),
+                        )
+                    }
+                    .background(colors.primary, SelkieShapes.Pill),
+            contentAlignment = Alignment.Center,
+        ) {
+            LivelyIcon(
+                icon = R.drawable.ic_check,
+                interactions = null,
+                modifier = Modifier.size(24.dp),
+                tint = colors.onPrimary,
+                isNew = true,
+            )
+        }
+    }
 }
 
 /**

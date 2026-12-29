@@ -50,7 +50,9 @@ import app.brokoli5191.selkie.ui.component.TextInput
 import app.brokoli5191.selkie.ui.component.animatedItem
 import app.brokoli5191.selkie.ui.component.contentMargin
 import app.brokoli5191.selkie.ui.home.dayText
+import app.brokoli5191.selkie.ui.scene.Picture
 import app.brokoli5191.selkie.ui.text.label
+import app.brokoli5191.selkie.ui.theme.RowGap
 import app.brokoli5191.selkie.ui.theme.SelkieShapes
 import app.brokoli5191.selkie.ui.theme.card
 import app.brokoli5191.selkie.ui.theme.screen
@@ -185,7 +187,9 @@ private fun ChosenActions(state: HistoryState, actions: HistoryActions) {
 private fun LazyListScope.history(state: HistoryState, actions: HistoryActions) {
     val list = state.list
     if (list.isHistoryEmpty) {
-        item(key = "empty") { EmptyState(stringResource(R.string.history_empty), animatedItem()) }
+        item(key = "empty") {
+            EmptyState(Picture.History, stringResource(R.string.history_empty), animatedItem())
+        }
         return
     }
     if (list.types.isNotEmpty() || list.websites.isNotEmpty()) {
@@ -193,7 +197,11 @@ private fun LazyListScope.history(state: HistoryState, actions: HistoryActions) 
     }
     if (list.rows.isEmpty()) {
         item(key = "nothing") {
-            EmptyState(stringResource(list.filter.whyNothingFits), animatedItem())
+            EmptyState(
+                R.drawable.ic_search,
+                stringResource(list.filter.whyNothingFits),
+                animatedItem(),
+            )
         }
     }
     items(
@@ -244,7 +252,8 @@ private fun LazyItemScope.Download(
         isChosen = if (state.chosen.isEmpty()) null else id in state.chosen,
         showsUploader = state.list.filter.words.isNotBlank(),
         actions = actions,
-        modifier = animatedItem().padding(bottom = if (row.index == row.count - 1) 20.dp else 2.dp),
+        modifier =
+            animatedItem().padding(bottom = if (row.index == row.count - 1) 20.dp else RowGap),
     )
 }
 

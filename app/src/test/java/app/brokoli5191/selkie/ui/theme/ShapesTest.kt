@@ -31,12 +31,15 @@ class ShapesTest {
     private val sharp = SelkieShape(all = CornerSize(0.dp))
 
     @Test
-    fun `no button has a corner that is cut off`() {
+    fun `no corner is cut off or sharp`() {
         val shapes =
             with(SelkieShapes) {
                 val buttons =
-                    listOf(MainAction, ButtonInCard, PairStart, PairEnd, PairTop, PairBottom)
-                val halves = listOf(MainActionStart, MainActionEnd)
+                    listOf(MainAction, ButtonInCard) +
+                        listOf(Pair, PairInCard).flatMap {
+                            listOf(it.start, it.end, it.top, it.bottom)
+                        }
+                val rows = (0..2).map { row(it, 3) }
                 val choices =
                     (0..2).flatMap { index ->
                         listOf(Choice, ChoiceInCard).flatMap {
@@ -44,7 +47,8 @@ class ShapesTest {
                         }
                     }
                 buttons.flatMap { listOf(it.shape, it.pressedShape) } +
-                    halves.flatMap { listOfNotNull(it.shape, it.pressedShape, it.checkedShape) } +
+                    MoreActions.run { listOfNotNull(shape, pressedShape, checkedShape) } +
+                    rows.flatMap { listOf(it.shape, it.pressedShape, it.selectedShape) } +
                     choices.flatMap { listOf(it.shape, it.pressedShape, it.checkedShape) }
             }
 
@@ -60,7 +64,7 @@ class ShapesTest {
                             bottomLeftCornerRadius,
                         )
                     }
-                assertTrue("$shape: $corners", corners.all { it.x == it.y && it.x >= 4f })
+                assertTrue("$shape: $corners", corners.all { it.x == it.y && it.x >= 12f })
             }
         }
     }
@@ -105,16 +109,16 @@ class ShapesTest {
     }
 
     @Test
-    fun `rows have large corners only at the ends of their group`() {
+    fun `rows are rounder at the ends of their group`() {
         fun corners(index: Int, count: Int) =
             (SelkieShapes.row(index, count).shape as CornerBasedShape).run {
                 listOf(topStart, topEnd, bottomEnd, bottomStart).map { it.toPx(size, Density(1f)) }
             }
 
         assertEquals(listOf(28f, 28f, 28f, 28f), corners(0, 1))
-        assertEquals(listOf(28f, 28f, 4f, 4f), corners(0, 3))
-        assertEquals(listOf(4f, 4f, 4f, 4f), corners(1, 3))
-        assertEquals(listOf(4f, 4f, 28f, 28f), corners(2, 3))
+        assertEquals(listOf(28f, 28f, 20f, 20f), corners(0, 3))
+        assertEquals(listOf(20f, 20f, 20f, 20f), corners(1, 3))
+        assertEquals(listOf(20f, 20f, 28f, 28f), corners(2, 3))
     }
 
     @Test

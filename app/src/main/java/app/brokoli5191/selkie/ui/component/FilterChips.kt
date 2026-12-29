@@ -1,6 +1,7 @@
 package app.brokoli5191.selkie.ui.component
 
 import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
@@ -11,16 +12,19 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalHapticFeedback
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
@@ -28,6 +32,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.offset
 import app.brokoli5191.selkie.R
+import app.brokoli5191.selkie.ui.icon.LivelyIcon
 import app.brokoli5191.selkie.ui.theme.SelkieShapes
 import app.brokoli5191.selkie.ui.theme.card
 import app.brokoli5191.selkie.ui.theme.inset
@@ -97,6 +102,10 @@ fun FilterToggle(
 ) {
     val haptics = LocalHapticFeedback.current
     val colors = MaterialTheme.colorScheme
+    val interactions = remember { MutableInteractionSource() }
+    // What was selected before the page came up stays as it is.
+    var isNew by remember { mutableStateOf(!selected) }
+    LaunchedEffect(selected) { if (!selected) isNew = true }
     FilterChip(
         selected = selected,
         onClick = {
@@ -105,14 +114,15 @@ fun FilterToggle(
         },
         label = { Text(text) },
         shapes = SelkieShapes.Filter,
-        modifier = modifier,
+        modifier = modifier.springy(interactions),
         leadingIcon =
             if (selected) {
                 {
-                    Icon(
-                        painterResource(R.drawable.ic_check),
-                        contentDescription = null,
+                    LivelyIcon(
+                        icon = R.drawable.ic_check,
+                        interactions = null,
                         modifier = Modifier.size(FilterChipDefaults.IconSize),
+                        isNew = isNew,
                     )
                 }
             } else {
@@ -127,5 +137,6 @@ fun FilterToggle(
                 selectedLeadingIconColor = colors.inverseOnSurface,
             ),
         border = null,
+        interactionSource = interactions,
     )
 }

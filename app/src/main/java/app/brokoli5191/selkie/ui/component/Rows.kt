@@ -1,16 +1,17 @@
 package app.brokoli5191.selkie.ui.component
 
 import androidx.annotation.DrawableRes
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.Icon
 import androidx.compose.material3.ListItemColors
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.LocalContentColor
+import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.SegmentedListItem
@@ -20,12 +21,12 @@ import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchColors
 import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
-import androidx.compose.material3.TriStateCheckbox
 import androidx.compose.material3.rememberSliderState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -46,8 +47,9 @@ import androidx.compose.ui.semantics.toggleableState
 import androidx.compose.ui.state.ToggleableState
 import androidx.compose.ui.unit.dp
 import app.brokoli5191.selkie.R
+import app.brokoli5191.selkie.ui.icon.LivelyIcon
 import app.brokoli5191.selkie.ui.theme.CardGap
-import app.brokoli5191.selkie.ui.theme.counting
+import app.brokoli5191.selkie.ui.theme.hasLargeText
 import app.brokoli5191.selkie.ui.theme.off
 import kotlin.math.roundToInt
 
@@ -55,6 +57,8 @@ import kotlin.math.roundToInt
  * Opens something or does something.
  *
  * @param text what is set now, or what will happen
+ * @param tint lets the [icon] lie on a coin of this color
+ * @param isCounting whether there is a number in [text] that changes while somebody looks at it
  */
 @Composable
 fun RowPlace.ActionRow(
@@ -63,23 +67,39 @@ fun RowPlace.ActionRow(
     modifier: Modifier = Modifier,
     text: String? = null,
     @DrawableRes icon: Int? = null,
+    tint: Tint? = null,
     enabled: Boolean = true,
+    isCounting: Boolean = false,
     trailing: (@Composable () -> Unit)? = null,
 ) {
+    val interactions = remember { MutableInteractionSource() }
     SegmentedListItem(
         onClick = onClick,
         shapes = shapes,
-        modifier = modifier,
+        modifier = modifier.springy(interactions),
         enabled = enabled,
-        leadingContent = icon?.let { { RowIcon(it) } },
+        leadingContent =
+            icon?.let {
+                {
+                    if (tint == null) LivelyIcon(it, interactions)
+                    else RoundIcon(it, tint, interactions = interactions)
+                }
+            },
         trailingContent = trailing,
-        supportingContent = text?.let { { Text(it) } },
+        supportingContent = text?.let { { if (isCounting) CountingText(it) else Text(it) } },
         verticalAlignment = Alignment.CenterVertically,
         colors = rowColors(color),
-        contentPadding = RowPadding,
+        contentPadding = if (tint == null) RowPadding else CoinRowPadding,
+        interactionSource = interactions,
     ) {
         DividingText(title)
     }
+}
+
+/** Its digits move on like those of a meter, as long as all of them fit on one line. */
+@Composable
+private fun CountingText(text: String) {
+    if (hasLargeText) Text(text) else RollingNumber(text, style = LocalTextStyle.current)
 }
 
 /** Turns something on or off. */
@@ -115,13 +135,7 @@ fun RowPlace.SwitchRow(
             checked = checked,
             onCheckedChange = null,
             // Not everybody can tell the two states apart by their color.
-            thumbContent = {
-                Icon(
-                    painterResource(if (checked) R.drawable.ic_check else R.drawable.ic_close),
-                    contentDescription = null,
-                    modifier = Modifier.size(SwitchDefaults.IconSize),
-                )
-            },
+            thumbContent = { SwitchMark(checked) },
             enabled = enabled,
             colors = switchColors(color),
         )
@@ -163,6 +177,7 @@ fun RowPlace.ChoiceRow(
     longClickLabel: String? = null,
 ) {
     val haptics = LocalHapticFeedback.current
+    val interactions = remember { MutableInteractionSource() }
     SegmentedListItem(
         selected = selected,
         onClick = {
@@ -170,7 +185,7 @@ fun RowPlace.ChoiceRow(
             onClick()
         },
         shapes = shapes,
-        modifier = modifier,
+        modifier = modifier.springy(interactions),
         enabled = enabled,
         leadingContent = { RadioButton(selected, onClick = null, enabled = enabled) },
         supportingContent = text?.let { { Text(it) } },
@@ -179,6 +194,7 @@ fun RowPlace.ChoiceRow(
         onLongClickLabel = longClickLabel,
         colors = rowColors(color),
         contentPadding = RowPadding,
+        interactionSource = interactions,
     ) {
         DividingText(title)
     }
@@ -187,6 +203,8 @@ fun RowPlace.ChoiceRow(
 /**
  * One of several things of which any number can be chosen.
  *
+ * @param icon lies on a coin that has its color, [tint], only while the row is chosen. The color of
+ *   the row stays as it is then.
  * @param longClickLabel what a screen reader says about [onLongClick]
  */
 @Composable
@@ -196,27 +214,37 @@ fun RowPlace.CheckRow(
     onCheckedChange: (Boolean) -> Unit,
     modifier: Modifier = Modifier,
     text: String? = null,
+    @DrawableRes icon: Int? = null,
+    tint: Tint = Tint.First,
     enabled: Boolean = true,
     onLongClick: (() -> Unit)? = null,
     longClickLabel: String? = null,
 ) {
     val haptics = LocalHapticFeedback.current
+    val interactions = remember { MutableInteractionSource() }
     SegmentedListItem(
         checked = checked,
         onCheckedChange = {
             haptics.performHapticFeedback(HapticFeedbackType.SegmentTick)
             onCheckedChange(it)
         },
-        shapes = shapes,
-        modifier = modifier,
+        shapes =
+            if (icon == null) shapes
+            else remember(shapes) { shapes.copy(selectedShape = shapes.shape) },
+        modifier = modifier.springy(interactions),
         enabled = enabled,
-        leadingContent = { Checkbox(checked, onCheckedChange = null, enabled = enabled) },
+        leadingContent = {
+            if (icon == null) CheckCircle(checked, enabled = enabled)
+            else RoundIcon(icon, tint, isOn = checked)
+        },
+        trailingContent = if (icon == null) null else ({ CheckCircle(checked, enabled = enabled) }),
         supportingContent = text?.let { { Text(it) } },
         verticalAlignment = Alignment.CenterVertically,
         onLongClick = onLongClick,
         onLongClickLabel = longClickLabel,
-        colors = rowColors(color),
-        contentPadding = RowPadding,
+        colors = if (icon == null) rowColors(color) else rowColors(color, chosen = color),
+        contentPadding = if (icon == null) RowPadding else CoinRowPadding,
+        interactionSource = interactions,
     ) {
         DividingText(title)
     }
@@ -235,6 +263,7 @@ fun RowPlace.AllRow(
     count: Int,
     onToggle: () -> Unit,
     modifier: Modifier = Modifier,
+    @DrawableRes icon: Int? = null,
 ) {
     val haptics = LocalHapticFeedback.current
     val state =
@@ -258,9 +287,11 @@ fun RowPlace.AllRow(
                 toggleableState = state
             },
         text = stringResource(R.string.selected_count, chosen, count),
+        icon = icon,
         enabled = count > 0,
+        isCounting = true,
     ) {
-        TriStateCheckbox(state, onClick = null, enabled = count > 0)
+        CheckCircle(state, enabled = count > 0)
     }
 }
 
@@ -304,7 +335,12 @@ fun <T> RowPlace.PickerRow(
     }
 }
 
-/** A few things to choose from, all of them in view. */
+/**
+ * A few things to choose from, all of them in view.
+ *
+ * @param icon beside the title
+ * @param optionIcon above the words of each option
+ */
 @Composable
 fun <T> RowPlace.ConnectedChoiceRow(
     title: String,
@@ -314,18 +350,27 @@ fun <T> RowPlace.ConnectedChoiceRow(
     label: @Composable (T) -> String,
     modifier: Modifier = Modifier,
     text: String? = null,
+    @DrawableRes icon: Int? = null,
+    optionIcon: ((T) -> Int)? = null,
     enabled: Boolean = true,
 ) {
     PlainRow(modifier, enabled, PaddingValues(CardGap)) {
         Column {
-            Column(Modifier.padding(start = 12.dp, top = 6.dp, end = 12.dp, bottom = 12.dp)) {
-                RowTitle(title, text, enabled)
-            }
+            RowTitle(
+                title = title,
+                text = text,
+                modifier = Modifier.padding(start = 12.dp, top = 6.dp, end = 12.dp, bottom = 12.dp),
+                enabled = enabled,
+                icon = icon,
+                iconFollows = selected,
+            )
             ConnectedChoice(
                 options = options,
                 selected = selected,
                 onSelect = onSelect,
                 label = label,
+                icon = optionIcon,
+                areIconsAbove = true,
                 isInCard = true,
                 enabled = { enabled },
             )
@@ -347,6 +392,7 @@ fun RowPlace.SliderRow(
     label: @Composable (Int) -> String,
     modifier: Modifier = Modifier,
     text: String? = null,
+    @DrawableRes icon: Int? = null,
     enabled: Boolean = true,
 ) {
     val haptics = LocalHapticFeedback.current
@@ -361,11 +407,11 @@ fun RowPlace.SliderRow(
     PlainRow(modifier, enabled) {
         Column {
             Row {
-                Column(Modifier.weight(1f)) { RowTitle(title, text, enabled) }
-                Text(
+                RowTitle(title, text, Modifier.weight(1f), enabled, icon, iconFollows = value)
+                RollingNumber(
                     text = shown,
                     modifier = Modifier.padding(start = 16.dp).clearAndSetSemantics {},
-                    style = MaterialTheme.typography.titleMedium.counting(),
+                    style = MaterialTheme.typography.titleMedium,
                 )
             }
             Slider(
@@ -426,35 +472,71 @@ fun LeavesSelkie() {
     Icon(painterResource(R.drawable.ic_open_in_new), contentDescription = null)
 }
 
-/** Something to read. */
+/**
+ * Something to read.
+ *
+ * @param tint lets the [icon] lie on a coin, which has this color unless the row is not [enabled]
+ */
 @Composable
 fun RowPlace.TextRow(
     title: String,
     text: String?,
     modifier: Modifier = Modifier,
+    @DrawableRes icon: Int? = null,
+    tint: Tint? = null,
     enabled: Boolean = true,
 ) {
-    PlainRow(modifier, enabled) { Column { RowTitle(title, text, enabled) } }
-}
-
-@Composable
-private fun RowTitle(title: String, text: String?, enabled: Boolean = true) {
-    DividingText(title)
-    if (text != null) {
-        Text(
-            text = text,
-            modifier = Modifier.padding(top = 2.dp),
-            color =
-                if (enabled) MaterialTheme.colorScheme.onSurfaceVariant
-                else LocalContentColor.current,
-            style = MaterialTheme.typography.bodyMedium,
-        )
+    if (icon == null || tint == null) {
+        PlainRow(modifier, enabled) { RowTitle(title, text, enabled = enabled, icon = icon) }
+    } else {
+        PlainRow(modifier, enabled, CoinRowPadding) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                RoundIcon(icon, tint, Modifier.padding(end = 12.dp), isOn = enabled)
+                RowTitle(title, text, enabled = enabled)
+            }
+        }
     }
 }
 
+/**
+ * What a row is about, if there is more in it than that.
+ *
+ * @param iconFollows the icon moves when this changes, because nobody taps the row itself
+ */
 @Composable
-private fun RowIcon(@DrawableRes icon: Int) {
-    Icon(painterResource(icon), contentDescription = null)
+private fun RowTitle(
+    title: String,
+    text: String?,
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true,
+    @DrawableRes icon: Int? = null,
+    iconFollows: Any? = null,
+) {
+    val quiet =
+        if (enabled) MaterialTheme.colorScheme.onSurfaceVariant else LocalContentColor.current
+    Row(modifier, verticalAlignment = Alignment.CenterVertically) {
+        if (icon != null) {
+            LivelyIcon(
+                icon = icon,
+                interactions = null,
+                // The same space as between the two in all other rows.
+                modifier = Modifier.padding(end = 12.dp),
+                tint = quiet,
+                about = iconFollows,
+            )
+        }
+        Column {
+            DividingText(title)
+            if (text != null) {
+                Text(
+                    text = text,
+                    modifier = Modifier.padding(top = 2.dp),
+                    color = quiet,
+                    style = MaterialTheme.typography.bodyMedium,
+                )
+            }
+        }
+    }
 }
 
 @Composable
@@ -466,4 +548,21 @@ internal fun rowColors(container: Color): ListItemColors =
         disabledSupportingContentColor = MaterialTheme.colorScheme.off,
     )
 
+/** The same for a row in which something else shows that it is [chosen]. */
+@Composable
+internal fun rowColors(container: Color, chosen: Color): ListItemColors {
+    val colors = rowColors(container)
+    return colors.copy(
+        selectedContainerColor = chosen,
+        selectedContentColor = colors.contentColor,
+        selectedLeadingContentColor = colors.leadingContentColor,
+        selectedTrailingContentColor = colors.trailingContentColor,
+        selectedOverlineContentColor = colors.overlineContentColor,
+        selectedSupportingContentColor = colors.supportingContentColor,
+    )
+}
+
 internal val RowPadding = PaddingValues(horizontal = 20.dp, vertical = 14.dp)
+
+/** A coin is wider than an icon, and it follows the round end of the row. */
+private val CoinRowPadding = PaddingValues(start = 14.dp, top = 12.dp, end = 20.dp, bottom = 12.dp)

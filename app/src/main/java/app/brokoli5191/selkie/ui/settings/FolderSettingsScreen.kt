@@ -1,5 +1,6 @@
 package app.brokoli5191.selkie.ui.settings
 
+import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyItemScope
@@ -29,6 +30,7 @@ import app.brokoli5191.selkie.ui.component.RowGroupScope
 import app.brokoli5191.selkie.ui.component.Screen
 import app.brokoli5191.selkie.ui.component.SwitchRow
 import app.brokoli5191.selkie.ui.component.TextRow
+import app.brokoli5191.selkie.ui.component.Tint
 import app.brokoli5191.selkie.ui.component.animatedItem
 import app.brokoli5191.selkie.ui.component.group
 import app.brokoli5191.selkie.ui.component.heading
@@ -138,6 +140,7 @@ private fun RowGroupScope.typeRows(
         row(key = "everything") {
             TextRow(
                 title = stringResource(R.string.folder_all_types),
+                icon = R.drawable.ic_folder,
                 text =
                     stringResource(
                         if (settings[Storage.HiddenFolder]) R.string.folder_all_hidden
@@ -150,6 +153,8 @@ private fun RowGroupScope.typeRows(
         val isUsual = settings[use.setting].isEmpty()
         ActionRow(
             title = stringResource(use.label),
+            icon = use.icon,
+            tint = Tint.entries[use.ordinal % Tint.entries.size],
             onClick = { actions.choose(use) },
             text = names(use),
             trailing =
@@ -180,6 +185,7 @@ private fun RowGroupScope.placeRows(
         row(key = Storage.UseSdCard.key) {
             SwitchRow(
                 title = stringResource(R.string.folder_use_sd_card),
+                icon = R.drawable.ic_sd_card,
                 checked = sdCard != null,
                 onCheckedChange = {
                     val isReady =
@@ -196,6 +202,7 @@ private fun RowGroupScope.placeRows(
         row(key = Storage.SdCardFolder.key) {
             ActionRow(
                 title = stringResource(R.string.folder_sd_card_place),
+                icon = R.drawable.ic_folder,
                 onClick = actions::chooseOnSdCard,
                 text = nameOf(sdCard, state.volumes),
                 enabled = !isHidden,
@@ -205,6 +212,7 @@ private fun RowGroupScope.placeRows(
     row(key = Storage.HiddenFolder.key) {
         SwitchRow(
             title = stringResource(R.string.folder_hidden),
+            icon = R.drawable.ic_visibility_off,
             checked = isHidden,
             onCheckedChange = { settings[Storage.HiddenFolder] = it },
             text = stringResource(R.string.folder_hidden_desc),
@@ -216,6 +224,7 @@ private fun RowGroupScope.subfolderRows(settings: Settings, place: String) {
     row {
         SwitchRow(
             title = stringResource(R.string.folder_per_website),
+            icon = R.drawable.ic_public,
             checked = settings[Storage.FolderPerWebsite],
             onCheckedChange = { settings[Storage.FolderPerWebsite] = it },
         )
@@ -223,6 +232,7 @@ private fun RowGroupScope.subfolderRows(settings: Settings, place: String) {
     row {
         SwitchRow(
             title = stringResource(R.string.folder_per_playlist),
+            icon = R.drawable.ic_playlist_play,
             checked = settings[Storage.FolderPerPlaylist],
             onCheckedChange = { settings[Storage.FolderPerPlaylist] = it },
         )
@@ -231,6 +241,7 @@ private fun RowGroupScope.subfolderRows(settings: Settings, place: String) {
         val playlist = stringResource(R.string.folder_example_playlist)
         TextRow(
             title = stringResource(R.string.folder_example),
+            icon = R.drawable.ic_visibility,
             text =
                 exampleFolder(
                     place = place,
@@ -241,6 +252,16 @@ private fun RowGroupScope.subfolderRows(settings: Settings, place: String) {
         )
     }
 }
+
+@get:DrawableRes
+internal val FolderUse.icon: Int
+    get() =
+        when (this) {
+            FolderUse.Videos -> R.drawable.ic_movie
+            FolderUse.Audio -> R.drawable.ic_music_note
+            FolderUse.Images -> R.drawable.ic_image
+            FolderUse.Commands -> R.drawable.ic_terminal
+        }
 
 @get:StringRes
 internal val FolderUse.label: Int

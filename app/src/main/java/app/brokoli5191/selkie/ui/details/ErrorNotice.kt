@@ -25,9 +25,9 @@ import app.brokoli5191.selkie.errors.Remedy
 import app.brokoli5191.selkie.service.label
 import app.brokoli5191.selkie.service.title
 import app.brokoli5191.selkie.ui.component.CardDialog
-import app.brokoli5191.selkie.ui.component.DialogButton
 import app.brokoli5191.selkie.ui.component.Notice
 import app.brokoli5191.selkie.ui.component.NoticeKind
+import app.brokoli5191.selkie.ui.component.PairedAction
 import app.brokoli5191.selkie.ui.component.copyToClipboard
 import app.brokoli5191.selkie.ui.component.countsEveryTap
 import app.brokoli5191.selkie.ui.text.advice
@@ -102,8 +102,8 @@ fun MessageDialog(message: String, onDismiss: () -> Unit) {
     CardDialog(
         title = stringResource(R.string.details),
         onDismiss = onDismiss,
-        confirm = {
-            DialogButton(
+        confirm =
+            PairedAction(
                 text = stringResource(R.string.copy),
                 onClick = {
                     if (!context.copyToClipboard(message)) {
@@ -111,8 +111,7 @@ fun MessageDialog(message: String, onDismiss: () -> Unit) {
                     }
                     onDismiss()
                 },
-            )
-        },
+            ),
         leave = stringResource(R.string.close),
     ) {
         Surface(shape = SelkieShapes.Field, color = MaterialTheme.colorScheme.inset) {

@@ -47,8 +47,10 @@ import app.brokoli5191.selkie.ui.component.experimental.Loading
 import app.brokoli5191.selkie.ui.component.group
 import app.brokoli5191.selkie.ui.component.heading
 import app.brokoli5191.selkie.ui.settings.explanation
+import app.brokoli5191.selkie.ui.settings.icon
 import app.brokoli5191.selkie.ui.settings.label
 import app.brokoli5191.selkie.ui.theme.CardGap
+import app.brokoli5191.selkie.ui.theme.RowGap
 
 interface RestoreActions {
     fun back()
@@ -102,7 +104,7 @@ fun RestoreScreen(
         title = stringResource(R.string.restore_title),
         subtitle = subtitleOf(state),
         onBack = actions::back,
-        mainAction = mainActionOf(state, actions, canUnlock = password.text.isNotEmpty(), ::unlock),
+        dock = dockOf(state, actions, canUnlock = password.text.isNotEmpty(), ::unlock),
         snackbars = snackbars,
     ) {
         when (state) {
@@ -117,6 +119,7 @@ fun RestoreScreen(
             is RestoreState.Unusable ->
                 item {
                     EmptyState(
+                        icon = R.drawable.ic_error,
                         title = stringResource(state.problem.title),
                         text = stringResource(state.problem.explanation),
                     )
@@ -145,7 +148,7 @@ private fun subtitleOf(state: RestoreState): String? =
     }
 
 /** What there is to do now, or null if there is nothing but to wait. */
-private fun mainActionOf(
+private fun dockOf(
     state: RestoreState,
     actions: RestoreActions,
     canUnlock: Boolean,
@@ -161,31 +164,55 @@ private fun mainActionOf(
                             else R.string.restore_unlock,
                         ),
                     onClick = unlock,
-                    enabled = canUnlock && !state.isOpening,
+                    icon = R.drawable.ic_lock,
+                    enabled = canUnlock,
+                    isWide = true,
+                    isBusy = state.isOpening,
                 )
             })
         is RestoreState.Unusable -> ({
-                MainButton(stringResource(R.string.restore_other_file), actions::chooseFile)
-            })
-        is RestoreState.Ready -> ({
                 MainButton(
-                    text =
-                        stringResource(
-                            when {
-                                state.isRestoring -> R.string.restore_running
-                                state.modes.size == 1 -> R.string.restore_do
-                                state.mode == RestoreMode.Add -> R.string.restore_add
-                                else -> R.string.restore_replace
-                            },
-                        ),
-                    onClick = actions::restore,
-                    enabled = !state.isRestoring,
+                    text = stringResource(R.string.restore_other_file),
+                    onClick = actions::chooseFile,
+                    icon = R.drawable.ic_folder,
+                    isWide = true,
                 )
             })
+        is RestoreState.Ready -> ({ RestoreButton(state, actions::restore) })
         is RestoreState.Done -> ({
-                MainButton(stringResource(R.string.restore_finish), actions::finish)
+                MainButton(
+                    text = stringResource(R.string.restore_finish),
+                    onClick = actions::finish,
+                    icon = R.drawable.ic_download,
+                    isWide = true,
+                )
             })
     }
+
+@Composable
+private fun RestoreButton(state: RestoreState.Ready, onClick: () -> Unit) {
+    val hasNoChoice = state.modes.size == 1
+    MainButton(
+        text =
+            stringResource(
+                when {
+                    state.isRestoring -> R.string.restore_running
+                    hasNoChoice -> R.string.restore_do
+                    state.mode == RestoreMode.Add -> R.string.restore_add
+                    else -> R.string.restore_replace
+                },
+            ),
+        onClick = onClick,
+        icon =
+            when {
+                hasNoChoice -> R.drawable.ic_settings_backup_restore
+                state.mode == RestoreMode.Add -> R.drawable.ic_add
+                else -> R.drawable.ic_swap_horiz
+            },
+        isWide = true,
+        isBusy = state.isRestoring,
+    )
+}
 
 @Composable
 private fun RowPlace.PasswordRow(
@@ -259,7 +286,7 @@ private fun LazyListScope.folders(
         Notice(
             text = stringResource(R.string.restore_folders_desc),
             icon = R.drawable.ic_folder,
-            modifier = animatedItem().padding(bottom = 2.dp),
+            modifier = animatedItem().padding(bottom = RowGap),
             title = stringResource(R.string.restore_folders),
             kind = NoticeKind.Problem,
         )
@@ -271,6 +298,7 @@ private fun LazyListScope.folders(
                     title = stringResource(R.string.folder_sd_card),
                     onClick = actions::chooseOnSdCard,
                     text = stringResource(sdCardProblem.explanation),
+                    icon = R.drawable.ic_sd_card,
                 )
             }
         }
@@ -284,6 +312,7 @@ private fun LazyListScope.folders(
                     ),
                 onClick = { actions.chooseFolder(folder.use) },
                 text = stringResource(folder.problem.explanation(folder.use)),
+                icon = folder.use.icon,
             )
         }
     }
@@ -295,6 +324,8 @@ private fun RowPlace.PartRow(part: BackupPart, state: RestoreState.Ready) {
     TextRow(
         title = stringResource(part.title),
         text = if (counts) state.summary.text(part) else stringResource(R.string.restore_stays),
+        icon = part.icon,
+        tint = part.tint,
         enabled = counts,
     )
 }
@@ -302,6 +333,8 @@ private fun RowPlace.PartRow(part: BackupPart, state: RestoreState.Ready) {
 private fun LazyListScope.done(state: RestoreState.Done, actions: RestoreActions) {
     item {
         EmptyState(
+            icon = R.drawable.ic_check,
+            isDone = true,
             title = stringResource(R.string.restore_done),
             text =
                 if (state.looseEnds == LooseEnds()) null

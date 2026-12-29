@@ -1,5 +1,6 @@
 package app.brokoli5191.selkie.ui.component
 
+import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
@@ -22,6 +23,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.paneTitle
@@ -76,19 +78,26 @@ fun SelectionToolbar(
 @Composable
 private fun ChosenCount(count: Int) {
     val description = stringResource(R.string.selected_item_count, count)
-    val style = MaterialTheme.typography.titleLarge.counting()
-    Text(
-        text = numberText(count),
+    val motion = MaterialTheme.motionScheme
+    AnimatedContent(
+        targetState = count,
         modifier =
-            Modifier.widthIn(max = 80.dp).padding(start = 14.dp, end = 6.dp).semantics {
+            Modifier.widthIn(max = 80.dp).padding(start = 14.dp, end = 6.dp).clearAndSetSemantics {
                 contentDescription = description
                 liveRegion = LiveRegionMode.Polite
             },
-        // The buttons need their space, so a long number in large letters has to shrink.
-        autoSize = TextAutoSize.StepBased(minFontSize = 10.sp, maxFontSize = style.fontSize),
-        maxLines = 1,
-        style = style,
-    )
+        transitionSpec = { rolls(motion, isGrowing = targetState > initialState) },
+        contentAlignment = Alignment.Center,
+    ) {
+        val style = MaterialTheme.typography.titleLarge.counting()
+        Text(
+            text = numberText(it),
+            // The buttons need their space, so a long number in large letters has to shrink.
+            autoSize = TextAutoSize.StepBased(minFontSize = 10.sp, maxFontSize = style.fontSize),
+            maxLines = 1,
+            style = style,
+        )
+    }
 }
 
 /** Its place grows with it, so a message above it moves along. */

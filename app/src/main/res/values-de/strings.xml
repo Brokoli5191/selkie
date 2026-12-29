@@ -29,7 +29,7 @@
     <string name="info_copied">Kopiert</string>
     <string name="status_enqueued">Wartet</string>
     <string name="status_completed">Fertig</string>
-    <string name="status_downloading">Wird heruntergeladen</string>
+    <string name="status_downloading">Download läuft</string>
     <string name="status_canceled">Abgebrochen</string>
     <string name="status_fetching_video_info">Link wird geprüft</string>
     <string name="copy_link">Link kopieren</string>
@@ -45,8 +45,8 @@
     <string name="selected_item_count">%1$d ausgewählt</string>
     <string name="suggested">Vorschlag</string>
     <string name="format_selection">Format auswählen</string>
-    <string name="use_cookies">Cookies verwenden</string>
-    <string name="cookies">Cookies</string>
+    <string name="use_logins">Logins verwenden</string>
+    <string name="logins">Logins</string>
     <string name="auto_subtitle">Automatische Untertitel</string>
     <string name="download_subtitles">Untertitel herunterladen</string>
     <string name="clear">Leeren</string>
@@ -58,12 +58,12 @@
     <string name="stable_channel">Stabil</string>
     <string name="clip_end">Ende</string>
     <string name="discard">Verwerfen</string>
-    <string name="apply">Anwenden</string>
+    <string name="done">Fertig</string>
     <string name="clip_start">Anfang</string>
     <string name="audio_quality">Audioqualität</string>
     <string name="title">Titel</string>
     <string name="rename">Umbenennen</string>
-    <string name="convert_subtitle">Untertitel umwandeln</string>
+    <string name="convert_subtitle">Untertitelformat</string>
     <string name="start">Starten</string>
     <string name="ytdlp_update_action">yt-dlp aktualisieren</string>
     <string name="proxy">Proxy</string>
@@ -71,7 +71,7 @@
     <string name="save">Speichern</string>
     <string name="website">Website</string>
     <string name="search">Suchen</string>
-    <string name="look_and_feel">Darstellung</string>
+    <string name="look_and_feel">Aussehen</string>
     <string name="none">Keines</string>
     <string name="every_day">Jeden Tag</string>
     <string name="every_week">Jede Woche</string>
@@ -94,4 +94,7 @@
     <string name="list_separator">,\u0020</string>
     <string name="close_sheet">Schließen</string>
     <string name="switch_role">Schalter</string>
+    <string name="use_cookies">Cookies verwenden</string>
+    <string name="cookies">Cookies</string>
+    <string name="apply">Anwenden</string>
 </resources>

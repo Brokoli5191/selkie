@@ -37,7 +37,7 @@ import app.brokoli5191.selkie.settings.DownloadKind
 import app.brokoli5191.selkie.settings.Memory
 import app.brokoli5191.selkie.settings.Settings
 import app.brokoli5191.selkie.ui.component.CardDialog
-import app.brokoli5191.selkie.ui.component.DialogButton
+import app.brokoli5191.selkie.ui.component.PairedAction
 import app.brokoli5191.selkie.ui.component.experimental.Sheet
 import app.brokoli5191.selkie.ui.component.experimental.SheetScope
 import app.brokoli5191.selkie.ui.component.openAppSettings
@@ -205,7 +205,7 @@ private fun StorageDialog(onDismiss: () -> Unit, onOpenSettings: () -> Unit) {
     CardDialog(
         title = stringResource(R.string.problem_folder),
         onDismiss = onDismiss,
-        confirm = { DialogButton(stringResource(R.string.open_settings), onOpenSettings) },
+        confirm = PairedAction(stringResource(R.string.open_settings), onClick = onOpenSettings),
     ) {
         Text(
             text = stringResource(R.string.storage_permission_missing),

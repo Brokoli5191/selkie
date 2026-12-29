@@ -125,6 +125,16 @@ class ProgressTrackerTest {
         assertEquals(1f, second.last().fraction)
     }
 
+    // A command does not say how many videos it still has before it.
+    @Test
+    fun `nobody claims that the last video of a command is there`() {
+        val converting =
+            ProgressTracker().updateAll(finished("c"), processing("ExtractAudio")).last()
+
+        assertEquals(Progress(Stage.Processing, fraction = 1f), converting)
+        assertTrue(converting.isFinishing)
+    }
+
     @Test
     fun `merging begins after both streams are there`() {
         val tracker = ProgressTracker().apply { begin(AnnouncedMedia(merged)) }

@@ -30,6 +30,7 @@ internal fun RowGroupScope.fileNameRows(settings: Settings, onEditTemplate: () -
     row(key = Storage.NameTemplate.key) {
         ConnectedChoiceRow(
             title = stringResource(R.string.file_names),
+            icon = R.drawable.ic_label,
             options = NameStyle.entries,
             selected = style,
             onSelect = {
@@ -46,6 +47,7 @@ internal fun RowGroupScope.fileNameRows(settings: Settings, onEditTemplate: () -
         row(key = Storage.OwnNameTemplate.key) {
             ActionRow(
                 title = stringResource(R.string.file_names_template),
+                icon = R.drawable.ic_edit,
                 onClick = onEditTemplate,
                 text = template,
             )
@@ -54,6 +56,7 @@ internal fun RowGroupScope.fileNameRows(settings: Settings, onEditTemplate: () -
     row(key = Storage.PlainNames.key) {
         SwitchRow(
             title = stringResource(R.string.file_names_plain),
+            icon = R.drawable.ic_cleaning_services,
             checked = settings[Storage.PlainNames],
             onCheckedChange = { settings[Storage.PlainNames] = it },
         )

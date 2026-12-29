@@ -70,6 +70,7 @@ import app.brokoli5191.selkie.ui.component.StopButton
 import app.brokoli5191.selkie.ui.component.StrongButton
 import app.brokoli5191.selkie.ui.component.contentMargin
 import app.brokoli5191.selkie.ui.component.countsEveryTap
+import app.brokoli5191.selkie.ui.component.rememberCopyMark
 import app.brokoli5191.selkie.ui.text.joined
 import app.brokoli5191.selkie.ui.text.lengthText
 import app.brokoli5191.selkie.ui.text.percentText
@@ -114,10 +115,14 @@ fun LogScreen(
         onBack = actions::back,
         actions = {
             if (text != null && text.rows.isNotEmpty()) {
+                val mark = rememberCopyMark()
                 IconAction(
-                    icon = R.drawable.ic_content_copy,
+                    icon = mark.icon,
                     label = stringResource(R.string.log_copy),
-                    onClick = { actions.copy(text) },
+                    onClick = {
+                        actions.copy(text)
+                        mark.copied()
+                    },
                 )
                 IconAction(
                     icon = R.drawable.ic_share,
@@ -210,7 +215,7 @@ private fun Task.statusText(): String =
 private fun TaskProgress(task: Task, progress: () -> Progress?, modifier: Modifier = Modifier) {
     val state = task.state
     val current = progress().takeIf { state.isRunning }
-    val stage = current?.stage?.text
+    val stage = current?.text
     val isFailed = state is TaskState.Failed
     val colors = MaterialTheme.colorScheme
     val color = if (isFailed) colors.error else colors.onSurface
@@ -234,7 +239,7 @@ private fun TaskProgress(task: Task, progress: () -> Progress?, modifier: Modifi
                 fraction = current?.fraction,
                 isRunning = true,
                 modifier = Modifier.padding(top = 8.dp),
-                isFinishing = current?.stage == Progress.Stage.Processing,
+                isFinishing = current?.isFinishing == true,
             )
         }
     }
@@ -408,11 +413,12 @@ private fun NoLog(isGone: Boolean) {
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
         if (isGone) {
             EmptyState(
+                icon = R.drawable.ic_article,
                 text = stringResource(R.string.log_gone_desc),
                 title = stringResource(R.string.log_gone),
             )
         } else {
-            EmptyState(stringResource(R.string.log_not_begun))
+            EmptyState(R.drawable.ic_article, stringResource(R.string.log_not_begun))
         }
     }
 }

@@ -87,31 +87,24 @@ class MainButtonTest {
     // On a narrow phone and in the largest letters.
     @Test
     fun `the longest thing that helps after an error fits`() {
-        val text = "Aktualisieren und wiederholen"
+        val text = "Trotzdem herunterladen"
         show(text, fontScale = 2f, width = 288.dp)
 
-        assertEquals(listOf("Aktualisieren", "und", "wiederholen"), linesOf(text))
-    }
-
-    // Its first word is the widest one that can stand there.
-    @Test
-    fun `the way to the storage settings fits`() {
-        val text = "Speichereinstellungen öffnen"
-        show(text, fontScale = 2f)
-
-        assertEquals(listOf("Speichereinstellungen", "öffnen"), linesOf(text))
+        assertEquals(listOf("Trotzdem", "herunterladen"), linesOf(text))
     }
 
     @Test
-    fun `both parts are equally high`() {
+    fun `the round button stays round beside several lines`() {
         val text = "12 Videos herunterladen"
         show(text, fontScale = 2f)
 
         val (first, second) = bothParts(text)
         assertTrue("This needs two lines", first.bottom - first.top > 80.dp)
-        assertEquals(first.top, second.top)
-        assertEquals(first.bottom, second.bottom)
-        assertEquals(72.dp, second.right - second.left)
+        assertEquals(64.dp, second.bottom - second.top)
+        assertEquals(64.dp, second.right - second.left)
+        val middles = listOf(first, second).map { (it.top + it.bottom).value / 2 }
+        assertEquals(middles.first(), middles.last(), 0.5f)
+        assertEquals(8.dp, second.left - first.right)
     }
 
     @Test

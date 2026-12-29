@@ -44,7 +44,8 @@ fun PasswordInput(
     val type = if (isNew) ContentType.NewPassword else ContentType.Password
     SecureTextField(
         state = state,
-        modifier = modifier.fillMaxWidth().semantics { contentType = type },
+        modifier =
+            modifier.fillMaxWidth().shaking(problem != null).semantics { contentType = type },
         enabled = enabled,
         label = { Text(label) },
         trailingIcon =
@@ -67,9 +68,9 @@ fun PasswordInput(
 
 @Composable
 private fun Eye(isOpen: Boolean, onClick: () -> Unit) {
-    if (isOpen) {
-        IconAction(R.drawable.ic_visibility_off, stringResource(R.string.password_hide), onClick)
-    } else {
-        IconAction(R.drawable.ic_visibility, stringResource(R.string.password_show), onClick)
-    }
+    IconAction(
+        icon = if (isOpen) R.drawable.ic_visibility_off else R.drawable.ic_visibility,
+        label = stringResource(if (isOpen) R.string.password_hide else R.string.password_show),
+        onClick = onClick,
+    )
 }

@@ -11,7 +11,7 @@
     <string name="problem_geo">Blocked in your country</string>
     <string name="problem_geo_msg">It only works with a VPN or proxy in another country.</string>
     <string name="problem_drm">Copy protection</string>
-    <string name="problem_drm_msg">This is protected with DRM and cannot be downloaded.</string>
+    <string name="problem_drm_msg">This cannot be downloaded.</string>
     <string name="problem_format">Format not available</string>
     <string name="problem_unsupported">Link not supported</string>
     <string name="problem_unsupported_msg">Check that the link leads straight to the video or post.</string>
@@ -42,14 +42,15 @@
     <string name="sign_in">Sign in</string>
     <string name="update_and_retry">Update and retry</string>
     <string name="choose_other_format">Choose another format</string>
-    <string name="open_storage_settings">Open storage settings</string>
+    <string name="free_up_space">Free up space</string>
     <string name="choose_folder">Choose folder</string>
     <string name="download_anyway">Download anyway</string>
     <string name="show_details">Show details</string>
     <string name="copy">Copy</string>
 
     <string name="state_updating_yt_dlp">Updating yt-dlp</string>
-    <string name="state_updating_yt_dlp_later">yt-dlp will be updated after the running downloads</string>
+    <string name="state_updating_yt_dlp_later">Waiting for running downloads</string>
     <string name="state_updating_gallery_dl">Updating gallery-dl</string>
     <string name="state_installing_gallery_dl">Installing gallery-dl</string>
+    <string name="open_storage_settings">Open storage settings</string>
 </resources>

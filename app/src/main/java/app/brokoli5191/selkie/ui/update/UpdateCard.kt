@@ -100,7 +100,10 @@ fun UpdateCard(
                     is Step.Choice ->
                         ButtonPair(
                             quiet =
-                                PairedAction(stringResource(R.string.skip), null, actions::skipApp),
+                                PairedAction(
+                                    stringResource(R.string.skip),
+                                    onClick = actions::skipApp,
+                                ),
                             strong = it.action(actions),
                             modifier = Modifier.padding(CardGap),
                             isMain = isMain,

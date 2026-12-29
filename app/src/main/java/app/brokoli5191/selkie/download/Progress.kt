@@ -11,6 +11,10 @@ data class Progress(
     val secondsRecorded: Int? = null,
     val bytesRecorded: Long? = null,
 ) {
+    /** Whether nothing is left but to put together what has been downloaded. */
+    val isFinishing: Boolean
+        get() = stage == Stage.Processing && (fraction == null || fraction >= 1f)
+
     enum class Stage {
         Downloading,
         /** A live stream does not answer, but it may come back. */
@@ -171,6 +175,7 @@ class ProgressTracker(private val clips: List<Int> = emptyList()) {
     private var isInPieces = false
 
     // The parts of a post, and the clips of each part.
+    private var isAnnounced = false
     private var position = 1
     private var count = 1
     private var clip = 0
@@ -191,6 +196,7 @@ class ProgressTracker(private val clips: List<Int> = emptyList()) {
             }
         clipSeconds = 0f
         isClipFinished = false
+        isAnnounced = true
         position = media.position
         count = media.count
         isLive = media.info.isLive
@@ -307,7 +313,8 @@ class ProgressTracker(private val clips: List<Int> = emptyList()) {
                 else -> streams.values.all { it.fraction >= 1f }
             }
         if (!isDownloaded) return null
-        val isLast = position >= count && clip >= clips.lastIndex
+        // Nobody knows how many videos a command still has before it.
+        val isLast = isAnnounced && position >= count && clip >= clips.lastIndex
         return Progress(Progress.Stage.Processing, if (isLast) null else latest.fraction)
     }
 

@@ -24,7 +24,7 @@
     <string name="state_interrupted_at">Interrupted at %s</string>
     <!-- %s is a duration, for example "2 min" -->
     <string name="time_left">%s left</string>
-    <string name="file_deleted">File not found</string>
+    <string name="file_deleted">File is gone</string>
 
     <!-- Everything about one download -->
     <string name="more_about">More about %s</string>

@@ -4,7 +4,7 @@
     <string name="troubleshooting_update_desc">Helps if a website has changed</string>
     <string name="troubleshooting_sign_in">Sign in to the website</string>
     <string name="troubleshooting_sign_in_desc">Some videos require an account</string>
-    <string name="troubleshooting_cache">Empty yt-dlp\'s cache</string>
+    <string name="troubleshooting_cache">Clear the cache</string>
     <!-- %s is a size, for example "1.2 MB" -->
     <string name="troubleshooting_cache_desc">Can help if YouTube stops working. Frees %s.</string>
     <string name="troubleshooting_cache_empty">Already empty</string>

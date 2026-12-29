@@ -28,18 +28,19 @@ val Task.downloadingText: Int
     get() =
         when (recording) {
             Task.Recording.Running -> R.string.state_recording
-            Task.Recording.Stopped -> R.string.state_processing
+            Task.Recording.Stopped -> R.string.state_almost_done
             null -> R.string.status_downloading
         }
 
-/** What a task does at this stage, or null if the numbers of the download say more. */
-val Progress.Stage.text: Int?
+/** What a task does at the moment, or null if the numbers of the download say more. */
+val Progress.text: Int?
     @StringRes
     get() =
-        when (this) {
+        when (stage) {
             Progress.Stage.Downloading -> null
             Progress.Stage.Waiting -> R.string.state_waiting_for_stream
-            Progress.Stage.Processing -> R.string.state_processing
+            // There is a number as long as more videos of the same post follow.
+            Progress.Stage.Processing -> R.string.state_almost_done.takeIf { fraction == null }
         }
 
 /**

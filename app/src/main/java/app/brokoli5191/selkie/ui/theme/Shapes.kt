@@ -36,6 +36,9 @@ internal val MaterialShapes =
 /** The space around something that fills a card, such as a picture. */
 val CardGap = 8.dp
 
+/** The space between things that belong together, such as the rows of a group. */
+val RowGap = 4.dp
+
 /**
  * Every corner in Selkie. Screens take their shapes from here and never name a corner size.
  *
@@ -45,11 +48,11 @@ val CardGap = 8.dp
 object SelkieShapes {
     private val Full = CornerSize(50)
     private val Outer = CornerSize(28.dp)
-    private val Inner = CornerSize(4.dp)
-    private val Pressed = CornerSize(16.dp)
 
-    /** Where two buttons meet that do different things. */
-    private val Seam = CornerSize(8.dp)
+    /** Where two rows meet. They lie next to each other like pebbles, without a sharp edge. */
+    private val Inner = CornerSize(20.dp)
+
+    private val Pressed = CornerSize(16.dp)
 
     /** Thumbnails, covers and pictures that do not lie in a card. */
     val Media: CornerBasedShape = RoundedCornerShape(MediaCorner)
@@ -58,22 +61,23 @@ object SelkieShapes {
     val Card: SelkieShape = SelkieShape(all = Outer)
 
     /** A card or a row while a finger is on it. */
-    val CardPressed: SelkieShape = SelkieShape(all = CornerSize(20.dp))
+    val CardPressed: SelkieShape = SelkieShape(all = Pressed)
 
     /** Something that fills a card, with [CardGap] around it. */
     val InCard: SelkieShape = Card.within(CardGap)
+
+    /** One of several tiles in a card while a finger is on it. */
+    val TilePressed: SelkieShape = SelkieShape(all = CornerSize(12.dp))
 
     /** A button that fills a card. */
     val ButtonInCard =
         ButtonShapes(shape = InCard, pressedShape = SelkieShape(all = CornerSize(12.dp)))
 
-    /** Two buttons that fill a card from side to side and are hardly round where they meet. */
-    val PairStart = pairShapes(SelkieShape(start = InCard.topStart, end = Seam))
-    val PairEnd = pairShapes(SelkieShape(start = Seam, end = InCard.topStart))
+    /** Two buttons that belong together. */
+    val Pair = PairShapes(Full)
 
-    /** The same if they lie on top of each other. */
-    val PairTop = pairShapes(SelkieShape(InCard.topStart, InCard.topStart, Seam, Seam))
-    val PairBottom = pairShapes(SelkieShape(Seam, Seam, InCard.topStart, InCard.topStart))
+    /** The same if they fill a card. */
+    val PairInCard = PairShapes(InCard.topStart)
 
     val Sheet: Shape = RoundedCornerShape(topStart = 32.dp, topEnd = 32.dp)
 
@@ -84,7 +88,7 @@ object SelkieShapes {
      */
     fun page(lift: Float): Shape = RoundedCornerShape(28.dp * lift.coerceIn(0f, 1f))
 
-    val Pill: CornerBasedShape = SelkieShape(all = Full)
+    val Pill: SelkieShape = SelkieShape(all = Full)
 
     /** A place to write. */
     val Field: Shape = InCard
@@ -93,14 +97,14 @@ object SelkieShapes {
     val Message: Shape = InCard
 
     /** Behind one of the things to choose from in a dialog, seen while a finger is on it. */
-    val Option: Shape = RoundedCornerShape(12.dp)
+    val Option: Shape = RoundedCornerShape(16.dp)
 
     /** A filter above a list. */
     val Filter =
         ChipShapes(
             shape = RoundedCornerShape(50),
             selectedShape = RoundedCornerShape(50),
-            pressedShape = RoundedCornerShape(8.dp),
+            pressedShape = RoundedCornerShape(12.dp),
         )
 
     /** The button for the main action of a screen. */
@@ -110,20 +114,12 @@ object SelkieShapes {
             pressedShape = SelkieShape(all = Pressed),
         )
 
-    /** Left part of a [MainAction] that is split in two. */
-    val MainActionStart =
+    /** The round button beside a [MainAction] for other ways to do the same. */
+    val MoreActions =
         SplitButtonShapes(
-            shape = SelkieShape(start = Full, end = Inner),
-            pressedShape = SelkieShape(start = Pressed, end = CornerSize(12.dp)),
-            checkedShape = null,
-        )
-
-    /** Right part of a [MainAction] that is split in two. */
-    val MainActionEnd =
-        SplitButtonShapes(
-            shape = SelkieShape(start = Inner, end = Full),
-            pressedShape = SelkieShape(start = CornerSize(12.dp), end = Pressed),
-            checkedShape = SelkieShape(all = Full),
+            shape = SelkieShape(all = Full),
+            pressedShape = SelkieShape(all = Pressed),
+            checkedShape = SelkieShape(all = CornerSize(20.dp)),
         )
 
     /** A few buttons that belong together, of which one is chosen. */
@@ -149,18 +145,30 @@ object SelkieShapes {
         )
     }
 
-    /** One of several rows that belong together: large corners outside, small ones inside. */
+    /** One of several rows that belong together: rounder outside than inside. */
     fun row(index: Int, count: Int): ListItemShapes = rows[groupIndex(index, count)]
 
     /** The same for something that is not one of Material's list items. */
     fun restingRow(index: Int, count: Int): SelkieShape = restingRows[groupIndex(index, count)]
+}
 
-    private fun pairShapes(shape: SelkieShape) =
+/** Two buttons that are less round where they meet. */
+class PairShapes internal constructor(outer: CornerSize) {
+    private val seam = CornerSize(16.dp)
+
+    val start = shapes(SelkieShape(start = outer, end = seam))
+    val end = shapes(SelkieShape(start = seam, end = outer))
+
+    /** If they lie on top of each other. */
+    val top = shapes(SelkieShape(outer, outer, seam, seam))
+    val bottom = shapes(SelkieShape(seam, seam, outer, outer))
+
+    private fun shapes(shape: SelkieShape) =
         ButtonShapes(shape, pressedShape = SelkieShape(all = CornerSize(12.dp)))
 }
 
 /**
- * Buttons that belong together: hardly round where they meet, and the chosen one is round all over.
+ * Buttons that belong together: less round where they meet, and the chosen one is round all over.
  *
  * @param outer the corners of all of them together
  */
@@ -182,7 +190,7 @@ class ChoiceShapes internal constructor(private val outer: CornerSize) {
     /** The same for buttons on top of each other. */
     fun stacked(index: Int, count: Int): ToggleButtonShapes = stacked[groupIndex(index, count)]
 
-    private fun corner(isOutside: Boolean) = if (isOutside) outer else CornerSize(8.dp)
+    private fun corner(isOutside: Boolean) = if (isOutside) outer else CornerSize(16.dp)
 
     private fun shapes(shape: SelkieShape) =
         ToggleButtonShapes(

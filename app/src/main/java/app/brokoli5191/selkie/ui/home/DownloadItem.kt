@@ -1,5 +1,6 @@
 package app.brokoli5191.selkie.ui.home
 
+import androidx.annotation.DrawableRes
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibilityScope
 import androidx.compose.animation.SharedTransitionLayout
@@ -28,8 +29,11 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
@@ -43,6 +47,7 @@ import app.brokoli5191.selkie.errors.Remedy
 import app.brokoli5191.selkie.service.label
 import app.brokoli5191.selkie.service.text
 import app.brokoli5191.selkie.service.title
+import app.brokoli5191.selkie.ui.component.DoneMark
 import app.brokoli5191.selkie.ui.component.DownloadProgress
 import app.brokoli5191.selkie.ui.component.IconAction
 import app.brokoli5191.selkie.ui.component.InlineButton
@@ -51,11 +56,17 @@ import app.brokoli5191.selkie.ui.component.MediaRow
 import app.brokoli5191.selkie.ui.component.MediaTitle
 import app.brokoli5191.selkie.ui.component.NoticeKind
 import app.brokoli5191.selkie.ui.component.PictureGap
+import app.brokoli5191.selkie.ui.component.RollingNumber
+import app.brokoli5191.selkie.ui.component.SealProgress
 import app.brokoli5191.selkie.ui.component.SmallPicture
 import app.brokoli5191.selkie.ui.component.StopAction
 import app.brokoli5191.selkie.ui.component.animatedShape
+import app.brokoli5191.selkie.ui.component.canBeStopped
 import app.brokoli5191.selkie.ui.component.picture
 import app.brokoli5191.selkie.ui.component.smallPictureWidth
+import app.brokoli5191.selkie.ui.component.springy
+import app.brokoli5191.selkie.ui.component.stopIcon
+import app.brokoli5191.selkie.ui.component.stopLabel
 import app.brokoli5191.selkie.ui.details.icon
 import app.brokoli5191.selkie.ui.details.kind
 import app.brokoli5191.selkie.ui.text.lengthText
@@ -69,6 +80,7 @@ import app.brokoli5191.selkie.ui.theme.SelkieShape
 import app.brokoli5191.selkie.ui.theme.SelkieShapes
 import app.brokoli5191.selkie.ui.theme.card
 import app.brokoli5191.selkie.ui.theme.counting
+import kotlinx.coroutines.delay
 
 /** What a tap on a download in the list does. */
 interface DownloadActions {
@@ -112,9 +124,10 @@ internal fun DownloadItem(
 ) {
     val interactions = remember { MutableInteractionSource() }
     val isPressed by interactions.collectIsPressedAsState()
+    val isNews = hasJustEnded(item)
     val motion = MaterialTheme.motionScheme
     Surface(
-        modifier = modifier.fillMaxWidth(),
+        modifier = modifier.springy(interactions).fillMaxWidth(),
         shape = animatedShape(if (isPressed) SelkieShapes.CardPressed else corners),
         color = MaterialTheme.colorScheme.card,
     ) {
@@ -146,7 +159,7 @@ internal fun DownloadItem(
                     )
                 val task = (shown.item as? HomeItem.InQueue)?.task
                 if (shown.form == ItemForm.Row || task == null) {
-                    RestingDownload(shown.item, shown.isFileGone, actions, picture)
+                    RestingDownload(shown.item, shown.isFileGone, isNews, actions, picture)
                 } else {
                     RunningDownload(
                         task = task,
@@ -162,6 +175,32 @@ internal fun DownloadItem(
 }
 
 private data class Shown(val item: HomeItem, val form: ItemForm, val isFileGone: Boolean)
+
+/** True for a moment after a download has ended well while it was in view. */
+@Composable
+private fun hasJustEnded(item: HomeItem): Boolean {
+    val isDone = item.isDone
+    var wasDone by remember { mutableStateOf(isDone) }
+    var isNews by remember { mutableStateOf(false) }
+    LaunchedEffect(isDone) {
+        if (isDone && !wasDone) {
+            // First it goes to its new place.
+            delay(300)
+            isNews = true
+            delay(2_500)
+        }
+        isNews = false
+        wasDone = isDone
+    }
+    return isNews
+}
+
+private val HomeItem.isDone: Boolean
+    get() =
+        when (this) {
+            is HomeItem.InQueue -> task.state is TaskState.Completed
+            is HomeItem.InHistory -> true
+        }
 
 @Composable
 private fun Modifier.movingPicture(
@@ -185,6 +224,7 @@ private fun Modifier.movingPicture(
 private fun RestingDownload(
     item: HomeItem,
     isFileGone: Boolean,
+    isNews: Boolean,
     actions: DownloadActions,
     picture: Modifier,
 ) {
@@ -194,6 +234,7 @@ private fun RestingDownload(
         type = item.types.firstOrNull(),
         trailing = { ItemAction(item, actions) },
         pictureModifier = picture,
+        overlay = { DoneMark(isNews) },
     ) {
         Status(item, isFileGone)
         if (item is HomeItem.InQueue) Suggestion(item.task, actions)
@@ -252,32 +293,41 @@ private fun Status(item: HomeItem, isFileGone: Boolean) {
 @Composable
 private fun ItemAction(item: HomeItem, actions: DownloadActions) {
     val task = (item as? HomeItem.InQueue)?.task
-    val state = task?.state
+    val step = nextStep(item, task, actions)
+    // It stays the same button, so its icon can turn into the next one.
+    IconAction(step.icon, step.label, step.onClick, enabled = step.isPossible)
+}
+
+private class NextStep(
+    @param:DrawableRes val icon: Int,
+    val label: String,
+    val isPossible: Boolean = true,
+    val onClick: () -> Unit,
+)
+
+@Composable
+private fun nextStep(item: HomeItem, task: Task?, actions: DownloadActions): NextStep =
     when {
         task?.wantsRetry == true ->
-            IconAction(
-                R.drawable.ic_refresh,
-                stringResource(R.string.retry),
-                { actions.restart(task) },
-            )
+            NextStep(R.drawable.ic_refresh, stringResource(R.string.retry)) {
+                actions.restart(task)
+            }
 
-        state is TaskState.Canceled ->
-            IconAction(
-                R.drawable.ic_download,
-                stringResource(R.string.resume),
-                { actions.restart(task) },
-            )
+        task?.state is TaskState.Canceled ->
+            NextStep(R.drawable.ic_download, stringResource(R.string.resume)) {
+                actions.restart(task)
+            }
 
-        state?.isActive == true -> StopAction(task, { actions.cancel(task) })
+        task?.state?.isActive == true ->
+            NextStep(task.stopIcon, stringResource(task.stopLabel), task.canBeStopped) {
+                actions.cancel(task)
+            }
 
         else ->
-            IconAction(
-                R.drawable.ic_more_vert,
-                stringResource(R.string.more_about, item.title),
-                { actions.showDetails(item) },
-            )
+            NextStep(R.drawable.ic_more_vert, stringResource(R.string.more_about, item.title)) {
+                actions.showDetails(item)
+            }
     }
-}
 
 /** Whether the next step is another attempt, at once or after something was done elsewhere. */
 private val Task.wantsRetry: Boolean
@@ -345,7 +395,7 @@ private fun RunningDownload(
 private fun RunningStatus(task: Task, isLarge: Boolean, progress: () -> Progress?) {
     val current = remember(task.state) { LastProgress() }.update(progress())
     val fraction = current?.fraction
-    val stage = current?.stage?.text
+    val stage = current?.text
     val recorded = current?.secondsRecorded?.let(::lengthText)
     val number = recorded ?: fraction?.let { percentText(it) }
     FlowRow(
@@ -355,12 +405,11 @@ private fun RunningStatus(task: Task, isLarge: Boolean, progress: () -> Progress
     ) {
         if (number != null && stage == null) {
             val typography = MaterialTheme.typography
-            Text(
+            RollingNumber(
                 text = number,
                 // Of several numbers, none is more important than the others.
                 style =
-                    if (isLarge) typography.displaySmallEmphasized.counting()
-                    else typography.headlineSmall.counting(),
+                    if (isLarge) typography.displaySmallEmphasized else typography.headlineSmall,
             )
         } else {
             Text(
@@ -380,12 +429,17 @@ private fun RunningStatus(task: Task, isLarge: Boolean, progress: () -> Progress
             current?.secondsLeft?.let { timeLeftText(it) }?.let { Fact(it) }
         }
     }
-    DownloadProgress(
-        fraction = fraction,
-        isRunning = true,
-        modifier = Modifier.padding(top = 10.dp),
-        isFinishing = current?.stage == Progress.Stage.Processing,
-    )
+    val isFinishing = current?.isFinishing == true
+    if (isLarge) {
+        SealProgress(fraction, isFinishing = isFinishing)
+    } else {
+        DownloadProgress(
+            fraction = fraction,
+            isRunning = true,
+            modifier = Modifier.padding(top = 10.dp),
+            isFinishing = isFinishing,
+        )
+    }
 }
 
 /** Between two states there can be a moment without any progress, and nothing shall flicker. */

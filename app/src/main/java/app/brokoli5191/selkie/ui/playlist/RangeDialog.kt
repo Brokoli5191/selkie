@@ -28,8 +28,8 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import app.brokoli5191.selkie.R
 import app.brokoli5191.selkie.ui.component.CardDialog
-import app.brokoli5191.selkie.ui.component.DialogButton
 import app.brokoli5191.selkie.ui.component.DialogCheck
+import app.brokoli5191.selkie.ui.component.PairedAction
 import app.brokoli5191.selkie.ui.component.TextInput
 import app.brokoli5191.selkie.ui.theme.counting
 
@@ -64,15 +64,14 @@ internal fun RangeDialog(
     CardDialog(
         title = stringResource(R.string.playlist_range),
         onDismiss = onDismiss,
-        confirm = {
-            DialogButton(
+        confirm =
+            PairedAction(
                 text =
                     if (range.isEmpty()) stringResource(R.string.playlist_select_videos)
                     else pluralStringResource(R.plurals.playlist_select, range.size, range.size),
                 onClick = ::confirm,
                 isEnabled = range.isNotEmpty(),
-            )
-        },
+            ),
     ) {
         val count = videos.all.size
         val tooLarge = pluralStringResource(R.plurals.playlist_only_has, count, count)

@@ -180,7 +180,7 @@ class DownloadNotificationsTest {
         val offline = TaskState.WaitingForNetwork(TaskState.Reason.Offline)
         val mobile = TaskState.WaitingForNetwork(TaskState.Reason.MobileData)
 
-        assertEquals("Waiting for network", ongoing(video(state = offline)).title)
+        assertEquals("Waiting for internet", ongoing(video(state = offline)).title)
         assertEquals("Waiting for Wi-Fi", ongoing(video(state = mobile)).title)
         assertEquals("Waiting", ongoing(video()).title)
     }
@@ -402,7 +402,7 @@ class DownloadNotificationsTest {
         assertEquals(listOf("Stop recording"), ongoing(recording).buttons())
         assertEquals("Waiting for the stream", ongoing(recording, progress = waiting).text)
         assertEquals(listOf("Stop recording"), ongoing(recording, progress = waiting).buttons())
-        assertEquals("Processing", ongoing(saving).text)
+        assertEquals("Almost done", ongoing(saving).text)
         assertEquals(emptyList<String>(), ongoing(saving).buttons())
     }
 
@@ -434,7 +434,16 @@ class DownloadNotificationsTest {
         assertEquals("Downloading", ongoing(downloading).text)
         assertEquals("Updating yt-dlp", ongoing(video("Otters", updating)).text)
         val processing = ongoing(downloading, progress = mapOf(downloading.id to merging))
-        assertEquals("Processing", processing.text)
+        assertEquals("Almost done", processing.text)
+    }
+
+    @Test
+    fun `a post is not almost done after its first video`() {
+        val between = Progress(Progress.Stage.Processing, fraction = 0.5f)
+
+        val post = ongoing(downloading, progress = mapOf(downloading.id to between))
+
+        assertEquals("50%", post.text)
     }
 
     // After 50 notifications Android ignores all others, also the one of the service.

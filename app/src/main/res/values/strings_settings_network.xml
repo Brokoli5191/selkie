@@ -36,5 +36,5 @@
     <string name="proxy_problem_login" formatted="false">In the login, write %2F for /, %3F for ? and %23 for #</string>
     <string name="network_ipv4">Only IPv4</string>
     <string name="network_ipv4_desc">Can help if a website does not answer or blocks you</string>
-    <string name="network_cookies_desc">For websites that require a login</string>
+    <string name="network_cookies_desc">For websites that require an account</string>
 </resources>

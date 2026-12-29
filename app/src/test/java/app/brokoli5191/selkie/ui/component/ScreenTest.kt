@@ -17,10 +17,12 @@ import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalInputModeManager
 import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.assertTextEquals
+import androidx.compose.ui.test.click
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.hasScrollToIndexAction
 import androidx.compose.ui.test.hasSetTextAction
@@ -33,6 +35,7 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performKeyInput
 import androidx.compose.ui.test.performScrollToNode
+import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.pressKey
 import androidx.compose.ui.test.requestFocus
@@ -50,6 +53,7 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
 
 @RunWith(RobolectricTestRunner::class)
 class ScreenTest {
@@ -62,6 +66,7 @@ class ScreenTest {
         action: String? = null,
         onBack: (() -> Unit)? = {},
         direction: LayoutDirection = LayoutDirection.Ltr,
+        dock: String? = null,
         rows: LazyListScope.() -> Unit = {
             group { rows((1..30).toList(), key = { it }) { ActionRow("Row $it", {}) } }
         },
@@ -75,6 +80,7 @@ class ScreenTest {
                         onBack = onBack,
                         actions = { TextButton({}) { Text("In the bar") } },
                         mainAction = action?.let { { MainButton(it, onClick = {}) } },
+                        dock = dock?.let { { MainButton(it, onClick = {}) } },
                         content = rows,
                     )
                 }
@@ -115,6 +121,48 @@ class ScreenTest {
         val row = compose.onNodeWithText("Row 30").getUnclippedBoundsInRoot()
         assertTrue("This needs a button with several lines", button.bottom - button.top > 120.dp)
         assertTrue("$row lies behind $button", row.bottom <= button.top)
+    }
+
+    @Test
+    fun `the last row stands above a dock`() {
+        show(fontScale = 2f, dock = "Light all of them")
+
+        scrollToTheEnd()
+
+        val button = compose.onNodeWithText("Light all of them").getUnclippedBoundsInRoot()
+        val row = compose.onNodeWithText("Row 30").getUnclippedBoundsInRoot()
+        assertTrue("$row lies behind $button", row.bottom <= button.top)
+    }
+
+    @Test
+    fun `nobody can tap a row behind the dock`() {
+        val taps = mutableListOf<Int>()
+        show(dock = "Light all of them") {
+            group { rows((1..30).toList(), key = { it }) { ActionRow("Row $it", { taps += it }) } }
+        }
+        val button = compose.onNodeWithText("Light all of them").getUnclippedBoundsInRoot()
+
+        compose.onRoot().performTouchInput {
+            click(Offset(center.x, button.top.toPx() - 6.dp.toPx()))
+            click(Offset(center.x, button.bottom.toPx() + 6.dp.toPx()))
+        }
+        assertEquals(emptyList<Int>(), taps)
+
+        compose.onRoot().performTouchInput {
+            click(Offset(center.x, button.top.toPx() - 40.dp.toPx()))
+        }
+        assertEquals(1, taps.size)
+    }
+
+    @Test
+    @Config(qualifiers = "w780dp-h360dp-land")
+    fun `a dock leaves a low window to the list`() {
+        show(dock = "Light all of them")
+        compose.onNodeWithText("Light all of them").assertDoesNotExist()
+
+        compose.onNode(hasScrollToIndexAction()).performScrollToNode(hasText("Light all of them"))
+
+        compose.onNodeWithText("Light all of them").assertIsDisplayed()
     }
 
     @Test
@@ -244,26 +292,61 @@ class ScreenTest {
         assertEquals(barHeight / 2, titleBounds().center.y, 1f)
     }
 
+    // A screen reader goes on step by step, and a field makes room for the keyboard.
     @Test
-    fun `whoever has pulled a short list to its end can read it`() {
-        // Only the last line does not fit on the screen.
-        show {
-            item {
-                Column(Modifier.fillParentMaxHeight(0.92f)) {
-                    Spacer(Modifier.weight(1f))
-                    Text("The end")
-                }
+    fun `a list stays where something other than a finger has scrolled it to`() {
+        show()
+        pull(20.dp)
+        letGo()
+        val large = titleBounds()
+
+        val distance = with(compose.density) { 40.dp.toPx() }
+        compose.onNode(hasScrollToIndexAction()).performSemanticsAction(
+            SemanticsActions.ScrollBy,
+        ) { scrollBy ->
+            assertTrue(scrollBy(0f, distance))
+        }
+        compose.waitForIdle()
+
+        val between = titleBounds()
+        assertTrue("$between", between.top < large.top && between.center.y > barHeight / 2)
+    }
+
+    /** @param height of everything below the title, compared with the window */
+    private fun showOneItem(height: Float) = show {
+        item {
+            Column(Modifier.fillParentMaxHeight(height)) {
+                Spacer(Modifier.weight(1f))
+                Text("The end")
             }
         }
-        val end = compose.onNodeWithText("The end")
-        val start = end.getUnclippedBoundsInRoot()
+    }
+
+    @Test
+    fun `a list that is only a little too long takes the title all the way`() {
+        // Only the last line does not fit on the screen.
+        showOneItem(0.92f)
 
         pull(200.dp)
         letGo()
 
-        val distance = start.top - end.getUnclippedBoundsInRoot().top
-        assertTrue("This needs a list that hardly moves, not $distance", distance in 8.dp..36.dp)
-        assertTrue("$distance", titleBounds().center.y > barHeight / 2 + 1)
+        assertEquals(barHeight / 2, titleBounds().center.y, 1f)
+        compose.onNodeWithText("The end").assertIsDisplayed()
+
+        pull((-200).dp)
+        letGo()
+        assertTrue("${titleBounds()}", titleBounds().top > barHeight)
+    }
+
+    @Test
+    fun `a list that fits does not move`() {
+        showOneItem(0.6f)
+        val large = titleBounds()
+
+        pull(200.dp)
+        letGo()
+
+        assertEquals(large, titleBounds())
     }
 
     @Test

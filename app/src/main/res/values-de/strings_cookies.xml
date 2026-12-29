@@ -39,7 +39,6 @@
     </plurals>
 
     <!-- The built-in browser -->
-    <string name="cookies_done">Fertig</string>
     <string name="cookies_reload">Neu laden</string>
     <string name="cookies_connection_secure">Sichere Verbindung</string>
     <string name="cookies_connection_not_secure">Keine sichere Verbindung</string>
@@ -52,7 +51,8 @@
     <string name="cookies_no_browser">Zum Anmelden musst du „Android System WebView“ installieren oder aktivieren.</string>
     <string name="cookies_other_app_title">In einer anderen App öffnen?</string>
     <string name="cookies_other_app_text">Wenn du dich dort anmeldest, hat Selkie nichts davon.</string>
-    <string name="cookies_saved_and_on">Cookies gespeichert und eingeschaltet</string>
-    <string name="cookies_saved">Cookies gespeichert</string>
-    <string name="cookies_none_saved">Die Website hat keine Cookies gesetzt</string>
+    <string name="cookies_saved_and_on">Downloads laufen jetzt über dein Konto</string>
+    <string name="cookies_saved">Login gespeichert</string>
+    <string name="cookies_none_saved">Kein Login gefunden</string>
+    <string name="cookies_done">Fertig</string>
 </resources>

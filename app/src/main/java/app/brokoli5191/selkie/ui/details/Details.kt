@@ -45,10 +45,10 @@ import app.brokoli5191.selkie.service.title
 import app.brokoli5191.selkie.storage.SavedFiles
 import app.brokoli5191.selkie.ui.component.ActionRow
 import app.brokoli5191.selkie.ui.component.CardDialog
-import app.brokoli5191.selkie.ui.component.DialogButton
 import app.brokoli5191.selkie.ui.component.DialogCheck
 import app.brokoli5191.selkie.ui.component.MediaPreview
 import app.brokoli5191.selkie.ui.component.Notice
+import app.brokoli5191.selkie.ui.component.PairedAction
 import app.brokoli5191.selkie.ui.component.QuietButton
 import app.brokoli5191.selkie.ui.component.RowGroup
 import app.brokoli5191.selkie.ui.component.RowGroupScope
@@ -388,8 +388,8 @@ fun RemoveDialog(
                 else -> pluralStringResource(R.plurals.remove_downloads, count, count)
             },
         onDismiss = onDismiss,
-        confirm = {
-            DialogButton(
+        confirm =
+            PairedAction(
                 text =
                     stringResource(
                         if (withFiles || losesRecording) R.string.delete else R.string.remove,
@@ -398,9 +398,8 @@ fun RemoveDialog(
                     onDismiss()
                     onConfirm(withFiles)
                 },
-                color = MaterialTheme.colorScheme.error,
-            )
-        },
+                isDestructive = true,
+            ),
     ) {
         Column(Modifier.verticalScroll(rememberScrollState())) {
             if (fileCount > 0) {

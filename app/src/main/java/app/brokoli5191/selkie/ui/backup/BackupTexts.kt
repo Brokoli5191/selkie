@@ -1,6 +1,7 @@
 package app.brokoli5191.selkie.ui.backup
 
 import android.text.format.DateUtils
+import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.ReadOnlyComposable
@@ -10,6 +11,7 @@ import androidx.compose.ui.res.stringResource
 import app.brokoli5191.selkie.R
 import app.brokoli5191.selkie.backup.BackupPart
 import app.brokoli5191.selkie.backup.BackupSummary
+import app.brokoli5191.selkie.ui.component.Tint
 
 @get:StringRes
 internal val BackupPart.title: Int
@@ -21,6 +23,20 @@ internal val BackupPart.title: Int
             BackupPart.History -> R.string.backup_history
             BackupPart.Logins -> R.string.backup_logins
         }
+
+@get:DrawableRes
+internal val BackupPart.icon: Int
+    get() =
+        when (this) {
+            BackupPart.Settings -> R.drawable.ic_settings
+            BackupPart.Commands -> R.drawable.ic_terminal
+            BackupPart.Links -> R.drawable.ic_bookmark
+            BackupPart.History -> R.drawable.ic_history
+            BackupPart.Logins -> R.drawable.ic_login
+        }
+
+internal val BackupPart.tint: Tint
+    get() = Tint.entries[ordinal % Tint.entries.size]
 
 /** How much there is of a part, or null if there is nothing to count. */
 @Composable

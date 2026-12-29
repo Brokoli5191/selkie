@@ -6,12 +6,12 @@
     <string name="format_mkv">Als MKV speichern</string>
     <string name="format_mkv_desc">Geht mit jedem Format, läuft aber nicht auf jedem Gerät</string>
     <string name="format_mkv_because_of_subtitles">Für Untertitel im Video nötig</string>
-    <string name="format_preview_picture">Vorschaubild einbetten</string>
+    <string name="format_preview_picture">Vorschaubild als Cover</string>
     <string name="format_preview_picture_desc">Manche Galerie-Apps zeigen es an</string>
-    <string name="format_song_details">Angaben zum Song</string>
+    <string name="format_song_details">Infos zum Song</string>
     <string name="format_song_details_desc">Titel, Interpret und Cover</string>
     <string name="format_square_covers">Quadratische Cover</string>
-    <string name="format_square_covers_off">Geht nur mit den Angaben zum Song</string>
+    <string name="format_square_covers_off">Geht nur mit den Infos zum Song</string>
     <string name="format_own_sorting_desc">Sagt yt-dlp, welche Formate es bevorzugen soll</string>
     <string name="format_own_sorting_decides">Das entscheidet deine eigene Sortierung</string>
     <string name="format_sorting_order">Reihenfolge</string>
@@ -30,7 +30,7 @@
     <string name="subtitles_automatic">Automatische Untertitel</string>
     <string name="subtitles_automatic_desc">Aus der Spracherkennung, wenn nötig übersetzt</string>
     <string name="subtitles_translated">Übersetzte Untertitel</string>
-    <string name="subtitles_translated_desc">YouTube übersetzt auch Untertitel, die Menschen geschrieben haben</string>
+    <string name="subtitles_translated_desc">Von Menschen geschrieben, von YouTube übersetzt</string>
     <string name="subtitles_translated_off">Geht nur mit automatischen Untertiteln</string>
     <string name="subtitles_translated_question">Übersetzte Untertitel einschalten?</string>
     <string name="subtitles_translated_warning">Ein Video hat oft Dutzende davon. Bei zu vielen kann dich YouTube eine Zeit lang sperren.</string>

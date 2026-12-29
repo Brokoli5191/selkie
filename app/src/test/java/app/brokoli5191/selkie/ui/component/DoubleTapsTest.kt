@@ -323,7 +323,7 @@ class DoubleTapsTest {
                 CardDialog(
                     title = "Dialog",
                     onDismiss = { isOpen = false },
-                    confirm = { DialogButton("Save", onClick = { isOpen = false }) },
+                    confirm = PairedAction("Save", onClick = { isOpen = false }),
                 ) {
                     Text("Content")
                 }

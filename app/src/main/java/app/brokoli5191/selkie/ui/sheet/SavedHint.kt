@@ -22,7 +22,7 @@ import app.brokoli5191.selkie.R
 import app.brokoli5191.selkie.ui.component.ActionRow
 import app.brokoli5191.selkie.ui.component.Arrival
 import app.brokoli5191.selkie.ui.component.CardDialog
-import app.brokoli5191.selkie.ui.component.DialogButton
+import app.brokoli5191.selkie.ui.component.PairedAction
 import app.brokoli5191.selkie.ui.component.RowGroup
 import app.brokoli5191.selkie.ui.component.rememberOtherApps
 
@@ -97,7 +97,7 @@ internal fun SheetMessage(messages: SnackbarHostState) {
         CardDialog(
             title = stringResource(R.string.folder_allow_all_files),
             onDismiss = message::dismiss,
-            confirm = { DialogButton(action, message::performAction) },
+            confirm = PairedAction(action, onClick = message::performAction),
         ) {
             Text(text, Modifier.verticalScroll(rememberScrollState()))
         }

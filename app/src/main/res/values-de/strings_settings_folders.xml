@@ -29,7 +29,7 @@
     <string name="folder_closed_for_subtitles">Android erlaubt Untertitel nur in Download und Documents.</string>
     <string name="folder_missing">Die SD-Karte mit diesem Ordner fehlt.</string>
     <string name="folder_unwritable">Android lässt dort keine Dateien zu.</string>
-    <string name="folder_without_path">Öffne im Menü der Dateiauswahl zuerst dein Handy oder die SD-Karte und wähl den Ordner dort aus.</string>
+    <string name="folder_without_path">Tipp beim Auswählen zuerst oben auf das Menü, dann auf dein Handy oder die SD-Karte.</string>
     <string name="folder_choose_another">Anderen Ordner wählen</string>
     <string name="folder_allow_all_files">Zugriff auf alle Dateien erlauben</string>
     <string name="folder_sd_card_problem">Selkie kann die SD-Karte nicht verwenden</string>

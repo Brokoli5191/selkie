@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="add_link">Link</string>
-    <string name="home_empty">Teile in einer anderen App einen Link mit Selkie oder füg hier einen ein.</string>
+    <string name="home_empty">Teile einen Link aus einer anderen App mit Selkie oder füg ihn hier ein.</string>
     <string name="nothing_matches">Zu diesem Filter passt nichts.</string>
     <string name="all_downloads">Alle Downloads</string>
     <string name="filter_active">Aktiv</string>
@@ -20,7 +20,7 @@
     <string name="state_canceled_at">Abgebrochen bei %s</string>
     <string name="state_interrupted_at">Unterbrochen bei %s</string>
     <string name="time_left">noch %s</string>
-    <string name="file_deleted">Datei nicht gefunden</string>
+    <string name="file_deleted">Datei ist weg</string>
 
     <string name="more_about">Mehr zu %s</string>
     <string name="open">Öffnen</string>

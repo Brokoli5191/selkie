@@ -94,7 +94,9 @@ fun PlaylistScreen(
             )
         }
         if (videos.all.isEmpty()) {
-            item(key = "empty") { EmptyState(stringResource(R.string.playlist_empty)) }
+            item(key = "empty") {
+                EmptyState(R.drawable.ic_playlist_play, stringResource(R.string.playlist_empty))
+            }
             return@Screen
         }
         if (videos.all.size > MOST_WITHOUT_SEARCH) {
@@ -105,7 +107,11 @@ fun PlaylistScreen(
         val positions = PlaylistVideos.positionsOf(found)
         if (found.isEmpty()) {
             item(key = "nothing") {
-                EmptyState(stringResource(R.string.nothing_found), animatedItem())
+                EmptyState(
+                    R.drawable.ic_search,
+                    stringResource(R.string.nothing_found),
+                    animatedItem(),
+                )
             }
         } else {
             group {
@@ -119,6 +125,7 @@ fun PlaylistScreen(
                         chosen = positions.count { it in current },
                         count = positions.size,
                         onToggle = { change { it.toggleAll(positions) } },
+                        icon = R.drawable.ic_select_all,
                     )
                 }
                 if (!isSearching && newOnes != null) {
@@ -126,6 +133,7 @@ fun PlaylistScreen(
                         ActionRow(
                             title = stringResource(R.string.playlist_select_new),
                             onClick = { change { newOnes } },
+                            icon = R.drawable.ic_auto_awesome,
                         )
                     }
                 }
@@ -134,6 +142,7 @@ fun PlaylistScreen(
                         ActionRow(
                             title = stringResource(R.string.playlist_range),
                             onClick = { isRangeOpen = true },
+                            icon = R.drawable.ic_tune,
                         )
                     }
                 }

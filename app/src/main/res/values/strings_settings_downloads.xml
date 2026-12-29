@@ -5,13 +5,13 @@
     <!-- What Selkie does with a link from another app -->
     <string name="share_behavior">When you share a link</string>
     <string name="share_ask">Ask first</string>
-    <string name="share_at_once">Download at once</string>
+    <string name="share_at_once">Start right away</string>
     <string name="look_up_first">Show title and picture before the download</string>
 
     <string name="while_downloading">While downloads run</string>
     <string name="downloads_notifications">Notifications</string>
     <string name="downloads_notifications_desc">When a download finishes or fails</string>
-    <string name="work_in_background">Work in the background</string>
+    <string name="work_in_background">Download in the background</string>
     <string name="work_in_background_limited">Android may stop long downloads to save power</string>
 
     <string name="downloads_extras">Extras</string>
@@ -19,7 +19,7 @@
     <string name="sponsorblock_explained">Cuts advertisements out of YouTube videos</string>
     <string name="sponsor_categories">What is cut out</string>
     <string name="sponsor_everything">Everything</string>
-    <!-- %s is one of the kinds below, for example "Digressions" -->
+    <!-- %s is one of the kinds below, for example "Off-topic parts and jokes" -->
     <string name="sponsor_everything_but">Everything except “%s”</string>
 
     <!-- Kinds of parts in a video that SponsorBlock can cut out -->
@@ -31,13 +31,13 @@
     <string name="sponsor_preview">Previews and recaps</string>
     <string name="sponsor_hook">Greetings and goodbyes</string>
     <string name="sponsor_no_music">Talk in music videos</string>
-    <string name="sponsor_filler">Digressions and jokes</string>
+    <string name="sponsor_filler">Off-topic parts and jokes</string>
     <string name="sponsor_filler_desc">This often cuts out a lot</string>
 
-    <string name="what_selkie_remembers">History and archive</string>
+    <string name="what_selkie_remembers">What Selkie remembers</string>
     <string name="incognito_desc">Keeps downloads out of the history and the archive</string>
-    <string name="nothing_twice">Download nothing twice</string>
-    <string name="nothing_twice_desc">Remembers videos and songs and skips them next time, even if you have deleted the file</string>
+    <string name="nothing_twice">Never download twice</string>
+    <string name="nothing_twice_desc">Remembers videos and songs and skips them next time, even if you deleted them</string>
     <string name="nothing_twice_incognito">Not possible while Incognito is on</string>
     <string name="archive_title">Download archive</string>
 
@@ -46,7 +46,7 @@
         <item quantity="one">%,d entry</item>
         <item quantity="other">%,d entries</item>
     </plurals>
-    <string name="archive_empty">While “Download nothing twice” is on, finished videos and songs end up here.</string>
+    <string name="archive_empty">While “Never download twice” is on, Selkie lists finished videos and songs here.</string>
     <plurals name="archive_imported">
         <item quantity="one">%,d entry added</item>
         <item quantity="other">%,d entries added</item>

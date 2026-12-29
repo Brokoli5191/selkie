@@ -1,6 +1,7 @@
 package app.brokoli5191.selkie.ui.component
 
 import androidx.compose.animation.rememberSplineBasedDecay
+import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.FlingBehavior
 import androidx.compose.foundation.gestures.ScrollableDefaults
 import androidx.compose.foundation.layout.Box
@@ -9,13 +10,17 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.calculateEndPadding
 import androidx.compose.foundation.layout.calculateStartPadding
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.ime
+import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.LazyListState
@@ -26,13 +31,16 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
@@ -53,6 +61,8 @@ import app.brokoli5191.selkie.ui.theme.screen
  *
  * @param subtitle one short sentence below the title
  * @param mainAction the one thing to do here, usually a [MainButton]
+ * @param dock what to do with all of this, below the list and as wide as that. Where a window is
+ *   low, it is the last thing in the list.
  * @param navigation something else than the arrow of [onBack], for example to end a selection
  * @param bar takes the place of the title in both sizes, for example a field to search in
  */
@@ -64,6 +74,7 @@ fun Screen(
     subtitle: String? = null,
     actions: @Composable RowScope.() -> Unit = {},
     mainAction: (@Composable () -> Unit)? = null,
+    dock: (@Composable () -> Unit)? = null,
     snackbars: SnackbarHostState? = null,
     listState: LazyListState = rememberLazyListState(),
     navigation: @Composable () -> Unit = { if (onBack != null) BackAction(onBack) },
@@ -73,11 +84,20 @@ fun Screen(
 ) {
     val isAtTop = onBack == null && bar == null
     val way = remember(listState, isAtTop) { TitleWay(listState, isInBar = isAtTop) }
+    val isReadingOn by
+        remember(listState) {
+            derivedStateOf { listState.lastScrolledForward && listState.canScrollBackward }
+        }
+    val isLow = isLow
     ScreenFrame(
         title = title,
         modifier = modifier,
         onBack = onBack,
-        mainAction = mainAction,
+        dock = dock.takeUnless { isLow },
+        mainAction =
+            mainAction?.let { action ->
+                { CompositionLocalProvider(LocalStepsAside provides isReadingOn, content = action) }
+            },
         snackbars = snackbars,
         mainActionPosition = mainActionPosition,
         bar = bar ?: { TitleBar(title, navigation, actions, way) },
@@ -91,7 +111,8 @@ fun Screen(
             LazyColumn(
                 modifier =
                     Modifier.fillMaxSize()
-                        .padding(top = if (isAtTop) 0.dp else top, bottom = keyboard),
+                        .padding(top = if (isAtTop) 0.dp else top, bottom = keyboard)
+                        .then(way.touches),
                 state = listState,
                 contentPadding = padding.forList(if (isAtTop) top - BarHeight else 0.dp, bottom),
                 flingBehavior =
@@ -102,6 +123,12 @@ fun Screen(
                         item(key = Title, contentType = Title) { BelowTitle(way, subtitle) }
                     }
                     content()
+                    if (dock != null && isLow) item(key = Dock, contentType = Dock) { dock() }
+                    if (bar == null) {
+                        item(key = TitleWay.RoomAtEnd, contentType = TitleWay.RoomAtEnd) {
+                            Space(height = { way.roomAtEnd })
+                        }
+                    }
                 }
             }
         }
@@ -111,13 +138,8 @@ fun Screen(
 /** Leaves the space free where the bar draws the large title. */
 @Composable
 private fun BelowTitle(way: TitleWay, subtitle: String?) {
-    Column(Modifier.padding(bottom = TitleGap)) {
-        Spacer(
-            Modifier.layout { measurable, constraints ->
-                val space = measurable.measure(constraints.copy(minHeight = 0))
-                layout(space.width, way.room) {}
-            },
-        )
+    Column(Modifier.onSizeChanged { way.firstRow = it.height }.padding(bottom = TitleGap)) {
+        Space(height = { way.room })
         if (subtitle != null) {
             Text(
                 text = subtitle,
@@ -133,6 +155,16 @@ private fun BelowTitle(way: TitleWay, subtitle: String?) {
     }
 }
 
+/** @param height in pixels */
+@Composable
+private fun Space(height: () -> Int) =
+    Spacer(
+        Modifier.layout { measurable, constraints ->
+            val space = measurable.measure(constraints.copy(minHeight = 0))
+            layout(space.width, height()) {}
+        },
+    )
+
 /** What a list does when the finger lets go of it. */
 @Composable
 private fun titleFling(way: TitleWay): FlingBehavior {
@@ -142,6 +174,7 @@ private fun titleFling(way: TitleWay): FlingBehavior {
     if (!way.isInBar) {
         LaunchedEffect(way, motion) { way.swingOnArrival(motion.fastSpatialSpec(), limit) }
     }
+    LaunchedEffect(way, motion) { way.settleAfterTouch(motion.defaultSpatialSpec()) }
     val decay = rememberSplineBasedDecay<Float>()
     return remember(way, decay, motion) { TitleFling(way, decay, motion.defaultSpatialSpec()) }
 }
@@ -150,8 +183,9 @@ private fun titleFling(way: TitleWay): FlingBehavior {
  * The bar at the top, the main action and the messages of a screen, around a content that is not
  * just a list.
  *
- * The padding for the content leaves the space free that the main action takes.
+ * The padding for the content leaves the space free that the main action or the dock takes.
  *
+ * @param dock what to do with all of this, from edge to edge below the content
  * @param navigation something else than the arrow of [onBack]
  * @param bar takes the place of the usual one and keeps clear of the edges of the window itself
  */
@@ -162,6 +196,7 @@ fun ScreenFrame(
     onBack: (() -> Unit)? = null,
     actions: @Composable RowScope.() -> Unit = {},
     mainAction: (@Composable () -> Unit)? = null,
+    dock: (@Composable () -> Unit)? = null,
     snackbars: SnackbarHostState? = null,
     navigation: @Composable () -> Unit = { if (onBack != null) BackAction(onBack) },
     mainActionPosition: FabPosition = FabPosition.End,
@@ -173,6 +208,7 @@ fun ScreenFrame(
     Scaffold(
         modifier = modifier,
         topBar = bar ?: { TitleBar(title, navigation, actions) },
+        bottomBar = { if (dock != null) Dock(dock) },
         floatingActionButton = {
             if (mainAction != null) {
                 // One that is as wide as the window would start outside of it.
@@ -194,6 +230,22 @@ fun ScreenFrame(
         contentWindowInsets = WindowInsets.safeDrawing,
     ) { padding ->
         content(if (mainAction == null) padding else padding.above(MainMargin + mainActionHeight))
+    }
+}
+
+/** Nothing can be seen through it, and nobody can tap a row that is hidden behind it. */
+@Composable
+private fun Dock(content: @Composable () -> Unit) {
+    val sides = WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom
+    Box(
+        Modifier.fillMaxWidth()
+            .background(MaterialTheme.colorScheme.screen)
+            .pointerInput(Unit) {}
+            .windowInsetsPadding(WindowInsets.safeDrawing.only(sides))
+            .padding(horizontal = contentMargin())
+            .padding(top = 12.dp, bottom = 16.dp),
+    ) {
+        content()
     }
 }
 
@@ -223,6 +275,7 @@ fun EndSelectionAction(onEnd: () -> Unit) {
 }
 
 private const val Title = "title"
+private const val Dock = "dock"
 
 /** Keeps rows readable on a wide screen, while the list still scrolls from edge to edge. */
 @Composable

@@ -25,9 +25,9 @@ import androidx.compose.ui.unit.dp
 import app.brokoli5191.selkie.R
 import app.brokoli5191.selkie.ui.component.ActionRow
 import app.brokoli5191.selkie.ui.component.CardDialog
-import app.brokoli5191.selkie.ui.component.DialogButton
 import app.brokoli5191.selkie.ui.component.DialogCheck
 import app.brokoli5191.selkie.ui.component.FilterToggle
+import app.brokoli5191.selkie.ui.component.PairedAction
 import app.brokoli5191.selkie.ui.component.PlainRow
 import app.brokoli5191.selkie.ui.component.SwitchRow
 import app.brokoli5191.selkie.ui.component.TextInput
@@ -66,6 +66,7 @@ internal fun LazyListScope.subtitleRows(
                             else R.string.format_more_languages,
                         ),
                     onClick = onShowAll,
+                    icon = R.drawable.ic_translate,
                 )
             }
         }
@@ -75,6 +76,7 @@ internal fun LazyListScope.subtitleRows(
                     title = stringResource(R.string.format_remember_languages),
                     checked = draft.remembersLanguages,
                     onCheckedChange = { onChange(draft.copy(remembersLanguages = it)) },
+                    icon = R.drawable.ic_bookmark,
                 )
             }
         }
@@ -118,15 +120,14 @@ internal fun LanguageDialog(
     CardDialog(
         title = stringResource(R.string.subtitle_language),
         onDismiss = onDismiss,
-        confirm = {
-            DialogButton(
-                text = stringResource(R.string.apply),
+        confirm =
+            PairedAction(
+                text = stringResource(R.string.done),
                 onClick = {
                     onDismiss()
                     onConfirm(codes)
                 },
-            )
-        },
+            ),
     ) {
         Column {
             if (subtitles.all.size > OfferedSubtitles.IN_VIEW) {

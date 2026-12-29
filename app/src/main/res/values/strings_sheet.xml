@@ -5,7 +5,7 @@
     <string name="link">Link</string>
     <string name="links_hint">You can paste several links at once</string>
     <string name="no_link_in_text">There is no link in this text</string>
-    <string name="no_link_in_clipboard">There is no link in the clipboard</string>
+    <string name="no_link_in_clipboard">Copy a link first</string>
     <string name="remove_link">Remove this link</string>
 
     <!-- What shall become of them -->
@@ -72,8 +72,8 @@
     <!-- %s is what else counts, for example "Up to 1080p" -->
     <string name="and_plays_everywhere">%s, plays everywhere</string>
     <string name="plays_everywhere">Plays everywhere</string>
-    <string name="plays_everywhere_desc">H.264 as MP4. On YouTube at most 1080p.</string>
-    <string name="best_quality_codecs">AV1 or VP9. Old devices may not play it.</string>
+    <string name="plays_everywhere_desc">As MP4, on YouTube at most 1080p</string>
+    <string name="best_quality_desc">Old devices may not play it</string>
     <string name="maximum_resolution">Maximum resolution</string>
     <string name="highest">Highest</string>
     <string name="lowest">Lowest</string>
@@ -86,4 +86,5 @@
     <string name="converted">Takes a little longer and sounds slightly worse</string>
     <!-- For example "192 kbps" -->
     <string name="kbps">%d\u00A0kbps</string>
+    <string name="best_quality_codecs">AV1 or VP9. Old devices may not play it.</string>
 </resources>

@@ -25,7 +25,7 @@ import androidx.compose.ui.unit.dp
 import app.brokoli5191.selkie.R
 import app.brokoli5191.selkie.download.VideoClip
 import app.brokoli5191.selkie.ui.component.CardDialog
-import app.brokoli5191.selkie.ui.component.DialogButton
+import app.brokoli5191.selkie.ui.component.PairedAction
 import app.brokoli5191.selkie.ui.component.TextInput
 import app.brokoli5191.selkie.ui.text.lengthText
 import app.brokoli5191.selkie.ui.theme.counting
@@ -57,9 +57,12 @@ internal fun ClipDialog(
     CardDialog(
         title = stringResource(R.string.format_start_and_end),
         onDismiss = onDismiss,
-        confirm = {
-            DialogButton(stringResource(R.string.apply), ::confirm, isEnabled = problem == null)
-        },
+        confirm =
+            PairedAction(
+                text = stringResource(R.string.done),
+                onClick = ::confirm,
+                isEnabled = problem == null,
+            ),
     ) {
         val tooLate = stringResource(R.string.format_video_ends_at, lengthText(length))
         Column(Modifier.verticalScroll(rememberScrollState())) {

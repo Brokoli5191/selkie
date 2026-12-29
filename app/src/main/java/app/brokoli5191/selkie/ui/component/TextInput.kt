@@ -51,7 +51,7 @@ fun TextInput(
 ) {
     TextField(
         state = state,
-        modifier = modifier.fillMaxWidth(),
+        modifier = modifier.fillMaxWidth().shaking(problem != null),
         enabled = enabled,
         textStyle = textStyle,
         label = label?.let { { Text(it) } },

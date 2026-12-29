@@ -82,7 +82,7 @@ fun Notice(
                         val color = LocalContentColor.current
                         quietAction?.let {
                             if (action == null) InlineButton(it, onQuietAction, color)
-                            else DialogButton(it, onQuietAction, color = color)
+                            else PlainButton(it, onQuietAction, color = color)
                         }
                     }
                 }

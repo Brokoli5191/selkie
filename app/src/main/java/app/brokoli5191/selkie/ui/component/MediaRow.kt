@@ -27,6 +27,7 @@ import app.brokoli5191.selkie.ui.theme.hasLargeText
  * @param picture the same as for [MediaPreview]
  * @param trailing something as large as an [IconAction]
  * @param pictureModifier what the picture does apart from its size
+ * @param overlay something on top of the picture
  * @param details below the title
  */
 @Composable
@@ -37,6 +38,7 @@ fun MediaRow(
     trailing: @Composable () -> Unit,
     modifier: Modifier = Modifier,
     pictureModifier: Modifier = Modifier,
+    overlay: @Composable PictureScope.() -> Unit = {},
     details: @Composable ColumnScope.() -> Unit,
 ) {
     Row(
@@ -49,6 +51,7 @@ fun MediaRow(
             type = type,
             modifier = pictureModifier.width(smallPictureWidth()).aspectRatio(16f / 9),
             shape = SmallPicture,
+            overlay = overlay,
         )
         Column(Modifier.weight(1f).padding(horizontal = 14.dp)) {
             MediaTitle(title)

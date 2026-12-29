@@ -17,43 +17,51 @@ import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ButtonGroup
 import androidx.compose.material3.ButtonGroupScope
 import androidx.compose.material3.ButtonShapes
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import app.brokoli5191.selkie.ui.icon.LivelyIcon
 import app.brokoli5191.selkie.ui.theme.LocalMotion
 import app.brokoli5191.selkie.ui.theme.Motion
+import app.brokoli5191.selkie.ui.theme.RowGap
 import app.brokoli5191.selkie.ui.theme.SelkieShapes
 import app.brokoli5191.selkie.ui.theme.card
 
-/** One of the two buttons in a [ButtonPair]. */
+/**
+ * One of the two buttons in a [ButtonPair].
+ *
+ * @param isDestructive whether something is lost by it
+ */
 class PairedAction(
     val text: String,
     @DrawableRes val icon: Int? = null,
+    val isEnabled: Boolean = true,
+    val isDestructive: Boolean = false,
     val onClick: () -> Unit,
 )
 
 /**
- * Two ways to go on, side by side at the lower end of a card and as wide as the card. The one that
- * most people want is the second one and gets more space. A finger on one of them makes it wider,
- * and the other one gives way.
+ * Two ways to go on, side by side at the lower end of a card or a screen and as wide as that. The
+ * one that most people want is the second one and gets more space. A finger on one of them makes it
+ * wider, and the other one gives way.
  *
  * If there is too little space for the words, the icon goes first. If that is not enough, the
  * buttons lie on top of each other, with the more important one above.
  *
- * It needs [CardGap][app.brokoli5191.selkie.ui.theme.CardGap] around it.
- *
  * @param isMain whether the page is there for this. Then the second one has the strongest color
+ * @param isInCard whether they fill a card, with [CardGap][app.brokoli5191.selkie.ui.theme.CardGap]
+ *   around them
+ * @param quietColor the color of the first one, which has to stand out from what it lies on
  */
 @Composable
 fun ButtonPair(
@@ -61,19 +69,20 @@ fun ButtonPair(
     strong: PairedAction,
     modifier: Modifier = Modifier,
     isMain: Boolean = false,
+    isInCard: Boolean = true,
+    quietColor: Color = MaterialTheme.colorScheme.card,
 ) {
     val style = MaterialTheme.typography.titleMedium
     val colors = MaterialTheme.colorScheme
-    val quietColors =
-        ButtonDefaults.buttonColors(
-            containerColor = colors.card,
-            contentColor = colors.onSurface,
-        )
+    val quietColors = buttonColors(quietColor, colors.onSurface)
     val strongColors =
-        ButtonDefaults.buttonColors(
-            containerColor = if (isMain) colors.primary else colors.secondary,
-            contentColor = if (isMain) colors.onPrimary else colors.onSecondary,
-        )
+        when {
+            strong.isDestructive -> buttonColors(colors.error, colors.onError)
+            isMain -> buttonColors(colors.primary, colors.onPrimary)
+            else -> buttonColors(colors.secondary, colors.onSecondary)
+        }
+    val shapes = if (isInCard) SelkieShapes.PairInCard else SelkieShapes.Pair
+    val height = if (isInCard) PairHeight else MainHeight
     val haptics = LocalHapticFeedback.current
     val onStrong = {
         haptics.performHapticFeedback(HapticFeedbackType.Confirm)
@@ -82,26 +91,28 @@ fun ButtonPair(
     BoxWithConstraints(modifier.fillMaxWidth()) {
         val quietNeeds = lineWidth(quiet.text, style) + SidePadding * 2
         val strongNeeds = lineWidth(strong.text, style) + SidePadding * 2
-        val space = maxWidth - PairGap
+        val space = maxWidth - RowGap
         val isStacked = quietNeeds + strongNeeds > space
         val iconFits = strongNeeds + IconSpace <= if (isStacked) maxWidth else space - quietNeeds
         val iconNeeds = if (iconFits && strong.icon != null) IconSpace else 0.dp
         if (isStacked) {
-            Column(verticalArrangement = Arrangement.spacedBy(PairGap)) {
+            Column(verticalArrangement = Arrangement.spacedBy(RowGap)) {
                 PairButton(
                     action = strong,
                     onClick = onStrong,
                     colors = strongColors,
-                    shapes = SelkieShapes.PairTop,
+                    shapes = shapes.top,
                     modifier = Modifier.fillMaxWidth(),
+                    height = height,
                     hasIcon = iconFits,
                 )
                 PairButton(
                     action = quiet,
                     onClick = quiet.onClick,
                     colors = quietColors,
-                    shapes = SelkieShapes.PairBottom,
+                    shapes = shapes.bottom,
                     modifier = Modifier.fillMaxWidth(),
+                    height = height,
                 )
             }
         } else {
@@ -116,8 +127,9 @@ fun ButtonPair(
                     action = if (isQuiet) quiet else strong,
                     onClick = if (isQuiet) quiet.onClick else onStrong,
                     colors = if (isQuiet) quietColors else strongColors,
-                    shapes = if (isQuiet) SelkieShapes.PairStart else SelkieShapes.PairEnd,
+                    shapes = if (isQuiet) shapes.start else shapes.end,
                     modifier = buttonModifier,
+                    height = height,
                     hasIcon = iconFits,
                     interactions = interactions,
                 )
@@ -125,6 +137,22 @@ fun ButtonPair(
         }
     }
 }
+
+/** One way to go on, as wide as the card that it lies in. */
+@Composable
+internal fun LoneButton(action: PairedAction, color: Color, modifier: Modifier = Modifier) {
+    PairButton(
+        action = action,
+        onClick = action.onClick,
+        colors = buttonColors(color, MaterialTheme.colorScheme.onSurface),
+        shapes = SelkieShapes.ButtonInCard,
+        modifier = modifier.fillMaxWidth(),
+    )
+}
+
+@Composable
+private fun buttonColors(container: Color, content: Color) =
+    ButtonDefaults.buttonColors(containerColor = container, contentColor = content)
 
 /**
  * @param quietShare how much of the width is for the first button, from 0 to 1
@@ -154,7 +182,7 @@ private fun Pair(
     ButtonGroup(
         overflowIndicator = {},
         modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.spacedBy(PairGap),
+        horizontalArrangement = Arrangement.spacedBy(RowGap),
     ) {
         customItem(
             buttonGroupContent = {
@@ -182,19 +210,22 @@ private fun PairButton(
     colors: ButtonColors,
     shapes: ButtonShapes,
     modifier: Modifier,
+    height: Dp = PairHeight,
     hasIcon: Boolean = true,
     interactions: MutableInteractionSource? = null,
 ) {
+    val ownInteractions = interactions ?: remember { MutableInteractionSource() }
     Button(
         onClick = onClick,
         shapes = shapes,
-        modifier = modifier.heightIn(min = PairHeight),
+        modifier = modifier.heightIn(min = height),
+        enabled = action.isEnabled,
         colors = colors,
         contentPadding = PaddingValues(horizontal = LeastPadding, vertical = 10.dp),
-        interactionSource = interactions,
+        interactionSource = ownInteractions,
     ) {
         if (hasIcon && action.icon != null) {
-            Icon(painterResource(action.icon), contentDescription = null, Modifier.size(IconSize))
+            LivelyIcon(action.icon, ownInteractions, Modifier.size(IconSize))
             Spacer(Modifier.width(IconSpace - IconSize))
         }
         DividingText(
@@ -214,7 +245,6 @@ internal fun lineWidth(text: String, style: TextStyle): Dp {
 }
 
 private val PairHeight = 56.dp
-private val PairGap = 4.dp
 private val SidePadding = 16.dp
 
 /** What stays of [SidePadding] while the other button is wider. */

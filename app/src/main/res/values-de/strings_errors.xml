@@ -10,7 +10,7 @@
     <string name="problem_geo">In deinem Land gesperrt</string>
     <string name="problem_geo_msg">Das geht nur über ein VPN oder einen Proxy in einem anderen Land.</string>
     <string name="problem_drm">Kopierschutz</string>
-    <string name="problem_drm_msg">Das ist mit DRM geschützt und lässt sich nicht herunterladen.</string>
+    <string name="problem_drm_msg">Das lässt sich nicht herunterladen.</string>
     <string name="problem_format">Format nicht verfügbar</string>
     <string name="problem_unsupported">Link wird nicht unterstützt</string>
     <string name="problem_unsupported_msg">Schau nach, ob der Link direkt zum Video oder Beitrag führt.</string>
@@ -37,16 +37,17 @@
     <string name="problem_quoted">%1$s meldet: „%2$s“</string>
 
     <string name="sign_in">Anmelden</string>
-    <string name="update_and_retry">Aktualisieren und wiederholen</string>
+    <string name="update_and_retry">Mit Update versuchen</string>
     <string name="choose_other_format">Anderes Format wählen</string>
-    <string name="open_storage_settings">Speichereinstellungen öffnen</string>
+    <string name="free_up_space">Platz schaffen</string>
     <string name="choose_folder">Ordner wählen</string>
     <string name="download_anyway">Trotzdem herunterladen</string>
     <string name="show_details">Details anzeigen</string>
     <string name="copy">Kopieren</string>
 
     <string name="state_updating_yt_dlp">yt-dlp wird aktualisiert</string>
-    <string name="state_updating_yt_dlp_later">yt-dlp wird nach den laufenden Downloads aktualisiert</string>
+    <string name="state_updating_yt_dlp_later">Wartet auf laufende Downloads</string>
     <string name="state_updating_gallery_dl">gallery-dl wird aktualisiert</string>
     <string name="state_installing_gallery_dl">gallery-dl wird installiert</string>
+    <string name="open_storage_settings">Speichereinstellungen öffnen</string>
 </resources>

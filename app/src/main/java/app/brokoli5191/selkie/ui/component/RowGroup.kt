@@ -17,6 +17,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import app.brokoli5191.selkie.ui.theme.RowGap
 import app.brokoli5191.selkie.ui.theme.SelkieShapes
 import app.brokoli5191.selkie.ui.theme.card
 import app.brokoli5191.selkie.ui.theme.hasLargeText
@@ -42,7 +43,7 @@ class RowGroupScope internal constructor() {
     }
 }
 
-/** Rows that belong together: large corners around all of them, small ones in between. */
+/** Rows that belong together. They lie next to each other like pebbles. */
 fun LazyListScope.group(rows: RowGroupScope.() -> Unit) {
     val group = RowGroupScope().apply(rows).rows
     items(count = group.size, key = keysOf(group), contentType = { RowPlace::class }) { index ->
@@ -78,8 +79,8 @@ fun RowGroup(modifier: Modifier = Modifier, rows: RowGroupScope.() -> Unit) {
 }
 
 /** What the rows below it are about. */
-fun LazyListScope.heading(@StringRes text: Int) {
-    item(contentType = Heading) { Heading(stringResource(text)) }
+fun LazyListScope.heading(@StringRes text: Int, modifier: Modifier = Modifier) {
+    item(contentType = Heading) { Heading(stringResource(text), modifier) }
 }
 
 /** @param key lets the heading move or fade when the list changes */
@@ -114,7 +115,7 @@ fun Heading(text: String, action: String, onAction: () -> Unit, modifier: Modifi
     } else {
         Row(modifier) {
             Heading(text, Modifier.weight(1f).alignByBaseline())
-            DialogButton(action, onAction, Modifier.alignByBaseline())
+            PlainButton(action, onAction, Modifier.alignByBaseline())
         }
     }
 }
@@ -131,5 +132,4 @@ fun LazyItemScope.animatedItem(): Modifier {
 }
 
 private const val Heading = "heading"
-private val RowGap = 2.dp
 private val GroupGap = 20.dp

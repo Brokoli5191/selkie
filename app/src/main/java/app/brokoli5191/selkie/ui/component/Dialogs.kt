@@ -1,11 +1,13 @@
 package app.brokoli5191.selkie.ui.component
 
+import androidx.compose.animation.core.Animatable
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
@@ -15,15 +17,15 @@ import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.foundation.text.input.selectAll
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Checkbox
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.RadioButton
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -35,7 +37,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
-import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.stringResource
@@ -43,10 +45,15 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import app.brokoli5191.selkie.R
+import app.brokoli5191.selkie.ui.theme.CardGap
+import app.brokoli5191.selkie.ui.theme.LocalMotion
+import app.brokoli5191.selkie.ui.theme.Motion
 import app.brokoli5191.selkie.ui.theme.SelkieShapes
 import app.brokoli5191.selkie.ui.theme.card
+import app.brokoli5191.selkie.ui.theme.inset
 
 /**
  * Asks before something happens.
@@ -67,17 +74,15 @@ fun ConfirmDialog(
     CardDialog(
         title = title,
         onDismiss = onDismiss,
-        confirm = {
-            val colors = MaterialTheme.colorScheme
-            DialogButton(
+        confirm =
+            PairedAction(
                 text = action,
                 onClick = {
                     onDismiss()
                     onConfirm()
                 },
-                color = if (isDestructive) colors.error else colors.primary,
-            )
-        },
+                isDestructive = isDestructive,
+            ),
     ) {
         if (text != null) Text(text, Modifier.verticalScroll(rememberScrollState()))
     }
@@ -126,15 +131,14 @@ fun <T> MultiChoiceDialog(
     CardDialog(
         title = title,
         onDismiss = onDismiss,
-        confirm = {
-            DialogButton(
+        confirm =
+            PairedAction(
                 text = stringResource(R.string.save),
                 onClick = {
                     onDismiss()
                     onConfirm(chosen)
                 },
-            )
-        },
+            ),
     ) {
         Column(Modifier.verticalScroll(rememberScrollState())) {
             options.forEach { option ->
@@ -180,9 +184,12 @@ fun TextDialog(
     CardDialog(
         title = title,
         onDismiss = onDismiss,
-        confirm = {
-            DialogButton(stringResource(R.string.save), ::confirm, isEnabled = canSave)
-        },
+        confirm =
+            PairedAction(
+                text = stringResource(R.string.save),
+                onClick = ::confirm,
+                isEnabled = canSave,
+            ),
     ) {
         TextInput(
             state = field,
@@ -203,28 +210,22 @@ fun TextDialog(
 }
 
 /**
- * A dialog that can always be left without a change.
+ * A dialog that can always be left without a change. Its buttons fill it from side to side, so
+ * nobody has to aim.
  *
- * @param confirm a [DialogButton] that does what the dialog is about
+ * @param confirm what the dialog is about
  * @param leave the label of the other button
  */
 @Composable
 fun CardDialog(
     title: String,
     onDismiss: () -> Unit,
-    confirm: (@Composable () -> Unit)? = null,
+    confirm: PairedAction? = null,
     leave: String = stringResource(R.string.cancel),
     content: @Composable () -> Unit,
 ) {
-    val leaveButton: @Composable () -> Unit = { DialogButton(leave, onDismiss) }
-    AlertDialog(
+    Dialog(
         onDismissRequest = onDismiss,
-        modifier = Modifier.padding(24.dp),
-        confirmButton = confirm ?: leaveButton,
-        dismissButton = if (confirm == null) null else leaveButton,
-        title = { Text(title, autoSize = LocalTextStyle.current.wholeWords) },
-        text = { DoubleTapsCountOnce(content) },
-        containerColor = MaterialTheme.colorScheme.card,
         properties =
             DialogProperties(
                 // Otherwise it depends on the phone how close it comes to the edges.
@@ -232,36 +233,59 @@ fun CardDialog(
                 // A screen reader says it before it reads what is in there.
                 windowTitle = title,
             ),
-    )
-}
-
-@Composable
-fun DialogButton(
-    text: String,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier,
-    isEnabled: Boolean = true,
-    color: Color = MaterialTheme.colorScheme.primary,
-) {
-    TextButton(
-        onClick = onClick,
-        shapes = ButtonDefaults.shapes(),
-        modifier = modifier,
-        enabled = isEnabled,
-        colors = ButtonDefaults.textButtonColors(contentColor = color),
     ) {
-        Text(text)
+        DoubleTapsCountOnce {
+            Surface(
+                modifier = Modifier.padding(24.dp).widthIn(max = 440.dp).fillMaxWidth().landing(),
+                shape = SelkieShapes.Card,
+                color = MaterialTheme.colorScheme.card,
+            ) {
+                Column {
+                    val style = MaterialTheme.typography.headlineSmall
+                    Text(
+                        text = title,
+                        modifier = Modifier.padding(start = 24.dp, top = 24.dp, end = 24.dp),
+                        autoSize = style.wholeWords,
+                        style = style,
+                    )
+                    CompositionLocalProvider(
+                        LocalContentColor provides MaterialTheme.colorScheme.onSurfaceVariant,
+                        LocalTextStyle provides MaterialTheme.typography.bodyMedium,
+                    ) {
+                        Box(
+                            Modifier.weight(1f, fill = false)
+                                .fillMaxWidth()
+                                .padding(horizontal = 24.dp, vertical = 16.dp),
+                        ) {
+                            content()
+                        }
+                    }
+                    DialogButtons(PairedAction(leave, onClick = onDismiss), confirm)
+                }
+            }
+        }
     }
 }
 
-/** Stands below a text and begins where that begins, although a button has some space around it. */
 @Composable
-fun InlineButton(
-    text: String,
-    onClick: () -> Unit,
-    color: Color = MaterialTheme.colorScheme.primary,
-) {
-    DialogButton(text, onClick, Modifier.offset(x = (-16).dp), color = color)
+private fun DialogButtons(leave: PairedAction, confirm: PairedAction?) {
+    val modifier = Modifier.padding(start = CardGap, end = CardGap, bottom = CardGap)
+    val color = MaterialTheme.colorScheme.inset
+    if (confirm == null) LoneButton(leave, color, modifier)
+    else ButtonPair(leave, confirm, modifier, isMain = true, quietColor = color)
+}
+
+/** Comes a little closer when it opens, and swings into its place. */
+@Composable
+private fun Modifier.landing(): Modifier {
+    if (LocalMotion.current != Motion.Full) return this
+    val size = remember { Animatable(0.88f) }
+    val spring = MaterialTheme.motionScheme.fastSpatialSpec<Float>()
+    LaunchedEffect(size) { size.animateTo(1f, spring) }
+    return graphicsLayer {
+        scaleX = size.value
+        scaleY = size.value
+    }
 }
 
 /** One of several things to choose from in a dialog. */
@@ -306,7 +330,7 @@ fun DialogCheck(
                 onCheckedChange(it)
             },
     ) {
-        Checkbox(checked, onCheckedChange = null)
+        CheckCircle(checked)
     }
 }
 

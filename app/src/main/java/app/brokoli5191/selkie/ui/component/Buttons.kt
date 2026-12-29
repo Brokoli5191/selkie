@@ -1,22 +1,28 @@
 package app.brokoli5191.selkie.ui.component
 
 import androidx.annotation.DrawableRes
+import androidx.compose.foundation.interaction.InteractionSource
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ButtonShapes
 import androidx.compose.material3.FilledTonalButton
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import app.brokoli5191.selkie.ui.icon.LivelyIcon
 
 /**
  * What is most likely wanted next, on a page that has no [MainButton].
@@ -32,14 +38,16 @@ fun StrongButton(
     enabled: Boolean = true,
     shapes: ButtonShapes = ButtonDefaults.shapes(),
 ) {
+    val interactions = remember { MutableInteractionSource() }
     Button(
         onClick = onClick,
         shapes = shapes,
-        modifier = modifier.heightIn(min = ButtonHeight),
+        modifier = modifier.springy(interactions).heightIn(min = ButtonHeight),
         enabled = enabled,
         contentPadding = Space,
+        interactionSource = interactions,
     ) {
-        Label(text, icon)
+        Label(text, icon, interactions)
     }
 }
 
@@ -53,21 +61,56 @@ fun QuietButton(
     enabled: Boolean = true,
     shapes: ButtonShapes = ButtonDefaults.shapes(),
 ) {
+    val interactions = remember { MutableInteractionSource() }
     FilledTonalButton(
         onClick = onClick,
         shapes = shapes,
-        modifier = modifier.heightIn(min = ButtonHeight),
+        modifier = modifier.springy(interactions).heightIn(min = ButtonHeight),
         enabled = enabled,
+        colors =
+            ButtonDefaults.filledTonalButtonColors(
+                containerColor = MaterialTheme.colorScheme.primaryContainer,
+                contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
+            ),
         contentPadding = Space,
+        interactionSource = interactions,
     ) {
-        Label(text, icon)
+        Label(text, icon, interactions)
     }
 }
 
+/** Only words, for something that few people need. */
 @Composable
-private fun Label(text: String, @DrawableRes icon: Int?) {
+fun PlainButton(
+    text: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    color: Color = MaterialTheme.colorScheme.primary,
+) {
+    TextButton(
+        onClick = onClick,
+        shapes = ButtonDefaults.shapes(),
+        modifier = modifier,
+        colors = ButtonDefaults.textButtonColors(contentColor = color),
+    ) {
+        Text(text)
+    }
+}
+
+/** Stands below a text and begins where that begins, although a button has some space around it. */
+@Composable
+fun InlineButton(
+    text: String,
+    onClick: () -> Unit,
+    color: Color = MaterialTheme.colorScheme.primary,
+) {
+    PlainButton(text, onClick, Modifier.offset(x = (-16).dp), color)
+}
+
+@Composable
+private fun Label(text: String, @DrawableRes icon: Int?, interactions: InteractionSource) {
     if (icon != null) {
-        Icon(painterResource(icon), contentDescription = null, modifier = Modifier.size(20.dp))
+        LivelyIcon(icon, interactions, Modifier.size(22.dp))
         Spacer(Modifier.width(10.dp))
     }
     DividingText(
@@ -77,5 +120,5 @@ private fun Label(text: String, @DrawableRes icon: Int?) {
     )
 }
 
-private val ButtonHeight = 52.dp
+private val ButtonHeight = 56.dp
 private val Space = PaddingValues(horizontal = 20.dp, vertical = 10.dp)

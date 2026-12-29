@@ -34,7 +34,7 @@
     <string name="folder_closed_for_subtitles">Android only allows subtitles in Download and Documents.</string>
     <string name="folder_missing">The SD card with this folder is missing.</string>
     <string name="folder_unwritable">Android does not allow any files there.</string>
-    <string name="folder_without_path">Open your phone or the SD card in the menu of the file picker first, then choose the folder there.</string>
+    <string name="folder_without_path">When you choose a folder, first tap the menu at the top, then your phone or the SD card.</string>
     <string name="folder_choose_another">Choose another folder</string>
     <string name="folder_allow_all_files">Allow access to all files</string>
     <string name="folder_sd_card_problem">Selkie cannot use the SD card</string>

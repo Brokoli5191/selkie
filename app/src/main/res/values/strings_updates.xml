@@ -26,11 +26,11 @@
     <string name="app_update_ready">Selkie %s is ready</string>
     <string name="app_update_installed">You have version %s</string>
     <string name="app_update_stops_downloads">Installing stops running downloads. You can resume them afterwards.</string>
-    <string name="app_update_whats_new">What is new</string>
+    <string name="app_update_whats_new">What\'s new</string>
     <string name="app_update_not_allowed">Selkie is not allowed to install apps yet</string>
     <string name="app_update_not_allowed_desc">Allow it once in Android\'s settings.</string>
-    <string name="app_update_daily">Check every day</string>
-    <string name="app_update_pre_releases">Pre-releases</string>
+    <string name="app_update_automatic">Check automatically</string>
+    <string name="app_update_pre_releases">Test versions</string>
     <string name="app_update_pre_releases_desc">Brings new features earlier, but also more bugs</string>
 
     <!-- The programs in Selkie. %s is the name of one, for example "yt-dlp" -->
@@ -46,13 +46,13 @@
     <string name="yt_dlp_waiting_desc">It starts after the running downloads.</string>
     <!-- Which versions of yt-dlp somebody wants to have -->
     <string name="yt_dlp_channel">Versions</string>
-    <string name="yt_dlp_nightly">Nightly</string>
+    <string name="yt_dlp_nightly">Newest</string>
     <string name="yt_dlp_nightly_desc">Updated almost daily and recommended by yt-dlp</string>
     <string name="yt_dlp_stable_desc">Updated about once a month</string>
 
     <!-- gallery-dl -->
-    <string name="gallery_dl_missing">gallery-dl is not installed</string>
-    <string name="gallery_dl_missing_desc">Selkie needs this free program from pypi.org for images (about 2\u00A0MB).</string>
+    <string name="gallery_dl_missing">Images need gallery-dl</string>
+    <string name="gallery_dl_missing_desc">This free program comes from pypi.org and is about 2\u00A0MB.</string>
     <string name="gallery_dl_remove">Remove gallery-dl</string>
     <string name="gallery_dl_remove_desc">Selkie can no longer download images then</string>
 
@@ -70,4 +70,5 @@
     <string name="update_problem_does_not_start">The new version does not run on this phone, so the old one stays.</string>
     <!-- %s is the message of a program, always in English -->
     <string name="update_problem_unknown">Something went wrong: %s</string>
+    <string name="app_update_daily">Check every day</string>
 </resources>

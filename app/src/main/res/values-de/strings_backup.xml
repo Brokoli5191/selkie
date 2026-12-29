@@ -26,11 +26,12 @@
     <string name="backup_open_commands">%s. Darin stehen Zugangsdaten.</string>
     <string name="backup_protect">Mit Passwort schützen</string>
     <string name="backup_protect_desc">Vergisst du es, ist das Backup verloren</string>
-    <string name="backup_protect_logins">Für Logins ist das Pflicht. Vergisst du das Passwort, ist das Backup verloren.</string>
+    <string name="backup_protect_logins">Logins gehen nur mit Passwort. Vergisst du es, ist das Backup verloren.</string>
     <string name="backup_save">Backup speichern</string>
     <string name="backup_saving">Wird gespeichert</string>
     <string name="backup_saved">Backup gespeichert</string>
     <string name="backup_not_saved">Dort lässt sich das Backup nicht speichern</string>
+    <string name="backup_from_seal">Wiederherstellen geht auch mit einem Export aus Seal.</string>
 
     <string name="password">Passwort</string>
     <string name="password_again">Passwort wiederholen</string>

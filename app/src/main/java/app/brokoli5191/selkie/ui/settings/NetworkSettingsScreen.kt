@@ -32,7 +32,7 @@ import app.brokoli5191.selkie.settings.usesAria2c
 import app.brokoli5191.selkie.ui.component.ActionRow
 import app.brokoli5191.selkie.ui.component.CardDialog
 import app.brokoli5191.selkie.ui.component.ConnectedChoice
-import app.brokoli5191.selkie.ui.component.DialogButton
+import app.brokoli5191.selkie.ui.component.PairedAction
 import app.brokoli5191.selkie.ui.component.RowPlace
 import app.brokoli5191.selkie.ui.component.Screen
 import app.brokoli5191.selkie.ui.component.SliderRow
@@ -58,6 +58,7 @@ fun NetworkSettingsScreen(
             row {
                 SwitchRow(
                     title = stringResource(R.string.use_mobile_data),
+                    icon = R.drawable.ic_signal_cellular_alt,
                     text = stringResource(R.string.use_mobile_data_desc),
                     checked = settings[Connection.MobileData],
                     onCheckedChange = { settings[Connection.MobileData] = it },
@@ -75,6 +76,7 @@ fun NetworkSettingsScreen(
             row {
                 SwitchRow(
                     title = stringResource(R.string.proxy),
+                    icon = R.drawable.ic_alt_route,
                     text = stringResource(R.string.proxy_explained),
                     checked = settings[Connection.UseProxy],
                     onCheckedChange = { isOn ->
@@ -92,6 +94,7 @@ fun NetworkSettingsScreen(
             row {
                 SwitchRow(
                     title = stringResource(R.string.network_ipv4),
+                    icon = R.drawable.ic_lan,
                     text = stringResource(R.string.network_ipv4_desc),
                     checked = settings[Connection.ForceIpv4],
                     onCheckedChange = { settings[Connection.ForceIpv4] = it },
@@ -99,7 +102,8 @@ fun NetworkSettingsScreen(
             }
             row {
                 ActionRow(
-                    title = stringResource(R.string.cookies),
+                    title = stringResource(R.string.logins),
+                    icon = R.drawable.ic_cookie,
                     text = stringResource(R.string.network_cookies_desc),
                     onClick = onCookies,
                 )
@@ -124,6 +128,7 @@ private fun RowPlace.PartsRow(settings: Settings) {
     val isLimited = settings[Connection.LimitRate]
     SliderRow(
         title = stringResource(R.string.network_parts),
+        icon = R.drawable.ic_download,
         text =
             stringResource(
                 when {
@@ -145,6 +150,7 @@ private fun RowPlace.Aria2cRow(settings: Settings) {
     val isPossible = settings.canUseAria2c
     SwitchRow(
         title = stringResource(R.string.network_aria2c),
+        icon = R.drawable.ic_bolt,
         text =
             stringResource(
                 if (isPossible) R.string.network_aria2c_desc else R.string.network_aria2c_socks,
@@ -161,6 +167,7 @@ private fun RowPlace.SpeedLimitRow(settings: Settings) {
     val limit = settings[Connection.MaxRate].takeIf { settings[Connection.LimitRate] }
     ActionRow(
         title = stringResource(R.string.speed_limit),
+        icon = R.drawable.ic_speed,
         text = limit?.let { speedLimitText(it, locale()) } ?: stringResource(R.string.none),
         onClick = { isOpen = true },
     )
@@ -194,9 +201,12 @@ private fun SpeedLimitDialog(limit: Int?, onConfirm: (Int?) -> Unit, onDismiss: 
     CardDialog(
         title = stringResource(R.string.speed_limit),
         onDismiss = onDismiss,
-        confirm = {
-            DialogButton(stringResource(R.string.save), ::confirm, isEnabled = problem == null)
-        },
+        confirm =
+            PairedAction(
+                text = stringResource(R.string.save),
+                onClick = ::confirm,
+                isEnabled = problem == null,
+            ),
     ) {
         Column(Modifier.verticalScroll(rememberScrollState())) {
             TextInput(
@@ -231,6 +241,7 @@ private fun RowPlace.ProxyAddressRow(settings: Settings, onClick: () -> Unit) {
     val isOn = settings[Connection.UseProxy]
     ActionRow(
         title = stringResource(R.string.proxy_address),
+        icon = R.drawable.ic_edit,
         text =
             if (isOn) {
                 settings[Connection.Proxy].withoutSecrets().ifEmpty {

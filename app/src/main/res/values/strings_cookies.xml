@@ -42,7 +42,6 @@
     </plurals>
 
     <!-- The built-in browser -->
-    <string name="cookies_done">Done</string>
     <string name="cookies_reload">Reload</string>
     <string name="cookies_connection_secure">Secure connection</string>
     <string name="cookies_connection_not_secure">No secure connection</string>
@@ -56,7 +55,8 @@
     <string name="cookies_other_app_title">Open in another app?</string>
     <!-- %1$s is a website, for example instagram.com -->
     <string name="cookies_other_app_text">If you sign in there, Selkie does not get the login.</string>
-    <string name="cookies_saved_and_on">Cookies saved and turned on</string>
-    <string name="cookies_saved">Cookies saved</string>
-    <string name="cookies_none_saved">This website did not set any cookies</string>
+    <string name="cookies_saved_and_on">Downloads now use your logins</string>
+    <string name="cookies_saved">Login saved</string>
+    <string name="cookies_none_saved">No login found</string>
+    <string name="cookies_done">Done</string>
 </resources>
