@@ -158,14 +158,14 @@ Folders
 
 - A folder is tested by creating and deleting a small hidden file, because its path does not tell what Android allows there. Android 11 and later refuses some types of files in Pictures, Movies and Music.
 - A folder nobody has chosen is stored as "nothing set", so a later change of the usual place reaches everybody.
-- The hidden folder wins over the SD card, and the row for the SD card is only there if the phone has one.
+- The hidden folder wins over the SD card, and the row for the SD card is only there if the phone has one or if a folder on one is chosen, so that somebody can turn it off without the card.
 
 Formats and subtitles
 
 - An own order of formats has to be one that yt-dlp can read. The page starts it with one that chooses the same as the settings do now. `lang` comes after the resolution there, because it would take a small file with picture and sound together otherwise. Without an own order, a second argument prevents that.
 - Translated subtitles need automatic ones and come with a warning, because YouTube may block somebody who asks for too many.
 - YouTube is only asked for translated subtitles if somebody wants them. So a download that wants them does not use the answer to a lookup without them and asks once more.
-- Until somebody chooses other languages, subtitles come in the language of the phone, in English and in the original one.
+- Until somebody chooses other languages, subtitles come in the language of the phone, in English and in the original one, if there are any in it. What a computer has written only comes with "Automatic subtitles".
 - An own template for file names needs a limit of at most 160 bytes for the title. Android allows only 255 bytes for a name, and yt-dlp needs some of them.
 
 Network and updates
