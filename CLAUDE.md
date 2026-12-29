@@ -66,7 +66,9 @@ a color scheme.
 libraries, so Python itself is `<nativeLibraryDir>/libpython.so` from youtubedl-android. Its standard
 library, ffmpeg and aria2c are unpacked to `noBackupFilesDir/youtubedl-android/packages` by
 `EngineSetup`. The environment is the one `YoutubeDL.executeImpl` sets up: `LD_LIBRARY_PATH`,
-`SSL_CERT_FILE`, `PYTHONHOME`, `HOME`, `TMPDIR`, `PATH`.
+`SSL_CERT_FILE`, `PYTHONHOME`, `HOME`, `TMPDIR`, `PATH`. After unpacking, `EngineSetup` starts Python
+once. If it does not start then, or if Android cannot load it later, everything is unpacked again and the
+program gets a second try, once until the app is closed.
 
 - yt-dlp: `libpython.so start_yt_dlp.py yt-dlp <arguments>`, both files are in
   `<noBackupFilesDir>/youtubedl-android/yt-dlp`. Never call `YoutubeDL.execute()` of the library. All
