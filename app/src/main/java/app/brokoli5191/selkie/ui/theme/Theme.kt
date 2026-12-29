@@ -1,10 +1,14 @@
 package app.brokoli5191.selkie.ui.theme
 
+import android.app.Activity
 import android.database.ContentObserver
 import android.graphics.Color.TRANSPARENT
+import android.os.Build
+import android.os.Build.VERSION.SDK_INT
 import android.os.Handler
 import android.os.Looper
 import android.provider.Settings.Global
+import android.util.TypedValue
 import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
 import androidx.activity.compose.LocalActivity
@@ -13,6 +17,7 @@ import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.MaterialExpressiveTheme
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.MotionScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -22,8 +27,10 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.hapticfeedback.HapticFeedback
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalLayoutDirection
@@ -97,12 +104,28 @@ private fun Settings.isDark(): Boolean =
 
 /** The icons in the bars have to follow the theme of the app, not that of Android. */
 @Composable
-private fun SystemBars(isDark: Boolean) {
+internal fun SystemBars(isDark: Boolean) {
     val activity = LocalActivity.current as? ComponentActivity ?: return
-    LaunchedEffect(activity, isDark) {
-        val style = SystemBarStyle.auto(TRANSPARENT, TRANSPARENT) { isDark }
-        activity.enableEdgeToEdge(statusBarStyle = style, navigationBarStyle = style)
+    val page = MaterialTheme.colorScheme.screen.copy(alpha = 0.9f).toArgb()
+    // Whenever something about the phone changes, the library does again what it was told first.
+    val configuration = LocalConfiguration.current
+    LaunchedEffect(activity, isDark, page, configuration) {
+        val clear = SystemBarStyle.auto(TRANSPARENT, TRANSPARENT) { isDark }
+        // Later versions keep the buttons apart from what scrolls behind them on their own.
+        val hasToHelp = Build.VERSION.SDK_INT < Build.VERSION_CODES.Q && !activity.isSeeThrough()
+        val buttons = SystemBarStyle.auto(page, if (isDark) page else SHADE) { isDark }
+        activity.enableEdgeToEdge(clear, if (hasToHelp) buttons else clear)
     }
+}
+
+/** On Android 7, the buttons are white on every page. */
+private const val SHADE = 0x801B1B1B.toInt()
+
+/** Whether the app below this one can be seen. */
+private fun Activity.isSeeThrough(): Boolean {
+    val value = TypedValue()
+    return theme.resolveAttribute(android.R.attr.windowIsTranslucent, value, true) &&
+        value.data != 0
 }
 
 /** Follows the setting of Android that removes animations. */
