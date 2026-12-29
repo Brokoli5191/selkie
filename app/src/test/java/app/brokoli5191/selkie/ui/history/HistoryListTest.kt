@@ -153,6 +153,7 @@ class HistoryListTest {
                 "Đà Nẵng" to "da nang",
                 "Ελλάδα" to "ελλαδα",
                 "Ёлка" to "елка",
+                "أحمد" to "احمد",
             )
         for ((title, words) in pairs) assertTrue(
             "$words in $title",
@@ -164,6 +165,15 @@ class HistoryListTest {
     fun `decorated titles are found with plain letters`() {
         assertTrue(isFound(entry(1, "𝗟𝗢𝗙𝗜 𝓫𝓮𝓪𝓽𝓼"), "lofi beats"))
         assertTrue(isFound(entry(1, "ＡＢＣ"), "abc"))
+    }
+
+    // In Arabic, Persian, Hindi and Japanese, many keyboards have digits of their own.
+    @Test
+    fun `a number is found no matter how it is written`() {
+        for (year in listOf("2024", "٢٠٢٤", "۲۰۲۴", "२०२४", "２０２４")) {
+            assertTrue(year, isFound(entry(1, "Festival 2024"), year))
+            assertTrue(year, isFound(entry(1, "Festival $year"), "2024"))
+        }
     }
 
     @Test

@@ -4,7 +4,8 @@ import androidx.compose.runtime.Immutable
 import app.brokoli5191.selkie.download.PlaylistEntry
 import app.brokoli5191.selkie.download.PlaylistResult
 import app.brokoli5191.selkie.net.toHttpsUrl
-import java.text.Normalizer
+import app.brokoli5191.selkie.ui.text.simplified
+import app.brokoli5191.selkie.ui.text.toSearchWords
 import kotlin.math.roundToInt
 
 /** One place in a playlist. */
@@ -79,7 +80,7 @@ class PlaylistVideos(playlist: PlaylistResult, pictureWidth: Int) {
 
     /** Those that have every word of [query] in their title or in the name of the uploader. */
     fun search(query: String): List<ListedVideo> {
-        val words = query.simplified().split(' ').filter(String::isNotEmpty)
+        val words = query.toSearchWords()
         if (words.isEmpty()) return all
         return all.filterIndexed { index, _ -> words.all { it in searchTexts[index] } }
     }
@@ -115,9 +116,4 @@ private fun PlaylistEntry.pictureFor(width: Int): String? {
 /** Some websites use everything that belongs to a post as its title. */
 private fun String.inOneLine(): String? = replace(Spaces, " ").trim().ifEmpty { null }
 
-/** Without everything that people leave out when they search. */
-private fun String.simplified(): String =
-    Normalizer.normalize(this, Normalizer.Form.NFD).replace(Accents, "").lowercase()
-
 private val Spaces = Regex("""\s+""")
-private val Accents = Regex("""\p{Mn}+""")

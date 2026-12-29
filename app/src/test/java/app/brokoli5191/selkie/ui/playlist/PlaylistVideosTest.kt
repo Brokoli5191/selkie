@@ -136,5 +136,7 @@ class PlaylistVideosTest {
         val videos = videos(PlaylistSamples.playlist(300))
 
         assertEquals(listOf(250), videos.search("250").positions())
+        // As an Arabic keyboard writes it.
+        assertEquals(listOf(250), videos.search("٢٥٠").positions())
     }
 }

@@ -3,7 +3,8 @@ package app.brokoli5191.selkie.ui.history
 import app.brokoli5191.selkie.history.HistoryEntry
 import app.brokoli5191.selkie.media.MediaType
 import app.brokoli5191.selkie.ui.home.toDay
-import java.text.Normalizer
+import app.brokoli5191.selkie.ui.text.simplified
+import app.brokoli5191.selkie.ui.text.toSearchWords
 import java.util.TimeZone
 
 /**
@@ -95,7 +96,7 @@ class HistoryIndex(
                 type = filter.type.takeIf { it in types },
                 website = filter.website.takeIf { it in websites },
             )
-        val words = filter.words.simplified().split(' ', '\n', '\t').filter { it.isNotEmpty() }
+        val words = filter.words.toSearchWords()
         val found = entries.filterIndexed { index, entry ->
             (possible.type == null || possible.type in entry.types) &&
                 (possible.website == null || possible.website == entry.websiteName) &&
@@ -120,25 +121,3 @@ private fun List<HistoryEntry>.toRows(timeZone: TimeZone): List<HistoryRow> = bu
         }
     }
 }
-
-/**
- * Small letters without accents, because hardly anybody types those into a search. It also turns
- * the bold and curly letters that some people decorate their titles with into plain ones.
- */
-internal fun String.simplified(): String =
-    buildString(length) {
-        for (letter in Normalizer.normalize(this@simplified, Normalizer.Form.NFKD)) {
-            if (letter.category == CharCategory.NON_SPACING_MARK) continue
-            when (val small = letter.lowercaseChar()) {
-                // Unicode does not take these apart.
-                'ß' -> append("ss")
-                'æ' -> append("ae")
-                'œ' -> append("oe")
-                'ø' -> append('o')
-                'ł' -> append('l')
-                'đ' -> append('d')
-                'ı' -> append('i')
-                else -> append(small)
-            }
-        }
-    }
