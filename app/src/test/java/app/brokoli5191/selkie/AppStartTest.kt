@@ -5,6 +5,7 @@ import android.content.ComponentName
 import android.content.Context
 import android.content.pm.PackageManager
 import android.content.pm.ServiceInfo
+import androidx.core.app.NotificationManagerCompat
 import androidx.test.core.app.ApplicationProvider
 import app.brokoli5191.selkie.cookies.CookieStore
 import app.brokoli5191.selkie.crash.Reports
@@ -59,12 +60,15 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.koin.core.Koin
+import org.koin.core.context.startKoin
+import org.koin.core.context.stopKoin
 import org.koin.core.module.Module
 import org.koin.core.parameter.parametersOf
 import org.koin.core.qualifier.named
 import org.koin.dsl.koinApplication
 import org.koin.dsl.module
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.RuntimeEnvironment
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.util.ReflectionHelpers
 import org.robolectric.util.ReflectionHelpers.ClassParameter
@@ -209,6 +213,26 @@ class AppStartTest {
         } finally {
             Thread.setDefaultUncaughtExceptionHandler(before)
         }
+    }
+
+    @Test
+    fun `the notification channels follow the language of the phone`() {
+        val notifications = DownloadNotifications(application) { true }
+        startKoin { modules(module { single { notifications } }) }
+        notifications.createChannels()
+        val app = App()
+        ReflectionHelpers.callInstanceMethod<Unit>(
+            app,
+            "attachBaseContext",
+            ClassParameter.from(Context::class.java, application),
+        )
+
+        RuntimeEnvironment.setQualifiers("+de")
+        app.onConfigurationChanged(application.resources.configuration)
+
+        val channels = NotificationManagerCompat.from(application).notificationChannelsCompat
+        stopKoin()
+        assertTrue("$channels", channels.any { it.name == "Laufende Downloads" })
     }
 
     // The cleaning runs next to downloads that waited for a network and go on by themselves.

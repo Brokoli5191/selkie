@@ -4,7 +4,6 @@ import android.app.Notification
 import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
-import androidx.annotation.StringRes
 import androidx.core.app.NotificationChannelCompat
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
@@ -35,24 +34,29 @@ class DownloadNotifications(
     private val texts: Context
         get() = context.inChosenLanguage()
 
-    fun createChannels() {
+    /**
+     * Android keeps the names, so they are given again after the language has changed.
+     *
+     * @param texts has the language of the names
+     */
+    fun createChannels(texts: Context = this.texts) {
         // Low means without a sound. Nobody wants to hear one for each video of a playlist.
         val low = NotificationManagerCompat.IMPORTANCE_LOW
         manager.createNotificationChannelsCompat(
             listOf(
-                channel(RUNNING, R.string.channel_running, low),
-                channel(FINISHED, R.string.channel_finished, low),
+                channel(RUNNING, texts.getString(R.string.channel_running), low),
+                channel(FINISHED, texts.getString(R.string.channel_finished), low),
                 channel(
                     FAILED,
-                    R.string.channel_failed,
+                    texts.getString(R.string.channel_failed),
                     NotificationManagerCompat.IMPORTANCE_DEFAULT,
                 ),
             ),
         )
     }
 
-    private fun channel(id: String, @StringRes name: Int, importance: Int) =
-        NotificationChannelCompat.Builder(id, importance).setName(texts.getString(name)).build()
+    private fun channel(id: String, name: String, importance: Int) =
+        NotificationChannelCompat.Builder(id, importance).setName(name).build()
 
     fun showOngoing(tasks: List<Task>, progress: Map<String, Progress>) =
         show(ONGOING_ID, null, ongoing(tasks, progress))

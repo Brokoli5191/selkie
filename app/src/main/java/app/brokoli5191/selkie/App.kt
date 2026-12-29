@@ -1,6 +1,7 @@
 package app.brokoli5191.selkie
 
 import android.app.Application
+import android.content.res.Configuration
 import android.util.Log
 import app.brokoli5191.selkie.cookies.CookieStore
 import app.brokoli5191.selkie.crash.Reports
@@ -31,6 +32,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
 import org.koin.core.Koin
+import org.koin.core.context.GlobalContext
 import org.koin.core.context.startKoin
 
 class App : Application(), SingletonImageLoader.Factory {
@@ -50,6 +52,13 @@ class App : Application(), SingletonImageLoader.Factory {
         koin.get<QueueObserver>().start(scope)
         scope.launch(Dispatchers.IO) { prepare(koin) }
         reports = koin.get()
+    }
+
+    /** The phone has another language now, or Android's page for this app has chosen one. */
+    override fun onConfigurationChanged(newConfig: Configuration) {
+        super.onConfigurationChanged(newConfig)
+        // The process for crash reports has nothing to put together.
+        GlobalContext.getOrNull()?.get<DownloadNotifications>()?.createChannels()
     }
 
     /** For all pictures on the screen. */

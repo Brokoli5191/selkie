@@ -79,6 +79,7 @@ abstract class QuickDownloadTest {
             modules(
                 module {
                     single { settings }
+                    single { notifications() }
                     single {
                         QueueObserver(application, queue.downloader, notifications(), {})
                     }
