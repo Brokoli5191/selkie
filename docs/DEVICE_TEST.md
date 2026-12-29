@@ -153,6 +153,8 @@ This needs two releases, so it is for another day. A preview cannot be updated.
 - [ ] Open a website where you are signed in with Firefox on this phone, save its cookies with the
       extension "cookies.txt", and tap Settings > Logins > "Load from a file". The website is on the list,
       and a video that only members can see downloads.
+- [ ] Write a command with `--exec "mv {} /sdcard/Download/moved.mp4"` and use it for a video. The video
+      is in the folder "Download" under that name.
 - [ ] Set the font size to the largest in Android's settings and look at the start page, the sheet
       and the settings. No text is cut off.
 - [ ] Turn on TalkBack and add a link with your eyes closed.

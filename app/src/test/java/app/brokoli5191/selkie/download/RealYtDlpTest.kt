@@ -1000,19 +1000,21 @@ class RealYtDlpTest {
     fun `--exec runs its command with the shell of Android`() {
         val used = File(folder, "used.txt")
         val shell = File(folder, "sh")
-        shell.writeText("#!/bin/sh\necho \"$2\" > \"${used.path}\"\n")
+        shell.writeText("#!/bin/sh\necho \"$2 \$KEPT \$LD_LIBRARY_PATH\" > \"${used.path}\"\n")
         shell.setExecutable(true)
         val script =
             """
-            import runpy, subprocess, sys
+            import os, runpy, subprocess, sys
             runpy.run_path(sys.argv[1])['use_shell'](subprocess.Popen, sys.argv[2])
-            subprocess.Popen('echo from the command', shell=True).wait()
+            env = {**os.environ, 'KEPT': 'and more', 'LD_LIBRARY_PATH': '/app'}
+            subprocess.Popen('echo from the command', shell=True, env=env).wait()
             """
                 .trimIndent()
         val starter = "src/main/res/raw/start_yt_dlp.py"
 
+        // With the libraries of the app, many programs of Android do not start.
         start(listOf("python3", "-c", script, starter, shell.path))
-        assertEquals("echo from the command", used.readText().trim())
+        assertEquals("echo from the command and more", used.readText().trim())
 
         // Without that shell, everything stays as it is.
         used.delete()

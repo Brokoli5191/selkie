@@ -27,7 +27,7 @@ If a command names no files, yt-dlp does, and that can be too long for Android. 
 limits that Selkie's own have. With a name from Selkie, yt-dlp would ignore --id, for example.
 
 The Python in the app was built for Termux and looks for the shell there. So this gives --exec the
-shell of Android.
+shell of Android, and the programs that it starts get Android's own libraries.
 """
 
 import hashlib
@@ -327,7 +327,11 @@ def use_shell(popen, shell):
 
     def __init__(self, args, *others, **options):
         if options.get('shell') and not options.get('executable'):
-            options['executable'] = shell
+            env = dict(options.get('env') or os.environ)
+            # The app has libraries with the same names as Android's own. If they are found first,
+            # many programs of Android do not start, for example am.
+            env.pop('LD_LIBRARY_PATH', None)
+            options.update(executable=shell, env=env)
         init(self, args, *others, **options)
 
     popen.__init__ = __init__
