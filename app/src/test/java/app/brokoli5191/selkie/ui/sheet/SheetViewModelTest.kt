@@ -1607,16 +1607,21 @@ class SheetViewModelTest {
     }
 
     @Test
-    fun `only the links that are there already are downloaded again`() = runSheetTest {
-        save("Otters.mp4")
-        open(link, otherLink)
+    fun `only the links that are there already are downloaded again`() {
+        for (kind in listOf(DownloadKind.Video, DownloadKind.Audio)) {
+            runSheetTest {
+                save("Otters.mp4")
+                open(link, otherLink)
+                viewModel.choose(kind)
 
-        viewModel.download()
+                viewModel.download()
 
-        val again = tasks.associate {
-            it.url to (it.job as Task.Job.Media).preferences.again
+                val again = tasks.associate {
+                    it.url to (it.job as Task.Job.Media).preferences.again
+                }
+                assertEquals("$kind", mapOf(link to true, otherLink to false), again)
+            }
         }
-        assertEquals(mapOf(link to true, otherLink to false), again)
     }
 
     @Test

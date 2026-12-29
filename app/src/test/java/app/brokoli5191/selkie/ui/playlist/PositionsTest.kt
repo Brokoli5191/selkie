@@ -1,5 +1,7 @@
 package app.brokoli5191.selkie.ui.playlist
 
+import app.brokoli5191.selkie.download.PlaylistEntry
+import app.brokoli5191.selkie.download.PlaylistResult
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
@@ -58,6 +60,17 @@ class PositionsTest {
         assertEquals(RangeProblem.EndsBeforeStart, videos.problemWith(20, 0))
         assertEquals(RangeProblem.NothingThere, withLosses.problemWith(4, 5))
         assertNull(withLosses.problemWith(4, 6))
+    }
+
+    @Test
+    fun `the pictures in a post do not make its last videos unreachable`() {
+        val entries = listOf("a", null, "b", null, "c").map { it?.let { PlaylistEntry(id = it) } }
+        val post = PlaylistVideos(PlaylistResult(entries = entries), pictureWidth = 100)
+
+        assertEquals(5, post.lastPosition)
+        assertNull(post.problemWith(1, 5))
+        assertEquals(setOf(3, 5), post.positionsBetween(2, 5))
+        assertEquals(RangeProblem.EndsAfterLast, post.problemWith(1, 6))
     }
 
     @Test

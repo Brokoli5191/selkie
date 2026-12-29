@@ -59,6 +59,10 @@ class PlaylistVideos(playlist: PlaylistResult, pictureWidth: Int) {
             }
         }
 
+    /** In a post, the pictures between the videos count as well. */
+    val lastPosition: Int
+        get() = all.lastOrNull()?.position ?: 0
+
     /** The positions of everything that can be downloaded. */
     val available: Set<Int> = positionsOf(all)
 

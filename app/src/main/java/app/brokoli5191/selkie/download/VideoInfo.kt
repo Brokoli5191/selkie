@@ -152,11 +152,13 @@ data class PlaylistResult(
      * such as videos and live streams, and people choose from all of them.
      */
     fun inOneList(): PlaylistResult {
+        if (entries.orEmpty().none { it?.type == LIST }) return this
         val all =
             entries.orEmpty().flatMap { if (it?.type == LIST) it.entries.orEmpty() else listOf(it) }
         // Without a page of its own, a video can only be reached by its place in the list.
         val hasPages = all.all { it == null || it.pageUrl != null }
-        return if (hasPages) copy(entries = all) else this
+        // The same video can be in several tabs. In a playlist, somebody has put it there twice.
+        return if (hasPages) copy(entries = all.distinctBy { it?.pageUrl ?: Any() }) else this
     }
 }
 

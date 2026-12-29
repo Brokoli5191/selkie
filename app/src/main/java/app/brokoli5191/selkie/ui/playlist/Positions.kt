@@ -25,8 +25,8 @@ enum class RangeProblem {
 internal fun PlaylistVideos.problemWith(from: Int?, to: Int?): RangeProblem? =
     when {
         from == 0 -> RangeProblem.StartsAtZero
-        from != null && from > all.size -> RangeProblem.StartsAfterLast
-        to != null && to > all.size -> RangeProblem.EndsAfterLast
+        from != null && from > lastPosition -> RangeProblem.StartsAfterLast
+        to != null && to > lastPosition -> RangeProblem.EndsAfterLast
         from == null || to == null -> null
         to < from -> RangeProblem.EndsBeforeStart
         positionsBetween(from, to).isEmpty() -> RangeProblem.NothingThere

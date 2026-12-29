@@ -46,7 +46,7 @@ internal fun RangeDialog(
     onDismiss: () -> Unit,
 ) {
     val start = rememberTextFieldState((chosen.minOrNull() ?: 1).toString())
-    val end = rememberTextFieldState((chosen.maxOrNull() ?: videos.all.size).toString())
+    val end = rememberTextFieldState((chosen.maxOrNull() ?: videos.lastPosition).toString())
     val startFocus = remember { FocusRequester() }
     val endFocus = remember { FocusRequester() }
     var keepsOthers by rememberSaveable { mutableStateOf(false) }

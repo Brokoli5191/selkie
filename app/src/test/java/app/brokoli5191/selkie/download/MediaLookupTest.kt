@@ -179,7 +179,9 @@ class MediaLookupTest {
                 } +
                 "]}"
 
-        val channel = playlist(tab("Videos", "a", "b") + ", null, " + tab("Shorts", "c")).playlist
+        // What was live once can be in both tabs.
+        val tabs = listOf(tab("Videos", "a", "b"), "null", tab("Live", "b"), tab("Shorts", "c"))
+        val channel = playlist(tabs.joinToString()).playlist
 
         assertFalse(channel.isPost)
         assertEquals(listOf("a", "b", null, "c"), channel.entries?.map { it?.id })
@@ -187,6 +189,14 @@ class MediaLookupTest {
             listOf("a", "c").map { "https://www.youtube.com/watch?v=$it" },
             channel.toTasks(listOf(1, 4), preferences).map { it.url },
         )
+    }
+
+    @Test
+    fun `a video that somebody has put into a playlist twice is there twice`() = runTest {
+        val video =
+            """{"id": "a", "_type": "url", "ie_key": "Youtube", "url": "https://youtu.be/a"}"""
+
+        assertEquals(2, playlist("$video, $video").playlist.entries?.size)
     }
 
     // yt-dlp only finds such a video by its place in the list.

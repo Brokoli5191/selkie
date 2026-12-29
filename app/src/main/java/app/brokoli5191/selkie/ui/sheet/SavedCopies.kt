@@ -91,6 +91,9 @@ internal fun SheetState.isSaved(link: String): Boolean {
     return copies[Wanted(link)].orEmpty().any { it.has(type) }
 }
 
+/** The same in any format, see [hasCopy]. */
+internal fun SheetState.hasCopyOf(link: String): Boolean = !copies[Wanted(link)].isNullOrEmpty()
+
 /** Every video of a playlist, or null for those that are gone. */
 internal val PlaylistResult.videos: List<Wanted?>
     get() =
