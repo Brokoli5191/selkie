@@ -50,7 +50,7 @@ class DownloaderStressTest {
             runner.timeToStop = random.nextInt(0, 1500).milliseconds
             val id = random.nextInt(0, step + 1)
             val run = runner.active.randomOrNull(random)
-            val action = random.nextInt(19)
+            val action = random.nextInt(21)
             actions += "$action($id, ${run?.task?.id})"
             when (action) {
                 0 -> queue.downloader.enqueue(someTask(step))
@@ -81,6 +81,16 @@ class DownloaderStressTest {
                 16 -> queue.downloader.tryNow("$id")
                 17,
                 18 -> run?.result?.complete(REFUSAL)
+                19 -> queue.downloader.removeStopped(setOf("$id", "${id + 1}"))
+                20 ->
+                    backgroundScope.launch {
+                        queue.downloader.startOver { staying ->
+                            val listed = queue.downloader.tasks.value.map(Task::id).toSet()
+                            val running = queue.runner.activeIds.filter { it in listed }
+                            assertTrue("seed $seed: $actions", staying().containsAll(running))
+                            0
+                        }
+                    }
             }
             // Sometimes the next thing happens before the queue has noticed this one.
             if (random.nextBoolean()) advanceTimeBy(random.nextInt(0, 2000).milliseconds)

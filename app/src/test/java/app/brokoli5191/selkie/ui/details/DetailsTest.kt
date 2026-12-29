@@ -11,6 +11,7 @@ import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -146,6 +147,19 @@ class DetailsTest {
         task = task.copy(state = waiting.copy(missing = null))
         compose.waitForIdle()
         compose.onNodeWithText("Waiting for space").assertExists()
+    }
+
+    @Test
+    fun `says how much there is of a download that has stopped`() {
+        this.task = Samples.running
+        compose.setContent {
+            SelkieTheme { Sheet(onClosed = {}) { TaskDetails(task, nobody(), it, 340_000_000) } }
+        }
+        compose.onNodeWithText("Already there").assertDoesNotExist()
+
+        task = task.copy(state = TaskState.Canceled(0.6f))
+        compose.waitForIdle()
+        compose.onNode(hasText("Already there") and hasText("340\u00A0MB")).assertExists()
     }
 
     @Test

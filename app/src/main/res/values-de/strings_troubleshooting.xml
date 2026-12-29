@@ -20,8 +20,10 @@
 
     <string name="troubleshooting_space">Wenn dein Handy voll ist</string>
     <string name="unfinished_files">Unfertige Dateien löschen</string>
-    <string name="unfinished_files_desc">%s von entfernten Downloads</string>
+    <string name="unfinished_files_stopped">%s von gestoppten Downloads</string>
+    <string name="unfinished_files_recordings">Nur %s von Aufnahmen, die noch nicht gespeichert sind</string>
     <string name="unfinished_files_none">Es gibt keine</string>
     <string name="unfinished_files_question">Unfertige Dateien löschen?</string>
-    <string name="unfinished_files_question_desc">Macht %s frei. Downloads in der Liste bleiben.</string>
+    <string name="unfinished_files_begin_anew">Macht %s frei. Gestoppte Downloads bleiben in der Liste, beginnen beim Fortsetzen aber wieder von vorn.</string>
+    <string name="unfinished_files_all_but_recordings">Macht %s frei. Gestoppte Downloads bleiben in der Liste, beginnen beim Fortsetzen aber wieder von vorn. Aufnahmen, die noch nicht gespeichert sind, bleiben erhalten.</string>
 </resources>

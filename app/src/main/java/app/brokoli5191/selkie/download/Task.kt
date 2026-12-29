@@ -124,6 +124,13 @@ data class Task(
             Consent.MeteredWifi -> copy(allowMeteredWifi = true)
         }
 
+    /**
+     * Whether what there is of it can go, because it can be downloaded once more. Nobody gets a
+     * live stream a second time, and a command does not leave its files to Selkie.
+     */
+    val canStartOver: Boolean
+        get() = state.isStopped && !hasUnsavedRecording && job !is Job.Command
+
     enum class Recording {
         Running,
 

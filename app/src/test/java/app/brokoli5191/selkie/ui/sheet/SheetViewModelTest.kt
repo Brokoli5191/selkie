@@ -1673,6 +1673,22 @@ class SheetViewModelTest {
         assertFalse(tasks.single().id == "1")
     }
 
+    // Nobody can get it a second time, and nobody has asked to delete it.
+    @Test
+    fun `another format does not throw away what there is of a live stream`() = runSheetTest {
+        val failed = failedTask(ErrorCategory.FormatUnavailable)
+        queue.downloader.remove("1")
+        queue.downloader.enqueue(failed.copy(recording = Task.Recording.Running))
+        viewModel.chooseAgain(failed)
+        answer(foundVideo("Otters"))
+
+        viewModel.download(FormatChoice((state.answer as Answer.Media).info.formats.orEmpty()))
+        runCurrent()
+
+        assertEquals(2, tasks.size)
+        assertTrue("1" in tasks.map(Task::id))
+    }
+
     @Test
     fun `whoever chooses again has allowed mobile data already`() = runSheetTest {
         for (isAllowed in listOf(true, false)) {

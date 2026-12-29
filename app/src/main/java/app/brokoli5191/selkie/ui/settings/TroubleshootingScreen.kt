@@ -112,7 +112,7 @@ fun TroubleshootingScreen(
         heading(R.string.troubleshooting_space)
         group {
             row(key = "unfinished files") {
-                UnfinishedFilesRow(leftovers.unfinished, actions::deleteUnfinished)
+                UnfinishedFilesRow(leftovers, actions::deleteUnfinished)
             }
         }
     }
@@ -135,18 +135,21 @@ private fun RowPlace.CacheRow(size: Long?, onEmpty: () -> Unit) {
     )
 }
 
-/** @param size in bytes, or null while nobody knows */
 @Composable
-private fun RowPlace.UnfinishedFilesRow(size: Long?, onDelete: () -> Unit) {
+private fun RowPlace.UnfinishedFilesRow(leftovers: Leftovers, onDelete: () -> Unit) {
+    val (_, size, recordings) = leftovers
     var isAsking by rememberSaveable { mutableStateOf(false) }
     ActionRow(
         title = stringResource(R.string.unfinished_files),
         icon = R.drawable.ic_delete,
         text =
-            when (size) {
-                null -> null
-                0L -> stringResource(R.string.unfinished_files_none)
-                else -> stringResource(R.string.unfinished_files_desc, sizeText(size))
+            when {
+                size == null -> null
+                size > 0 -> stringResource(R.string.unfinished_files_stopped, sizeText(size))
+                recordings > 0 ->
+                    stringResource(R.string.unfinished_files_recordings, sizeText(recordings))
+
+                else -> stringResource(R.string.unfinished_files_none)
             },
         onClick = { isAsking = true },
         enabled = size != null && size > 0,
@@ -154,7 +157,12 @@ private fun RowPlace.UnfinishedFilesRow(size: Long?, onDelete: () -> Unit) {
     if (isAsking && size != null) {
         ConfirmDialog(
             title = stringResource(R.string.unfinished_files_question),
-            text = stringResource(R.string.unfinished_files_question_desc, sizeText(size)),
+            text =
+                stringResource(
+                    if (recordings > 0) R.string.unfinished_files_all_but_recordings
+                    else R.string.unfinished_files_begin_anew,
+                    sizeText(size),
+                ),
             action = stringResource(R.string.delete),
             onConfirm = onDelete,
             onDismiss = { isAsking = false },

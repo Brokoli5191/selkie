@@ -8,12 +8,12 @@ import app.brokoli5191.selkie.download.Downloader
 import app.brokoli5191.selkie.download.Progress
 import app.brokoli5191.selkie.download.Task
 import app.brokoli5191.selkie.download.TaskLogs
+import app.brokoli5191.selkie.download.sizeSoFar
 import app.brokoli5191.selkie.history.History
 import app.brokoli5191.selkie.history.HistoryEntry
 import app.brokoli5191.selkie.media.MediaType
 import app.brokoli5191.selkie.storage.MediaLibrary
 import app.brokoli5191.selkie.storage.SavedFiles
-import app.brokoli5191.selkie.ui.details.Recorded
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.Dispatchers
@@ -111,6 +111,10 @@ class HomeViewModel(
     /** Files can be deleted while the user is somewhere else. */
     fun checkFiles() = checks.update { it + 1 }
 
+    /** What there is already of [tasks], in bytes. */
+    suspend fun sizeSoFar(tasks: List<Task>): Long =
+        withContext(Dispatchers.IO) { library.sizeSoFar(tasks) }
+
     /** The files of a download, without those that somebody has deleted. */
     suspend fun filesOf(item: HomeItem): List<String> =
         withContext(Dispatchers.IO) { item.files.filter(savedFiles::exists) }
@@ -118,6 +122,8 @@ class HomeViewModel(
     fun toggle(state: HomeFilter.StateFilter) = filter.update { it.toggled(state) }
 
     fun toggle(type: MediaType) = filter.update { it.toggled(type) }
+
+    fun removeStopped(ids: Set<String>) = downloader.removeStopped(ids)
 
     fun cancel(task: Task) = downloader.cancel(task.id)
 
@@ -164,12 +170,8 @@ class HomeViewModel(
         }
     }
 
-    /** How much of a live stream goes away with a [task] that has not been saved yet. */
-    suspend fun recordedBy(task: Task): Recorded {
-        val isHidden = task.preferences?.hiddenFolder == true
-        val size = withContext(Dispatchers.IO) { library.staging(task.id, isHidden).size }
-        return Recorded(lengths[task.id], size.takeIf { it > 0 })
-    }
+    /** Of a live stream that has not been saved yet, in seconds. Null if nobody knows. */
+    fun lengthOf(recording: Task): Int? = lengths[recording.id]
 
     /** Everything that somebody needs to find out why a download has failed. */
     suspend fun reportAbout(task: Task): String =

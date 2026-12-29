@@ -21,10 +21,12 @@
 
     <string name="troubleshooting_space">If your phone is full</string>
     <string name="unfinished_files">Delete unfinished files</string>
-    <!-- %s is a size, for example "120 MB" -->
-    <string name="unfinished_files_desc">%s from removed downloads</string>
+    <!-- In all of these, %s is a size, for example "1.2 GB" -->
+    <string name="unfinished_files_stopped">%s from stopped downloads</string>
+    <!-- Recordings of live streams. They stay, so nothing can be deleted then. -->
+    <string name="unfinished_files_recordings">Only %s of recordings that are not saved yet</string>
     <string name="unfinished_files_none">There are none</string>
     <string name="unfinished_files_question">Delete unfinished files?</string>
-    <!-- %s is a size, for example "120 MB" -->
-    <string name="unfinished_files_question_desc">Frees %s. Downloads in the list stay.</string>
+    <string name="unfinished_files_begin_anew">Frees %s. Stopped downloads stay in the list and start from the beginning when you resume them.</string>
+    <string name="unfinished_files_all_but_recordings">Frees %s. Stopped downloads stay in the list and start from the beginning when you resume them. Recordings that are not saved yet are kept.</string>
 </resources>

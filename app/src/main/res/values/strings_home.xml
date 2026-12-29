@@ -12,6 +12,7 @@
     <string name="filter_stopped">Stopped</string>
     <string name="filter_done">Done</string>
     <string name="resume_all">Resume all</string>
+    <string name="remove_all">Remove all</string>
     <string name="images">Images</string>
     <string name="today">Today</string>
     <string name="yesterday">Yesterday</string>
@@ -19,6 +20,11 @@
     <plurals name="show_waiting">
         <item quantity="one">%d more is waiting</item>
         <item quantity="other">%d more are waiting</item>
+    </plurals>
+    <!-- Stands below the first stopped downloads for the others -->
+    <plurals name="show_stopped">
+        <item quantity="one">%d more has stopped</item>
+        <item quantity="other">%d more have stopped</item>
     </plurals>
 
     <!-- States of a download -->
@@ -44,6 +50,8 @@
     <string name="date">Date</string>
     <string name="duration">Length</string>
     <string name="size">Size</string>
+    <!-- How much there is of a download that has stopped, for example "Already there: 340 MB" -->
+    <string name="already_there">Already there</string>
     <string name="remove_download">Remove from the list?</string>
     <!-- Instead of that, for a live stream that has not been saved yet -->
     <string name="delete_recording">Delete the recording?</string>
@@ -56,6 +64,10 @@
         <item quantity="one">Remove %d download from the list?</item>
         <item quantity="other">Remove %d downloads from the list?</item>
     </plurals>
+    <!-- %s is a size, for example "340 MB" -->
+    <string name="deletes_what_is_there">Also deletes the %s downloaded so far.</string>
+    <!-- Recordings of live streams, when somebody removes all other downloads that have stopped -->
+    <string name="recordings_stay">Recordings that are not saved yet stay in the list.</string>
     <string name="delete_file_too">Delete the file as well</string>
     <!-- For more than one. "one" is only for languages in which 21 needs it. -->
     <plurals name="delete_files_too">

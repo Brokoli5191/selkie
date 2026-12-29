@@ -17,7 +17,6 @@ import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
 import app.brokoli5191.selkie.crash.Reports
 import app.brokoli5191.selkie.database.AppDatabase
-import app.brokoli5191.selkie.download.FakeMediaLibrary
 import app.brokoli5191.selkie.download.MediaInfo
 import app.brokoli5191.selkie.download.MediaStream
 import app.brokoli5191.selkie.download.Task
@@ -35,6 +34,7 @@ import app.brokoli5191.selkie.service.video
 import app.brokoli5191.selkie.settings.Memory
 import app.brokoli5191.selkie.storage.FreeSpace
 import app.brokoli5191.selkie.storage.SavedFiles
+import app.brokoli5191.selkie.storage.libraryIn
 import app.brokoli5191.selkie.ui.FakeUser
 import app.brokoli5191.selkie.ui.fakeSettings
 import app.brokoli5191.selkie.ui.navigation.RecordingNavigator
@@ -90,7 +90,7 @@ class HomePageTest {
     private val navigator = RecordingNavigator()
     private val savedFiles = SavedFiles(app)
     private val history = History(database.history(), savedFiles)
-    private val library by lazy { FakeMediaLibrary(File(folder.root, "staging"), folder.root) }
+    private val library by lazy { libraryIn(folder.root) }
 
     private fun show() {
         val viewModel =
@@ -277,6 +277,42 @@ class HomePageTest {
         compose.waitForIdle()
         compose.onNode(hasText("Delete the file as well") and hasText(size)).assertExists()
         compose.onNodeWithText("Remove from the list?").assertExists()
+    }
+
+    private fun addPart(task: Task, size: Int) =
+        File(folder.root, ".tmp/${task.id}/media/a.mp4.part").run {
+            parentFile!!.mkdirs()
+            writeBytes(ByteArray(size))
+        }
+
+    @Test
+    fun `whoever removes a stopped download knows how much there is of it`() {
+        addPart(blocked, 3_000_000)
+        show()
+
+        await("Otters").press()
+        await("Already there").assertExists()
+        compose.onNodeWithText("Remove").press()
+
+        await("Also deletes the 3.0\u00A0MB downloaded so far.").assertExists()
+    }
+
+    @Test
+    fun `stopped downloads can leave the list together, but not a recording`() {
+        val failed = video("Herons", TaskState.Failed(TestQueue.ERROR))
+        queue.downloader.enqueue(failed)
+        for (task in listOf(blocked, failed)) addPart(task, 2_000_000)
+        show()
+
+        await("Herons").assertExists()
+        compose.onNodeWithContentDescription("Remove all").press()
+        await("Remove 2 downloads from the list?").assertExists()
+        compose.onNodeWithText("Also deletes the 4.0\u00A0MB downloaded so far.").assertExists()
+        compose.onNodeWithText("Recordings that are not saved yet stay in the list.").assertExists()
+        compose.onNodeWithText("Remove").press()
+        queue.settle()
+
+        assertEquals(setOf(secret, stream), queue.downloader.tasks.value.toSet())
     }
 
     @Test

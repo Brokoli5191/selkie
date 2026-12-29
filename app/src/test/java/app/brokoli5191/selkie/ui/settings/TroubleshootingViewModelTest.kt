@@ -3,7 +3,9 @@ package app.brokoli5191.selkie.ui.settings
 import android.app.Application
 import androidx.test.core.app.ApplicationProvider
 import app.brokoli5191.selkie.crash.Reports
+import app.brokoli5191.selkie.download.DownloadPreferences
 import app.brokoli5191.selkie.download.FakeTaskStore
+import app.brokoli5191.selkie.download.Task
 import app.brokoli5191.selkie.download.TaskState
 import app.brokoli5191.selkie.download.TaskStore
 import app.brokoli5191.selkie.download.TestQueue
@@ -23,7 +25,6 @@ import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
 import org.junit.After
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -85,20 +86,38 @@ class TroubleshootingViewModelTest {
             writeBytes(ByteArray(size))
         }
 
-    @Test
-    fun `measures what is left`() = runPageTest {
+    private val stopped = task(2, TaskState.Canceled())
+
+    /** Nobody has saved it yet. */
+    private val recording =
+        task(3, TaskState.Canceled())
+            .copy(
+                job = Task.Job.Media(DownloadPreferences(hiddenFolder = true)),
+                recording = Task.Recording.Stopped,
+            )
+
+    private fun addFiles() {
         queue.enqueue(1)
         temporary.add("1/media/running.mp4.part", 1_000)
+        temporary.add("2/media/stopped.mp4.part", 4_000)
+        File(phone.root, ".Selkie/.tmp").add("3/media/live.mp4.part", 7_000)
         temporary.add("gone/media/video.mp4.part", 300)
         temporary.add("gone/info.json", 20)
         cache.add("youtube-nsig/abc.json", 50)
-        assertEquals(Leftovers(cache = null, unfinished = null), viewModel.leftovers.value)
-
-        viewModel.measure()
-        runCurrent()
-
-        assertEquals(Leftovers(cache = 50, unfinished = 320), viewModel.leftovers.value)
     }
+
+    @Test
+    fun `measures what is left`() =
+        runPageTest(FakeTaskStore(listOf(stopped, recording))) {
+            addFiles()
+            assertEquals(Leftovers(cache = null, unfinished = null), viewModel.leftovers.value)
+
+            viewModel.measure()
+            runCurrent()
+
+            val leftovers = Leftovers(cache = 50, unfinished = 4_320, recordings = 7_000)
+            assertEquals(leftovers, viewModel.leftovers.value)
+        }
 
     @Test
     fun `without the folders nothing is left`() = runPageTest {
@@ -111,31 +130,29 @@ class TroubleshootingViewModelTest {
     }
 
     @Test
-    fun `deletes only the files of downloads that are gone`() = runPageTest {
-        queue.enqueue(1)
-        temporary.add("1/media/running.mp4.part", 1_000)
-        temporary.add("gone/media/video.mp4.part", 300)
-        cache.add("youtube-nsig/abc.json", 50)
+    fun `deletes the files of downloads that have stopped or are gone`() =
+        runPageTest(FakeTaskStore(listOf(stopped, recording))) {
+            addFiles()
 
-        assertEquals(300L, viewModel.deleteUnfinished())
+            assertEquals(4_320L, viewModel.deleteUnfinished())
 
-        assertTrue(File(temporary, "1/media/running.mp4.part").exists())
-        assertFalse(File(temporary, "gone").exists())
-        assertEquals(Leftovers(cache = 50, unfinished = 0), viewModel.leftovers.value)
-    }
+            assertEquals(listOf("1"), temporary.list()!!.asList())
+            assertTrue(File(phone.root, ".Selkie/.tmp/3/media/live.mp4.part").exists())
+            assertEquals(stopped, queue.taskOf(2))
+            val leftovers = Leftovers(cache = 50, unfinished = 0, recordings = 7_000)
+            assertEquals(leftovers, viewModel.leftovers.value)
+        }
 
     @Test
-    fun `nothing is gone before the list has been read`() {
-        val store = FakeTaskStore(listOf(task(1, TaskState.Canceled())))
-        runPageTest(store, isRead = false) {
-            temporary.add("1/media/stopped.mp4.part", 1_000)
+    fun `nothing is gone before the list has been read`() =
+        runPageTest(FakeTaskStore(listOf(recording)), isRead = false) {
+            File(phone.root, ".Selkie/.tmp").add("3/media/live.mp4.part", 1_000)
             temporary.add("gone/media/video.mp4.part", 300)
 
             assertEquals(300L, viewModel.deleteUnfinished())
 
-            assertTrue(File(temporary, "1/media/stopped.mp4.part").exists())
+            assertTrue(File(phone.root, ".Selkie/.tmp/3/media/live.mp4.part").exists())
         }
-    }
 
     @Test
     fun `empties the cache, but leaves the folder`() = runPageTest {

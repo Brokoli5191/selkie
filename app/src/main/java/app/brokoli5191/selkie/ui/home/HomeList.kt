@@ -59,12 +59,23 @@ data class HomeSection(val kind: Kind, val items: List<HomeItem>) {
     }
 }
 
+private val HomeSection.tasks: List<Task>
+    get() = items.filterIsInstance<HomeItem.InQueue>().map(HomeItem.InQueue::task)
+
 /** What goes on as soon as somebody wants it to. Everything else needs some other help before. */
 val HomeSection.resumable: List<Task>
-    get() =
-        items.filterIsInstance<HomeItem.InQueue>().map(HomeItem.InQueue::task).filter {
-            it.state is TaskState.Canceled || it.remedy == Remedy.Retry
-        }
+    get() = tasks.filter { it.state is TaskState.Canceled || it.remedy == Remedy.Retry }
+
+/**
+ * What can leave the list together. A live stream that is not saved yet only goes by itself,
+ * because nobody can get it a second time.
+ */
+val HomeSection.removable: List<Task>
+    get() = tasks.filter { it.state.isStopped && !it.hasUnsavedRecording }
+
+/** Whether there is one that stays when all the others leave. */
+val HomeSection.keepsRecordings: Boolean
+    get() = tasks.any { it.state.isStopped && it.hasUnsavedRecording }
 
 /** What the user wants to see. Null stands for everything. */
 data class HomeFilter(val state: StateFilter? = null, val type: MediaType? = null) {

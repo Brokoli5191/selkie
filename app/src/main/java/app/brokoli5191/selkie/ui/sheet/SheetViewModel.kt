@@ -661,7 +661,7 @@ class SheetViewModel(
                 )
             },
         )
-        state.value.replaces?.let(downloader::remove)
+        sheet.replaces?.let { downloader.removeStopped(setOf(it)) }
         settings[Memory.LastType] = state.value.chosenKind
         settings[Memory.SavedLinks] -= state.value.links.toSet()
         done(hasDownloads = true)

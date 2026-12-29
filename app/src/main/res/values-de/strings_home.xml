@@ -9,6 +9,7 @@
     <string name="filter_stopped">Gestoppt</string>
     <string name="filter_done">Fertig</string>
     <string name="resume_all">Alle fortsetzen</string>
+    <string name="remove_all">Alle entfernen</string>
     <string name="images">Bilder</string>
     <string name="today">Heute</string>
     <string name="yesterday">Gestern</string>
@@ -16,6 +17,10 @@
     <plurals name="show_waiting">
         <item quantity="one">%d weiterer wartet</item>
         <item quantity="other">%d weitere warten</item>
+    </plurals>
+    <plurals name="show_stopped">
+        <item quantity="one">%d weiterer ist gestoppt</item>
+        <item quantity="other">%d weitere sind gestoppt</item>
     </plurals>
 
     <string name="state_canceled_at">Abgebrochen bei %s</string>
@@ -37,6 +42,7 @@
     <string name="date">Datum</string>
     <string name="duration">Länge</string>
     <string name="size">Größe</string>
+    <string name="already_there">Schon da</string>
     <string name="remove_download">Aus der Liste entfernen?</string>
     <string name="delete_recording">Aufnahme löschen?</string>
     <string name="recording_length_and_size">Sie ist %1$s lang und %2$s groß.</string>
@@ -46,6 +52,8 @@
         <item quantity="one">%d Download aus der Liste entfernen?</item>
         <item quantity="other">%d Downloads aus der Liste entfernen?</item>
     </plurals>
+    <string name="deletes_what_is_there">Löscht auch die %s, die schon da sind.</string>
+    <string name="recordings_stay">Aufnahmen, die noch nicht gespeichert sind, bleiben in der Liste.</string>
     <string name="delete_file_too">Auch die Datei löschen</string>
     <plurals name="delete_files_too">
         <item quantity="one">Auch %d Datei löschen</item>

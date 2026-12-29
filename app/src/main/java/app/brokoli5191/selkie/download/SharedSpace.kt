@@ -57,7 +57,7 @@ class DeviceSpaceMeter(private val space: StorageSpace, private val library: Med
         )
 
     private fun keptOf(task: Task): Kept {
-        val staging = library.staging(task.id, task.preferences?.hiddenFolder == true)
+        val staging = library.stagingOf(task)
         val unfinished = staging.parts.files().sumOf(File::length)
         return Kept(unfinished = unfinished, finished = staging.size - unfinished)
     }

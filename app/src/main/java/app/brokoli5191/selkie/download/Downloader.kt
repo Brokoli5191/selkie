@@ -35,7 +35,9 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.joinAll
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 
 /**
@@ -149,7 +151,7 @@ class Downloader(
             if (!it.state.isStopped) return@change it
             val job =
                 when (val job = it.job) {
-                    is Task.Job.Media -> job.copy(preferences = job.preferences.copy(again = true))
+                    is Task.Job.Media -> job.inSpiteOfArchive()
                     is Task.Job.Command -> job.copy(again = true)
                     is Task.Job.Post -> return@change it
                 }
@@ -215,18 +217,80 @@ class Downloader(
     }
 
     /** Takes a task out of the list. Finished files stay, unfinished ones are deleted. */
-    fun remove(id: String) {
-        val task = tasks.value.firstOrNull { it.id == id }
-        update { tasks -> tasks.filterNot { it.id == id } }
+    fun remove(id: String) = removeAll { it.id == id }
+
+    /**
+     * The same for several that have stopped. Whatever goes on by now stays, and so does a live
+     * stream that is not saved yet: nobody can get that a second time.
+     */
+    fun removeStopped(ids: Set<String>) = removeAll {
+        it.id in ids && it.state.isStopped && !it.hasUnsavedRecording
+    }
+
+    private fun removeAll(isMeant: (Task) -> Boolean) {
+        var removed = emptyList<Task>()
+        update { tasks ->
+            val (leaving, staying) = tasks.partition(isMeant)
+            removed = leaving
+            staying
+        }
+        val leaving = removed
         // Before the list is there, nothing runs, and the start of the app deletes files without a
         // task.
-        if (task == null) return
+        if (leaving.isEmpty()) return
         scope.launch(queue) {
-            jobs[id]?.cancelAndJoin()
-            runCatching { runner.cleanUp(task) }
+            for (task in leaving) {
+                jobs[task.id]?.cancelAndJoin()
+                runCatching { runner.cleanUp(task) }
+            }
             measureAgain()
         }
     }
+
+    /**
+     * Frees the space that stopped tasks take. They stay in the list and begin anew as soon as
+     * somebody wants to go on with them. Nothing starts while their files are being deleted.
+     *
+     * @param deleteAllBut deletes the files of all tasks but those whose IDs it gets
+     * @return the freed space in bytes
+     */
+    suspend fun startOver(deleteAllBut: (() -> Set<String>) -> Long): Long {
+        awaitTasks()
+        return withContext(queue) {
+            // The programs of a task that was canceled just now may need a moment to end.
+            val ending = tasks.value.filter(Task::canStartOver).mapNotNull { jobs[it.id] }
+            withTimeoutOrNull(ENDING) { ending.joinAll() }
+            val before = spaceMeter.measure(tasks.value.filter(Task::canStartOver), wanted = 0)
+            var emptied = emptySet<String>()
+            val freed = deleteAllBut {
+                val (stopped, others) =
+                    tasks.value.partition { it.canStartOver && jobs[it.id]?.isCompleted != false }
+                emptied = stopped.mapTo(mutableSetOf(), Task::id)
+                others.mapTo(mutableSetOf(), Task::id)
+            }
+            update { all ->
+                all.map { if (it.id in emptied) it.withoutFiles(before.keptOf(it)) else it }
+            }
+            measureAgain()
+            freed
+        }
+    }
+
+    /** @param kept what there was of it */
+    private fun Task.withoutFiles(kept: Kept): Task {
+        val state = state
+        val job = job
+        return copy(
+            // Whoever goes on with it does not go on where it was.
+            state = if (state is TaskState.Canceled) state.copy(fraction = null) else state,
+            job =
+                // yt-dlp has written into its archive that there is nothing more to do for them.
+                if (kept.finished > 0 && job is Task.Job.Media) job.inSpiteOfArchive() else job,
+        )
+    }
+
+    private fun Task.Job.Media.inSpiteOfArchive() =
+        copy(preferences = preferences.copy(again = true))
 
     private fun change(id: String, transform: (Task) -> Task) = update { tasks ->
         tasks.map { if (it.id == id) transform(it) else it }
@@ -722,6 +786,7 @@ class Downloader(
         private val INTERRUPTION = 3.seconds
         private val NOTICE = 1.seconds
         private val SPACE_CHECK = 1.minutes
+        private val ENDING = 10.seconds
 
         /** How long a website that does not answer is left alone, every time that happens. */
         private val PAUSES = listOf(1.minutes, 5.minutes, 15.minutes)

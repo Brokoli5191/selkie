@@ -5,6 +5,7 @@ import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.SnackbarResult
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
@@ -19,6 +20,7 @@ import app.brokoli5191.selkie.R
 import app.brokoli5191.selkie.cookies.loginPageOf
 import app.brokoli5191.selkie.download.Consent
 import app.brokoli5191.selkie.download.Task
+import app.brokoli5191.selkie.download.TaskState
 import app.brokoli5191.selkie.errors.Remedy
 import app.brokoli5191.selkie.history.HistoryEntry
 import app.brokoli5191.selkie.links.withoutLogin
@@ -65,6 +67,7 @@ fun HomePage(
 
     var openKey by rememberSaveable { mutableStateOf<String?>(null) }
     var keyToRemove by rememberSaveable { mutableStateOf<String?>(null) }
+    var isRemovingAll by rememberSaveable { mutableStateOf(false) }
     val snackbars = remember { SnackbarHostState() }
     val apps = rememberOtherApps(snackbars)
     val scope = rememberCoroutineScope()
@@ -91,6 +94,7 @@ fun HomePage(
                 scope = scope,
                 onDetails = { openKey = it.key },
                 onRemove = { keyToRemove = it },
+                onRemoveAll = { isRemovingAll = true },
                 onBlocked = {
                     blockedTask = it.id
                     askForLocalNetwork()
@@ -113,7 +117,12 @@ fun HomePage(
     state?.items?.get(openKey)?.let { item ->
         Sheet(onClosed = { openKey = null }) { sheet ->
             when (item) {
-                is HomeItem.InQueue -> TaskDetails(item.task, actions, sheet)
+                is HomeItem.InQueue -> {
+                    val stopped = listOf(item.task).filter { it.state.isStopped }
+                    val sizeSoFar by viewModel.sizeOf(stopped)
+                    TaskDetails(item.task, actions, sheet, sizeSoFar ?: 0)
+                }
+
                 is HomeItem.InHistory ->
                     EntryDetails(
                         entry = item.entry,
@@ -124,15 +133,14 @@ fun HomePage(
             }
         }
     }
+    // Both dialogs come when they have something to say, so that nothing in them moves later.
     state?.items?.get(keyToRemove)?.let { item ->
         val isGone = item.key in state?.withoutFiles.orEmpty()
-        val recording = (item as? HomeItem.InQueue)?.task?.takeIf { it.hasUnsavedRecording }
-        val recorded by
-            produceState<Recorded?>(null, recording?.id) {
-                value = recording?.let { viewModel.recordedBy(it) }
-            }
-        // The dialog comes when it has something to say, so that nothing in it moves later.
-        if (recording == null || recorded != null) {
+        val task = (item as? HomeItem.InQueue)?.task
+        val recording = task?.takeIf { it.hasUnsavedRecording }
+        val unfinished = listOfNotNull(task).filter { it.state !is TaskState.Completed }
+        val sizeSoFar by viewModel.sizeOf(unfinished)
+        sizeSoFar?.let { size ->
             RemoveDialog(
                 fileCount = if (isGone) 0 else item.files.size,
                 size = item.size,
@@ -140,11 +148,34 @@ fun HomePage(
                 onDismiss = { keyToRemove = null },
                 canUndo = item is HomeItem.InHistory,
                 losesRecording = recording != null,
-                recorded = recorded,
+                recorded = recording?.let { Recorded(viewModel.lengthOf(it), size) },
+                sizeSoFar = size,
+            )
+        }
+    }
+    val leaving = state?.sections.orEmpty().flatMap { it.removable }
+    if (isRemovingAll && leaving.isNotEmpty()) {
+        val sizeSoFar by viewModel.sizeOf(leaving)
+        sizeSoFar?.let {
+            RemoveDialog(
+                fileCount = 0,
+                size = null,
+                onConfirm = { viewModel.removeStopped(leaving.mapTo(mutableSetOf(), Task::id)) },
+                onDismiss = { isRemovingAll = false },
+                count = leaving.size,
+                sizeSoFar = it,
+                keepsRecordings = state?.sections.orEmpty().any { it.keepsRecordings },
             )
         }
     }
 }
+
+/** How much there is already of [tasks], in bytes. Null until somebody has looked. */
+@Composable
+private fun HomeViewModel.sizeOf(tasks: List<Task>): State<Long?> =
+    produceState(if (tasks.isEmpty()) 0L else null, tasks.map(Task::id)) {
+        value = sizeSoFar(tasks)
+    }
 
 /** The card is gone at once, so this is the only way to take it back. */
 private suspend fun SnackbarHostState.saySkipped(
@@ -175,6 +206,7 @@ private class Actions(
     private val scope: CoroutineScope,
     private val onDetails: (HomeItem) -> Unit,
     private val onRemove: (key: String) -> Unit,
+    private val onRemoveAll: () -> Unit,
     private val onBlocked: (Task) -> Unit,
     private val onRemoved: (onUndo: () -> Unit) -> Unit,
     offer: AppUpdateActions,
@@ -186,6 +218,8 @@ private class Actions(
     override fun toggle(type: MediaType) = viewModel.toggle(type)
 
     override fun resumeAll(tasks: List<Task>) = viewModel.restartAll(tasks)
+
+    override fun removeAll() = onRemoveAll()
 
     override fun freeSpace() = apps.openStorageSettings()
 

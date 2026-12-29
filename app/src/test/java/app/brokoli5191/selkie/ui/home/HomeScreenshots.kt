@@ -202,9 +202,9 @@ class HomeScreenshots(look: Look) : ScreenshotTest(look) {
             }
         }
 
-    private fun details(name: String, task: Task) =
+    private fun details(name: String, task: Task, sizeSoFar: Long = 0) =
         photograph("home/$name") {
-            Sheet(onClosed = {}) { sheet -> TaskDetails(task, nobody(), sheet) }
+            Sheet(onClosed = {}) { sheet -> TaskDetails(task, nobody(), sheet, sizeSoFar) }
         }
 
     private fun details(name: String, category: ErrorCategory) =
@@ -221,6 +221,31 @@ class HomeScreenshots(look: Look) : ScreenshotTest(look) {
     }
 
     @Test fun live() = details("live", Samples.recording)
+
+    private val lessons =
+        (1..7).map {
+            val state = TaskState.Canceled(fraction = it / 10f)
+            Samples.task("Lesson $it of twelve", "Dutch for sailors", state)
+        }
+
+    @Test fun stopped() = home("stopped", tasks = lessons)
+
+    @Test
+    fun stoppedDetails() = details("stopped_details", lessons.first(), sizeSoFar = 340_000_000)
+
+    @Test
+    fun removeAll() =
+        photograph("home/remove_all") {
+            RemoveDialog(
+                fileCount = 0,
+                size = null,
+                onConfirm = {},
+                onDismiss = {},
+                count = 7,
+                sizeSoFar = 1_240_000_000,
+                keepsRecordings = true,
+            )
+        }
 
     @Test
     fun remove() =

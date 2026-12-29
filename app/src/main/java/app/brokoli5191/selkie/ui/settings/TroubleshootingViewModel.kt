@@ -5,6 +5,7 @@ import androidx.lifecycle.viewModelScope
 import app.brokoli5191.selkie.crash.Reports
 import app.brokoli5191.selkie.download.Downloader
 import app.brokoli5191.selkie.download.Task
+import app.brokoli5191.selkie.download.sizeSoFar
 import app.brokoli5191.selkie.storage.MediaLibrary
 import java.io.File
 import kotlinx.coroutines.CoroutineDispatcher
@@ -16,12 +17,17 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 /**
- * What takes space without being of use, in bytes. Null until somebody has looked.
+ * What takes space although it can go, in bytes. Null until somebody has looked.
  *
  * @param cache what yt-dlp has found out about websites
- * @param unfinished files of downloads that are gone from the list
+ * @param unfinished what there is of downloads that have stopped or are gone from the list
+ * @param recordings live streams that are not saved yet. Nobody gets those back, so they stay.
  */
-data class Leftovers(val cache: Long? = null, val unfinished: Long? = null)
+data class Leftovers(
+    val cache: Long? = null,
+    val unfinished: Long? = null,
+    val recordings: Long = 0,
+)
 
 /** @param cache the folder in which yt-dlp keeps what it has found out about websites */
 class TroubleshootingViewModel(
@@ -44,12 +50,11 @@ class TroubleshootingViewModel(
     }
 
     /** @return the freed space in bytes */
-    suspend fun deleteUnfinished(): Long {
-        downloader.awaitTasks()
-        return free { library.deleteStagingAllBut(::taskIds) }
+    suspend fun deleteUnfinished(): Long = free {
+        downloader.startOver(library::deleteStagingAllBut)
     }
 
-    private suspend fun free(delete: () -> Long): Long {
+    private suspend fun free(delete: suspend () -> Long): Long {
         val freed = withContext(dispatcher) { delete() }
         mutableLeftovers.value = measured()
         return freed
@@ -60,14 +65,22 @@ class TroubleshootingViewModel(
         return withContext(dispatcher) {
             Leftovers(
                 cache = cache.size(),
-                unfinished = library.sizeOfStagingAllBut(::taskIds),
+                unfinished =
+                    library.sizeOfStagingAllBut {
+                        val staying = downloader.tasks.value.filterNot(Task::canStartOver)
+                        staying.mapTo(mutableSetOf(), Task::id)
+                    },
+                recordings =
+                    library.sizeSoFar(
+                        downloader.tasks.value.filter {
+                            it.state.isStopped && it.hasUnsavedRecording
+                        },
+                    ),
             )
         }
     }
 
     fun versions(): String = reports.versions()
-
-    private fun taskIds(): Set<String> = downloader.tasks.value.mapTo(mutableSetOf(), Task::id)
 
     private fun File.size(): Long = walk().filter(File::isFile).sumOf(File::length)
 }

@@ -3,7 +3,7 @@ package app.brokoli5191.selkie.ui.component
 import androidx.annotation.StringRes
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.animateDpAsState
-import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
@@ -15,6 +15,7 @@ import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalDensity
@@ -165,18 +166,36 @@ fun Heading(text: String, modifier: Modifier = Modifier) {
 /**
  * The same with a button that counts for all rows below it. Large text leaves no room for the two
  * in one line.
+ *
+ * @param action null if there is only [other]
+ * @param other something else that counts for all of them, without words
  */
 @Composable
-fun Heading(text: String, action: String, onAction: () -> Unit, modifier: Modifier = Modifier) {
-    if (hasLargeText) {
+fun Heading(
+    text: String,
+    action: String?,
+    onAction: () -> Unit,
+    modifier: Modifier = Modifier,
+    other: @Composable () -> Unit = {},
+) {
+    if (hasLargeText && action != null) {
         Column(modifier) {
             Heading(text)
-            Box(Modifier.padding(start = 8.dp)) { InlineButton(action, onAction) }
+            Row(
+                modifier = Modifier.padding(start = 8.dp),
+                // The button is larger than its place.
+                horizontalArrangement = Arrangement.spacedBy(16.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                InlineButton(action, onAction)
+                other()
+            }
         }
     } else {
-        Row(modifier) {
+        Row(modifier, verticalAlignment = Alignment.CenterVertically) {
             Heading(text, Modifier.weight(1f).alignByBaseline())
-            PlainButton(action, onAction, Modifier.alignByBaseline())
+            if (action != null) PlainButton(action, onAction, Modifier.alignByBaseline())
+            other()
         }
     }
 }

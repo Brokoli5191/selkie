@@ -81,8 +81,20 @@ class TroubleshootingScreenTest {
     }
 
     @Test
+    fun `says that recordings stay which are not saved yet`() {
+        val stay = hasText("Recordings that are not saved yet are kept.", substring = true)
+        row("Delete unfinished files").performClick()
+        compose.onNode(stay).assertDoesNotExist()
+
+        leftovers = leftovers.copy(recordings = 5_000_000)
+        compose.waitForIdle()
+        compose.onNode(stay).assertExists()
+    }
+
+    @Test
     fun `where nothing is left there is nothing to do`() {
-        for (nothing in listOf(Leftovers(cache = 0, unfinished = 0), Leftovers())) {
+        val recordings = Leftovers(cache = 0, unfinished = 0, recordings = 5_000_000)
+        for (nothing in listOf(Leftovers(cache = 0, unfinished = 0), recordings, Leftovers())) {
             leftovers = nothing
             compose.waitForIdle()
 

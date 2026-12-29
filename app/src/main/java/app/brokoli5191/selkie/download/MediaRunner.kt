@@ -60,7 +60,7 @@ class MediaRunner(
     }
 
     override suspend fun cleanUp(task: Task) {
-        library.staging(task.id, task.preferences?.hiddenFolder == true).delete()
+        library.stagingOf(task).delete()
         logs.delete(task.id)
     }
 

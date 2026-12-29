@@ -175,9 +175,18 @@ fun EntryDetails(
     }
 }
 
-/** Everything about something in the queue, for a sheet. */
+/**
+ * Everything about something in the queue, for a sheet.
+ *
+ * @param sizeSoFar how much there is already of a stopped download, in bytes
+ */
 @Composable
-fun TaskDetails(task: Task, actions: DetailsActions, sheet: SheetScope) {
+fun TaskDetails(
+    task: Task,
+    actions: DetailsActions,
+    sheet: SheetScope,
+    sizeSoFar: Long = 0,
+) {
     val state = task.state
     val info = task.info
     DetailsPage(
@@ -211,6 +220,12 @@ fun TaskDetails(task: Task, actions: DetailsActions, sheet: SheetScope) {
                 R.string.duration to info.duration?.let { lengthText(it) },
                 R.string.format to info.streams.map { it.describe() }.joinToString("\n"),
                 R.string.size to task.size?.let { sizeText(it) },
+                R.string.already_there to
+                    sizeSoFar
+                        .takeIf { it >= WORTH_MENTIONING && state.isStopped }
+                        ?.let {
+                            sizeText(it)
+                        },
             ),
         mainActions = mainActions(task, actions, sheet),
     ) {
@@ -467,6 +482,8 @@ data class Recorded(val seconds: Int?, val bytes: Long?)
  * @param canUndo whether they can come back as long as their files are there, see [sayRemoved]
  * @param losesRecording whether a live stream has not been saved yet and will be gone as well
  * @param recorded how much of the stream that is
+ * @param sizeSoFar what there is of unfinished files, in bytes. They are gone then.
+ * @param keepsRecordings whether live streams that are not saved yet stay while the others go
  */
 @Composable
 fun RemoveDialog(
@@ -478,6 +495,8 @@ fun RemoveDialog(
     canUndo: Boolean = false,
     losesRecording: Boolean = false,
     recorded: Recorded? = null,
+    sizeSoFar: Long = 0,
+    keepsRecordings: Boolean = false,
 ) {
     var withFiles by rememberSaveable { mutableStateOf(false) }
     CardDialog(
@@ -501,8 +520,15 @@ fun RemoveDialog(
                 isDestructive = !canUndo || withFiles || losesRecording,
             ),
     ) {
-        Column(Modifier.verticalScroll(rememberScrollState())) {
+        Column(
+            modifier = Modifier.verticalScroll(rememberScrollState()),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
             recorded?.text()?.let { DividingText(it) }
+            if (sizeSoFar >= WORTH_MENTIONING && !losesRecording) {
+                DividingText(stringResource(R.string.deletes_what_is_there, sizeText(sizeSoFar)))
+            }
+            if (keepsRecordings) DividingText(stringResource(R.string.recordings_stay))
             if (fileCount > 0) {
                 DialogCheck(
                     text =
@@ -548,3 +574,6 @@ internal fun Recorded.text(): String? {
         else -> null
     }
 }
+
+/** Nobody misses a cover or the first second of a song. In bytes. */
+private const val WORTH_MENTIONING = 1_000_000L

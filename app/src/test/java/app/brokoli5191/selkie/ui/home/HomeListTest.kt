@@ -268,6 +268,26 @@ class HomeListTest {
         assertEquals(listOf("canceled", "interrupted", "offline"), resumable(tasks))
     }
 
+    // Nobody can get it a second time, so it only goes by itself.
+    @Test
+    fun `everything that has stopped can leave the list together, but no recording`() {
+        val tasks =
+            listOf(
+                task("canceled", TaskState.Canceled(0.4f)),
+                task("failed", TaskState.Failed(TestQueue.ERROR)),
+                task("live", TaskState.Canceled()).copy(recording = Task.Recording.Stopped),
+                task("queued", TaskState.Queued),
+                task("running", TaskState.Downloading),
+                task("done", TaskState.Completed(listOf("/done"))),
+            )
+        val removable = homeSections(tasks, emptyList(), HomeFilter(), vienna).map { it.removable }
+
+        assertEquals(
+            setOf("canceled", "failed"),
+            removable.flatten().mapTo(mutableSetOf(), Task::id),
+        )
+    }
+
     @Test
     fun `what a filter hides does not go on with the others`() {
         val tasks =

@@ -58,6 +58,9 @@ interface HomeActions : DownloadActions, AppUpdateActions {
 
     fun resumeAll(tasks: List<Task>)
 
+    /** Asks before it does something. */
+    fun removeAll()
+
     /** Shows what takes up the space on the phone. */
     fun freeSpace()
 
@@ -217,9 +220,10 @@ private val Kind.inView: Int
     get() =
         when (this) {
             Kind.Waiting,
-            Kind.WaitingForSpace -> 4
+            Kind.WaitingForSpace,
+            Kind.Stopped -> 4
+
             Kind.Running,
-            Kind.Stopped,
             is Kind.Done -> Int.MAX_VALUE
         }
 
@@ -241,6 +245,7 @@ private fun List<HomeSection>.toRows(isOpen: (Kind) -> Boolean): List<HomeRow> =
 private fun LazyItemScope.Head(section: HomeSection, actions: HomeActions) {
     val title = section.kind.title
     val resumable = section.resumable
+    val removable = section.removable
     when {
         section.kind == Kind.WaitingForSpace ->
             Heading(
@@ -250,14 +255,22 @@ private fun LazyItemScope.Head(section: HomeSection, actions: HomeActions) {
                 modifier = animatedItem(),
             )
 
-        // A single download has a button of its own.
-        resumable.size > 1 ->
+        // A single download has buttons of its own.
+        resumable.size > 1 || removable.size > 1 ->
             Heading(
                 text = title,
-                action = stringResource(R.string.resume_all),
+                action = stringResource(R.string.resume_all).takeIf { resumable.size > 1 },
                 onAction = { actions.resumeAll(resumable) },
                 modifier = animatedItem(),
-            )
+            ) {
+                if (removable.size > 1) {
+                    IconAction(
+                        icon = R.drawable.ic_delete,
+                        label = stringResource(R.string.remove_all),
+                        onClick = actions::removeAll,
+                    )
+                }
+            }
 
         else -> Heading(title, animatedItem())
     }
@@ -302,7 +315,12 @@ private fun LazyItemScope.More(row: HomeRow.More, onClick: () -> Unit) {
             color = MaterialTheme.colorScheme.card,
         )
     place.ActionRow(
-        title = pluralStringResource(R.plurals.show_waiting, row.hidden, row.hidden),
+        title =
+            pluralStringResource(
+                if (row.kind == Kind.Stopped) R.plurals.show_stopped else R.plurals.show_waiting,
+                row.hidden,
+                row.hidden,
+            ),
         onClick = onClick,
         modifier = animatedItem().padding(bottom = 20.dp),
         icon = R.drawable.ic_keyboard_arrow_down,
