@@ -3,10 +3,13 @@ package app.brokoli5191.selkie.ui.theme
 import androidx.compose.material3.ColorScheme
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.graphics.toArgb
 import app.brokoli5191.selkie.color.withContrast
 import app.brokoli5191.selkie.color.withPureBlack
 import app.brokoli5191.selkie.settings.ColorStyle
 import app.brokoli5191.selkie.settings.SeedColor
+import io.material.hct.Hct
+import kotlin.math.roundToInt
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -67,6 +70,24 @@ class ColorsTest {
         }
         assertTrue(tooWeak.joinToString("\n"), tooWeak.isEmpty())
     }
+
+    @Test
+    fun `the other colors of a vivid theme are close to the first one`() {
+        val distances =
+            SeedColor.entries.associateWith { seed ->
+                val colors = selkieColors(isDark = false, seed, ColorStyle.Vivid)
+                val hue = hueOf(colors.primary)
+                listOf(colors.secondary, colors.tertiary).map { other ->
+                    (hueOf(other) - hue).mod(360.0).let { minOf(it, 360 - it) }.roundToInt()
+                }
+            }
+        assertEquals(
+            emptyMap<SeedColor, List<Int>>(),
+            distances.filterValues { (second, third) -> second > 25 || third > 45 },
+        )
+    }
+
+    private fun hueOf(color: Color): Double = Hct.fromInt(color.toArgb()).hue
 
     @Test
     fun `pure black is black, and cards still stand out from it`() {

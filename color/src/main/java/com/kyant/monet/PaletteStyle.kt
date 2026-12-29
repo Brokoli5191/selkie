@@ -112,24 +112,8 @@ class PaletteStyle(
         )
 
 
-        private fun Double.hueRotation(list: Array<Pair<Int, Int>>): Double {
-            var i = 0
-            val size = list.size - 2
-            if (size >= 0) {
-                while (true) {
-                    val i2 = i + 1
-                    val intValue = (list[i2]).first.toFloat()
-                    when {
-                        list[i].first <= this && this < intValue -> {
-                            return (this + list[i].second.toDouble()).mod(360.0)
-                        }
-
-                        i == size -> break
-                        else -> i = i2
-                    }
-                }
-            }
-            return this
-        }
+        /** How far to go on from this hue. Each entry of the [list] says where it begins. */
+        private fun Double.hueRotation(list: Array<Pair<Int, Int>>): Double =
+            list.last { (start, _) -> start <= this.mod(360.0) }.second.toDouble()
     }
 }
