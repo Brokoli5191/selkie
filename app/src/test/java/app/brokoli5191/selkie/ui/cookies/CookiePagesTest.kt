@@ -21,6 +21,7 @@ import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.ActivityResultRegistry
 import androidx.activity.result.ActivityResultRegistryOwner
 import androidx.activity.result.contract.ActivityResultContract
+import androidx.activity.result.contract.ActivityResultContracts.CreateDocument
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
@@ -352,6 +353,31 @@ class CookiePagesTest {
     }
 
     @Test
+    fun `takes over the logins from the file of another browser`() {
+        val file = "# Netscape HTTP Cookie File\n.example.com\tTRUE\t/\tTRUE\t0\tid\tabc\n"
+        shadowOf(context.contentResolver).registerInputStream(document, file.byteInputStream())
+        showCookies()
+        waitForText("Not signed in anywhere")
+
+        click("Load from a file")
+
+        waitForText("Login for 1 website loaded")
+        waitForText("example.com")
+    }
+
+    @Test
+    fun `says so if there is no login in a file`() {
+        shadowOf(context.contentResolver).registerInputStream(document, "a".byteInputStream())
+        showCookies()
+        waitForText("Not signed in anywhere")
+
+        click("Load from a file")
+
+        waitForText("No login found")
+        compose.onNodeWithText("Not signed in anywhere").assertExists()
+    }
+
+    @Test
     @Config(shadows = [NoBrowser::class])
     fun `says so if there is no WebView`() {
         showCookies()
@@ -359,6 +385,7 @@ class CookiePagesTest {
         waitForText("Not signed in anywhere")
         compose.onNodeWithText("Android System WebView", substring = true).assertExists()
         compose.onNodeWithText("Sign in to a website").assertDoesNotExist()
+        compose.onNodeWithText("Load from a file").assertDoesNotExist()
 
         show { SignInPage(instagram, onDone = {}, onBack = {}) }
         compose.onNodeWithText("Android System WebView", substring = true).assertExists()
@@ -533,7 +560,7 @@ class CookiePagesTest {
                     input: I,
                     options: ActivityOptionsCompat?,
                 ) {
-                    assertEquals("cookies.txt", input)
+                    if (contract is CreateDocument) assertEquals("cookies.txt", input)
                     dispatchResult(
                         requestCode,
                         Activity.RESULT_OK,

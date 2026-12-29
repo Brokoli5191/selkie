@@ -13,8 +13,6 @@ import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
 import org.junit.After
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertFalse
-import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -49,17 +47,17 @@ class WebsitesTest {
     @Test
     fun `a website is on the list after somebody has signed in`() =
         runWebsitesTest { websites, profiles ->
-            val isSignedIn = websites.remember(listOf("https://www.instagram.com/login?a=b"))
+            val count = websites.remember(listOf("https://www.instagram.com/login?a=b"))
 
-            assertTrue(isSignedIn)
+            assertEquals(1, count)
             assertEquals(listOf("https://www.instagram.com/"), profiles.urls)
         }
 
     @Test
     fun `a website that has not left a cookie is not worth an entry`() =
         runWebsitesTest { websites, profiles ->
-            assertFalse(websites.remember(listOf("https://example.com/")))
-            assertFalse(websites.remember(emptyList()))
+            assertEquals(0, websites.remember(listOf("https://example.com/")))
+            assertEquals(0, websites.remember(emptyList()))
 
             assertEquals(emptyList<String>(), profiles.urls)
         }
@@ -73,9 +71,34 @@ class WebsitesTest {
                     "https://help.instagram.com/",
                     "https://www.patreon.com/",
                 )
-            repeat(2) { assertTrue(websites.remember(visited)) }
+            repeat(2) { assertEquals(2, websites.remember(visited)) }
 
             assertEquals(listOf("patreon.com", "https://www.instagram.com/"), profiles.urls)
+        }
+
+    @Test
+    fun `the logins of another browser come on top`() =
+        runWebsitesTest("https://www.patreon.com/") { websites, profiles ->
+            browser.stubborn = setOf("refused")
+
+            val count =
+                websites.add(
+                    listOf(
+                        Cookie(".patreon.com", "session", "new"),
+                        Cookie(".example.com", "id", "abc"),
+                        Cookie("www.example.com", "theme", "dark"),
+                        Cookie(".example.org", "refused", "def"),
+                    ),
+                )
+
+            assertEquals(2, count)
+            assertEquals(
+                listOf("https://www.patreon.com/", "https://example.com/"),
+                profiles.urls,
+            )
+            val values = store.export().associate { it.host to it.value }
+            assertEquals("new", values[".patreon.com"])
+            assertEquals("nobody is signed out", "abc", values[".instagram.com"])
         }
 
     @Test

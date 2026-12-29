@@ -16,6 +16,14 @@
     <string name="cookies_as_browser">Appear as the built-in browser</string>
     <string name="cookies_as_browser_desc">Some logins only work with the browser they were made in</string>
     <string name="cookies_user_agent">User agent</string>
+    <string name="cookies_load_file">Load from a file</string>
+    <string name="cookies_load_file_desc">For example the cookies.txt of another browser</string>
+    <plurals name="cookies_file_loaded">
+        <item quantity="one">Login for %1$d website loaded</item>
+        <item quantity="other">Logins for %1$d websites loaded</item>
+    </plurals>
+    <string name="cookies_file_expired">The logins in this file have expired</string>
+    <string name="cookies_file_not_read">The file could not be read</string>
     <string name="cookies_save_file">Save as a file</string>
     <string name="cookies_save_file_desc">For yt-dlp on a computer, for example</string>
     <string name="cookies_nothing_to_save">There are no cookies to save</string>

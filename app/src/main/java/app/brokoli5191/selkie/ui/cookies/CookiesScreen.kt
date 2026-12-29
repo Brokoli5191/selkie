@@ -55,6 +55,9 @@ interface CookiesActions {
 
     fun sendUserAgent(isOn: Boolean)
 
+    /** Takes over the logins from the file of another browser. */
+    fun loadFile()
+
     // These ask first.
     fun remove(website: Website)
 
@@ -136,29 +139,42 @@ fun CookiesScreen(
         if (websites.isNotEmpty() || settings[Connection.SendUserAgent]) {
             userAgent(settings, actions)
         }
-        if (websites.isNotEmpty()) {
-            group {
-                row("save file") {
-                    ActionRow(
-                        title = stringResource(R.string.cookies_save_file),
-                        icon = R.drawable.ic_archive,
-                        onClick = actions::saveFile,
-                        text =
-                            stringResource(
-                                if (state.hasCookies) R.string.cookies_save_file_desc
-                                else R.string.cookies_nothing_to_save,
-                            ),
-                        enabled = state.hasCookies,
-                    )
-                }
-                row("remove all") {
-                    ActionRow(
-                        title = stringResource(R.string.cookies_remove_all),
-                        icon = R.drawable.ic_delete,
-                        onClick = actions::removeAll,
-                    )
-                }
-            }
+        // Only the browser can take the logins from a file.
+        if (state.hasBrowser || websites.isNotEmpty()) files(state, actions)
+    }
+}
+
+private fun LazyListScope.files(state: CookiesState, actions: CookiesActions) = group {
+    if (state.hasBrowser) {
+        row("load file") {
+            ActionRow(
+                title = stringResource(R.string.cookies_load_file),
+                icon = R.drawable.ic_folder,
+                onClick = actions::loadFile,
+                text = stringResource(R.string.cookies_load_file_desc),
+            )
+        }
+    }
+    if (state.websites.isNotEmpty()) {
+        row("save file") {
+            ActionRow(
+                title = stringResource(R.string.cookies_save_file),
+                icon = R.drawable.ic_archive,
+                onClick = actions::saveFile,
+                text =
+                    stringResource(
+                        if (state.hasCookies) R.string.cookies_save_file_desc
+                        else R.string.cookies_nothing_to_save,
+                    ),
+                enabled = state.hasCookies,
+            )
+        }
+        row("remove all") {
+            ActionRow(
+                title = stringResource(R.string.cookies_remove_all),
+                icon = R.drawable.ic_delete,
+                onClick = actions::removeAll,
+            )
         }
     }
 }

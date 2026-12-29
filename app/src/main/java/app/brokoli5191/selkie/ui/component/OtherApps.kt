@@ -7,6 +7,7 @@ import android.net.Uri
 import android.os.Build
 import android.provider.Settings
 import android.widget.Toast
+import androidx.activity.result.ActivityResultLauncher
 import androidx.annotation.StringRes
 import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHostState
@@ -108,6 +109,19 @@ class OtherApps(
     fun start(intent: Intent) {
         try {
             context.startActivity(intent)
+        } catch (_: ActivityNotFoundException) {
+            say(R.string.no_app_for_this)
+        }
+    }
+
+    /**
+     * Asks another app for something, for example for a file.
+     *
+     * @param input what [launcher] needs to know
+     */
+    fun <I> ask(launcher: ActivityResultLauncher<I>, input: I) {
+        try {
+            launcher.launch(input)
         } catch (_: ActivityNotFoundException) {
             say(R.string.no_app_for_this)
         }

@@ -25,6 +25,7 @@ import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotEquals
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -495,6 +496,34 @@ class CookieStoreTest {
         assertTrue(store.saveTo(document))
 
         assertEquals(store.export().toNetscapeFile(), saved.toString("UTF-8"))
+    }
+
+    @Test
+    fun `reads the file of another browser`() = runTest {
+        val file = "# Netscape HTTP Cookie File\r\n.example.com\tTRUE\t/\tTRUE\t0\tid\tabc\r\n"
+        shadowOf(context.contentResolver).registerInputStream(document, file.byteInputStream())
+
+        assertEquals(listOf(Cookie(".example.com", "id", "abc")), store.readFrom(document))
+    }
+
+    // Somebody can pick a film by accident.
+    @Test
+    fun `there are no cookies in something else`() = runTest {
+        val resolver = shadowOf(context.contentResolver)
+        resolver.registerInputStream(document, ByteArray(9 shl 20).inputStream())
+        assertEquals(emptyList<Cookie>(), store.readFrom(document))
+
+        resolver.registerInputStream(document, """[{"name":"id"}]""".byteInputStream())
+        assertEquals(emptyList<Cookie>(), store.readFrom(document))
+    }
+
+    @Test
+    fun `a file that cannot be read is something else than one without cookies`() = runTest {
+        shadowOf(context.contentResolver).registerInputStreamSupplier(document) {
+            throw SecurityException("no access")
+        }
+
+        assertNull(store.readFrom(document))
     }
 
     // It would look like a login to whoever gets it.

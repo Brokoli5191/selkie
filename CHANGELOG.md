@@ -42,6 +42,8 @@ All notable changes to Selkie are documented here. The format is based on
   version of Selkie, you can skip it.
 - A page with steps for when something does not work, and more about the websites where you are signed
   in.
+- Logins from another browser. Selkie reads the cookies.txt that extensions for Firefox and Chrome
+  write.
 - A page for the download archive. It shows the entries, removes single ones and imports others from the
   clipboard.
 

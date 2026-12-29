@@ -155,6 +155,58 @@ class CookiesViewModelTest {
         assertTrue("\tsession\tabc\n" in saved.toString("UTF-8"))
     }
 
+    /** What becomes of a file with this [content]. */
+    private suspend fun CookiesViewModel.loadFile(content: String): LoadResult {
+        val document = Uri.parse("content://documents/cookies.txt")
+        val resolver = shadowOf(context.contentResolver)
+        resolver.registerInputStream(document, content.byteInputStream())
+        return load(document)
+    }
+
+    @Test
+    fun `takes over the logins of another browser`() =
+        runCookiesTest("https://www.patreon.com/") { viewModel ->
+            settings[Connection.Cookies] = false
+            viewModel.stateWhere { it.hasCookies }
+
+            val result =
+                viewModel.loadFile(
+                    "# Netscape HTTP Cookie File\n" +
+                        ".example.com\tTRUE\t/\tTRUE\t4102444800\tid\tabc\n" +
+                        ".example.com\tTRUE\t/\tTRUE\t1000000000\told\tdef\n" +
+                        ".example.org\tTRUE\t/\tTRUE\t1000000000\told\tdef\n",
+                )
+
+            assertEquals(LoadResult.Loaded(1), result)
+            assertTrue(settings[Connection.Cookies])
+            val state = viewModel.stateWhere { it.websites.size == 2 }
+            assertEquals(listOf("example.com", "patreon.com"), state.websites.map { it.name })
+            assertEquals(1, state.websites.first().cookieCount)
+        }
+
+    @Test
+    fun `says what is wrong with a file`() = runCookiesTest { viewModel ->
+        settings[Connection.Cookies] = false
+
+        assertEquals(LoadResult.Problem.NoCookies, viewModel.loadFile("something else"))
+        assertEquals(
+            LoadResult.Problem.Expired,
+            viewModel.loadFile(".example.com\tTRUE\t/\tTRUE\t1000000000\tid\tabc"),
+        )
+        browser.stubborn = setOf("id")
+        assertEquals(
+            LoadResult.Problem.NoCookies,
+            viewModel.loadFile(".example.com\tTRUE\t/\tTRUE\t0\tid\tabc"),
+        )
+        val gone = Uri.parse("content://documents/gone.txt")
+        shadowOf(context.contentResolver).registerInputStreamSupplier(gone) {
+            throw SecurityException("no access")
+        }
+        assertEquals(LoadResult.Problem.NotReadable, viewModel.load(gone))
+
+        assertFalse(settings[Connection.Cookies])
+    }
+
     @Test
     @Config(shadows = [NoBrowser::class])
     fun `a device without a WebView is no reason to crash`() =

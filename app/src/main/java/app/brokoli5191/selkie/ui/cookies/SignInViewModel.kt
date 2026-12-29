@@ -43,7 +43,7 @@ class SignInViewModel(
     internal suspend fun finish(visited: List<String>, userAgent: String?): SignInResult =
         appScope
             .async {
-                if (!websites.remember(visited)) return@async SignInResult.NoCookies
+                if (websites.remember(visited) == 0) return@async SignInResult.NoCookies
                 if (userAgent != null) settings[Connection.UserAgent] = userAgent
                 if (settings[Connection.Cookies]) return@async SignInResult.Saved
                 settings[Connection.Cookies] = true

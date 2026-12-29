@@ -26,16 +26,26 @@ class Websites(private val store: CookieStore, private val profiles: CookieProfi
      * Puts the websites of these [addresses] on the list. Those that have not left a cookie are not
      * worth an entry.
      *
-     * @return whether there are cookies of any of them
+     * @return how many of them have left one
      */
-    suspend fun remember(addresses: Collection<String>): Boolean = remembering.withLock {
+    suspend fun remember(addresses: Collection<String>): Int = remembering.withLock {
         val withCookies = store.export(addresses).mapTo(mutableSetOf()) { websiteOf(it.host) }
         val signedIn = addresses.byWebsite().filterKeys { it in withCookies }
         val known = profiles.all().first().mapNotNullTo(mutableSetOf()) { it.website }
         for (address in (signedIn - known).values) {
             profiles.save(CookieProfile(id = 0, url = homeOf(address), content = ""))
         }
-        signedIn.isNotEmpty()
+        signedIn.size
+    }
+
+    /**
+     * Takes over the logins that somebody has in another browser.
+     *
+     * @return for how many websites they are, without those whose cookies the browser has refused
+     */
+    suspend fun add(cookies: List<Cookie>): Int {
+        store.add(cookies)
+        return remember(cookies.map { it.origin().first })
     }
 
     /**

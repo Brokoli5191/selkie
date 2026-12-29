@@ -1,13 +1,11 @@
 package app.brokoli5191.selkie.ui.cookies
 
-import android.content.ActivityNotFoundException
 import android.content.ClipboardManager
 import android.content.Context
 import android.content.res.Resources
-import android.net.Uri
-import androidx.activity.compose.ManagedActivityResultLauncher
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts.CreateDocument
+import androidx.activity.result.contract.ActivityResultContracts.OpenDocument
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -53,23 +51,33 @@ fun CookiesPage(
 
     var question by rememberSaveable { mutableStateOf<Question?>(null) }
     var toRemove by rememberSaveable { mutableStateOf<String?>(null) }
+    val snackbars = remember { SnackbarHostState() }
+    val scope = rememberCoroutineScope()
+    val context = LocalContext.current
+    val resources = LocalResources.current
+    val apps = rememberOtherApps(snackbars)
+    val earlierFile =
+        rememberLauncherForActivityResult(OpenDocument()) { document ->
+            if (document != null) {
+                scope.launch {
+                    snackbars.showSnackbar(resources.textFor(viewModel.load(document)))
+                }
+            }
+        }
     val actions =
-        remember(viewModel, navigator) {
+        remember(viewModel, navigator, apps, earlierFile) {
             PageActions(
                 viewModel,
                 navigator,
                 ask = { question = it },
                 askToRemove = { toRemove = it },
+                // Each app that offers files has another type for one that it does not know.
+                askForFile = { apps.ask(earlierFile, arrayOf("*/*")) },
             )
         }
-    val snackbars = remember { SnackbarHostState() }
     CookiesScreen(settings, state, actions, snackbars)
 
-    val scope = rememberCoroutineScope()
-    val context = LocalContext.current
-    val resources = LocalResources.current
-    val apps = rememberOtherApps(snackbars)
-    val file =
+    val newFile =
         rememberLauncherForActivityResult(CreateDocument("text/plain")) { document ->
             if (document != null) {
                 scope.launch {
@@ -93,7 +101,7 @@ fun CookiesPage(
             RemoveAllDialog(onConfirm = viewModel::removeAll, onDismiss = { question = null })
         Question.SaveFile ->
             SaveFileDialog(
-                onConfirm = { if (!file.tryLaunch(fileName)) apps.say(R.string.no_app_for_this) },
+                onConfirm = { apps.ask(newFile, fileName) },
                 onDismiss = { question = null },
             )
         null -> {}
@@ -121,6 +129,7 @@ private class PageActions(
     private val navigator: Navigator,
     private val ask: (Question) -> Unit,
     private val askToRemove: (website: String) -> Unit,
+    private val askForFile: () -> Unit,
 ) : CookiesActions {
     override fun back() = navigator.back()
 
@@ -130,21 +139,14 @@ private class PageActions(
 
     override fun sendUserAgent(isOn: Boolean) = viewModel.sendUserAgent(isOn)
 
+    override fun loadFile() = askForFile()
+
     override fun remove(website: Website) = askToRemove(website.name)
 
     override fun removeAll() = ask(Question.RemoveAll)
 
     override fun saveFile() = ask(Question.SaveFile)
 }
-
-/** @return whether there is an app that can choose a place for the file */
-private fun ManagedActivityResultLauncher<String, Uri?>.tryLaunch(fileName: String): Boolean =
-    try {
-        launch(fileName)
-        true
-    } catch (_: ActivityNotFoundException) {
-        false
-    }
 
 private fun Context.clipboardText(): String? =
     getSystemService<ClipboardManager>()
@@ -156,3 +158,10 @@ private fun Context.clipboardText(): String? =
 
 private fun Resources.cookiesLeft(count: Int): String =
     getQuantityString(R.plurals.cookies_left, count, count)
+
+private fun Resources.textFor(result: LoadResult): String =
+    when (result) {
+        is LoadResult.Loaded ->
+            getQuantityString(R.plurals.cookies_file_loaded, result.websites, result.websites)
+        is LoadResult.Problem -> getString(result.message)
+    }

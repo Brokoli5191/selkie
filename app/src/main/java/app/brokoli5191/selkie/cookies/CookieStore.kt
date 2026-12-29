@@ -10,6 +10,7 @@ import android.webkit.CookieManager
 import android.webkit.WebSettings
 import android.webkit.WebStorage
 import android.webkit.WebView
+import app.brokoli5191.selkie.backup.readUpTo
 import app.brokoli5191.selkie.download.MediaLookup
 import app.brokoli5191.selkie.storage.writeAtomically
 import java.io.File
@@ -166,6 +167,26 @@ class CookieStore(private val context: Context) {
             }
         }
 
+    /**
+     * Reads a file that another browser has written, usually with an extension.
+     *
+     * @return the cookies in it, or null if the file cannot be read
+     */
+    suspend fun readFrom(document: Uri): List<Cookie>? =
+        withContext(Dispatchers.IO) {
+            try {
+                val stream = context.contentResolver.openInputStream(document)
+                stream
+                    ?.use { it.readUpTo(MAX_FILE_SIZE) ?: ByteArray(0) }
+                    ?.let {
+                        cookiesIn(it.decodeToString())
+                    }
+            } catch (e: Exception) {
+                Log.w(TAG, "Could not read the file with cookies", e)
+                null
+            }
+        }
+
     private fun write(cookies: List<Cookie>) = file.writeAtomically(cookies.toNetscapeFile())
 
     /**
@@ -303,6 +324,9 @@ class CookieStore(private val context: Context) {
 
         /** Where the cookies can be in there. WebView has moved them before. */
         val DATABASES = listOf("Default/Cookies", "Default/Network/Cookies", "Cookies")
+
+        /** In bytes. A browser with a few thousand cookies has less than one megabyte of them. */
+        const val MAX_FILE_SIZE = 8 shl 20
         const val SECONDS_FROM_1601_TO_1970 = 11_644_473_600L
 
         /** What Chromium writes for a cookie from a page without encryption. */

@@ -1,8 +1,6 @@
 package app.brokoli5191.selkie.ui.backup
 
-import android.content.ActivityNotFoundException
 import android.net.Uri
-import androidx.activity.compose.ManagedActivityResultLauncher
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts.CreateDocument
 import androidx.activity.result.contract.ActivityResultContracts.OpenDocument
@@ -82,7 +80,7 @@ internal fun BackupPage(navigator: Navigator, viewModel: BackupViewModel = koinV
 
                 override fun save(parts: Set<BackupPart>, password: String?) {
                     viewModel.prepare(parts, password)
-                    place.launchOr(apps, backupName(Date()))
+                    apps.ask(place, backupName(Date()))
                 }
             }
         }
@@ -166,16 +164,7 @@ internal fun rememberBackupPicker(apps: OtherApps, onChosen: (Uri) -> Unit): () 
             if (document != null) onChosen(document)
         }
     // Each app that offers files has another type for one that it does not know.
-    return { picker.launchOr(apps, arrayOf("*/*")) }
-}
-
-/** Says it if there is no app to choose a file with. */
-private fun <I> ManagedActivityResultLauncher<I, *>.launchOr(apps: OtherApps, input: I) {
-    try {
-        launch(input)
-    } catch (_: ActivityNotFoundException) {
-        apps.say(R.string.no_app_for_this)
-    }
+    return { apps.ask(picker, arrayOf("*/*")) }
 }
 
 /** For example "Selkie-2026-12-27.selkie", which every language and every system can sort. */

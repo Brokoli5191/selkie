@@ -14,6 +14,14 @@
     <string name="cookies_as_browser">Wie der eingebaute Browser auftreten</string>
     <string name="cookies_as_browser_desc">Manche Logins gelten nur in dem Browser, in dem du dich angemeldet hast</string>
     <string name="cookies_user_agent">User-Agent</string>
+    <string name="cookies_load_file">Aus einer Datei laden</string>
+    <string name="cookies_load_file_desc">Zum Beispiel die cookies.txt eines anderen Browsers</string>
+    <plurals name="cookies_file_loaded">
+        <item quantity="one">Login für %1$d Website geladen</item>
+        <item quantity="other">Logins für %1$d Websites geladen</item>
+    </plurals>
+    <string name="cookies_file_expired">Die Logins in dieser Datei sind abgelaufen</string>
+    <string name="cookies_file_not_read">Die Datei ließ sich nicht lesen</string>
     <string name="cookies_save_file">Als Datei speichern</string>
     <string name="cookies_save_file_desc">Zum Beispiel für yt-dlp am Computer</string>
     <string name="cookies_nothing_to_save">Es gibt keine Cookies zum Speichern</string>

@@ -1,8 +1,10 @@
 package app.brokoli5191.selkie.ui.cookies
 
 import android.net.Uri
+import androidx.annotation.StringRes
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import app.brokoli5191.selkie.R
 import app.brokoli5191.selkie.cookies.CookieStore
 import app.brokoli5191.selkie.cookies.Website
 import app.brokoli5191.selkie.cookies.Websites
@@ -31,6 +33,20 @@ data class CookiesState(
     /** Whether anybody is signed in anywhere. */
     val hasCookies: Boolean
         get() = websites.any { it.cookieCount > 0 }
+}
+
+/** What has come of a file that somebody has picked. */
+sealed interface LoadResult {
+    /** @param websites how many there are cookies for */
+    data class Loaded(val websites: Int) : LoadResult
+
+    enum class Problem(@StringRes val message: Int) : LoadResult {
+        NotReadable(R.string.cookies_file_not_read),
+        Expired(R.string.cookies_file_expired),
+
+        /** It is another kind of file, or the browser has refused everything in it. */
+        NoCookies(R.string.cookies_none_saved),
+    }
 }
 
 /** @param appScope for work that has to be finished even if the user is gone already */
@@ -80,6 +96,18 @@ class CookiesViewModel(
 
     fun removeAll() {
         appScope.launch { websites.removeAll() }
+    }
+
+    /** Takes over the logins from the `cookies.txt` of another browser, and puts them into use. */
+    suspend fun load(document: Uri): LoadResult = finish {
+        val cookies = store.readFrom(document) ?: return@finish LoadResult.Problem.NotReadable
+        val valid = cookies.filter { it.isValid(System.currentTimeMillis()) }
+        if (valid.isEmpty() && cookies.isNotEmpty()) return@finish LoadResult.Problem.Expired
+        val count = websites.add(valid)
+        if (count == 0) return@finish LoadResult.Problem.NoCookies
+        settings[Connection.Cookies] = true
+        visits.update { it + 1 }
+        LoadResult.Loaded(count)
     }
 
     /** @return whether the cookies are in this file now */
