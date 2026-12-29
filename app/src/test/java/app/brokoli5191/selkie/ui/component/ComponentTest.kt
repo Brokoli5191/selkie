@@ -16,12 +16,16 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.hapticfeedback.HapticFeedback
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.input.InputMode
+import androidx.compose.ui.input.InputModeManager
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.layout.positionInWindow
 import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.platform.LocalInputModeManager
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.ProgressBarRangeInfo
 import androidx.compose.ui.semantics.Role
@@ -36,6 +40,7 @@ import androidx.compose.ui.test.assertIsNotSelected
 import androidx.compose.ui.test.assertIsOff
 import androidx.compose.ui.test.assertIsOn
 import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.junit4.v2.createComposeRule
@@ -46,6 +51,7 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performImeAction
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTextReplacement
+import androidx.compose.ui.test.requestFocus
 import androidx.compose.ui.unit.dp
 import app.brokoli5191.selkie.R
 import app.brokoli5191.selkie.ui.component.experimental.Loading
@@ -402,6 +408,30 @@ class ComponentTest {
         compose.waitForIdle()
 
         assertTrue("$before, $between, $height", between in before + 1..<height)
+    }
+
+    /** What Material draws there by itself is a rectangle, and nothing else in Selkie is one. */
+    @Test
+    fun `the handle of a sheet lights up in a circle`() {
+        lateinit var input: InputModeManager
+        show {
+            Sheet(onClosed = {}) {
+                input = LocalInputModeManager.current
+                Box(Modifier.height(300.dp))
+            }
+        }
+        val handle = compose.onNodeWithContentDescription("Drag handle")
+        val dark = handle.captureToImage().toPixelMap()
+
+        compose.runOnIdle { input.requestInputMode(InputMode.Keyboard) }
+        handle.requestFocus()
+        compose.waitForIdle()
+        val lit = handle.captureToImage().toPixelMap()
+
+        val aboveHandle = lit.height / 4
+        assertNotEquals(dark[1, aboveHandle], lit[1, aboveHandle])
+        assertEquals(dark[0, 0], lit[0, 0])
+        assertEquals(dark[lit.width - 1, lit.height - 1], lit[lit.width - 1, lit.height - 1])
     }
 
     @Test

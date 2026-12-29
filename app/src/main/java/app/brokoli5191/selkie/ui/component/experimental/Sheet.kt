@@ -4,6 +4,7 @@ package app.brokoli5191.selkie.ui.component.experimental
 
 import androidx.compose.animation.core.FiniteAnimationSpec
 import androidx.compose.animation.core.snap
+import androidx.compose.foundation.LocalIndication
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
@@ -11,6 +12,7 @@ import androidx.compose.material3.MotionScheme
 import androidx.compose.material3.SheetState
 import androidx.compose.material3.SheetValue
 import androidx.compose.material3.rememberBottomSheetState
+import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.Stable
@@ -22,6 +24,7 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
 import app.brokoli5191.selkie.ui.component.DoubleTapsCountOnce
 import app.brokoli5191.selkie.ui.component.LocalIsSliding
 import app.brokoli5191.selkie.ui.theme.LocalMotion
@@ -83,19 +86,25 @@ fun Sheet(
     val motion = MaterialTheme.motionScheme
     val sheetMotion = if (LocalMotion.current == Motion.Full) motion else LeavesAtOnce(motion)
     MaterialTheme(motionScheme = sheetMotion) {
-        ModalBottomSheet(
-            onDismissRequest = onClosed,
-            modifier = modifier,
-            sheetState = state,
-            shape = SelkieShapes.Sheet,
-            containerColor = MaterialTheme.colorScheme.sheet,
-        ) {
-            CompositionLocalProvider(LocalIsSliding provides sheet::isSliding) {
-                DoubleTapsCountOnce { MaterialTheme(motionScheme = motion) { content(sheet) } }
+        CompositionLocalProvider(LocalIndication provides RoundTouch) {
+            ModalBottomSheet(
+                onDismissRequest = onClosed,
+                modifier = modifier,
+                sheetState = state,
+                shape = SelkieShapes.Sheet,
+                containerColor = MaterialTheme.colorScheme.sheet,
+            ) {
+                CompositionLocalProvider(LocalIsSliding provides sheet::isSliding) {
+                    // This theme also brings back the usual indication.
+                    DoubleTapsCountOnce { MaterialTheme(motionScheme = motion) { content(sheet) } }
+                }
             }
         }
     }
 }
+
+/** Whoever touches the handle sees a circle around it. Material would draw a rectangle there. */
+private val RoundTouch = ripple(bounded = false, radius = 24.dp)
 
 /**
  * Material lets a sheet slide out with the spring that is meant for fading. That one stays when
