@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.FlowRowScope
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -54,18 +55,20 @@ import app.brokoli5191.selkie.ui.component.RowGroup
 import app.brokoli5191.selkie.ui.component.RowGroupScope
 import app.brokoli5191.selkie.ui.component.StopButton
 import app.brokoli5191.selkie.ui.component.StrongButton
-import app.brokoli5191.selkie.ui.component.TextRow
 import app.brokoli5191.selkie.ui.component.countsEveryTap
 import app.brokoli5191.selkie.ui.component.experimental.SheetScope
+import app.brokoli5191.selkie.ui.component.hiddenEnds
 import app.brokoli5191.selkie.ui.component.isLow
 import app.brokoli5191.selkie.ui.component.isNarrow
 import app.brokoli5191.selkie.ui.component.picture
+import app.brokoli5191.selkie.ui.component.roundEnds
 import app.brokoli5191.selkie.ui.format.codecName
 import app.brokoli5191.selkie.ui.text.advice
 import app.brokoli5191.selkie.ui.text.headline
 import app.brokoli5191.selkie.ui.text.joined
 import app.brokoli5191.selkie.ui.text.lengthText
 import app.brokoli5191.selkie.ui.text.sizeText
+import app.brokoli5191.selkie.ui.theme.sheet
 
 /** What can be done with something in the history, wherever it is shown. */
 interface EntryActions {
@@ -266,9 +269,12 @@ private fun DetailsPage(
     notice: @Composable () -> Unit = {},
     actions: RowGroupScope.() -> Unit,
 ) {
+    val scroll = rememberScrollState()
+    val margins = PaddingValues(start = 16.dp, end = 16.dp, bottom = 16.dp)
     Column(
-        Modifier.verticalScroll(rememberScrollState())
-            .padding(start = 16.dp, end = 16.dp, bottom = 16.dp),
+        Modifier.roundEnds(scroll.hiddenEnds, MaterialTheme.colorScheme.sheet, margins)
+            .verticalScroll(scroll)
+            .padding(margins),
     ) {
         if (picture == null) {
             Title(title, uploader, Modifier.padding(horizontal = 4.dp, vertical = 16.dp))
@@ -290,8 +296,30 @@ private fun DetailsPage(
             content = mainActions,
         )
         RowGroup(rows = actions)
-        RowGroup(Modifier.padding(top = 16.dp)) {
-            rows(facts, key = null) { (name, value) -> TextRow(stringResource(name), value) }
+        Facts(facts, Modifier.padding(horizontal = 8.dp).padding(top = 20.dp, bottom = 8.dp))
+    }
+}
+
+/** Without a card, because what lies on one can be tapped. */
+@Composable
+private fun Facts(facts: List<Pair<Int, String>>, modifier: Modifier) {
+    SelectionContainer(modifier.countsEveryTap()) {
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            facts.forEach { (name, value) ->
+                Row(Modifier.fillMaxWidth().semantics(mergeDescendants = true) {}) {
+                    Text(
+                        text = stringResource(name),
+                        modifier = Modifier.weight(0.3f).padding(end = 16.dp),
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        style = MaterialTheme.typography.bodyMedium,
+                    )
+                    Text(
+                        text = value,
+                        modifier = Modifier.weight(0.7f),
+                        style = MaterialTheme.typography.bodyMedium,
+                    )
+                }
+            }
         }
     }
 }
