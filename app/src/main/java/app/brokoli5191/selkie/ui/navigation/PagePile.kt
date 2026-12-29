@@ -9,7 +9,10 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.HostDefaultKey
+import androidx.compose.runtime.HostDefaultProvider
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.LocalHostDefaultProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
@@ -25,7 +28,8 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.unit.LayoutDirection
-import androidx.navigationevent.compose.LocalNavigationEventDispatcherOwner
+import androidx.navigationevent.NavigationEventDispatcherOwner
+import androidx.navigationevent.compose.NavigationEventDispatcherOwnerHostDefaultKey
 import androidx.navigationevent.compose.rememberNavigationEventDispatcherOwner
 import app.brokoli5191.selkie.ui.theme.LocalMotion
 import app.brokoli5191.selkie.ui.theme.Motion
@@ -120,10 +124,9 @@ private fun <T : Any> Sliding(
         ) {
             // Only the page at the top hears that somebody wants to go back.
             val back = rememberNavigationEventDispatcherOwner(enabled = state.top === item)
-            CompositionLocalProvider(
-                LocalNavigationEventDispatcherOwner provides back,
-                content = content,
-            )
+            val window = LocalHostDefaultProvider.current
+            val page = remember(window, back) { PageInWindow(window, back) }
+            CompositionLocalProvider(LocalHostDefaultProvider provides page, content = content)
         }
         if (travels) {
             val shade = if (colors.isDark) 0.5f else 0.2f
@@ -138,6 +141,21 @@ private fun <T : Any> Sliding(
             )
         }
     }
+}
+
+/**
+ * Gives a page all that it asks its [window] for, only that it hears through [back] that somebody
+ * goes back. A sheet or a dialog above the page has a window of its own and asks that one. With a
+ * `LocalNavigationEventDispatcherOwner` it would listen to the page, and nobody could go back.
+ */
+private class PageInWindow(
+    private val window: HostDefaultProvider,
+    private val back: NavigationEventDispatcherOwner,
+) : HostDefaultProvider {
+    @Suppress("UNCHECKED_CAST")
+    override fun <T> getHostDefault(key: HostDefaultKey<T>): T =
+        if (key == NavigationEventDispatcherOwnerHostDefaultKey) back as T
+        else window.getHostDefault(key)
 }
 
 /** How far a page moves aside for the one that covers it, as a part of its width. */

@@ -13,6 +13,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
@@ -38,6 +39,8 @@ import androidx.navigation.compose.rememberNavController
 import app.brokoli5191.selkie.settings.AnimationLevel
 import app.brokoli5191.selkie.settings.Appearance
 import app.brokoli5191.selkie.ui.BackSwipe
+import app.brokoli5191.selkie.ui.component.CardDialog
+import app.brokoli5191.selkie.ui.component.experimental.Sheet
 import app.brokoli5191.selkie.ui.fakeSettings
 import app.brokoli5191.selkie.ui.theme.SelkieTheme
 import org.junit.Assert.assertEquals
@@ -47,6 +50,7 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.shadows.ShadowDialog
 
 /** How pages move, frame by frame. Settings lies at the bottom. */
 @RunWith(RobolectricTestRunner::class)
@@ -59,6 +63,9 @@ class PagePileTest {
     private val shown = mutableMapOf<String, LayoutCoordinates>()
     private val closed = mutableListOf<String>()
     private var timesHeard by mutableIntStateOf(0)
+
+    /** Belongs to the page Network and has a window of its own. */
+    private var above: @Composable () -> Unit = {}
 
     private val width: Int
         get() = compose.activity.window.decorView.width
@@ -95,7 +102,10 @@ class PagePileTest {
                         BackHandler { timesHeard++ }
                         Page("Settings")
                     }
-                    page<Route.Network>(navigators) { Page("Network") }
+                    page<Route.Network>(navigators) {
+                        Page("Network")
+                        above()
+                    }
                     page<Route.Cookies>(navigators) { Page("Cookies") }
                 }
             }
@@ -383,6 +393,45 @@ class PagePileTest {
         back()
         compose.waitForIdle()
         assertEquals(1, timesHeard)
+    }
+
+    @Suppress("DEPRECATION")
+    private fun backInWindowAbove() = compose.runOnUiThread {
+        ShadowDialog.getLatestDialog().onBackPressed()
+    }
+
+    @Test
+    fun `whoever goes back closes the sheet above a page`() {
+        var isOpen by mutableStateOf(true)
+        above = { if (isOpen) Sheet(onClosed = { isOpen = false }) { Text("Sheet") } }
+        show(pages = arrayOf(Route.Network))
+        compose.onNodeWithText("Sheet").assertIsDisplayed()
+
+        backInWindowAbove()
+        watch {}
+
+        assertFalse(isOpen)
+        assertOnly("Network")
+    }
+
+    @Test
+    fun `what is in a dialog above a page hears that somebody goes back`() {
+        var timesHeardThere = 0
+        var isOpen by mutableStateOf(true)
+        above = {
+            if (isOpen) {
+                CardDialog("Dialog", onDismiss = { isOpen = false }) {
+                    BackHandler(enabled = timesHeardThere == 0) { timesHeardThere++ }
+                }
+            }
+        }
+        show(pages = arrayOf(Route.Network))
+
+        backInWindowAbove()
+
+        assertEquals(1, timesHeardThere)
+        assertTrue(isOpen)
+        assertOnly("Network")
     }
 
     @Test

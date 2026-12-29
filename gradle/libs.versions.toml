@@ -17,6 +17,7 @@ androidxCore = "1.20.0"
 androidxDocumentFile = "1.1.0"
 androidxLifecycle = "2.11.1"
 androidxNavigation = "2.10.2"
+androidxNavigationEvent = "1.1.2"
 coil = "3.7.0"
 coroutines = "1.11.0"
 koin = "4.2.2"
@@ -46,6 +47,7 @@ androidx-documentfile = { group = "androidx.documentfile", name = "documentfile"
 androidx-lifecycle-runtimeCompose = { group = "androidx.lifecycle", name = "lifecycle-runtime-compose", version.ref = "androidxLifecycle" }
 androidx-lifecycle-service = { group = "androidx.lifecycle", name = "lifecycle-service", version.ref = "androidxLifecycle" }
 androidx-navigation-compose = { group = "androidx.navigation", name = "navigation-compose", version.ref = "androidxNavigation" }
+androidx-navigationevent-compose = { group = "androidx.navigationevent", name = "navigationevent-compose", version.ref = "androidxNavigationEvent" }
 
 androidx-compose-bom = { group = "androidx.compose", name = "compose-bom", version.ref = "androidxComposeBom" }
 androidx-compose-animation = { group = "androidx.compose.animation", name = "animation" }
@@ -108,6 +110,7 @@ androidxCompose = [
     "androidx-compose-foundation",
     "androidx-compose-animation",
     "androidx-navigation-compose",
+    "androidx-navigationevent-compose",
 ]
 youtubedlAndroid = ["youtubedl-android-library", "youtubedl-android-ffmpeg", "youtubedl-android-aria2c"]
 unitTest = [
