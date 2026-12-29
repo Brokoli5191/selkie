@@ -83,8 +83,9 @@ class LiveRunner(
                 // The queue goes on as soon as the phone is online again.
                 ErrorCategory.Network -> if (!isOnline()) return result
 
-                // Without anything to lose, this is an error like any other.
-                else -> if (stream.isEmpty) return result
+                // Without anything to lose, this is an error like any other. And if the stream has
+                // come to its end, it would only be the same once more.
+                else -> if (stream.isEmpty || stream.isOver) return stream.save() ?: result
             }
             val patience = if (stream.isEmpty) PATIENCE_AT_THE_BEGINNING else PATIENCE
             if (lastSeen.elapsedNow() >= patience) return stream.save() ?: result
@@ -139,6 +140,10 @@ class LiveRunner(
         val wasWorthIt: Boolean
             get() = begin?.let { it.elapsedNow() >= WORTH_IT } == true
 
+        /** Whether the latest part has ended by itself. Something around it can fail even then. */
+        var isOver = false
+            private set
+
         /** What somebody wants, even if this website has only sound. */
         private val preferences: DownloadPreferences
             get() {
@@ -175,8 +180,11 @@ class LiveRunner(
         override fun progress(progress: Progress) {
             val isRecording = isLive && progress.stage == Progress.Stage.Downloading
             updates.progress(if (isRecording) progress.ofAllParts() else progress)
-            val isOver = isLive && progress.stage == Progress.Stage.Processing
-            if (isOver && staging.parts.files().any { it.changesSound() }) throw SoundHasChanged()
+            val isProcessing = isLive && progress.stage == Progress.Stage.Processing
+            isOver = isProcessing || progress.fraction == 1f
+            if (isProcessing && staging.parts.files().any { it.changesSound() }) {
+                throw SoundHasChanged()
+            }
         }
 
         /** The programs only know their own part, and only that is complete when they say so. */

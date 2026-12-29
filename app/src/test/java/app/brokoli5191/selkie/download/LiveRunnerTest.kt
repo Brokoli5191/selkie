@@ -452,6 +452,21 @@ class LiveRunnerTest {
         assertEquals(listOf(true, false), updates.found.map { it.isLive })
     }
 
+    // The program did not lose it, it only cannot make a song of it. That is no reason to begin
+    // anew.
+    @Test
+    fun `what has come to its end is not recorded again`() = runTest {
+        val result = runStream {
+            check(number < 5) { "It would go on like this for ever" }
+            record(1.minutes)
+            say(Progress(Progress.Stage.Processing))
+            failure(ErrorCategory.Unknown)
+        }
+
+        assertEquals(mapOf("Stream.mp4" to "part 1"), result.saved())
+        assertEquals(1, begun.size)
+    }
+
     @Test
     fun `canceling the whole task keeps everything for later`() = runTest {
         val job = launch {

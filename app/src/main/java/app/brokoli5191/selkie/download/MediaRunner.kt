@@ -135,6 +135,9 @@ class MediaRunner(
         private val isLive: Boolean
             get() = media?.info?.isLive == true
 
+        /** Whether there is something of it by now. */
+        private var hasBegun = false
+
         /** The answer to an earlier lookup, if yt-dlp got one. */
         private var known: File? = null
 
@@ -161,7 +164,9 @@ class MediaRunner(
         fun simplerPlan(): Pair<String, Plan>? {
             val failedStep = OptionalStep.entries.find { it !in plan.without && hasFailed(it) }
             return when {
-                output.succeeded -> null
+                // Another attempt could write over a recording or take less for the whole stream.
+                // LiveRunner keeps what there is.
+                output.succeeded || isLive -> null
                 preferences.sponsorBlock.isNotEmpty() && SPONSORBLOCK_IS_DOWN in output.stderr ->
                     "SponsorBlock does not answer" to
                         plan.copy(preferences = preferences.copy(sponsorBlock = ""))
@@ -232,6 +237,9 @@ class MediaRunner(
                 // It may even have finished its file before it could be stopped.
                 if (e.isSkipped) staging.clear()
                 ProcessOutput(exitCode = 1, stderr = e.message.orEmpty())
+            } catch (e: BeginsAnew) {
+                log.add("[selkie] The recording counts, yt-dlp shall not begin anew")
+                ProcessOutput(exitCode = 1, stderr = e.message.orEmpty())
             }
         }
 
@@ -247,12 +255,18 @@ class MediaRunner(
             if (progress is ProgressLine.Transfer && media?.isEndless(progress) == true) {
                 becomeLive()
             }
-            tracker.update(line)?.let(updates::progress)
+            tracker.update(line)?.let {
+                hasBegun = true
+                updates.progress(it)
+            }
             if (progress is ProgressLine.Processing) {
                 if (progress.isFinished) openSteps.removeLastOrNull() else openSteps += progress
             }
             if (progress != null) return false
             log.add(line)
+            if (isLive && hasBegun && line.startsWith(ASKS_AGAIN)) {
+                throw BeginsAnew(line.removePrefix(ASKS_AGAIN).substringBeforeLast(ASKS_WHERE))
+            }
             if (isLive) gaps.followLive(line) else gaps.follow(line)
             return true
         }
@@ -335,10 +349,21 @@ class MediaRunner(
         const val ARIA2C_HAS_FAILED = "ERROR: aria2c exited with code "
         const val DO_NOT_FIT = "different streams/codecs and cannot be concatenated"
 
+        // Around the error, which can be about anything.
+        const val ASKS_AGAIN = "WARNING: The info failed to download: "
+        const val ASKS_WHERE = "; trying with URL "
+
         // Only ffmpeg as a downloader says it like this, for example for a clip.
         val IPOD_REFUSES = Regex("""\[ipod @ .*codec not currently supported in container""")
     }
 }
+
+/**
+ * The links in an earlier answer can have died, so yt-dlp asks the website again whatever has
+ * failed, even if it was only the cover. It would download what the website has left of a live
+ * stream, and that would take the place of the recording.
+ */
+private class BeginsAnew(error: String) : Exception(error)
 
 private val Task.media: Task.Job.Media
     get() = job as Task.Job.Media

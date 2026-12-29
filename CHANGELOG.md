@@ -121,6 +121,8 @@ All notable changes to Selkie are documented here. The format is based on
   connection breaks, the recording goes on in another file and no longer begins anew in the same one.
 - Live streams that are downloaded at once, without a look at the link, can always be played. With
   some websites, nothing was left of them.
+- The recording of a live stream is saved even if something goes wrong after it, for example with the
+  cover. Until now, only the last seconds that the website still had were saved.
 
 ### Removed
 

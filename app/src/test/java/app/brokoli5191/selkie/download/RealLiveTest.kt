@@ -100,6 +100,7 @@ class RealLiveTest {
                     .setBody(manifest())
 
             RADIO -> return radio()
+            COVER -> return MockResponse().setBody("<html><body>Not found</body></html>")
         }
         val number = name.substringAfterLast('-', "").substringBefore('.').toIntOrNull() ?: 0
         if (number > age) return MockResponse().setResponseCode(404)
@@ -176,6 +177,7 @@ class RealLiveTest {
     /** @param knownInfo what an earlier lookup has found */
     private suspend fun record(
         name: String = LIST,
+        preferences: DownloadPreferences = DownloadPreferences(),
         knownInfo: (url: String, isSignedIn: Boolean) -> File? = { _, _ -> null },
     ): TaskRunner.Result {
         val connections = FakeConnections()
@@ -198,7 +200,7 @@ class RealLiveTest {
                 knownInfo,
                 remember,
             )
-        val task = Task(url(name), Task.Job.Media(DownloadPreferences()), id = "1")
+        val task = Task(url(name), Task.Job.Media(preferences), id = "1")
         return LiveRunner(media, realRecordings(), library, logs, { true }, remember)
             .run(task, updates)
     }
@@ -344,6 +346,32 @@ class RealLiveTest {
         assertTrue(title, Regex("""live \d{4}-\d\d-\d\d \d\d:\d\d""").matches(title))
     }
 
+    // Whatever has failed, yt-dlp then asks the website again, and that has only the last seconds.
+    @Test
+    fun `a recording is whole although its cover is no picture`() = runBlocking {
+        val known = temporary.newFile("known.json")
+        known.writeText(
+            """
+            {"id":"abc","title":"Stream","extractor":"odd","extractor_key":"Odd","is_live":true,
+            "webpage_url":"${url(LIST)}","original_url":"${url(LIST)}",
+            "thumbnails":[{"id":"0","url":"${url(COVER)}"}],
+            "formats":[{"format_id":"1","url":"${url(LIST)}","protocol":"m3u8_native",
+            "ext":"mp4","vcodec":"mpeg2video","acodec":"mp4a.40.2"}]}
+            """
+                .trimIndent(),
+        )
+        val recording =
+            async(Dispatchers.IO) {
+                record(preferences = DownloadPreferences(embedThumbnail = true)) { _, _ -> known }
+            }
+        recording.waitUntil("the recording") { sent.size >= 8 }
+
+        state = State.Ended
+
+        val video = recording.files().single()
+        assertEquals(sent.size * 10, video.pictures())
+    }
+
     // ffmpeg writes the index of an MP4 at its end, and one for Dolby sound not at the beginning.
     @Test
     fun `a stream over DASH can end at any time even if nobody has looked at it`() = runBlocking {
@@ -391,6 +419,7 @@ class RealLiveTest {
         const val LIST = "live.m3u8"
         const val MANIFEST = "live.mpd"
         const val RADIO = "radio.mp3"
+        const val COVER = "cover.jpg"
         const val LENGTH = 60
 
         @BeforeClass

@@ -780,6 +780,62 @@ class MediaRunnerTest {
         assertTrue(history.isEmpty())
     }
 
+    // LiveRunner keeps what there is. Another attempt would find it, and then the task is done.
+    @Test
+    fun `a live stream goes on although its cover has failed`() = runTest {
+        val runner = runner {
+            attempts++
+            announce(stream)
+            failAt("ThumbnailsConvertor", "Preprocessing")
+            leaveParts()
+            print("[hls @ 0x561601f7b740] Failed to reload playlist 0")
+            ProcessOutput(0)
+        }
+
+        assertEquals(ErrorCategory.Network, runner.run(song).error().category)
+        assertEquals(listOf("One.mp4.part"), parts())
+        assertEquals(1, attempts)
+    }
+
+    private val asksAgain =
+        "WARNING: The info failed to download: ERROR: Postprocessing: Conversion failed!; " +
+            "trying with URL https://odd.test/x1"
+
+    // By then, the website often has only the last seconds of the stream.
+    @Test
+    fun `a recording does not make way for what the website has left`() = runTest {
+        val runner = runner {
+            attempts++
+            announce(stream)
+            leaveParts()
+            print("size=    1024kB time=00:20:26.10 bitrate= 128.0kbits/s speed=   1x")
+            failAt("EmbedThumbnail", "Postprocessing")
+            print(asksAgain)
+            announce(video())
+            finish("Its end.mp4")
+            ProcessOutput(0)
+        }
+
+        val error = runner.run(song).error()
+
+        assertEquals("ERROR: Postprocessing: Conversion failed!", error.message)
+        assertEquals(listOf("One.mp4.part"), parts())
+        assertEquals(1, attempts)
+    }
+
+    @Test
+    fun `yt-dlp may ask again if there is nothing of a live stream yet`() = runTest {
+        val runner = runner {
+            announce(stream)
+            print("ERROR: ffmpeg exited with code 8", asksAgain)
+            announce(stream)
+            finish("One.mp4")
+            ProcessOutput(0)
+        }
+
+        assertEquals(listOf("One.mp4"), runner.run().names())
+    }
+
     /** Internet radio. yt-dlp says the same about a file until the server has answered. */
     private val radio =
         """{"info":{"id": "radio", "title": "One", "extractor_key": "Generic", """ +
