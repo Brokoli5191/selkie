@@ -21,8 +21,8 @@ import app.brokoli5191.selkie.links.host
 import app.brokoli5191.selkie.media.MediaType
 import app.brokoli5191.selkie.service.advice
 import app.brokoli5191.selkie.service.downloadingText
+import app.brokoli5191.selkie.service.headline
 import app.brokoli5191.selkie.service.joined
-import app.brokoli5191.selkie.service.title
 import app.brokoli5191.selkie.service.toLengthText
 import app.brokoli5191.selkie.service.toSizeText
 import app.brokoli5191.selkie.service.updateText
@@ -60,6 +60,9 @@ fun numberText(number: Int): String = String.format(locale, "%d", number)
 @Composable
 @ReadOnlyComposable
 fun TaskError.advice(isNewest: Boolean): String? = advice(isNewest, LocalContext.current)
+
+/** What went wrong, or how much is there if a part of it has worked. */
+@Composable @ReadOnlyComposable fun TaskError.headline(): String = headline(LocalContext.current)
 
 /** For example "40 %". */
 @Composable
@@ -128,7 +131,7 @@ fun Task.status(): String =
         is TaskState.Updating -> stringResource(updateText(state.error, state.isWaiting))
         is TaskState.WaitingForNetwork -> stringResource(state.reason.message)
         is TaskState.Canceled -> state.status()
-        is TaskState.Failed -> stringResource(state.error.title)
+        is TaskState.Failed -> state.error.headline()
         is TaskState.Completed -> summary(types, size, state.missing)
     }
 

@@ -77,6 +77,20 @@ class ErrorTextsTest {
     }
 
     @Test
+    fun `an error with a part of a playlist says how much is there`() {
+        val error =
+            error(ErrorCategory.Unavailable).copy(partial = TaskError.Partial(3, failed = 1))
+
+        assertEquals("3 files saved, 1 failed", error.headline(textsIn(Locale.ENGLISH)))
+        assertEquals(
+            "3 Dateien gespeichert, 1 fehlgeschlagen",
+            error.headline(textsIn(Locale.GERMAN)),
+        )
+        val without = error(ErrorCategory.Unavailable)
+        assertEquals(context.getString(without.title), without.headline(context))
+    }
+
+    @Test
     fun `every error has its own words in both languages`() {
         for (locale in listOf(Locale.ENGLISH, Locale.GERMAN)) {
             val texts = textsIn(locale)

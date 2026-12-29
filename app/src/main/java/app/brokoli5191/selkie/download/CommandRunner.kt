@@ -50,10 +50,31 @@ class CommandRunner(
                 files.isEmpty() && output.saysIsInArchive -> ErrorCategory.AlreadyInArchive
                 else -> return TaskRunner.Result.Completed(files)
             }
-        return TaskRunner.Result.Failed(
-            TaskError.of(category, output.errorMessage(), TaskError.Step.Download),
-        )
+        val error = TaskError.of(category, output.errorMessage(), TaskError.Step.Download)
+        // One entry of a playlist that fails must not hide that the others are there.
+        val partial =
+            TaskError.Partial(saved = files.size, failed = output.failedEntries).takeIf {
+                files.isNotEmpty() && it.failed > 0 && output.isOfPlaylist
+            }
+        return TaskRunner.Result.Failed(error.copy(partial = partial))
     }
+
+    private val ProcessOutput.isOfPlaylist: Boolean
+        get() = PLAYLIST_ENTRY.containsMatchIn(stdout)
+
+    /** yt-dlp can report several errors for one video, which it names in front of each. */
+    private val ProcessOutput.failedEntries: Int
+        get() {
+            val errors =
+                stderr
+                    .lineSequence()
+                    .filter { it.startsWith("ERROR:") }
+                    .map { it.removePrefix("ERROR:").trim() }
+                    .filterNot(YtDlpErrors.FOLLOW_UP::containsMatchIn)
+                    .toList()
+            val (named, others) = errors.partition(VIDEO::containsMatchIn)
+            return named.distinctBy { VIDEO.find(it)?.value }.size + others.size
+        }
 
     /**
      * Where relative paths lead, for example that of `--download-archive done.txt`: to the files of
@@ -110,5 +131,12 @@ class CommandRunner(
         val folders = temporary.listFiles().orEmpty()
         val active = activeIds()
         folders.filter { it.name !in active }.forEach(File::deleteRecursively)
+    }
+
+    private companion object {
+        val PLAYLIST_ENTRY =
+            Regex("""^\[download] Downloading item \d+ of """, RegexOption.MULTILINE)
+        /** For example "[youtube] dQw4w9WgXcQ:". */
+        val VIDEO = Regex("""^\[[^]]+] [^\s:]+:""")
     }
 }

@@ -381,3 +381,4 @@ Technology
 - The speed limit says that it does not apply to parts of videos and live streams. ffmpeg loads them and has no limit for that.
 - "Download anyway" also turns off an archive that the template of a command names. Without that, the button would do nothing for it.
 - Commands run in the folder for their files, so that a file that they name without a folder ends up where somebody finds it.
+- A command with a playlist of which some entries failed stays failed, because only that keeps its retry, its log and what helps against the error after a restart. Its title says how much is there.

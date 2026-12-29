@@ -253,7 +253,15 @@ data class TaskError(
     val step: Step,
     /** The program that could not do it. */
     val tool: Tool = Tool.YtDlp,
+    /** Only for a command with a playlist of which some entries are there. */
+    val partial: Partial? = null,
 ) {
+    /**
+     * @param saved how many files the command has saved
+     * @param failed how many entries of the playlist it could not download
+     */
+    @Serializable data class Partial(val saved: Int, val failed: Int)
+
     enum class Step {
         LookUp,
         Download,

@@ -139,6 +139,7 @@ All notable changes to Selkie are documented here. The format is based on
 - The speed limit says that it does not apply to parts of videos and live streams.
 - A command that the download archive blocks can be downloaded anyway.
 - Commands with `--exec` work, and so do options that write a file with a relative name.
+- A command with a playlist says how many files are saved and how many entries failed.
 
 ### Removed
 

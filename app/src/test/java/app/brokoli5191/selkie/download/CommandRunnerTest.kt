@@ -212,6 +212,45 @@ class CommandRunnerTest {
     }
 
     @Test
+    fun `counts what is there of a playlist and what is not`() = runTest {
+        val items = "[download] Downloading item 1 of 3"
+        // The second video has two errors.
+        val errors =
+            """
+            ERROR: [odd] x2: Video unavailable
+            ERROR: [odd] x2: Unable to download the thumbnail
+            ERROR: unable to download video data: HTTP Error 403: Forbidden
+            """
+                .trimIndent()
+        val runner = runner { arguments, onLine ->
+            results(arguments).writeText("/sdcard/a.mp3\n/sdcard/b.mp3\n")
+            onLine(items)
+            ProcessOutput(1, stdout = items, stderr = errors)
+        }
+
+        val error = (runner.run(task(), updates) as TaskRunner.Result.Failed).error
+
+        assertEquals(TaskError.Partial(saved = 2, failed = 2), error.partial)
+    }
+
+    @Test
+    fun `counts nothing without a playlist or without files`() = runTest {
+        val items = "[download] Downloading item 1 of 3"
+        val failed = "ERROR: [odd] x2: Video unavailable"
+        val alone = runner { arguments, _ ->
+            results(arguments).writeText("/sdcard/a.mp3\n")
+            ProcessOutput(1, stderr = failed)
+        }
+        val nothing = runner { _, _ -> ProcessOutput(1, stdout = items, stderr = failed) }
+
+        for (runner in listOf(alone, nothing)) {
+            val result = runner.run(task(), updates) as TaskRunner.Result.Failed
+
+            assertEquals(null, result.error.partial)
+        }
+    }
+
+    @Test
     fun `takes several links and the template`() = runTest {
         var config = ""
         val ytDlp = FakeYtDlp { arguments, _ ->

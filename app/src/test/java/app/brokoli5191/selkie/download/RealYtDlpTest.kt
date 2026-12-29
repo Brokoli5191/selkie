@@ -1,9 +1,12 @@
 package app.brokoli5191.selkie.download
 
+import app.brokoli5191.selkie.database.objects.CommandTemplate
 import app.brokoli5191.selkie.engine.ProcessOutput
+import app.brokoli5191.selkie.engine.YtDlp
 import app.brokoli5191.selkie.errors.ErrorCategory
 import app.brokoli5191.selkie.errors.YtDlpErrors
 import app.brokoli5191.selkie.gallery.PhotoSites
+import app.brokoli5191.selkie.gallery.PostPart
 import app.brokoli5191.selkie.media.MediaType
 import app.brokoli5191.selkie.storage.Staging
 import java.io.File
@@ -870,6 +873,51 @@ class RealYtDlpTest {
         }
     }
 
+    @Test
+    fun `a command with a playlist says how much of it is there`() = runBlocking {
+        val target = File(folder, "gaps")
+        val ytDlp =
+            object : YtDlp {
+                override suspend fun run(
+                    arguments: List<String>,
+                    directory: File?,
+                    onLine: (String) -> Boolean,
+                ) =
+                    runner.run(
+                        YT_DLP + arguments,
+                        environment,
+                        directory = directory,
+                        onLine = onLine,
+                    )
+            }
+        val commands =
+            CommandRunner(
+                ytDlp,
+                arguments,
+                FakeConnections(ConnectionSettings()),
+                folder = { target },
+                restrictFilenames = { false },
+                FakeMediaLibrary(folder, folder),
+                TaskLogs(File(folder, "logs")),
+                File(folder, "commands"),
+            )
+        val template = CommandTemplate(1, "All", "--download-archive done.txt")
+        val task = Task(url("gaps.xml"), Task.Job.Command(template), id = "1")
+        val updates =
+            object : TaskRunner.Updates {
+                override fun found(info: MediaInfo, images: List<PostPart>?) = Unit
+
+                override fun progress(progress: Progress) = Unit
+            }
+
+        val result = commands.run(task, updates)
+
+        val error = (result as TaskRunner.Result.Failed).error
+        assertEquals(error.message, TaskError.Partial(saved = 2, failed = 1), error.partial)
+        // A relative path leads to where the files are.
+        assertTrue("done.txt" in target.names())
+    }
+
     // The Python in the app looks for a shell that only Termux has.
     @Test
     fun `--exec runs its command with the shell of Android`() {
@@ -1302,6 +1350,18 @@ if '-v' not in arguments:
                 <meta property="og:image" content="${url("cover.png")}"></head><body>
                 <video src="${url("small.mp4")}"></video>
                 <video src="${url("large.mp4")}"></video></body></html>
+                """
+                    .trimIndent()
+                    .encodeToByteArray(),
+            )
+            server.add(
+                "gaps.xml",
+                """
+                <?xml version="1.0"?><rss version="2.0"><channel><title>Gaps</title>
+                <item><title>One</title><link>${url("small.mp4")}</link></item>
+                <item><title>Two</title><link>${url("gone.mp4")}</link></item>
+                <item><title>Three</title><link>${url("large.mp4")}</link></item>
+                </channel></rss>
                 """
                     .trimIndent()
                     .encodeToByteArray(),

@@ -165,7 +165,7 @@ class DownloadNotifications(
             }
 
             is TaskState.Failed -> {
-                val title = texts.getString(state.error.title)
+                val title = state.error.headline(texts)
                 val advice = state.error.advice(task.wasRepaired, texts)
                 val all = listOfNotNull(title, advice).joinToString("\n")
                 builder

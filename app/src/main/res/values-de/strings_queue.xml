@@ -22,6 +22,14 @@
         <item quantity="one">%d Datei aus diesem Beitrag fehlt.</item>
         <item quantity="other">%d Dateien aus diesem Beitrag fehlen.</item>
     </plurals>
+    <plurals name="files_saved">
+        <item quantity="one">%d Datei gespeichert</item>
+        <item quantity="other">%d Dateien gespeichert</item>
+    </plurals>
+    <plurals name="entries_failed">
+        <item quantity="one">%d fehlgeschlagen</item>
+        <item quantity="other">%d fehlgeschlagen</item>
+    </plurals>
     <string name="retry">Nochmal versuchen</string>
     <string name="cancel_all">Alle abbrechen</string>
     <string name="stop_recording">Aufnahme beenden</string>

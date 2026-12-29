@@ -19,6 +19,17 @@ val TaskError.title: Int
             else -> category.title(step)
         }
 
+/** The [title], or how much is there if a part of it has worked. */
+fun TaskError.headline(texts: Context): String {
+    val partial = partial ?: return texts.getString(title)
+    val resources = texts.resources
+    return listOf(
+            resources.getQuantityString(R.plurals.files_saved, partial.saved, partial.saved),
+            resources.getQuantityString(R.plurals.entries_failed, partial.failed, partial.failed),
+        )
+        .joined(texts)
+}
+
 @StringRes
 private fun ErrorCategory.title(step: TaskError.Step): Int =
     when (this) {
