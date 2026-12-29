@@ -48,6 +48,13 @@ class PythonYtDlpTest {
     }
 
     @Test
+    fun `runs where the caller wants it`() = runTest {
+        ytDlp.run(emptyList(), File("/sdcard/Download"))
+
+        assertEquals(listOf(File("/sdcard/Download")), processes.directories)
+    }
+
+    @Test
     fun `every request gets the cache folder and the programs that help yt-dlp`() = runTest {
         ytDlp.run(listOf("https://example.invalid/1"))
         ytDlp.run(emptyList())

@@ -672,7 +672,6 @@ class RealYtDlpTest {
         }
     }
 
-    // Players show one album only if all of its songs name the same album artist.
     @Test
     fun `a song keeps its own album in a playlist`() {
         for (extension in listOf(AudioConversion.Mp3, AudioConversion.M4a, AudioConversion.None)) {
@@ -682,7 +681,7 @@ class RealYtDlpTest {
                     known =
                         info(
                             audio("251", "en", 10, "opus", "de.webm"),
-                            extra = """"album":"Own","track":"Clip",""",
+                            extra = """"album":"Own","album_artists":["Band"],""",
                         ),
                     preferences =
                         DownloadPreferences(type = MediaType.Audio, audioConversion = extension),
@@ -691,7 +690,7 @@ class RealYtDlpTest {
 
             val tags = tags(result.media.single())
             assertEquals("Own", tags["album"])
-            assertNull(tags["album_artist"])
+            assertEquals("Band", tags["album_artist"])
         }
     }
 

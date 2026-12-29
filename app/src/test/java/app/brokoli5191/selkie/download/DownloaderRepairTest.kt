@@ -1,5 +1,6 @@
 package app.brokoli5191.selkie.download
 
+import app.brokoli5191.selkie.database.objects.CommandTemplate
 import app.brokoli5191.selkie.engine.Tool
 import app.brokoli5191.selkie.errors.ErrorCategory
 import app.brokoli5191.selkie.errors.Remedy
@@ -383,13 +384,17 @@ class DownloaderRepairTest {
     @Test
     fun `a task can go on in spite of the archive`() = runTest {
         val queue = TestQueue(this)
-        queue.enqueue(1)
-        queue.finish(1, failure(ErrorCategory.AlreadyInArchive))
-
-        queue.downloader.restartInSpiteOfArchive("1")
+        val command = Task.Job.Command(CommandTemplate(1, "Song", "-x"))
+        queue.downloader.enqueue(listOf(task(1), task(2).copy(job = command)))
+        for (id in 1..2) {
+            runCurrent()
+            queue.finish(id, failure(ErrorCategory.AlreadyInArchive))
+            queue.downloader.restartInSpiteOfArchive("$id")
+        }
         runCurrent()
 
         val job = queue.runner.latest(1).task.job as Task.Job.Media
         assertTrue(job.preferences.again)
+        assertEquals(command.copy(again = true), queue.runner.latest(2).task.job)
     }
 }
