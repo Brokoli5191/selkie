@@ -337,6 +337,23 @@ class DownloadNotificationsTest {
     }
 
     @Test
+    fun `nobody hears a sound for what is there already`() {
+        notifications.createChannels()
+        for (category in listOf(ErrorCategory.AlreadyInArchive, ErrorCategory.AlreadySaved)) {
+            val task = failed(category)
+            notifications.showResult(task)
+
+            val channel = results.single().channelId
+            assertEquals(
+                "Finished downloads",
+                manager.notificationChannels.single { it.id == channel }.name,
+            )
+            assertNull("It is no failure", heading)
+            notifications.hideResults(listOf(task.id))
+        }
+    }
+
+    @Test
     fun `quotes the program if nobody knows what the error means`() {
         val message = "ERROR: [TikTok] 7: Your IP address is blocked from accessing this post"
         val error = TestQueue.ERROR.copy(message = message)

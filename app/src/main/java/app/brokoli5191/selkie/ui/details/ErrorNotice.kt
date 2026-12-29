@@ -23,6 +23,7 @@ import app.brokoli5191.selkie.download.TaskError
 import app.brokoli5191.selkie.download.TaskState
 import app.brokoli5191.selkie.errors.ErrorCategory
 import app.brokoli5191.selkie.errors.Remedy
+import app.brokoli5191.selkie.errors.isNoFailure
 import app.brokoli5191.selkie.service.label
 import app.brokoli5191.selkie.service.title
 import app.brokoli5191.selkie.ui.component.CardDialog
@@ -95,12 +96,9 @@ internal val TaskError.icon: Int
 
 internal val TaskError.kind: NoticeKind
     get() =
-        when (category) {
-            // Nothing is wrong. Nobody has needed the program before, or it is all there already.
-            ErrorCategory.ComponentMissing,
-            ErrorCategory.AlreadyInArchive,
-            ErrorCategory.AlreadySaved -> NoticeKind.Hint
-
+        when {
+            // Nobody has needed the program before.
+            category == ErrorCategory.ComponentMissing || category.isNoFailure -> NoticeKind.Hint
             else -> NoticeKind.Problem
         }
 

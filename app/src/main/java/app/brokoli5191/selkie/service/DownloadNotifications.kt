@@ -17,6 +17,7 @@ import app.brokoli5191.selkie.download.TaskState
 import app.brokoli5191.selkie.download.breakStatuses
 import app.brokoli5191.selkie.download.needSpace
 import app.brokoli5191.selkie.errors.Remedy
+import app.brokoli5191.selkie.errors.isNoFailure
 import app.brokoli5191.selkie.settings.inChosenLanguage
 import app.brokoli5191.selkie.storage.SavedFiles
 import app.brokoli5191.selkie.storage.storageSettings
@@ -190,8 +191,8 @@ class DownloadNotifications(
         if (!areResultsWanted()) return
         val texts = texts
         val state = task.state
-        val channel = if (state is TaskState.Failed) FAILED else FINISHED
-        val builder = result(channel, task.nameFor(texts))
+        val isFailure = state is TaskState.Failed && !state.error.category.isNoFailure
+        val builder = result(if (isFailure) FAILED else FINISHED, task.nameFor(texts))
         when (state) {
             is TaskState.Completed -> {
                 val text =
@@ -215,8 +216,6 @@ class DownloadNotifications(
                     .setContentText(title)
                     .setStyle(NotificationCompat.BigTextStyle().bigText(all))
                     .setContentIntent(openApp())
-                    .setGroup(FAILED)
-                    .setGroupAlertBehavior(NotificationCompat.GROUP_ALERT_SUMMARY)
                 when (task.remedy) {
                     Remedy.Retry,
                     Remedy.ShowDetails ->
@@ -236,9 +235,12 @@ class DownloadNotifications(
 
             else -> return
         }
+        if (isFailure) {
+            builder.setGroup(FAILED).setGroupAlertBehavior(NotificationCompat.GROUP_ALERT_SUMMARY)
+        }
         makeRoomForResult()
         show(RESULT_ID, task.id, builder.build())
-        if (state is TaskState.Failed) show(FAILURES_ID, null, failures(texts))
+        if (isFailure) show(FAILURES_ID, null, failures(texts))
     }
 
     private fun result(channel: String, title: String) =
@@ -401,9 +403,9 @@ class DownloadNotifications(
         private const val FULL_STORAGE_ID = 4
         private const val INTERRUPTED_ID = 5
         private const val MAX_RESULTS = 20
+        private const val MAX_NAMED = 1_000
         private const val RUNNING = "running"
         private const val FINISHED = "finished"
-        private const val MAX_NAMED = 1_000
         private const val FAILED = "failed"
         private const val FLAGS = PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
 

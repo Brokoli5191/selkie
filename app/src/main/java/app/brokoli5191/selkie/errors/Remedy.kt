@@ -68,6 +68,10 @@ val ErrorCategory.remedy: Remedy?
             ErrorCategory.DoesNotStart -> null
         }
 
+/** Whether nothing is wrong, because it is all there already. */
+val ErrorCategory.isNoFailure: Boolean
+    get() = this == ErrorCategory.AlreadyInArchive || this == ErrorCategory.AlreadySaved
+
 /** Whether it ends the same way every time. Everything else can go well with another try. */
 val ErrorCategory.isFinal: Boolean
     get() = this == ErrorCategory.Drm

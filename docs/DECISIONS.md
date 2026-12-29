@@ -486,6 +486,7 @@ What goes wrong
 - Every new try asks for the permission to save files first if it is missing. The settings only come when Android does not ask any more.
 - The download archive does not count for parts of a video, because it only knows whole ones.
 - For a clip, TTML subtitles become SRT. Those that nobody can cut are left out, and the log says so.
+- What is there already or stands in the download archive is no failure. Its notification makes no sound and is not among those that have failed.
 
 What people see
 
