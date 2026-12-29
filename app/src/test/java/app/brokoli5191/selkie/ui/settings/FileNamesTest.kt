@@ -2,6 +2,7 @@ package app.brokoli5191.selkie.ui.settings
 
 import app.brokoli5191.selkie.download.OutputTemplate
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Test
 
@@ -81,6 +82,16 @@ class FileNamesTest {
                 "a..b/%(title).160B.%(ext)s",
             )
         for (template in templates) assertNull(template, templateProblem(template))
+    }
+
+    // Of a link to a file, the ID can be the whole address.
+    @Test
+    fun `an ID needs a limit as well`() {
+        for (template in listOf("%(id)s", "%(display_id)s")) {
+            val name = "%(title).160B $template.%(ext)s"
+            assertNotNull(name, templateProblem(name))
+        }
+        assertNull(templateProblem("%(title).160B %(id).40B.%(ext)s"))
     }
 
     private fun assertProblem(problem: TemplateProblem, vararg templates: String) =

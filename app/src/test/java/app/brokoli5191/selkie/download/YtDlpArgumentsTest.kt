@@ -593,6 +593,16 @@ class YtDlpArgumentsTest {
         assertEquals("What comes last counts", "--limit-rate 1M", template)
     }
 
+    // yt-dlp's own default name has no limit, and Android allows 255 bytes.
+    @Test
+    fun `a command names files briefly unless it says something else`() {
+        val config = commandConfig("-o %(id)s")
+
+        val (defaults, template) = config.trim().lines()
+        assertTrue(defaults, "'--output' '${OutputTemplate.TITLE_AND_ID}'" in defaults)
+        assertEquals("What comes last counts", "-o %(id)s", template)
+    }
+
     @Test
     fun `a command uses aria2c as well`() {
         val connection = ConnectionSettings(useAria2c = true, concurrentFragments = 8)

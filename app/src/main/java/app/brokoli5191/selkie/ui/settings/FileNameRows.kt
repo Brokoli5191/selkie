@@ -63,6 +63,8 @@ internal fun RowGroupScope.fileNameRows(settings: Settings, onEditTemplate: () -
     }
 }
 
+private const val ID_WITH_LIMIT = "%(id).${OutputTemplate.MAX_ID_BYTES}B"
+
 /** Asks for a template and shows what it does. */
 @Composable
 internal fun NameTemplateDialog(
@@ -97,6 +99,7 @@ private fun TemplateProblem.text(): String =
             stringResource(R.string.file_names_no_title, OutputTemplate.BASENAME)
         TemplateProblem.NoLimit ->
             stringResource(R.string.file_names_no_limit, OutputTemplate.BASENAME)
+        TemplateProblem.NoIdLimit -> stringResource(R.string.file_names_no_id_limit, ID_WITH_LIMIT)
         TemplateProblem.NoExtension ->
             stringResource(R.string.file_names_no_extension, OutputTemplate.EXTENSION)
         TemplateProblem.LeavesFolder -> stringResource(R.string.file_names_outside)

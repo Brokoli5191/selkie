@@ -48,6 +48,7 @@
     <string name="file_names_example">Zum Beispiel %s</string>
     <string name="file_names_no_title">Der Titel fehlt. Schreib dafür %s.</string>
     <string name="file_names_no_limit">Manche Titel sind zu lang. Schreib für den Titel %s.</string>
+    <string name="file_names_no_id_limit">Manche IDs sind zu lang. Schreib für die ID %s.</string>
     <string name="file_names_no_extension">Am Ende muss %s stehen</string>
     <string name="file_names_outside">Der Name darf nicht mit / oder ~ beginnen und kein ../ enthalten</string>
 </resources>

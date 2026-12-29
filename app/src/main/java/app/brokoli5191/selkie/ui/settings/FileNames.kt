@@ -14,6 +14,9 @@ internal sealed interface TemplateProblem {
     /** Some titles are longer than a name on Android can be, and yt-dlp adds something to them. */
     data object NoLimit : TemplateProblem
 
+    /** Of a link to a file, the ID can be the whole address. */
+    data object NoIdLimit : TemplateProblem
+
     data object NoExtension : TemplateProblem
 
     /** Selkie only finds what is saved below its own folder. */
@@ -25,10 +28,14 @@ internal fun templateProblem(template: String): TemplateProblem? {
     unreadablePart(template)?.let {
         return TemplateProblem.Unreadable(it)
     }
-    val titles = Field.findAll(template).filter { Title.containsMatchIn(it.name) }
+    val fields = Field.findAll(template)
+    val titles = fields.filter { Title.containsMatchIn(it.name) }
     return when {
         titles.none() -> TemplateProblem.NoTitle
-        titles.any { !it.isShort } -> TemplateProblem.NoLimit
+        titles.any { !it.isShort(OutputTemplate.MAX_TITLE_BYTES) } -> TemplateProblem.NoLimit
+        // A field that can also be the title has the limit of titles.
+        fields.any { it.isIdAlone && !it.isShort(OutputTemplate.MAX_ID_BYTES) } ->
+            TemplateProblem.NoIdLimit
         !template.endsWith(OutputTemplate.EXTENSION) -> TemplateProblem.NoExtension
         template.startsWith('/') || template.startsWith('~') || ".." in template.split('/') ->
             TemplateProblem.LeavesFolder
@@ -84,12 +91,17 @@ private val MatchResult.limit: Int?
 /** Not the title of a playlist or of a chapter. */
 private val Title = Regex("""(?<![\w.])(?:full)?title(?!\w)""")
 
-/** `%(title.:50)s` takes only the first characters. */
-private val TitleWithLimit = Regex("""(?<![\w.])(?:full)?title\.-?\d*:-?\d+""")
+/** Not the ID of a playlist or of a channel. */
+private val Id = Regex("""(?<![\w.])(?:display_)?id(?!\w)""")
 
-private val MatchResult.isShort: Boolean
-    get() =
-        limit?.let { it <= OutputTemplate.MAX_TITLE_BYTES } ?: TitleWithLimit.containsMatchIn(name)
+/** `%(title.:50)s` takes only the first characters. */
+private val WithLimit = Regex("""(?<![\w.])(?:(?:full)?title|(?:display_)?id)\.-?\d*:-?\d+""")
+
+private val MatchResult.isIdAlone: Boolean
+    get() = Id.containsMatchIn(name) && !Title.containsMatchIn(name)
+
+private fun MatchResult.isShort(maxBytes: Int): Boolean =
+    limit?.let { it <= maxBytes } ?: WithLimit.containsMatchIn(name)
 
 private fun MatchResult.write(value: String?, isPlain: Boolean): String? {
     if (value == null) return null

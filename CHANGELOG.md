@@ -135,6 +135,7 @@ All notable changes to Selkie are documented here. The format is based on
   of Huawei.
 - Music players show the songs of a playlist as one album, and a single song no longer gets its
   title as the album.
+- Commands no longer fail with "File name too long", and a template of your own has to limit the ID.
 
 ### Removed
 

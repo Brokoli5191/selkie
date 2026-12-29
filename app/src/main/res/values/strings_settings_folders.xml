@@ -59,6 +59,7 @@
     <!-- %s is what to write in the language of yt-dlp -->
     <string name="file_names_no_title">The title is missing. Write %s for it.</string>
     <string name="file_names_no_limit">Some titles are too long. Write %s for the title.</string>
+    <string name="file_names_no_id_limit">Some IDs are too long. Write %s for the ID.</string>
     <string name="file_names_no_extension">It has to end with %s</string>
     <string name="file_names_outside">The name cannot begin with / or ~ or contain ../</string>
 </resources>
