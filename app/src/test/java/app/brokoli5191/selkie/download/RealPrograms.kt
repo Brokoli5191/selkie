@@ -44,7 +44,8 @@ internal val YT_DLP
 /** Starts yt-dlp like the app does. */
 internal fun startYtDlp(file: File): List<String> =
     // Some tests run it in another folder.
-    listOf("python3", File("src/main/res/raw/start_yt_dlp.py").absolutePath, file.path) +
+    listOf("env", "COMPILED_YT_DLP=" + File("build/tmp/compiled-yt-dlp").absolutePath) +
+        listOf("python3", File("src/main/res/raw/start_yt_dlp.py").absolutePath, file.path) +
         listOf("--ignore-config", "--no-cache-dir")
 
 /** The machine may have a proxy of its own, which cannot reach a server in a test. */

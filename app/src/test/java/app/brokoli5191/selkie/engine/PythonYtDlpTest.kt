@@ -25,6 +25,8 @@ import org.junit.Test
 class PythonYtDlpTest {
     private val runtime =
         PythonRuntime(File("/native"), File("/packages"), File("/engine/yt-dlp"), File("/tmp"))
+    private val environment =
+        runtime.environment + ("COMPILED_YT_DLP" to "/data/cache/yt-dlp/compiled")
     private val gate = YtDlpGate()
     private val processes = FakeProcessRunner { command, _ -> answer(command) }
 
@@ -59,7 +61,7 @@ class PythonYtDlpTest {
             listOf("/native/libpython.so", "/engine/start_yt_dlp.py", "/engine/yt-dlp"),
             processes.commands[0].take(3),
         )
-        assertEquals(runtime.environment, processes.environments.single())
+        assertEquals(environment, processes.environments.single())
     }
 
     @Test
@@ -270,7 +272,7 @@ class PythonYtDlpTest {
 
         val start = listOf("/native/libpython.so", "/engine/start_yt_dlp.py")
         assertEquals(start + "/cache/candidate" + "--version", processes.commands.last())
-        assertEquals(runtime.environment, processes.environments.last())
+        assertEquals(environment, processes.environments.last())
         download.cancel()
     }
 

@@ -16,7 +16,10 @@ interface YtDlp {
     ): ProcessOutput
 }
 
-/** @param cache the folder in which yt-dlp keeps what it has found out about websites */
+/**
+ * @param cache the folder in which yt-dlp keeps what it has found out about websites, and
+ *   `start_yt_dlp.py` what Python has made of yt-dlp
+ */
 class PythonYtDlp(
     private val processes: ProcessRunner,
     private val runtime: PythonRuntime,
@@ -25,6 +28,8 @@ class PythonYtDlp(
     private val repair: suspend () -> Unit = {},
     private val prepare: suspend () -> Unit,
 ) : YtDlp {
+    private val environment =
+        runtime.environment + ("COMPILED_YT_DLP" to File(cache, "compiled").path)
 
     override suspend fun run(
         arguments: List<String>,
@@ -34,13 +39,13 @@ class PythonYtDlp(
         prepare()
         val command = start(runtime.ytDlp) + helpers() + arguments
         return gate.runPython(repair) {
-            processes.run(command, runtime.environment, directory = directory, onLine = onLine)
+            processes.run(command, environment, directory = directory, onLine = onLine)
         }
     }
 
     /** Starts another yt-dlp file than the one in use. */
     suspend fun tryOut(candidate: File): ProcessOutput =
-        processes.run(start(candidate) + "--version", runtime.environment)
+        processes.run(start(candidate) + "--version", environment)
 
     private fun start(ytDlp: File) = listOf(runtime.python, runtime.starter.path, ytDlp.path)
 

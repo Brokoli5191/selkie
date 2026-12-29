@@ -35,16 +35,25 @@ once more.
 
 The Python in the app was built for Termux and looks for the shell there. So this gives --exec the
 shell of Android, and the programs that it starts get Android's own libraries.
+
+yt-dlp comes as an archive, and Python compiles what is in there at every start, each module even
+twice. That is most of the time until yt-dlp begins. So this keeps what Python has made of it, in the
+folder that the variable COMPILED_YT_DLP names.
 """
 
 import hashlib
 import inspect
 import json
+import marshal
 import os
 import re
+import shutil
 import subprocess
 import sys
+import zlib
 from contextlib import suppress
+from importlib.util import MAGIC_NUMBER
+from zipimport import zipimporter
 
 # What belongs to the count, as it is in downloader/fragment.py of yt-dlp 2026.12.12. If somebody
 # has changed it, yt-dlp counts by itself. It notes no size, so stopped videos begin anew.
@@ -485,9 +494,58 @@ def use_shell(popen, shell):
     popen.__init__ = __init__
 
 
+def keep_compiled(file, folder):
+    """Python only does that itself for modules that are not in an archive."""
+    state = os.stat(file)
+    kept = os.path.join(folder, f'{MAGIC_NUMBER.hex()}-{state.st_size}-{state.st_mtime_ns}')
+    if not os.path.isdir(kept):
+        # What is there belongs to another yt-dlp or to another Python.
+        shutil.rmtree(folder, ignore_errors=True)
+        # Without space for it, everything is compiled as before.
+        with suppress(OSError):
+            os.makedirs(kept, exist_ok=True)
+
+    def with_checksum(content):
+        return zlib.crc32(content).to_bytes(4, 'little') + content
+
+    class Importer(zipimporter):
+        def get_filename(self, name):
+            # Python would compile the module only to find out where it is.
+            path = os.path.join(self.archive, self.prefix + name.rpartition('.')[2])
+            return os.path.join(path, '__init__.py') if self.is_package(name) else f'{path}.py'
+
+        def get_code(self, name):
+            path = os.path.join(kept, name)
+            # Python crashes on code that is damaged.
+            with suppress(OSError, ValueError, EOFError, TypeError), open(path, 'rb') as source:
+                content = source.read()
+                if with_checksum(content[4:]) == content:
+                    return marshal.loads(content[4:])
+            code = super().get_code(name)
+            # Other downloads can start at the same moment.
+            unfinished = f'{path}.{os.getpid()}'
+            try:
+                with open(unfinished, 'wb') as target:
+                    target.write(with_checksum(marshal.dumps(code)))
+                os.replace(unfinished, path)
+            except OSError:
+                with suppress(OSError):
+                    os.remove(unfinished)
+            return code
+
+    def importer_for(path):
+        if path != file and not path.startswith(file + os.sep):
+            raise ImportError(path)
+        return Importer(path)
+
+    sys.path_hooks.insert(0, importer_for)
+
+
 if __name__ == '__main__':
     del sys.argv[0]
     sys.path[0] = sys.argv[0]
+    if os.environ.get('COMPILED_YT_DLP'):
+        keep_compiled(sys.argv[0], os.environ['COMPILED_YT_DLP'])
     import yt_dlp
 
     # A video that does not go on is better than a yt-dlp that does not start.
