@@ -105,6 +105,8 @@ All notable changes to Selkie are documented here. The format is based on
 - Subtitles that are chosen for a single video are embedded and converted as the settings say.
 - A command that turns a saved video into something else, for example into sound, no longer deletes
   the video.
+- If a download does not get into the history, Selkie tries it once more. If that fails as well, the log
+  of the download says so.
 - If aria2c cannot download something, yt-dlp does it instead.
 - Clips from YouTube (`youtube.com/clip/…`) no longer fail with "Out of memory".
 - Playlists and channels on YouTube no longer fail while "Appear as the built-in browser" is on.

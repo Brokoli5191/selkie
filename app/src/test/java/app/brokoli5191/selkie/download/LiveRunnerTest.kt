@@ -44,6 +44,7 @@ class LiveRunnerTest {
     }
     private val logs by lazy { TaskLogs(File(temporary.root, "logs")) }
     private val history = mutableListOf<Pair<MediaInfo, List<String>>>()
+    private var beforeRemembering = {}
     private var isOnline = true
     private val updates = RecordedUpdates()
 
@@ -68,10 +69,12 @@ class LiveRunnerTest {
         suspend fun finish(): TaskRunner.Result {
             File(staging.parts, "Stream.mp4.part").delete()
             File(staging.media, "Stream.mp4").writeText("part $number\n")
-            logs.open("1").use { updates.beforeSaving(it) }
-            return library.deliver(staging, false, DownloadPreferences()) {
-                history += stream to it
-            }!!
+            return logs.open("1").use { log ->
+                updates.beforeSaving(log)
+                library.deliver(staging, false, DownloadPreferences(), log) {
+                    history += stream to it
+                }!!
+            }
         }
     }
 
@@ -91,7 +94,10 @@ class LiveRunnerTest {
 
     private fun TestScope.newRunner(): LiveRunner {
         val runtime = PythonRuntime(File("/lib"), File("/packages"), File("/yt-dlp"), File("/tmp"))
-        val remember: Remember = { _, info, files, _ -> history += info to files }
+        val remember: Remember = { _, info, files, _ ->
+            beforeRemembering()
+            history += info to files
+        }
         return LiveRunner(
             media,
             Recordings(ffmpeg, runtime, prepare = {}),
@@ -164,6 +170,20 @@ class LiveRunnerTest {
         assertEquals(mapOf("Stream.mp4" to "part 1"), result.saved())
         assertEquals(10_000, currentTime)
         assertEquals(Progress.Stage.Processing, updates.progress.last().stage)
+    }
+
+    @Test
+    fun `a recording without an entry in the history is named in the log`() = runTest {
+        beforeRemembering = { throw IllegalStateException("database or disk is full") }
+
+        val result = runStream {
+            record(10.seconds)
+            updates.stop()
+            broken
+        }
+
+        assertTrue("$result", result is TaskRunner.Result.Completed)
+        assertTrue("database or disk is full" in logs.read("1").joinToString())
     }
 
     @Test

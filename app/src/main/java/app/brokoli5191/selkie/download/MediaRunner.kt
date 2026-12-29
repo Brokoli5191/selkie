@@ -77,6 +77,7 @@ class MediaRunner(
                 attempt.staging,
                 info.isSound,
                 attempt.preferences,
+                attempt.log,
                 missing,
                 picturesLast = true,
             ) { files ->
@@ -107,7 +108,7 @@ class MediaRunner(
         val earlierInfo: MediaInfo,
         val staging: Staging,
         private val updates: TaskRunner.Updates,
-        private val log: TaskLogs.Log,
+        val log: TaskLogs.Log,
     ) {
         val preferences = plan.preferences
         private val tracker = ProgressTracker(preferences.clips.map(VideoClip::seconds))

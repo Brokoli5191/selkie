@@ -1380,6 +1380,43 @@ class MediaRunnerTest {
         assertEquals(1, history.size)
     }
 
+    /** Downloads a video, but the first [failures] attempts to write the history go wrong. */
+    private suspend fun runWithBrokenHistory(failures: Int): TaskRunner.Result {
+        val ytDlp = FakeYtDlp { arguments, onLine ->
+            with(Run(arguments, onLine)) {
+                announce(video())
+                finish("One.mp4")
+                ProcessOutput(0)
+            }
+        }
+        var tries = 0
+        val runner =
+            runner(ytDlp) { _, info, files, _ ->
+                if (++tries <= failures) throw IllegalStateException("database or disk is full")
+                history += info to files
+            }
+        return runner.run().also { assertEquals(2, tries) }
+    }
+
+    @Test
+    fun `a history that cannot be written gets another chance`() = runTest {
+        val result = runWithBrokenHistory(failures = 1)
+
+        assertEquals(listOf("One.mp4"), result.names())
+        assertEquals("One", history.single().first.title)
+        assertTrue(logs.read("1").none { "[selkie]" in it })
+    }
+
+    @Test
+    fun `a saved file without an entry in the history is named in the log`() = runTest {
+        val result = runWithBrokenHistory(failures = 2)
+
+        assertEquals("The file is there", listOf("One.mp4"), result.names())
+        assertTrue(history.isEmpty())
+        val line = logs.read("1").last()
+        assertTrue(line, line.startsWith("[selkie] ") && "database or disk is full" in line)
+    }
+
     @Test
     fun `a second attempt does not mix up its media with those of the first`() = runTest {
         runner {

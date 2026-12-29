@@ -49,7 +49,7 @@ class PostRunner(
                 downloader.download(parts, names, staging, log, onProgress = updates::progress)
             if (result.error != null) return TaskRunner.Result.Failed(result.error)
             updates.progress(Progress(Progress.Stage.Processing))
-            library.deliver(staging, audioOnly = false, preferences, result.missing) { files ->
+            library.deliver(staging, audioOnly = false, preferences, log, result.missing) { files ->
                 remember(task, info, files, result.missing)
             } ?: error("The files of ${task.id} are gone")
         }

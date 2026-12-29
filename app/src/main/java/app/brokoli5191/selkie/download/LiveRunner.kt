@@ -210,12 +210,13 @@ class LiveRunner(
         }
 
         /** Returns null if there is nothing. */
-        suspend fun save(): TaskRunner.Result? {
-            if (!isEmpty) logs.open(task.id).use { beforeSaving(it) }
-            return library.deliver(staging, task.info.isSound, preferences) { files ->
-                remember(task, task.info, files, 0)
+        suspend fun save(): TaskRunner.Result? =
+            logs.open(task.id).use { log ->
+                beforeSaving(log)
+                library.deliver(staging, task.info.isSound, preferences, log) { files ->
+                    remember(task, task.info, files, 0)
+                }
             }
-        }
     }
 
     /** Ends yt-dlp before it makes a video that plays too fast. */

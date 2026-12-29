@@ -34,6 +34,7 @@ class PostRunnerTest {
     private val history = mutableListOf<Pair<MediaInfo, List<String>>>()
     /** How many parts of the last post the history knows to be missing. */
     private var missing: Int? = null
+    private var beforeRemembering = {}
     private val updates = RecordedUpdates()
     private var isOnline = true
 
@@ -53,6 +54,7 @@ class PostRunnerTest {
             library,
             logs,
             remember = { _, info, files, missing ->
+                beforeRemembering()
                 history += info to files
                 this.missing = missing
             },
@@ -583,6 +585,19 @@ class PostRunnerTest {
 
         assertEquals(ErrorCategory.FolderProblem, result.error().category)
         assertEquals(3, File(stagingFolder(), "media").list()?.size)
+    }
+
+    @Test
+    fun `saved files without an entry in the history are named in the log`() {
+        beforeRemembering = { throw IllegalStateException("database or disk is full") }
+
+        val result = run {
+            succeedWithAll()
+            end()
+        }
+
+        assertEquals(3, result.completed().files.size)
+        assertTrue("database or disk is full" in logs.read("1").joinToString())
     }
 
     @Test

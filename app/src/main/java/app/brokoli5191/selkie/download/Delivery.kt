@@ -2,11 +2,14 @@ package app.brokoli5191.selkie.download
 
 import app.brokoli5191.selkie.errors.ErrorCategory
 import app.brokoli5191.selkie.errors.FileErrors
+import app.brokoli5191.selkie.errors.withCauses
 import app.brokoli5191.selkie.media.MediaType
 import app.brokoli5191.selkie.storage.MediaLibrary
 import app.brokoli5191.selkie.storage.Staging
 import java.io.IOException
+import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
 
 /** Writes a finished task into the history, with the number of files that it could not get. */
@@ -16,6 +19,7 @@ typealias Remember = suspend (Task, MediaInfo, files: List<String>, missing: Int
  * Brings the finished files of a task to their folders and notes them in the history.
  *
  * @param audioOnly the files have no picture, whatever their names say
+ * @param log gets to know if the history cannot be written
  * @param missing how many files could not be downloaded
  * @param picturesLast they stand next to a video, and "Open" takes the first file
  * @param remember writes the history
@@ -25,6 +29,7 @@ internal suspend fun MediaLibrary.deliver(
     staging: Staging,
     audioOnly: Boolean,
     preferences: DownloadPreferences,
+    log: TaskLogs.Log,
     missing: Int = 0,
     picturesLast: Boolean = false,
     remember: suspend (files: List<String>) -> Unit,
@@ -45,8 +50,15 @@ internal suspend fun MediaLibrary.deliver(
         val files =
             if (picturesLast) saved.sortedBy { MediaType.ofFile(it) == MediaType.Image } else saved
         staging.delete()
-        // The file is there. That counts more than a history that cannot be written.
-        if (!preferences.incognito) runCatching { remember(files) }
+        if (!preferences.incognito) {
+            // The file is there. That counts more than a history that cannot be written.
+            runCatching { remember(files) }
+                .recoverCatching {
+                    delay(PAUSE)
+                    remember(files)
+                }
+                .onFailure { log.add("[selkie] Saved, but not in the history: ${it.withCauses()}") }
+        }
         TaskRunner.Result.Completed(files, missing)
     }
 
@@ -62,3 +74,6 @@ internal fun ErrorCategory.orFullStorage(staging: Staging): ErrorCategory {
 }
 
 private const val ALMOST_FULL_BYTES = 10_000_000L
+
+/** Whatever keeps the history from being written may be over by then. */
+private val PAUSE = 1.seconds

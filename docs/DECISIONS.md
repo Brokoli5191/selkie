@@ -354,6 +354,10 @@ Technology
 - The page for backups has "Save backup" and "Restore" below its list, where they stay. Restoring used to be a row at the end of a long list, but somebody with a new phone comes for nothing else.
 - The switch for updates says "Check automatically". That it is once a day at most helps nobody to decide.
 - What was called "Cookies" is now called "Logins", because this is what somebody looks for who cannot see a video. The cookie is still the icon, for those who know the word.
+## Milestone 14: bugs that Seal still has
+
+- If the history cannot be written, Selkie tries it once more after a second, and then the log of the download says so. The download still counts as done, because its files are there.
+
 
 ## Milestone 14: bugs that Seal still has
 
