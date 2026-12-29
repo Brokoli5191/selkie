@@ -88,12 +88,14 @@ fun PlainButton(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     color: Color = MaterialTheme.colorScheme.primary,
+    contentPadding: PaddingValues = ButtonDefaults.contentPaddingFor(ButtonDefaults.MinHeight),
 ) {
     TextButton(
         onClick = onClick,
         shapes = ButtonDefaults.shapes(),
         modifier = modifier,
         colors = ButtonDefaults.textButtonColors(contentColor = color),
+        contentPadding = contentPadding,
     ) {
         DividingText(text)
     }
@@ -106,7 +108,9 @@ fun InlineButton(
     onClick: () -> Unit,
     color: Color = MaterialTheme.colorScheme.primary,
 ) {
-    PlainButton(text, onClick, Modifier.reachesOut(sides = 16.dp, ends = 8.dp), color)
+    // With less above and below, two lines would come closer to the text than one does.
+    val space = PaddingValues(horizontal = 16.dp, vertical = 14.dp)
+    PlainButton(text, onClick, Modifier.reachesOut(sides = 16.dp, ends = 8.dp), color, space)
 }
 
 /** Lets the empty space around something lie outside of its place. */
