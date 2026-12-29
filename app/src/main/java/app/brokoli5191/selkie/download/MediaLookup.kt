@@ -119,6 +119,7 @@ class MediaLookup(
                     category = YtDlpErrors.categoryOf(output.stderr).ofLookup,
                     message = output.errorMessage(),
                     step = TaskError.Step.LookUp,
+                    mayBeOutdated = YtDlpErrors.mayBeOutdated(output.stderr),
                 ),
             log = output.stderr.asLog(),
         )

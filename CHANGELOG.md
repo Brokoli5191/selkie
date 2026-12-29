@@ -108,6 +108,8 @@ All notable changes to Selkie are documented here. The format is based on
 - If a download does not get into the history, Selkie tries it once more. If that fails as well, the log
   of the download says so.
 - Selkie no longer leaves empty folders in "Download" when your files go somewhere else.
+- When YouTube refuses a video, hands out none of the formats or asks for a login because yt-dlp is
+  outdated, Selkie now updates it and tries again as well.
 - If aria2c cannot download something, yt-dlp does it instead.
 - Clips from YouTube (`youtube.com/clip/…`) no longer fail with "Out of memory".
 - Playlists and channels on YouTube no longer fail while "Appear as the built-in browser" is on.

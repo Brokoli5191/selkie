@@ -291,6 +291,19 @@ class MediaLookupTest {
     }
 
     @Test
+    fun `an error says that yt-dlp may be too old`() = runTest {
+        val refused =
+            "ERROR: [youtube:tab] PL1: Unable to download API page: HTTP Error 400: Bad Request " +
+                "(caused by <HTTPError 400: Bad Request>)"
+        val lookup = lookup(ytDlp = FakeYtDlp { _, _ -> ProcessOutput(1, stderr = refused) })
+
+        val error = lookup.lookUp(url, preferences).error()
+
+        assertEquals(ErrorCategory.Unknown, error.category)
+        assertTrue(error.mayBeOutdated)
+    }
+
+    @Test
     fun `nobody has chosen anything yet that could be wrong`() = runTest {
         val errors =
             listOf(

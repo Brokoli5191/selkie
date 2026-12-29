@@ -255,6 +255,8 @@ data class TaskError(
     val tool: Tool = Tool.YtDlp,
     /** Only for a command that has saved some of its videos and not the others. */
     val partial: Partial? = null,
+    /** Whether a newer version of the program may get further, whatever else the reason can be. */
+    val mayBeOutdated: Boolean = category == ErrorCategory.ExtractorBroken,
 ) {
     /**
      * @param saved how many files the command has saved
@@ -291,8 +293,20 @@ data class TaskError(
     companion object {
         private const val MAX_LENGTH = 1000
 
-        fun of(category: ErrorCategory, message: String, step: Step, tool: Tool = Tool.YtDlp) =
-            TaskError(category, message.withoutSecrets().trim().shorten(), step, tool)
+        fun of(
+            category: ErrorCategory,
+            message: String,
+            step: Step,
+            tool: Tool = Tool.YtDlp,
+            mayBeOutdated: Boolean = category == ErrorCategory.ExtractorBroken,
+        ) =
+            TaskError(
+                category,
+                message.withoutSecrets().trim().shorten(),
+                step,
+                tool,
+                mayBeOutdated = mayBeOutdated,
+            )
 
         /** For a link or a proxy in the network at home. */
         fun ofLocalNetwork() =

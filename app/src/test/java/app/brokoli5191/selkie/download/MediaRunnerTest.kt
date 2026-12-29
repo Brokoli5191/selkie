@@ -712,6 +712,32 @@ class MediaRunnerTest {
     }
 
     @Test
+    fun `yt-dlp may be too old for a website that refuses the video`() = runTest {
+        val whole = runner {
+            announce(video())
+            fail("ERROR: unable to download video data: HTTP Error 403: Forbidden")
+        }
+        val inFragments = runner {
+            announce(video())
+            for (number in 1..2) {
+                print(
+                    "[download] Got error: HTTP Error 403: Forbidden. Retrying fragment $number " +
+                        "(10/10)...",
+                    "[download] fragment not found; Skipping fragment $number ...",
+                )
+            }
+            finish("One.mp4")
+            ProcessOutput(0)
+        }
+
+        for (runner in listOf(whole, inFragments)) {
+            val error = runner.run().error()
+            assertEquals(ErrorCategory.Unknown, error.category)
+            assertTrue(error.message, error.mayBeOutdated)
+        }
+    }
+
+    @Test
     fun `stops the program as soon as a part of the video is missing`() = runTest {
         val gap = "[hls @ 0x561601f7b740] Segment 7 of playlist 0 failed too many times, skipping"
         val runner = runner {

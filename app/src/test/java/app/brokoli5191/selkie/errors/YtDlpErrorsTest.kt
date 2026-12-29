@@ -334,4 +334,62 @@ class YtDlpErrorsTest {
             "This video is available in Sweden.",
             "You might want to use a VPN or a proxy server (with --proxy) to workaround.",
         )
+
+    // An outdated yt-dlp
+
+    private val forbidden = "ERROR: unable to download video data: HTTP Error 403: Forbidden"
+    private val noFormat =
+        "ERROR: [youtube] abc: Requested format is not available. Use --list-formats for a list"
+    private val pleaseSignIn =
+        "ERROR: [youtube] abc: Please sign in. Use --cookies-from-browser or --cookies for the " +
+            "authentication. See  https://github.com/yt-dlp/yt-dlp/wiki/FAQ  for how to"
+
+    /** What yt-dlp says if YouTube does not know the app any more that it claims to be. */
+    private val badRequest =
+        "[youtube] abc: Unable to download API page: HTTP Error 400: Bad Request " +
+            "(caused by <HTTPError 400: Bad Request>)"
+
+    // With the messages of version 2026.12.12, which a local server has provoked.
+    @Test
+    fun `a newer yt-dlp may help although the message can mean something else`() {
+        val refusal =
+            "WARNING: [youtube] YouTube said: ERROR - Precondition check failed.\n" +
+                "WARNING: [youtube] HTTP Error 400: Bad Request. Retrying (3/3)...\n"
+        val skipped =
+            "WARNING: [youtube] abc: Some web client https formats have been skipped as they are " +
+                "missing a URL. YouTube is forcing SABR streaming for this client.\n"
+        val outdated =
+            listOf(
+                forbidden,
+                "ERROR: \r[download] Got error: HTTP Error 403: Forbidden. Giving up after 10 " +
+                    "retries\nERROR: fragment 2 not found, unable to continue",
+                skipped + noFormat,
+                refusal + "ERROR: $badRequest",
+                "ERROR: [youtube] YouTube said: Precondition check failed.",
+                refusal + "WARNING: $badRequest\n" + pleaseSignIn,
+                // This one leaves no doubt.
+                "ERROR: [youtube] abc: nsig extraction failed: Some formats may be missing",
+            )
+
+        assertEquals(emptyList<String>(), outdated.filterNot(YtDlpErrors::mayBeOutdated))
+    }
+
+    @Test
+    fun `a newer yt-dlp does not help against everything`() {
+        val others =
+            listOf(
+                "",
+                "WARNING: $badRequest",
+                noFormat,
+                pleaseSignIn,
+                "WARNING: $badRequest\nERROR: [youtube] abc: Sign in to confirm you're not a bot",
+                "ERROR: [generic] 403: Unable to download webpage: HTTP Error 403: Forbidden",
+                "ERROR: [Bluesky] 3a: Unable to download JSON metadata: HTTP Error 400: Bad Request",
+                "ERROR: unable to download video data: HTTP Error 404: Not Found",
+                "ERROR: unable to download video data: The read operation timed out",
+                "$forbidden\nERROR: [youtube] b: Video unavailable",
+            )
+
+        assertEquals(emptyList<String>(), others.filter(YtDlpErrors::mayBeOutdated))
+    }
 }

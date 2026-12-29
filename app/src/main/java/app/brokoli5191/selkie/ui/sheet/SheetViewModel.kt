@@ -352,9 +352,7 @@ class SheetViewModel(
         val versions = Tool.entries.associateWith { repairOf(it).version() }
         val answer = lookUp(wholePlaylist, isNewest)
         val failure = answer.problem
-        if (failure?.error?.category != ErrorCategory.ExtractorBroken || problem != null) {
-            return show(answer)
-        }
+        if (failure == null || !failure.error.mayBeOutdated || problem != null) return show(answer)
         val error = failure.error
         val result =
             repairOf(error.tool).repair(versions.getValue(error.tool)) { show(updating(error)) }

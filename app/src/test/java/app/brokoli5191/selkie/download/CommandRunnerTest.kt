@@ -263,6 +263,17 @@ class CommandRunnerTest {
     }
 
     @Test
+    fun `yt-dlp may be too old for a command as well`() = runTest {
+        val refused = "ERROR: unable to download video data: HTTP Error 403: Forbidden"
+        val runner = runner { _, _ -> ProcessOutput(1, stderr = refused) }
+
+        val error = (runner.run(task(), updates) as TaskRunner.Result.Failed).error
+
+        assertEquals(ErrorCategory.Unknown, error.category)
+        assertTrue(error.mayBeOutdated)
+    }
+
+    @Test
     fun `takes several links and the template`() = runTest {
         var config = ""
         val ytDlp = FakeYtDlp { arguments, _ ->

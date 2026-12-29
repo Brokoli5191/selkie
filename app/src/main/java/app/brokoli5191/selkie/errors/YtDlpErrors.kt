@@ -5,8 +5,8 @@ package app.brokoli5191.selkie.errors
  *
  * The rules come from the messages in yt-dlp's source and from real runs, and their order matters:
  * many messages contain words that belong to another category. Every rule looks at `ERROR:` blocks
- * only. Warnings decide in three places, see [formatMissing], [transferFailed] and
- * [noPlayerResponse]. If two explanations are possible, the answer is [ErrorCategory.Unknown].
+ * only. Warnings decide in four places, see [formatMissing], [transferFailed], [noPlayerResponse]
+ * and [mayBeOutdated]. If two explanations are possible, the answer is [ErrorCategory.Unknown].
  *
  * Android compiles regular expressions with ICU, which is stricter than the JVM: literal braces
  * have to be escaped, and a lookbehind needs a limited length.
@@ -44,6 +44,34 @@ object YtDlpErrors {
         categoryOf(stderr) == ErrorCategory.Network &&
             !HTTP_ANY.containsMatchIn(stderr) &&
             !RATE_LIMIT.containsMatchIn(stderr)
+
+    /**
+     * Whether a newer yt-dlp may get further. [ErrorCategory.ExtractorBroken] says so for sure, but
+     * YouTube turns an outdated one away in other ways too, and those can have other reasons.
+     */
+    fun mayBeOutdated(stderr: String): Boolean {
+        val log = parse(normalize(stderr), stdout = "")
+        val causes = log.errors.filterNot(FOLLOW_UP::containsMatchIn)
+        return causes.isNotEmpty() && causes.all { mayBeOutdated(it, log) }
+    }
+
+    private fun mayBeOutdated(e: String, log: Log): Boolean =
+        when (classifyError(e, log)) {
+            ErrorCategory.ExtractorBroken -> true
+
+            // The file is refused, there are formats that only a newer version can get, or YouTube
+            // does not know the app any more that yt-dlp claims to be.
+            ErrorCategory.Unknown ->
+                TRANSFER.containsMatchIn(e) && "HTTP Error 403" in e ||
+                    FORMAT.containsMatchIn(e) ||
+                    BAD_REQUEST.containsMatchIn(e)
+
+            // Then it asks for a login as well.
+            ErrorCategory.LoginRequired ->
+                PLEASE_SIGN_IN.containsMatchIn(e) && log.warnings.any(BAD_REQUEST::containsMatchIn)
+
+            else -> false
+        }
 
     private class Log(
         val errors: List<String>,
@@ -393,10 +421,11 @@ object YtDlpErrors {
         Regex(
             "--(?:cookies|username)\\b[^\\n]*(?:for the authentication|to provide account credentials)",
         )
+    private val PLEASE_SIGN_IN = rx("^\\[youtube\\S*\\] \\S+: Please sign in\\b")
     private val LOGIN =
         rx(
             "Sign in to confirm (?:you're not a bot|your age)",
-            "^\\[youtube\\S*\\] \\S+: Please sign in\\b",
+            PLEASE_SIGN_IN.pattern,
             "requiring a captcha challenge before playback",
             "members-only content",
             "to this channel's members",
@@ -479,6 +508,8 @@ object YtDlpErrors {
             "DRM protected",
         )
     private val EXPECTS_403 = Regex("may yield HTTP Error 403")
+    private val BAD_REQUEST =
+        rx("Precondition check failed", "Unable to download API page: HTTP Error 400\\b")
     private val API_BUSY = Regex("Unable to download API page: HTTP Error (?:429|5\\d\\d)")
     private val NO_PLAYER_RESPONSE = rx("Failed to extract any player response")
     private val SITE_REASON = rx("\\b(?:said|says):? ")

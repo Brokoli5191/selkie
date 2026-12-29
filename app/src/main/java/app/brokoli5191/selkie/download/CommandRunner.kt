@@ -53,7 +53,13 @@ class CommandRunner(
                 files.isEmpty() && output.saysIsInArchive -> ErrorCategory.AlreadyInArchive
                 else -> return TaskRunner.Result.Completed(files)
             }
-        val error = TaskError.of(category, output.errorMessage(), TaskError.Step.Download)
+        val error =
+            TaskError.of(
+                category,
+                output.errorMessage(),
+                TaskError.Step.Download,
+                mayBeOutdated = YtDlpErrors.mayBeOutdated(output.stderr),
+            )
         // One video can have several errors, and one that is there can have some as well, for
         // example from --exec. So no more have failed than are missing. Several formats of one
         // video share its name.

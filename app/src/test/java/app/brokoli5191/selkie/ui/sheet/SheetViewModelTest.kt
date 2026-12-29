@@ -931,6 +931,31 @@ class SheetViewModelTest {
         assertEquals(2, ytDlp.calls.size)
     }
 
+    // YouTube asks for a login as well if it does not know the app any more that yt-dlp claims to
+    // be.
+    @Test
+    fun `a newer yt-dlp comes before a login that may not be needed`() = runSheetTest {
+        queue.repair.isAllowed = true
+        open(link)
+        val request = answerTo(link)
+        answers[link] = CompletableDeferred(foundVideo("Otters"))
+        request.complete(
+            ProcessOutput(
+                1,
+                stderr =
+                    "WARNING: [youtube] YouTube said: ERROR - Precondition check failed.\n" +
+                        "ERROR: [youtube] 1: Please sign in. Use --cookies-from-browser or " +
+                        "--cookies for the authentication.",
+            ),
+        )
+        runCurrent()
+
+        assertEquals(ErrorCategory.LoginRequired, updating?.error?.category)
+        finishUpdate("2")
+
+        assertEquals("Otters", title)
+    }
+
     @Test
     fun `gives up if the new yt-dlp does not understand the website either`() = runSheetTest {
         queue.repair.isAllowed = true

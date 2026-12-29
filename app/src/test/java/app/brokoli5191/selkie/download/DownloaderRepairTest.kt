@@ -160,6 +160,22 @@ class DownloaderRepairTest {
     }
 
     @Test
+    fun `an error that may have other reasons is worth an update too`() = runTest {
+        val unclear = failure(ErrorCategory.Unknown).error.copy(mayBeOutdated = true)
+        val queue = queueWithRepair()
+        queue.enqueue(1)
+
+        queue.finish(1, TaskRunner.Result.Failed(unclear))
+        assertEquals(TaskState.Updating(unclear), queue.stateOf(1))
+        finishUpdate(queue, "2")
+        assertEquals(listOf("1"), queue.runner.activeIds)
+
+        queue.finish(1, TaskRunner.Result.Failed(unclear))
+        assertEquals("Only once", TaskState.Failed(unclear), queue.stateOf(1))
+        assertEquals(1, queue.repair.updates)
+    }
+
+    @Test
     fun `nothing else leads to an update`() = runTest {
         for (category in ErrorCategory.entries - ErrorCategory.ExtractorBroken) {
             val queue = queueWithRepair()

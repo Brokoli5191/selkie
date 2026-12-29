@@ -356,7 +356,7 @@ class Downloader(
     }
 
     private val TaskRunner.Result.isOutdated: Boolean
-        get() = this is TaskRunner.Result.Failed && error.category == ErrorCategory.ExtractorBroken
+        get() = this is TaskRunner.Result.Failed && error.mayBeOutdated
 
     private val TaskRunner.Result.isNetworkProblem: Boolean
         get() = this is TaskRunner.Result.Failed && error.category == ErrorCategory.Network

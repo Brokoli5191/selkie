@@ -361,8 +361,15 @@ class MediaRunner(
 
         fun failed(category: ErrorCategory, message: String): TaskRunner.Result {
             val step = if (media == null) TaskError.Step.LookUp else TaskError.Step.Download
+            // YouTube refuses fragments for the same reasons as a whole file.
+            val mayBeOutdated = gap?.isLack ?: YtDlpErrors.mayBeOutdated(output.stderr)
             return TaskRunner.Result.Failed(
-                TaskError.of(category.orFullStorage(staging), message, step),
+                TaskError.of(
+                    category.orFullStorage(staging),
+                    message,
+                    step,
+                    mayBeOutdated = mayBeOutdated,
+                ),
             )
         }
     }

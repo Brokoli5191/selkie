@@ -358,6 +358,7 @@ Technology
 
 - If the history cannot be written, Selkie tries it once more after a second, and then the log of the download says so. The download still counts as done, because its files are there.
 - The folder for unfinished files goes away with the last task that needs it, and so does the folder around it if nothing else is in there. Otherwise everybody who saves somewhere else would have an empty folder of Selkie among the downloads.
+- YouTube turns an outdated yt-dlp away in ways that can have other reasons as well: 403 for the video, no format that fits after some were left out, 400 "Precondition check failed", and "Please sign in" after such an answer. These errors keep their words and their button, but they too get an update and a second try. One update a day costs little if it was something else.
 
 
 ## Milestone 14: bugs that Seal still has
