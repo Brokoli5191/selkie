@@ -44,7 +44,7 @@ data class PageState(
     val behind: String? = null,
     /** The link without encryption that is being opened with it instead. */
     val upgrade: String? = null,
-    /** The last [upgrade] whose page has arrived. */
+    /** The [upgrade] that has led to the page in view. */
     val arrivedUpgrade: String? = null,
 ) {
     /** The name of the website, for example `www.instagram.com`. */
@@ -80,7 +80,7 @@ data class PageState(
                 hasHistory = hasHistory,
                 behind = null,
                 upgrade = null,
-                arrivedUpgrade = upgrade ?: arrivedUpgrade,
+                arrivedUpgrade = upgrade ?: arrivedUpgrade?.takeIf { it == address },
             )
 
     /** The page has drawn something. */

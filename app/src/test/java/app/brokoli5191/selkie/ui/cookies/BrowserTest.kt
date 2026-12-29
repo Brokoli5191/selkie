@@ -126,6 +126,21 @@ class BrowserTest {
         assertEquals(PageProblem.NotSecure, browser.page.problem)
     }
 
+    // Many websites say that somebody is signed in now, and lead back to their first page.
+    @Test
+    fun `another page can lead back to one without encryption`() {
+        start()
+        view.follow("http://example.com/")
+        view.show("https://example.com/")
+        view.follow("https://example.com/login")
+        view.show("https://example.com/login")
+
+        view.follow("http://example.com/", isTap = false)
+
+        assertNull(browser.page.problem)
+        assertEquals("https://example.com/", shadowOf(view).lastLoadedUrl)
+    }
+
     @Test
     fun `a tapped link without encryption opens its page again`() {
         start()
