@@ -166,6 +166,22 @@ class HomeViewModelTest {
         assertEquals(2, everything.sections.single().items.size)
     }
 
+    // Otherwise nobody could get rid of a filter after deleting something.
+    @Test
+    fun `there are filters for many downloads and as long as one is chosen`() {
+        repeat(7) { download("$it.mp4") }
+        open()
+        assertFalse(awaitState { it.items.size == 7 }.hasFilters)
+
+        model.toggle(MediaType.Audio)
+        assertTrue(awaitState { it.filter.type == MediaType.Audio }.hasFilters)
+        model.toggle(MediaType.Audio)
+        assertFalse(awaitState { it.filter == HomeFilter() }.hasFilters)
+
+        download("7.mp4")
+        assertTrue(awaitState { it.items.size == 8 }.hasFilters)
+    }
+
     @Test
     fun `notices files that were deleted in the meantime`() {
         val file = download("a.mp4")

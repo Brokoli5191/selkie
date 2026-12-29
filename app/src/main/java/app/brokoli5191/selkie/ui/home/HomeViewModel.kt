@@ -37,7 +37,15 @@ data class HomeState(
     val withoutFiles: Set<String> = emptySet(),
     /** Everything by its key, whatever the [filter] says. */
     val items: Map<String, HomeItem> = emptyMap(),
-)
+) {
+    /** Whoever has only a few downloads sees all of them at a glance. */
+    val hasFilters: Boolean
+        get() = items.size >= MANY_DOWNLOADS || filter != HomeFilter()
+
+    private companion object {
+        const val MANY_DOWNLOADS = 8
+    }
+}
 
 class HomeViewModel(
     private val appScope: CoroutineScope,

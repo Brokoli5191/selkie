@@ -127,8 +127,10 @@ fun HomeScreen(
             }
             return@Screen
         }
-        item(key = "filters") {
-            Filters(state.filter, actions, animatedItem().padding(bottom = 20.dp))
+        if (state.hasFilters) {
+            item(key = "filters") {
+                Filters(state.filter, actions, animatedItem().padding(bottom = 20.dp))
+            }
         }
         if (state.sections.isEmpty()) {
             item(key = "nothing") {
