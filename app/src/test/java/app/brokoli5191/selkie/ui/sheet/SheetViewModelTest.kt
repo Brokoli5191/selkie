@@ -50,6 +50,7 @@ import app.brokoli5191.selkie.ui.fakeSettings
 import app.brokoli5191.selkie.ui.sheet.SheetState.Step
 import java.io.File
 import kotlin.coroutines.cancellation.CancellationException
+import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineDispatcher
@@ -395,6 +396,101 @@ class SheetViewModelTest {
             queue.change(WIFI)
             assertTrue(tasks.single().state.isRunning)
         }
+
+    private val noConnection = "[example] 1: [Errno 7] No address associated with hostname"
+
+    @Test
+    fun `looks again by itself as soon as there is a connection`() = runSheetTest {
+        queue.change(OFFLINE)
+        open(link)
+        answer(failed(noConnection))
+        answers[link] = CompletableDeferred(foundVideo("Otters"))
+        runCurrent()
+        assertTrue(state.answer is Answer.Failed)
+
+        // Nobody has allowed it for downloads, but a look costs next to nothing.
+        queue.change(MOBILE_DATA)
+        runCurrent()
+
+        assertEquals("Otters", title)
+    }
+
+    @Test
+    fun `looks again once each time when the connection is back`() = runSheetTest {
+        queue.change(OFFLINE)
+        open(link)
+        answer(failed(noConnection))
+        suspend fun reconnect(): Int {
+            val before = ytDlp.calls.size
+            queue.change(OFFLINE)
+            queue.change(WIFI)
+            // Asking may take a few tries of its own.
+            advanceTimeBy(1.minutes)
+            return ytDlp.calls.size - before
+        }
+
+        val tries = reconnect()
+        assertTrue("$tries", tries > 0)
+        assertTrue(state.answer is Answer.Failed)
+        val calls = ytDlp.calls.size
+        advanceTimeBy(1.minutes)
+        assertEquals(calls, ytDlp.calls.size)
+
+        assertEquals(tries, reconnect())
+    }
+
+    @Test
+    fun `does not ask again if the website was to blame`() = runSheetTest {
+        queue.change(OFFLINE)
+        open(link)
+        answer(failed("[example] 1: This video is DRM protected"))
+        val calls = ytDlp.calls.size
+
+        queue.change(WIFI)
+        runCurrent()
+
+        assertEquals(calls, ytDlp.calls.size)
+    }
+
+    @Test
+    fun `asks again only when nobody is busy with something else`() =
+        runSheetTest(songs) {
+            queue.change(OFFLINE)
+            open(link)
+            answer(failed(noConnection))
+            answers[link] = CompletableDeferred(foundVideo("Otters"))
+            val calls = ytDlp.calls.size
+
+            viewModel.editLinks()
+            queue.change(WIFI)
+            runCurrent()
+            assertEquals(calls, ytDlp.calls.size)
+
+            viewModel.choose(DownloadKind.Command)
+            viewModel.take(listOf(link))
+            runCurrent()
+            assertEquals(calls, ytDlp.calls.size)
+
+            viewModel.choose(DownloadKind.Video)
+            runCurrent()
+            assertEquals("Otters", title)
+        }
+
+    @Test
+    fun `asks nobody any more when the sheet is gone`() = runSheetTest {
+        queue.change(OFFLINE)
+        open(link)
+        answer(failed(noConnection))
+        val calls = ytDlp.calls.size
+
+        viewModel.download()
+        queue.change(WIFI)
+        runCurrent()
+
+        // The queue is what asks from here on.
+        assertEquals(calls, ytDlp.calls.size)
+        assertTrue(state.answer is Answer.Failed)
+    }
 
     @Test
     fun `mobile data is allowed for everything that begins here and for nothing else`() =

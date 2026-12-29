@@ -44,6 +44,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.emptyFlow
@@ -106,7 +107,37 @@ class SheetViewModel(
         lookForCopies(
             playlists.distinctUntilChanged().map { it?.videos.orEmpty().filterNotNull() },
         )
+        askAgainOnceOnline()
     }
+
+    /**
+     * Whoever has opened a link without a connection sees what is behind it as soon as there is
+     * one. The networks are only watched for as long as that is the case.
+     */
+    private fun askAgainOnceOnline() {
+        viewModelScope.launch {
+            state
+                .map { it.hasMissedNetwork }
+                .distinctUntilChanged()
+                .collectLatest { hasMissedNetwork ->
+                    if (!hasMissedNetwork) return@collectLatest
+                    // If the phone was online, the website is to blame, and asking does not help.
+                    obstacle.first { it == TaskState.Reason.Offline }
+                    combine(obstacle, state) { obstacle, state ->
+                            obstacle != TaskState.Reason.Offline && state.isReadyToAsk
+                        }
+                        .first { it }
+                    ask()
+                }
+        }
+    }
+
+    private val SheetState.hasMissedNetwork: Boolean
+        get() = (answer as? Answer.Failed)?.error?.category == ErrorCategory.Network
+
+    /** Somebody may be busy with something else that a new answer would disturb. */
+    private val SheetState.isReadyToAsk: Boolean
+        get() = step == Step.Options && kind != Command && !isDone
 
     /** Compares [things] with the history each time when one of both has changed. */
     @OptIn(ExperimentalCoroutinesApi::class)
