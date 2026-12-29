@@ -78,6 +78,7 @@ One line per decision, with its reason. The milestones are in the order in which
 - The workflows use the `basic` cache of `gradle/actions`. The default one is closed source and has its own terms of use.
 - CI runs for pushes to `main` and for pull requests. A branch with a pull request would otherwise be checked twice.
 - CI keeps one debug APK for `arm64-v8a`. All five together would have more than 500 MB for every push.
+- On GitHub, the libraries come from Google's copy of Maven Central. Maven Central itself turns computers there away that have asked for too much (HTTP 429), and a release then ends before its tests have begun. What the copy does not have still comes from Maven Central. Only the workflows know the copy, so everybody else gets everything from where the build files say.
 - Phones update yt-dlp and gallery-dl by themselves, so a run once a week tests the newest versions. CI keeps fixed ones, so that no change fails because of what somebody else has published.
 - The release job that builds may only read the repository. A second job that runs no project code gets the write permission and publishes the files.
 - The signing key reaches Gradle through environment variables, never through a file in the workspace or an argument that shows up in the log.

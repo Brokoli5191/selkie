@@ -1,0 +1,33 @@
+// Maven Central turns computers of GitHub away that have asked for too much (HTTP 429), and a release
+// downloads every library anew. So they come from Google's copy, which Robolectric uses as well.
+// What is not there yet still comes from Maven Central itself.
+
+def central = 'https://repo.maven.apache.org/maven2/'
+def copy = 'https://maven-central.storage-download.googleapis.com/maven2/'
+def original = 'Maven Central itself'
+
+def takeCopy = { repositories ->
+    repositories.withType(MavenArtifactRepository).configureEach { repository ->
+        if (repository.name != original && repository.url.toString() == central) {
+            repository.url = copy
+        }
+    }
+}
+
+beforeSettings { settings ->
+    takeCopy(settings.pluginManagement.repositories)
+    takeCopy(settings.dependencyResolutionManagement.repositories)
+}
+
+settingsEvaluated { settings ->
+    def repositories = settings.dependencyResolutionManagement.repositories
+    if (!repositories.isEmpty()) {
+        repositories.maven {
+            name = original
+            url = central
+        }
+    }
+}
+
+// buildSrc has no settings for this and names the place in its build file.
+allprojects { takeCopy(repositories) }
