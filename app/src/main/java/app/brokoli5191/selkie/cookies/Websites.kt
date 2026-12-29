@@ -29,7 +29,12 @@ class Websites(private val store: CookieStore, private val profiles: CookieProfi
      * @return how many of them have left one
      */
     suspend fun remember(addresses: Collection<String>): Int = remembering.withLock {
-        val withCookies = store.export(addresses).mapTo(mutableSetOf()) { websiteOf(it.host) }
+        val now = System.currentTimeMillis()
+        val withCookies =
+            store
+                .export(addresses)
+                .filter { it.isValid(now) }
+                .mapTo(mutableSetOf()) { websiteOf(it.host) }
         val signedIn = addresses.byWebsite().filterKeys { it in withCookies }
         val known = profiles.all().first().mapNotNullTo(mutableSetOf()) { it.website }
         for (address in (signedIn - known).values) {

@@ -63,6 +63,15 @@ class WebsitesTest {
         }
 
     @Test
+    fun `whoever signs in again and leaves without a login is told so`() =
+        runWebsitesTest { websites, profiles ->
+            browser.change { execSQL("UPDATE cookies SET has_expires = 1, expires_utc = 1") }
+
+            assertEquals(0, websites.remember(listOf("https://www.instagram.com/")))
+            assertEquals(emptyList<String>(), profiles.urls)
+        }
+
+    @Test
     fun `each website is on the list only once`() =
         runWebsitesTest("patreon.com") { websites, profiles ->
             val visited =

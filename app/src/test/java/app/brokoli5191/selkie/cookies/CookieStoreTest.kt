@@ -17,6 +17,7 @@ import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.async
 import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
@@ -26,6 +27,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -471,6 +473,27 @@ class CookieStoreTest {
 
         assertEquals(emptyList<Cookie>(), store.export())
         assertFalse("abc" in store.lend { it.readText() })
+    }
+
+    @Test
+    fun `a full phone neither stops the browser nor keeps a login that is gone`() = runTest {
+        Dispatchers.setMain(StandardTestDispatcher(testScheduler))
+        browser.createDatabase {
+            add(".example.com", "id", "abc")
+            add(".example.org", "id", "def")
+        }
+        store.export()
+        // Where the new file would have to be.
+        val obstacle = File(context.noBackupFilesDir, "cookies.txt.new/full")
+        assertTrue(obstacle.mkdirs())
+
+        assertEquals(0, store.remove("example.com"))
+        assertEquals(listOf(".example.org"), store.export().map(Cookie::host))
+        assertThrows(IOException::class.java) { runBlocking { store.lend { it.readText() } } }
+
+        obstacle.parentFile!!.deleteRecursively()
+        assertFalse("abc" in store.lend { it.readText() })
+        assertTrue("def" in store.lend { it.readText() })
     }
 
     @Test

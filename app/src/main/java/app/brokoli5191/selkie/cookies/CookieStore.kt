@@ -14,6 +14,7 @@ import app.brokoli5191.selkie.backup.readUpTo
 import app.brokoli5191.selkie.download.MediaLookup
 import app.brokoli5191.selkie.storage.writeAtomically
 import java.io.File
+import java.io.IOException
 import java.util.UUID
 import kotlin.coroutines.resume
 import kotlinx.coroutines.Dispatchers
@@ -54,7 +55,7 @@ class CookieStore(private val context: Context) {
         withContext(Dispatchers.IO) {
             writing.withLock {
                 val cookies = read() ?: ask(visited)
-                if (cookies != null || !file.exists()) write(cookies.orEmpty())
+                if (cookies != null || !file.exists()) writeOrDelete(cookies.orEmpty())
                 cookies.orEmpty()
             }
         }
@@ -89,7 +90,7 @@ class CookieStore(private val context: Context) {
             withContext(Dispatchers.IO) { browserFolders.forEach(File::deleteRecursively) }
         }
         withContext(Dispatchers.IO) {
-            writing.withLock { write(emptyList()) }
+            writing.withLock { writeOrDelete(emptyList()) }
             answers.deleteRecursively()
         }
     }
@@ -189,6 +190,16 @@ class CookieStore(private val context: Context) {
 
     private fun write(cookies: List<Cookie>) = file.writeAtomically(cookies.toNetscapeFile())
 
+    /** On a full phone, no login at all is better than one that somebody has signed out of. */
+    private fun writeOrDelete(cookies: List<Cookie>) {
+        try {
+            write(cookies)
+        } catch (e: IOException) {
+            Log.w(TAG, "Could not write the cookies", e)
+            file.delete()
+        }
+    }
+
     /**
      * Gives [block] a file of its own with the cookies. yt-dlp writes to that file when it ends,
      * and with a common one another process could find it half-written.
@@ -198,7 +209,7 @@ class CookieStore(private val context: Context) {
         try {
             withContext(Dispatchers.IO) {
                 copies.mkdirs()
-                if (!file.exists()) export()
+                writing.withLock { if (!file.exists()) write(read().orEmpty()) }
                 file.copyTo(copy)
             }
             return block(copy)
