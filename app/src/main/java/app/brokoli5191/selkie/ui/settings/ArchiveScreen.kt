@@ -65,7 +65,7 @@ fun ArchiveScreen(
         onBack = onBack,
         subtitle =
             if (state == null || state.count == 0) null
-            else pluralStringResource(R.plurals.archive_count, found.size, found.size),
+            else pluralStringResource(R.plurals.archive_count, state.count, state.count),
         actions = {
             IconAction(
                 icon = R.drawable.ic_content_paste,
@@ -90,7 +90,7 @@ fun ArchiveScreen(
         if (state.count == 0) {
             item(key = "empty") {
                 EmptyState(
-                    R.drawable.ic_archive,
+                    R.drawable.ic_checklist,
                     stringResource(R.string.archive_empty),
                     animatedItem(),
                 )

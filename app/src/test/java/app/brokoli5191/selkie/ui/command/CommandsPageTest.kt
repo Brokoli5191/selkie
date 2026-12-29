@@ -5,6 +5,7 @@ import android.content.ClipDescription
 import android.content.ClipboardManager
 import android.content.Intent
 import androidx.activity.ComponentActivity
+import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsOff
 import androidx.compose.ui.test.assertIsOn
@@ -117,7 +118,7 @@ class CommandsPageTest {
     @Test
     fun `one template is suggested first`() {
         show(songs, covers)
-        compose.onNodeWithText("Selected template").performClick()
+        compose.onNodeWithText("Suggested first").performClick()
         compose.onNode(hasText("Covers") and hasAnyAncestor(isDialog())).performClick()
 
         assertEquals(2, settings[Behavior.Template])
@@ -139,6 +140,17 @@ class CommandsPageTest {
 
         assertEquals(listOf(songs), templates())
         compose.onNodeWithContentDescription("Delete").assertDoesNotExist()
+    }
+
+    @Test
+    fun `nothing but the templates counts while some are selected`() {
+        show(songs, covers)
+        val others = listOf("Suggested first", "All options of yt-dlp", "Add shortcut")
+        others.forEach { find(it).assertIsEnabled() }
+
+        find("--write-thumbnail").performTouchInput { longClick() }
+
+        others.forEach { find(it).assertIsNotEnabled() }
     }
 
     @Test

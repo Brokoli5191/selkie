@@ -16,6 +16,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import app.brokoli5191.selkie.ui.scene.Picture
 import app.brokoli5191.selkie.ui.scene.Scene
+import app.brokoli5191.selkie.ui.theme.balanced
 
 /**
  * Stands where a list will be, and says in one sentence how something gets there.
@@ -73,7 +74,7 @@ private fun EmptyState(
                         .widthIn(max = 360.dp)
                         .padding(top = if (title == null) 24.dp else 8.dp),
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
-                style = MaterialTheme.typography.bodyLarge,
+                style = MaterialTheme.typography.bodyLarge.balanced(),
                 textAlign = TextAlign.Center,
             )
         }

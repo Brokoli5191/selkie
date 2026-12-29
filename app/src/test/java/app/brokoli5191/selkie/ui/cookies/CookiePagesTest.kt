@@ -204,7 +204,7 @@ class CookiePagesTest {
         compose.onNodeWithText("www.instagram.com").assertExists()
         click("Done")
 
-        waitForText("1 cookie")
+        waitForText("Login saved")
         compose.onNodeWithText("Use your logins").assertIsOn()
         assertEquals(listOf(instagram), profiles.urls)
         assertEquals(
@@ -315,7 +315,7 @@ class CookiePagesTest {
         compose.onNodeWithContentDescription("Remove instagram.com").performClick()
         click("Remove")
 
-        waitForText("1 cookie could not be deleted. To get rid of it, remove all websites.")
+        waitForText("Not everything of it could be deleted. For that, remove all websites.")
         compose.onNodeWithText("instagram.com").assertExists()
     }
 

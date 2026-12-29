@@ -3,7 +3,7 @@
     <string name="command_offer">Eigene Befehle für yt-dlp</string>
     <string name="command_offer_desc">Neben Video und Audio steht dann auch „Befehl“ zur Auswahl. Was du damit herunterlädst, fehlt unter „Alle Downloads“.</string>
     <string name="command_all_options">Alle Optionen von yt-dlp</string>
-    <string name="command_suggested">Ausgewählte Vorlage</string>
+    <string name="command_suggested">Zuerst vorgeschlagen</string>
 
     <string name="command_templates">Vorlagen</string>
     <string name="command_empty">Noch keine Vorlagen</string>

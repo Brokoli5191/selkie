@@ -10,6 +10,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.res.stringResource
 import app.brokoli5191.selkie.R
 import app.brokoli5191.selkie.ui.component.ActionRow
+import app.brokoli5191.selkie.ui.component.LeavesSelkie
 import app.brokoli5191.selkie.ui.component.RowPlace
 import app.brokoli5191.selkie.ui.component.Screen
 import app.brokoli5191.selkie.ui.component.group
@@ -71,4 +72,10 @@ private fun RowPlace.CreditRow(
     credit: Credit,
     onOpen: (url: String) -> Unit,
     text: String = credit.license,
-) = ActionRow(title = credit.name, onClick = { onOpen(credit.url) }, text = text)
+) =
+    ActionRow(
+        title = credit.name,
+        onClick = { onOpen(credit.url) },
+        text = text,
+        trailing = { LeavesSelkie() },
+    )

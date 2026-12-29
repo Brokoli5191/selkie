@@ -5,6 +5,7 @@
     <string name="theme_light">Hell</string>
     <string name="theme_dark">Dunkel</string>
     <string name="pure_black">Pure Black</string>
+    <string name="pure_black_only_dark">Nur im dunklen Design</string>
     <string name="colors">Farben</string>
     <string name="color">Farbe</string>
     <string name="color_water">Wasserblau</string>

@@ -7,6 +7,7 @@ import app.brokoli5191.selkie.download.TaskState
 import app.brokoli5191.selkie.download.withoutSecrets
 import app.brokoli5191.selkie.engine.InstalledYtDlp
 import app.brokoli5191.selkie.gallery.InstalledGalleryDl
+import java.util.Locale
 
 /** Writes down what somebody needs to know who shall find out why something went wrong. */
 class Reports(
@@ -24,7 +25,7 @@ class Reports(
                 "yt-dlp ${ytDlp.version.value.ifEmpty { "is not unpacked" }}",
                 galleryDl.version.value?.let { "gallery-dl $it" },
                 "Android $android (API ${Build.VERSION.SDK_INT}), $abis",
-                "${Build.MANUFACTURER} ${Build.MODEL}",
+                "${Build.MANUFACTURER.asName()} ${Build.MODEL}",
             )
             .joinToString("\n")
     }
@@ -49,6 +50,9 @@ class Reports(
     private fun String.shorten(): String =
         if (length <= MAX_LENGTH) this
         else take(MAX_LENGTH / 2) + "\n…\n" + takeLast(MAX_LENGTH / 2)
+
+    /** Some phones write "samsung" or "motorola", but nobody else does. */
+    private fun String.asName(): String = replaceFirstChar { it.titlecase(Locale.ROOT) }
 
     private companion object {
         const val MAX_LENGTH = 60_000

@@ -106,7 +106,7 @@ fun DownloadSettingsScreen(
                 SwitchRow(
                     title = stringResource(R.string.sponsorblock),
                     icon = R.drawable.ic_content_cut,
-                    text = stringResource(R.string.sponsorblock_explained),
+                    text = stringResource(R.string.sponsorblock_cuts),
                     checked = settings[Extras.SponsorBlock],
                     onCheckedChange = { settings[Extras.SponsorBlock] = it },
                 )
@@ -142,7 +142,7 @@ fun DownloadSettingsScreen(
             row(key = "archive title") {
                 ActionRow(
                     title = stringResource(R.string.archive_title),
-                    icon = R.drawable.ic_archive,
+                    icon = R.drawable.ic_checklist,
                     onClick = actions::openArchive,
                 )
             }

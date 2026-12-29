@@ -7,9 +7,6 @@
     <string name="settings_quality_up_to">Best quality, up to %s</string>
     <!-- %s is a format, for example "MP3, 192 kbps" -->
     <string name="settings_audio">Audio: %s</string>
-    <!-- What Selkie does with a new download -->
-    <string name="settings_asks_first">Asks first</string>
-    <string name="settings_downloads_at_once">Starts right away</string>
     <string name="settings_only_wifi">Only over Wi-Fi</string>
     <string name="settings_all_networks">Wi-Fi and mobile data</string>
     <!-- What Selkie keeps up to date -->

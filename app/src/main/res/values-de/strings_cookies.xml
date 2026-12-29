@@ -5,15 +5,10 @@
     <string name="cookies_sign_in">Bei einer Website anmelden</string>
     <string name="cookies_use_desc">Manche Websites sperren Konten, die viel herunterladen</string>
     <string name="cookies_websites">Websites</string>
-    <plurals name="cookies_count">
-        <item quantity="one">%1$d Cookie</item>
-        <item quantity="other">%1$d Cookies</item>
-    </plurals>
-    <string name="cookies_last_visit">%1$s, letzter Besuch am %2$s</string>
+    <string name="cookies_visited">Letzter Besuch am %s</string>
     <string name="cookies_signed_out">Abgemeldet</string>
     <string name="cookies_as_browser">Wie der eingebaute Browser auftreten</string>
     <string name="cookies_as_browser_desc">Manche Logins gelten nur in dem Browser, in dem du dich angemeldet hast</string>
-    <string name="cookies_user_agent">User-Agent</string>
     <string name="cookies_load_file">Aus einer Datei laden</string>
     <string name="cookies_load_file_desc">Zum Beispiel die cookies.txt eines anderen Browsers</string>
     <plurals name="cookies_file_loaded">
@@ -24,7 +19,7 @@
     <string name="cookies_file_not_read">Die Datei ließ sich nicht lesen</string>
     <string name="cookies_save_file">Als Datei speichern</string>
     <string name="cookies_save_file_desc">Zum Beispiel für yt-dlp am Computer</string>
-    <string name="cookies_nothing_to_save">Es gibt keine Cookies zum Speichern</string>
+    <string name="cookies_nothing_to_save">Es gibt keinen Login zum Speichern</string>
     <string name="cookies_file_saved">Datei gespeichert</string>
     <string name="cookies_file_not_saved">Die Datei ließ sich nicht speichern</string>
 
@@ -37,14 +32,11 @@
     <string name="cookies_remove_website">%1$s entfernen</string>
     <string name="cookies_remove_website_title">%1$s entfernen?</string>
     <string name="cookies_remove_text">Du wirst dort abgemeldet. Andere Daten der Website bleiben, bis du alle Websites entfernst.</string>
-    <string name="cookies_remove_last_text">Du wirst dort abgemeldet.</string>
+    <string name="cookies_sign_out_and_empty">Du wirst dort abgemeldet, und der Browser von Selkie wird geleert.</string>
     <string name="cookies_remove_all">Alle Websites entfernen</string>
     <string name="cookies_remove_all_title">Alle Websites entfernen?</string>
-    <string name="cookies_remove_all_text">Du wirst überall abgemeldet.</string>
-    <plurals name="cookies_left">
-        <item quantity="one">%1$d Cookie ließ sich nicht löschen. Dafür musst du alle Websites entfernen.</item>
-        <item quantity="other">%1$d Cookies ließen sich nicht löschen. Dafür musst du alle Websites entfernen.</item>
-    </plurals>
+    <string name="cookies_sign_out_everywhere">Du wirst überall abgemeldet, und der Browser von Selkie wird geleert.</string>
+    <string name="cookies_not_all_gone">Davon ließ sich nicht alles löschen. Dafür musst du alle Websites entfernen.</string>
 
     <!-- The built-in browser -->
     <string name="cookies_reload">Neu laden</string>
@@ -58,7 +50,7 @@
     <string name="cookies_page_crashed">Der Browser ist abgestürzt.</string>
     <string name="cookies_no_browser">Zum Anmelden musst du „Android System WebView“ installieren oder aktivieren.</string>
     <string name="cookies_other_app_title">In einer anderen App öffnen?</string>
-    <string name="cookies_other_app_text">Wenn du dich dort anmeldest, hat Selkie nichts davon.</string>
+    <string name="cookies_other_app_text">Wenn du dich dort anmeldest, gilt der Login nur dort und nicht für Selkie.</string>
     <string name="cookies_saved_and_on">Downloads laufen jetzt über dein Konto</string>
     <string name="cookies_saved">Login gespeichert</string>
     <string name="cookies_none_saved">Kein Login gefunden</string>

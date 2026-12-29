@@ -14,7 +14,6 @@ import app.brokoli5191.selkie.settings.Formats
 import app.brokoli5191.selkie.settings.Settings
 import app.brokoli5191.selkie.settings.StartType
 import app.brokoli5191.selkie.settings.Subtitles
-import app.brokoli5191.selkie.settings.ThemeMode
 import app.brokoli5191.selkie.settings.Updates
 import app.brokoli5191.selkie.settings.hasOwnSorting
 import app.brokoli5191.selkie.ui.component.ActionRow
@@ -74,8 +73,7 @@ fun SettingsScreen(settings: Settings, place: String, version: String, navigator
         group {
             page(Route.Downloads, R.string.downloads_title, R.drawable.ic_download, Tint.Third) {
                 stringResource(
-                    if (settings[Behavior.AskFirst]) R.string.settings_asks_first
-                    else R.string.settings_downloads_at_once,
+                    if (settings[Behavior.AskFirst]) R.string.share_ask else R.string.share_at_once,
                 )
             }
             page(Route.Network, R.string.network, R.drawable.ic_wifi, Tint.Third) {
@@ -93,7 +91,7 @@ fun SettingsScreen(settings: Settings, place: String, version: String, navigator
         }
         group {
             page(Route.Appearance, R.string.look_and_feel, R.drawable.ic_palette, Tint.Second) {
-                stringResource(settings[Appearance.Theme].summary)
+                stringResource(settings[Appearance.Theme].label)
             }
             page(Route.Language, R.string.language, R.drawable.ic_translate, Tint.Second) {
                 spokenLanguage()
@@ -142,12 +140,3 @@ private fun updatesText(settings: Settings): String {
 
 @Composable
 private fun onOrOff(isOn: Boolean): String = stringResource(if (isOn) R.string.on else R.string.off)
-
-@get:StringRes
-private val ThemeMode.summary: Int
-    get() =
-        when (this) {
-            ThemeMode.System -> R.string.like_android
-            ThemeMode.Light -> R.string.theme_light
-            ThemeMode.Dark -> R.string.theme_dark
-        }

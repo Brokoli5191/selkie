@@ -16,7 +16,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
-import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
@@ -38,7 +37,6 @@ import app.brokoli5191.selkie.ui.component.PairedAction
 import app.brokoli5191.selkie.ui.component.Screen
 import app.brokoli5191.selkie.ui.component.SwitchRow
 import app.brokoli5191.selkie.ui.component.TextInput
-import app.brokoli5191.selkie.ui.component.TextRow
 import app.brokoli5191.selkie.ui.component.animatedItem
 import app.brokoli5191.selkie.ui.component.group
 import app.brokoli5191.selkie.ui.component.heading
@@ -196,35 +194,24 @@ private fun LazyListScope.websites(websites: List<Website>, actions: CookiesActi
 }
 
 private fun LazyListScope.userAgent(settings: Settings, actions: CookiesActions) = group {
-    val isOn = settings[Connection.SendUserAgent]
     row("as browser") {
         SwitchRow(
             title = stringResource(R.string.cookies_as_browser),
             icon = R.drawable.ic_label,
-            checked = isOn,
+            checked = settings[Connection.SendUserAgent],
             onCheckedChange = actions::sendUserAgent,
             text = stringResource(R.string.cookies_as_browser_desc),
         )
     }
-    val userAgent = settings[Connection.UserAgent]
-    if (isOn && userAgent.isNotEmpty()) {
-        row("user agent") {
-            TextRow(
-                title = stringResource(R.string.cookies_user_agent),
-                text = userAgent,
-                icon = R.drawable.ic_article,
-            )
-        }
-    }
 }
 
 @Composable
-private fun Website.summary(): String {
-    if (cookieCount == 0) return stringResource(R.string.cookies_signed_out)
-    val cookies = pluralStringResource(R.plurals.cookies_count, cookieCount, cookieCount)
-    if (lastVisit == null) return cookies
-    return stringResource(R.string.cookies_last_visit, cookies, dateText(lastVisit, "yMMMd"))
-}
+private fun Website.summary(): String =
+    when {
+        cookieCount == 0 -> stringResource(R.string.cookies_signed_out)
+        lastVisit == null -> stringResource(R.string.cookies_saved)
+        else -> stringResource(R.string.cookies_visited, dateText(lastVisit, "yMMMd"))
+    }
 
 /**
  * Asks where to sign in.
@@ -294,7 +281,7 @@ fun RemoveWebsiteDialog(
         title = stringResource(R.string.cookies_remove_website_title, website),
         text =
             stringResource(
-                if (isLast) R.string.cookies_remove_last_text else R.string.cookies_remove_text,
+                if (isLast) R.string.cookies_sign_out_and_empty else R.string.cookies_remove_text,
             ),
         action = stringResource(R.string.remove),
         onConfirm = onConfirm,
@@ -307,7 +294,7 @@ fun RemoveWebsiteDialog(
 fun RemoveAllDialog(onConfirm: () -> Unit, onDismiss: () -> Unit) {
     ConfirmDialog(
         title = stringResource(R.string.cookies_remove_all_title),
-        text = stringResource(R.string.cookies_remove_all_text),
+        text = stringResource(R.string.cookies_sign_out_everywhere),
         action = stringResource(R.string.remove),
         onConfirm = onConfirm,
         onDismiss = onDismiss,

@@ -62,6 +62,13 @@ class ArchiveScreenTest {
     }
 
     @Test
+    fun `the archive does not get smaller while somebody looks for something`() {
+        state = ArchiveState(emptyList(), count = 50_000, query = "seals")
+
+        compose.onNodeWithText("50,000 entries").assertExists()
+    }
+
+    @Test
     fun `everything that was found is only removed after a question`() {
         state = ArchiveState(listOf(otters), count = 50_000, query = "otters")
 

@@ -15,7 +15,7 @@
 
     <string name="downloads_extras">Extras</string>
     <string name="create_thumbnail_desc">Kommt dorthin, wo auch deine Bilder landen</string>
-    <string name="sponsorblock_explained">Schneidet Werbung aus YouTube-Videos</string>
+    <string name="sponsorblock_cuts">Schneidet Werbung, Vorspänne und Ähnliches aus YouTube-Videos</string>
     <string name="sponsor_categories">Was herausgeschnitten wird</string>
     <string name="sponsor_everything">Alles</string>
     <string name="sponsor_everything_but">Alles außer „%s“</string>
@@ -27,7 +27,7 @@
     <string name="sponsor_outro">Abspann</string>
     <string name="sponsor_preview">Vorschau und Rückblick</string>
     <string name="sponsor_hook">Begrüßung und Abschied</string>
-    <string name="sponsor_no_music">Gerede in Musikvideos</string>
+    <string name="sponsor_no_music">Gesprochenes in Musikvideos</string>
     <string name="sponsor_filler">Abschweifungen und Witze</string>
     <string name="sponsor_filler_desc">Da fällt oft viel weg</string>
 

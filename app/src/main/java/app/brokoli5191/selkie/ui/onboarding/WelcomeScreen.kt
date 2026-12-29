@@ -31,7 +31,6 @@ import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.style.LineBreak
 import androidx.compose.ui.unit.dp
 import app.brokoli5191.selkie.R
 import app.brokoli5191.selkie.settings.Settings
@@ -55,6 +54,7 @@ import app.brokoli5191.selkie.ui.component.roundEnds
 import app.brokoli5191.selkie.ui.icon.LivelyIcon
 import app.brokoli5191.selkie.ui.scene.Picture
 import app.brokoli5191.selkie.ui.scene.Scene
+import app.brokoli5191.selkie.ui.theme.balanced
 import app.brokoli5191.selkie.ui.theme.screen
 
 /** The first page of all, shown only once. Nobody has to do anything on it but to go on. */
@@ -162,8 +162,7 @@ private fun LazyListScope.introduction(entrance: Entrance) {
                 text = stringResource(R.string.welcome_what),
                 modifier = Modifier.padding(top = 4.dp),
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
-                // One sentence looks odd with a single word on its last line.
-                style = MaterialTheme.typography.bodyLarge.copy(lineBreak = LineBreak.Heading),
+                style = MaterialTheme.typography.bodyLarge.balanced(),
             )
         }
     }

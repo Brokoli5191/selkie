@@ -82,6 +82,9 @@ val hasLargeText: Boolean
 /** Digits of equal width, so that a number does not jump around while it counts. */
 fun TextStyle.counting(): TextStyle = copy(fontFeatureSettings = "tnum")
 
+/** For a sentence in the middle of a page. A single word on its last line would look forgotten. */
+fun TextStyle.balanced(): TextStyle = copy(lineBreak = LineBreak.Heading)
+
 /** For what a program reads or writes. One reads that from left to right in every language. */
 fun TextStyle.code(): TextStyle =
     copy(fontFamily = FontFamily.Monospace, textDirection = TextDirection.Ltr)

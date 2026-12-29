@@ -142,7 +142,7 @@ fun PlaylistScreen(
                         ActionRow(
                             title = stringResource(R.string.playlist_range),
                             onClick = { isRangeOpen = true },
-                            icon = R.drawable.ic_tune,
+                            icon = R.drawable.ic_format_list_numbered,
                         )
                     }
                 }

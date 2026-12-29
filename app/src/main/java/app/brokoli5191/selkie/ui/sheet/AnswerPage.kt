@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -25,6 +26,7 @@ import app.brokoli5191.selkie.ui.component.Succession
 import app.brokoli5191.selkie.ui.component.Unfolding
 import app.brokoli5191.selkie.ui.component.experimental.Loading
 import app.brokoli5191.selkie.ui.details.ErrorNotice
+import app.brokoli5191.selkie.ui.theme.balanced
 import app.brokoli5191.selkie.ui.theme.curves
 
 /**
@@ -107,7 +109,11 @@ private fun Waiting(@StringRes work: Int?, modifier: Modifier = Modifier) {
         Loading()
         Unfolding(work) { shown ->
             Succession(shown, Modifier.padding(top = 16.dp), Alignment.TopCenter) {
-                Text(stringResource(it), textAlign = TextAlign.Center)
+                Text(
+                    text = stringResource(it),
+                    textAlign = TextAlign.Center,
+                    style = LocalTextStyle.current.balanced(),
+                )
             }
         }
     }

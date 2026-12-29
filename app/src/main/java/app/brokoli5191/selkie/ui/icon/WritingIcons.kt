@@ -32,6 +32,25 @@ internal object WritingIcons {
             draw(3) { translate(70f * sway(0.22f), 0f) }
         }
 
+    /** Counts to three. */
+    val NumberedList =
+        IconAnswer(0.85f) {
+            draw(3, 4, 5)
+            for (place in 0..2) {
+                val number = 2 - place
+                val size = again(0.1f * place)
+                draw(number) { scale(size, size, bounds(number).center) }
+            }
+        }
+
+    /** Both are ticked off once more. */
+    val Checklist =
+        IconAnswer(0.5f) {
+            draw(2, 3)
+            write(UpperTick, at = 0f)
+            write(LowerTick, at = 0.15f)
+        }
+
     /** The first line and the last one change places, and then they think better of it. */
     val Sort =
         IconAnswer(0.85f) {
@@ -166,3 +185,7 @@ internal object WritingIcons {
 
 /** The middle of the line of a check mark. */
 private val Tick = listOf(Offset(211f, 491f), Offset(382f, 663f), Offset(749f, 295f))
+
+/** The same for the small ones of the list. */
+private val UpperTick = listOf(Offset(137f, 298f), Offset(223f, 384f), Offset(392f, 214f))
+private val LowerTick = UpperTick.map { it + Offset(0f, 320f) }

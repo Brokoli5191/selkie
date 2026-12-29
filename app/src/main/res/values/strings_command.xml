@@ -4,7 +4,7 @@
     <string name="command_offer_desc">Adds “Command” next to Video and Audio. Downloads made with it do not appear in “All downloads”.</string>
     <string name="command_all_options">All options of yt-dlp</string>
     <!-- The template that is chosen when somebody opens the download sheet -->
-    <string name="command_suggested">Selected template</string>
+    <string name="command_suggested">Suggested first</string>
 
     <string name="command_templates">Templates</string>
     <string name="command_empty">No templates yet</string>

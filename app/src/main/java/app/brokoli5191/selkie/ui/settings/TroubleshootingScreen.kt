@@ -18,6 +18,7 @@ import app.brokoli5191.selkie.ui.component.Screen
 import app.brokoli5191.selkie.ui.component.SwitchRow
 import app.brokoli5191.selkie.ui.component.group
 import app.brokoli5191.selkie.ui.component.heading
+import app.brokoli5191.selkie.ui.component.rememberCopyMark
 import app.brokoli5191.selkie.ui.text.sizeText
 
 interface TroubleshootingActions {
@@ -83,11 +84,15 @@ fun TroubleshootingScreen(
                 )
             }
             row(key = "troubleshooting versions") {
+                val mark = rememberCopyMark()
                 ActionRow(
                     title = stringResource(R.string.troubleshooting_versions),
-                    icon = R.drawable.ic_info,
+                    icon = mark.icon,
                     text = stringResource(R.string.troubleshooting_versions_desc),
-                    onClick = actions::copyVersions,
+                    onClick = {
+                        actions.copyVersions()
+                        mark.copied()
+                    },
                 )
             }
             row(key = "troubleshooting report website") {

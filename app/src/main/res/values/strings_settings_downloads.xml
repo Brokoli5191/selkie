@@ -16,7 +16,7 @@
 
     <string name="downloads_extras">Extras</string>
     <string name="create_thumbnail_desc">Goes where your images go</string>
-    <string name="sponsorblock_explained">Cuts advertisements out of YouTube videos</string>
+    <string name="sponsorblock_cuts">Cuts advertisements, intros and the like out of YouTube videos</string>
     <string name="sponsor_categories">What is cut out</string>
     <string name="sponsor_everything">Everything</string>
     <!-- %s is one of the kinds below, for example "Off-topic parts and jokes" -->

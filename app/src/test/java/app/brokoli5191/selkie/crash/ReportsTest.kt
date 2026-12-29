@@ -41,7 +41,7 @@ class ReportsTest {
         assertTrue(selkie, Regex("""Selkie \d+\.\d+\.\d+\S* \(\d+\)""").matches(selkie))
         assertEquals("yt-dlp 2026.12.12", ytDlp)
         assertTrue(android, Regex("""Android \S+ \(API 37\), [\w, -]+""").matches(android))
-        assertEquals("samsung SM-S928B", phone)
+        assertEquals("Samsung SM-S928B", phone)
     }
 
     @Test

@@ -116,7 +116,11 @@ fun CookiesPage(
                 onConfirm = {
                     scope.launch {
                         val left = viewModel.remove(website)
-                        if (left > 0) snackbars.showSnackbar(resources.cookiesLeft(left))
+                        if (left > 0) {
+                            snackbars.showSnackbar(
+                                resources.getString(R.string.cookies_not_all_gone),
+                            )
+                        }
                     }
                 },
                 onDismiss = { toRemove = null },
@@ -155,9 +159,6 @@ private fun Context.clipboardText(): String? =
         ?.getItemAt(0)
         ?.coerceToText(this)
         ?.toString()
-
-private fun Resources.cookiesLeft(count: Int): String =
-    getQuantityString(R.plurals.cookies_left, count, count)
 
 private fun Resources.textFor(result: LoadResult): String =
     when (result) {

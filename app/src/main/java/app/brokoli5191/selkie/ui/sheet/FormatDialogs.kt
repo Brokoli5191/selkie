@@ -19,7 +19,6 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import app.brokoli5191.selkie.R
-import app.brokoli5191.selkie.download.AudioConversion
 import app.brokoli5191.selkie.download.AudioQuality
 import app.brokoli5191.selkie.download.Resolution
 import app.brokoli5191.selkie.download.VideoFormat
@@ -157,8 +156,10 @@ val AudioChoice.title: String
 
 val AudioChoice.explanation: Int
     get() =
-        when {
-            this == AudioChoice.Original -> R.string.as_on_website_desc
-            conversion == AudioConversion.None -> R.string.only_if_available
-            else -> R.string.converted
+        when (this) {
+            AudioChoice.Original -> R.string.audio_original_desc
+            AudioChoice.M4a -> R.string.audio_m4a_desc
+            AudioChoice.Opus -> R.string.audio_opus_desc
+            AudioChoice.ToMp3 -> R.string.audio_to_mp3_desc
+            AudioChoice.ToM4a -> R.string.audio_to_m4a_desc
         }

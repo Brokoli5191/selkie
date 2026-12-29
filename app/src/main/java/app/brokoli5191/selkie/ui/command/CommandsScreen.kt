@@ -128,9 +128,12 @@ fun CommandsScreen(
         },
         mainActionPosition = if (isSelecting) FabPosition.Center else FabPosition.End,
     ) {
+        // Everything else turns pale. If it went away, the templates would move below the finger.
         group {
-            offer(settings, templates)
-            row("documentation") { DocumentationRow(actions::openDocumentation) }
+            offer(settings, templates, enabled = !isSelecting)
+            row("documentation") {
+                DocumentationRow(actions::openDocumentation, enabled = !isSelecting)
+            }
         }
         if (shown == null) return@Screen
         heading(templatesTitle, key = "templates")
@@ -153,7 +156,7 @@ fun CommandsScreen(
             heading(shortcutsTitle, key = "shortcuts")
             group {
                 rows(shown.shortcuts, key = { "shortcut ${it.option}" }) {
-                    ShortcutRow(it, actions)
+                    ShortcutRow(it, actions, enabled = !isSelecting)
                 }
                 row("add shortcut") {
                     ActionRow(
@@ -163,11 +166,12 @@ fun CommandsScreen(
                             if (shown.shortcuts.isNotEmpty()) null
                             else stringResource(R.string.command_add_shortcut_desc),
                         icon = R.drawable.ic_add,
+                        enabled = !isSelecting,
                     )
                 }
             }
         }
-        group { transfer(hasTemplates = templates.isNotEmpty(), actions) }
+        group { transfer(templates.isNotEmpty(), actions, enabled = !isSelecting) }
     }
     if (isAddingShortcut) {
         ShortcutDialog(
@@ -204,7 +208,11 @@ private fun MainActionOrSelection(selected: Set<Int>, actions: CommandsActions) 
     }
 }
 
-private fun RowGroupScope.offer(settings: Settings, templates: List<CommandTemplate>) {
+private fun RowGroupScope.offer(
+    settings: Settings,
+    templates: List<CommandTemplate>,
+    enabled: Boolean,
+) {
     row("offer") {
         SwitchRow(
             title = stringResource(R.string.command_offer),
@@ -212,6 +220,7 @@ private fun RowGroupScope.offer(settings: Settings, templates: List<CommandTempl
             checked = settings[Behavior.Commands],
             onCheckedChange = { settings[Behavior.Commands] = it },
             text = stringResource(R.string.command_offer_desc),
+            enabled = enabled,
         )
     }
     val first = templates.chosen(settings)
@@ -220,11 +229,12 @@ private fun RowGroupScope.offer(settings: Settings, templates: List<CommandTempl
         row("first") {
             PickerRow(
                 title = stringResource(R.string.command_suggested),
-                icon = R.drawable.ic_play_arrow,
+                icon = R.drawable.ic_bookmark,
                 options = templates,
                 selected = first,
                 onSelect = { settings[Behavior.Template] = it.id },
                 label = { it.name },
+                enabled = enabled,
             )
         }
     }
@@ -232,11 +242,12 @@ private fun RowGroupScope.offer(settings: Settings, templates: List<CommandTempl
 
 /** Leads to the list of everything that can stand in a command. */
 @Composable
-internal fun RowPlace.DocumentationRow(onClick: () -> Unit) {
+internal fun RowPlace.DocumentationRow(onClick: () -> Unit, enabled: Boolean = true) {
     ActionRow(
         title = stringResource(R.string.command_all_options),
         icon = R.drawable.ic_article,
         onClick = onClick,
+        enabled = enabled,
         trailing = { LeavesSelkie() },
     )
 }
@@ -316,13 +327,19 @@ private fun RowPlace.TemplateRow(
 }
 
 @Composable
-private fun RowPlace.ShortcutRow(shortcut: OptionShortcut, actions: CommandsActions) {
+private fun RowPlace.ShortcutRow(
+    shortcut: OptionShortcut,
+    actions: CommandsActions,
+    enabled: Boolean,
+) {
     BasicRow(
+        enabled = enabled,
         trailing = {
             IconAction(
                 icon = R.drawable.ic_close,
                 label = stringResource(R.string.remove_named, shortcut.option),
                 onClick = { actions.remove(shortcut) },
+                enabled = enabled,
             )
         },
         // The icon brings its own free space.
@@ -332,13 +349,18 @@ private fun RowPlace.ShortcutRow(shortcut: OptionShortcut, actions: CommandsActi
     }
 }
 
-private fun RowGroupScope.transfer(hasTemplates: Boolean, actions: CommandsActions) {
+private fun RowGroupScope.transfer(
+    hasTemplates: Boolean,
+    actions: CommandsActions,
+    enabled: Boolean,
+) {
     row("import") {
         ActionRow(
             title = stringResource(R.string.import_from_clipboard),
             onClick = actions::import,
             text = stringResource(R.string.command_import_desc),
             icon = R.drawable.ic_content_paste,
+            enabled = enabled,
         )
     }
     if (hasTemplates) {
@@ -351,6 +373,7 @@ private fun RowGroupScope.transfer(hasTemplates: Boolean, actions: CommandsActio
                     mark.copied()
                 },
                 icon = mark.icon,
+                enabled = enabled,
             )
         }
     }

@@ -39,11 +39,14 @@ fun AppearanceScreen(settings: Settings, onBack: () -> Unit, onLanguage: () -> U
                 )
             }
             row(key = Appearance.PureBlack.key) {
+                val isNeverDark = settings[Appearance.Theme] == ThemeMode.Light
                 SwitchRow(
                     title = stringResource(R.string.pure_black),
                     checked = settings[Appearance.PureBlack],
                     onCheckedChange = { settings[Appearance.PureBlack] = it },
                     icon = R.drawable.ic_invert_colors,
+                    text = if (isNeverDark) stringResource(R.string.pure_black_only_dark) else null,
+                    enabled = !isNeverDark,
                 )
             }
         }
@@ -129,7 +132,7 @@ fun AppearanceScreen(settings: Settings, onBack: () -> Unit, onLanguage: () -> U
 }
 
 @get:StringRes
-private val ThemeMode.label: Int
+internal val ThemeMode.label: Int
     get() =
         when (this) {
             ThemeMode.System -> R.string.follow_system

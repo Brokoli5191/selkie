@@ -88,10 +88,12 @@
     <string name="lowest_resolution">Lowest resolution</string>
     <string name="own_sorting">Your own sorting</string>
     <string name="as_on_website">As on the website</string>
-    <string name="as_on_website_desc">Best quality, not converted</string>
-    <string name="only_if_available">If the website has it</string>
-    <!-- %s is a format, for example "MP3" -->
-    <string name="converted">Takes a little longer and sounds slightly worse</string>
+    <!-- Below "As on the website", "M4A", "Opus", "Convert to MP3" and "Convert to M4A" -->
+    <string name="audio_original_desc">Nothing is converted</string>
+    <string name="audio_m4a_desc">Plays almost everywhere, if the website has it</string>
+    <string name="audio_opus_desc">YouTube’s best sound, but some car radios cannot play it</string>
+    <string name="audio_to_mp3_desc">For old devices, but takes longer and sounds slightly worse</string>
+    <string name="audio_to_m4a_desc">Takes longer as well, but sounds a little better than MP3</string>
     <!-- For example "192 kbps" -->
     <string name="kbps">%d\u00A0kbps</string>
 </resources>

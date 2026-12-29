@@ -50,7 +50,7 @@ class CrashReportActivityTest {
 
     @Test
     fun `starts Selkie again without this page`() {
-        tap("Start again")
+        tap("Restart Selkie")
 
         val intent = nextActivity()
         assertEquals(MainActivity::class.java.name, intent.component?.className)

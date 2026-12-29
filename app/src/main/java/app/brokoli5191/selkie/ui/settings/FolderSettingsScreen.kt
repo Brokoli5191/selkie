@@ -244,7 +244,7 @@ private fun RowGroupScope.subfolderRows(settings: Settings, place: String) {
         val playlist = stringResource(R.string.folder_example_playlist)
         TextRow(
             title = stringResource(R.string.folder_example),
-            icon = R.drawable.ic_visibility,
+            icon = R.drawable.ic_folder,
             text =
                 exampleFolder(
                     place = place,

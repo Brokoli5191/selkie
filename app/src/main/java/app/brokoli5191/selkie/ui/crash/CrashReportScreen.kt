@@ -52,7 +52,7 @@ fun CrashReportScreen(report: String, onStartAgain: () -> Unit) {
         subtitle = stringResource(R.string.crash_what_now),
         mainAction = {
             MainButton(
-                text = stringResource(R.string.crash_start_again),
+                text = stringResource(R.string.crash_restart),
                 onClick = onStartAgain,
                 icon = R.drawable.ic_restart_alt,
             )

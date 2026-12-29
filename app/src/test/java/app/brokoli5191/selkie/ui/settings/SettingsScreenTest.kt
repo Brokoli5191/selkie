@@ -77,7 +77,7 @@ class SettingsScreenTest {
         assertRow("Format", "Best quality")
         assertRow("Subtitles", "Off")
         assertRow("Folders", "Download/Selkie")
-        assertRow("Downloads", "Asks first")
+        assertRow("Downloads", "Ask first")
         assertRow("Network", "Only over Wi-Fi")
         assertRow("Logins", "Off")
         assertRow("Language", "English (United States)")
@@ -93,7 +93,7 @@ class SettingsScreenTest {
         settings[Updates.App] = false
         assertRow("Format", "Best quality, up to 1080p")
         assertRow("Subtitles", "German, English")
-        assertRow("Downloads", "Starts right away")
+        assertRow("Downloads", "Start right away")
         assertRow("Network", "Wi-Fi and mobile data")
         assertRow("Logins", "On")
         assertRow("Updates", "Only for yt-dlp and gallery-dl")

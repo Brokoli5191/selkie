@@ -197,7 +197,7 @@ private fun LoadingLine(progress: Float?) {
                 progress = { shown },
                 modifier = Modifier.fillMaxSize(),
                 trackColor = Color.Transparent,
-                strokeCap = StrokeCap.Butt,
+                strokeCap = StrokeCap.Round,
                 gapSize = 0.dp,
                 drawStopIndicator = {},
             )

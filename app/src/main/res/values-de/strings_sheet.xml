@@ -78,8 +78,10 @@
     <string name="lowest_resolution">Niedrigste Auflösung</string>
     <string name="own_sorting">Eigene Sortierung</string>
     <string name="as_on_website">Wie auf der Website</string>
-    <string name="as_on_website_desc">Beste Qualität, ohne Umwandeln</string>
-    <string name="only_if_available">Wenn die Website es anbietet</string>
-    <string name="converted">Dauert etwas länger und klingt eine Spur schlechter</string>
+    <string name="audio_original_desc">Wird nicht umgewandelt</string>
+    <string name="audio_m4a_desc">Läuft fast überall, wenn die Website es anbietet</string>
+    <string name="audio_opus_desc">Auf YouTube der beste Ton, aber manche Autoradios kennen es nicht</string>
+    <string name="audio_to_mp3_desc">Für alte Geräte, dauert aber länger und klingt eine Spur schlechter</string>
+    <string name="audio_to_m4a_desc">Dauert auch länger, klingt aber etwas besser als MP3</string>
     <string name="kbps">%d\u00A0kbit/s</string>
 </resources>
