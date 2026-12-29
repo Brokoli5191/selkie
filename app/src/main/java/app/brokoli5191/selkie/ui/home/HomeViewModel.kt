@@ -21,6 +21,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.mapLatest
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
@@ -51,15 +52,18 @@ class HomeViewModel(
     /** Null until the history has been read. */
     val state: StateFlow<HomeState?> =
         combine(downloader.tasks, latestDownloads(), filter) { tasks, (entries, gone), filter ->
+                val all = homeSections(tasks, entries)
                 HomeState(
-                    sections = homeSections(tasks, entries, filter),
+                    sections =
+                        if (filter == HomeFilter()) all else homeSections(tasks, entries, filter),
                     filter = filter,
                     isEmpty = tasks.isEmpty() && entries.isEmpty(),
                     withoutFiles = gone,
-                    items =
-                        homeSections(tasks, entries).flatMap { it.items }.associateBy { it.key },
+                    items = all.flatMap { it.items }.associateBy { it.key },
                 )
             }
+            // Sorting must not hold up whatever moves on the page at the same time.
+            .flowOn(Dispatchers.Default)
             .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
     /** By the ID of the task. Changes several times a second. */
