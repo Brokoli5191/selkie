@@ -1,8 +1,8 @@
 # Drawings
 
-Five places have a picture: the page that welcomes somebody, Home and the history as long as they are empty, the preview
-of the look, and the page about Selkie. That is on purpose. On a page with settings, a picture would only push down what
-somebody is looking for.
+Five places have a picture: the page that welcomes somebody, Home and the list of all downloads as long as they are
+empty, the preview of the look, and the page about Selkie. That is on purpose. On a page with settings, a picture would
+only push down what somebody is looking for.
 
 The files are `app/src/main/res/raw/scene_<name>.svg`, `Picture` lists them, and `Scene` draws them.
 
