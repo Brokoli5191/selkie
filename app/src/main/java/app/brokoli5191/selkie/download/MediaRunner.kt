@@ -112,6 +112,7 @@ class MediaRunner(
         private val tracker = ProgressTracker(preferences.clips.map(VideoClip::seconds))
         private val gaps = GapWatcher(plan.allowsGaps)
         private var gap: GapException? = null
+        private var needsChoice = false
 
         /** What yt-dlp has begun and not finished. Whatever is left here in the end has failed. */
         private val openSteps = mutableListOf<ProgressLine.Processing>()
@@ -133,7 +134,9 @@ class MediaRunner(
 
         /** Why there is no video. */
         val category: ErrorCategory
-            get() = gap?.category ?: YtDlpErrors.categoryOf(output.stderr, output.stdout)
+            get() =
+                if (needsChoice) ErrorCategory.Playlist
+                else gap?.category ?: YtDlpErrors.categoryOf(output.stderr, output.stdout)
 
         private val isLive: Boolean
             get() = media?.info?.isLive == true
@@ -243,6 +246,11 @@ class MediaRunner(
             } catch (e: BeginsAnew) {
                 log.add("[selkie] The recording counts, yt-dlp shall not begin anew")
                 ProcessOutput(exitCode = 1, stderr = e.message.orEmpty())
+            } catch (e: NeedsChoice) {
+                log.add("[selkie] yt-dlp does not know this page, so somebody has to choose first")
+                needsChoice = true
+                staging.clear()
+                ProcessOutput(exitCode = 1, stdout = e.message.orEmpty())
             }
         }
 
@@ -267,6 +275,8 @@ class MediaRunner(
             }
             if (progress != null) return false
             log.add(line)
+            val isPicked = task.media.item?.isPicked == true
+            if (!isPicked && SEVERAL_ON_UNKNOWN_PAGE.containsMatchIn(line)) throw NeedsChoice(line)
             if (isLive && hasBegun && line.startsWith(ASKS_AGAIN)) {
                 throw BeginsAnew(line.removePrefix(ASKS_AGAIN).substringBeforeLast(ASKS_WHERE))
             }
@@ -356,6 +366,9 @@ class MediaRunner(
         const val ASKS_AGAIN = "WARNING: The info failed to download: "
         const val ASKS_WHERE = "; trying with URL "
 
+        // Comes before the first of them.
+        val SEVERAL_ON_UNKNOWN_PAGE = Regex("""^\[generic] Playlist .*: Downloading \d+ items""")
+
         // Only ffmpeg as a downloader says it like this, for example for a clip.
         val IPOD_REFUSES = Regex("""\[ipod @ .*codec not currently supported in container""")
     }
@@ -367,6 +380,12 @@ class MediaRunner(
  * stream, and that would take the place of the recording.
  */
 private class BeginsAnew(error: String) : Exception(error)
+
+/**
+ * There are several videos on a page that yt-dlp does not know. They can be about anything, such as
+ * advertisements or the news of the day, and nobody has asked for all of them.
+ */
+private class NeedsChoice(line: String) : Exception(line)
 
 private val Task.media: Task.Job.Media
     get() = job as Task.Job.Media

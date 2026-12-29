@@ -1,5 +1,6 @@
 package app.brokoli5191.selkie.download
 
+import app.brokoli5191.selkie.errors.ErrorCategory
 import app.brokoli5191.selkie.gallery.FakeGalleryDl
 import app.brokoli5191.selkie.gallery.GalleryDlArguments
 import app.brokoli5191.selkie.media.MediaType
@@ -81,6 +82,18 @@ class RealMediaRunnerTest {
         page: String = "page",
         item: PlaylistItem? = null,
     ): List<File> {
+        val result = run(known, preferences, page, item)
+        assertTrue("$result", result is TaskRunner.Result.Completed)
+        val files = (result as TaskRunner.Result.Completed).files.map(::File)
+        return files.flatMap { it.walk().filter(File::isFile).sorted() }
+    }
+
+    private fun run(
+        known: File?,
+        preferences: DownloadPreferences,
+        page: String,
+        item: PlaylistItem?,
+    ): TaskRunner.Result {
         val connections = FakeConnections()
         val library = FakeMediaLibrary(temporary.newFolder(), temporary.newFolder())
         val runner =
@@ -104,12 +117,7 @@ class RealMediaRunnerTest {
                 { _, _, _, _ -> },
             )
         val task = Task(url(page), Task.Job.Media(preferences, item), id = "1")
-        val result = runBlocking {
-            withTimeout(60.seconds) { runner.run(task, RecordedUpdates()) }
-        }
-        assertTrue("$result", result is TaskRunner.Result.Completed)
-        val files = (result as TaskRunner.Result.Completed).files.map(::File)
-        return files.flatMap { it.walk().filter(File::isFile).sorted() }
+        return runBlocking { withTimeout(60.seconds) { runner.run(task, RecordedUpdates()) } }
     }
 
     /** An MP4 has the names of the chapters in a stream as well. */
@@ -201,6 +209,20 @@ class RealMediaRunnerTest {
         assertEquals("Part 2 [2].mp4", video.name)
     }
 
+    @Test
+    fun `somebody has to choose from the videos on a page that yt-dlp does not know`() {
+        val result = run(known = null, DownloadPreferences(), page = "news.html", item = null)
+
+        assertEquals(
+            ErrorCategory.Playlist,
+            (result as? TaskRunner.Result.Failed)?.error?.category,
+        )
+
+        val second = PlaylistItem("News", index = 2, isPicked = true)
+        val video = save(known = null, page = "news.html", item = second).single()
+        assertEquals("News (2) [news-2].mp4", video.name)
+    }
+
     private companion object {
         /** A website that hands out one video in several files, as BiliBili and SOOP do. */
         const val SHOW =
@@ -238,6 +260,12 @@ class SelkieShowIE(InfoExtractor):
             generate("cover.jpg", picture + listOf("-frames:v", "1"))
             File(files.root, "cover.jpg").copyTo(File(files.root, "jpeg.png"))
             File(files.root, "page.jpg").writeText("<html><body>Not found</body></html>")
+            File(files.root, "news.html")
+                .writeText(
+                    "<html><head><title>News</title></head><body>" +
+                        """<video src="video.mp4"></video><video src="silent.mp4"></video>""" +
+                        "</body></html>",
+                )
             val plugins = File(files.root, "yt_dlp_plugins/extractor").apply { mkdirs() }
             File(plugins, "show.py").writeText(SHOW)
         }

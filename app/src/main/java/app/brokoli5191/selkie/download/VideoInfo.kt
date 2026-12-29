@@ -137,10 +137,11 @@ data class PlaylistResult(
 ) {
     /**
      * Whether these are the parts of one post, which can be downloaded together. In a playlist
-     * every video has a page of its own.
+     * every video has a page of its own. And of a page that yt-dlp does not know, nobody can say
+     * what the videos on it have to do with each other.
      */
     val isPost: Boolean
-        get() = entries.orEmpty().none { it?.type in LISTED }
+        get() = extractorKey != "Generic" && entries.orEmpty().none { it?.type in LISTED }
 
     /** How many of them are there. In a post, the others are its pictures. */
     val count: Int

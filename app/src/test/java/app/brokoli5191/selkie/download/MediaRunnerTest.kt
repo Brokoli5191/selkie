@@ -935,6 +935,45 @@ class MediaRunnerTest {
         assertTrue(calls.all { command -> command.any { it.startsWith("ffmpeg_o:") } })
     }
 
+    // They can be about anything, such as advertisements, and nobody has asked for all of them.
+    @Test
+    fun `stops at several videos on a page that yt-dlp does not know`() = runTest {
+        var isOver = false
+        val runner = runner {
+            leaveParts()
+            print(
+                "[download] Downloading playlist: Holiday",
+                "[generic] Playlist Holiday: Downloading 2 items of 2",
+            )
+            isOver = true
+            announce(video())
+            finish("One.mp4")
+            ProcessOutput(0)
+        }
+
+        val error = runner.run().error()
+
+        assertEquals(ErrorCategory.Playlist, error.category)
+        assertFalse(isOver)
+        assertEquals(emptyList<String>(), parts())
+        assertEquals("Nobody has to know its name", 0, updates.found.size)
+
+        val picked = PlaylistItem("Holiday", index = 1, isPicked = true)
+        assertEquals(listOf("One.mp4"), runner.run(task(item = picked)).names())
+    }
+
+    @Test
+    fun `a page may be called like the line about its videos`() = runTest {
+        val runner = runner {
+            print("[generic] Playlist of the week: Downloading webpage")
+            announce(video())
+            finish("One.mp4")
+            ProcessOutput(0)
+        }
+
+        assertEquals(listOf("One.mp4"), runner.run().names())
+    }
+
     @Test
     fun `keeps what there is of a video if the connection breaks`() = runTest {
         val runner = runner {

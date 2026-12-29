@@ -127,6 +127,8 @@ All notable changes to Selkie are documented here. The format is based on
 - Links to a mix from the YouTube app open the mix. Until now, yt-dlp could not find it.
 - A link to a channel on YouTube shows its videos, live streams and Shorts, and no longer only the
   names of these three lists.
+- “Start right away” no longer downloads every video on a page that yt-dlp does not know, for
+  example on a news page. You choose from them first.
 
 ### Removed
 

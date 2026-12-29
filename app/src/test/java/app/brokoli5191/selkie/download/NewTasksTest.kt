@@ -254,6 +254,8 @@ class NewTasksTest {
         assertFalse(playlist(page, page).isPost)
         assertFalse(playlist(page.copy(type = "url_transparent")).isPost)
         assertTrue(playlist(part, part).isPost)
+        // Nobody knows what they have to do with each other there.
+        assertFalse(playlist(part, part).copy(extractorKey = "Generic").isPost)
     }
 
     private fun parts(type: MediaType, count: Int) =
