@@ -78,6 +78,22 @@ class Staging(val root: File, private val shared: List<File> = emptyList()) {
         }
     }
 
+    /**
+     * Deletes the new files that ffmpeg has only begun. It writes them from the beginning the next
+     * time, and until then others can use the space.
+     */
+    fun clearHalfFiles() {
+        val files = parts.files()
+        for (half in files.filter { it.nameWithoutExtension.endsWith(HALF) }) {
+            val name = half.path.substringBeforeLast(HALF)
+            // What it is made of. Without that, somebody has given his video such a name.
+            val hasSource = files.any {
+                it.path.startsWith("$name.") && !it.path.startsWith(name + HALF)
+            }
+            if (hasSource) half.delete()
+        }
+    }
+
     fun delete() {
         root.deleteRecursively()
         // A folder with something in it stays. But another task can be about to put its own one
@@ -85,7 +101,10 @@ class Staging(val root: File, private val shared: List<File> = emptyList()) {
         synchronized(Staging) { shared.all(File::delete) }
     }
 
-    private companion object
+    private companion object {
+        /** At the end of a name, as yt-dlp has it: "Song.temp.mp4" becomes "Song.mp4". */
+        const val HALF = ".temp"
+    }
 }
 
 /** All files in a folder, also those in its subfolders. */

@@ -1218,6 +1218,25 @@ class MediaRunnerTest {
     }
 
     @Test
+    fun `half a file makes room for others`() = runTest {
+        val runner = runner {
+            announce(video())
+            val parts = library.staging("1", hidden = false).parts
+            for (name in listOf("One.f137.mp4", "One.f140.m4a", "One.temp.mp4")) {
+                File(parts, name).writeText(name)
+            }
+            fail("ERROR: Postprocessing: Error writing trailer: No space left on device")
+        }
+
+        assertEquals(ErrorCategory.StorageFull, runner.run().error().category)
+        assertEquals(
+            "The rest is for later",
+            setOf("One.f137.mp4", "One.f140.m4a"),
+            parts().toSet(),
+        )
+    }
+
+    @Test
     fun `a missing folder is not a full one`() = runTest {
         // An SD card that is taken out has 0 bytes left as well.
         val runner = runner {

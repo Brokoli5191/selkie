@@ -365,9 +365,11 @@ class MediaRunner(
             // YouTube refuses fragments for the same reasons as a whole file.
             val mayBeOutdated =
                 gap?.isLack ?: YtDlpErrors.mayBeOutdated(output.stderr, output.stdout)
+            val reason = category.orFullStorage(staging)
+            if (reason == ErrorCategory.StorageFull) staging.clearHalfFiles()
             return TaskRunner.Result.Failed(
                 TaskError.of(
-                    category.orFullStorage(staging),
+                    reason,
                     message,
                     step,
                     mayBeOutdated = mayBeOutdated,
