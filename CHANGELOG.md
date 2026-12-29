@@ -16,18 +16,19 @@ All notable changes to Selkie are documented here. The format is based on
   another format or folder, make room. What yt-dlp has written stays behind "Details".
 - If a website has changed or turns yt-dlp away because it is outdated, Selkie updates yt-dlp by itself
   and tries the download once more.
-- Several links at once: paste or share any text, and Selkie finds the links in it.
+- Share or paste any text, and Selkie finds all the links in it. Until now, it only took several of
+  them from the clipboard.
 - Selkie says if you already have something, and opens it or downloads it again. In a playlist, one tap
   leaves out what you have.
 - A quick settings tile that downloads the link in the clipboard. Android 13 and later can add it
   from the settings.
 - Backups: settings, folders, commands, saved links, the list of downloads and logins in one file.
-  Logins are left out unless you choose them, and then the backup needs a password. A history that Seal
-  has saved to a file can be restored as well.
+  Logins are left out unless you choose them, and then the backup needs a password. The list of
+  downloads that Seal has exported to a file can be restored as well.
 - Home shows running, waiting, stopped and finished downloads in one list, and offers filters if there
   are many of them. "Resume all" starts everything again that was canceled or interrupted.
-- A page for all downloads with search, filters and a selection, which can be shared, downloaded
-  again or removed. Removed entries can be brought back.
+- In the list of all downloads, several can be shared or downloaded again at once, and removed entries
+  can be brought back.
 - Downloads wait when the connection is lost and go on by themselves when it is back. If they wait for
   Wi-Fi, one tap lets them use mobile data.
 - "Stop recording" saves what there is of a live stream. Until then, Selkie shows how long and how large
@@ -42,10 +43,10 @@ All notable changes to Selkie are documented here. The format is based on
 - Settings for contrast, animations and vibration, and more colors for phones without dynamic color.
 - A page for updates of Selkie, yt-dlp and gallery-dl, with release notes. If you do not want a new
   version of Selkie, you can skip it.
-- A page with steps for when something does not work, and more about the websites where you are signed
-  in.
+- The page for when something does not work goes step by step: update yt-dlp, sign in, clear the cache.
+  If that does not help, it has everything that a bug report needs.
 - Logins from another browser. Selkie reads the cookies.txt that extensions for Firefox and Chrome
-  write.
+  write. For each website you see when you were there last.
 - A page for the download archive. It shows the entries, removes single ones and imports others from the
   clipboard.
 
