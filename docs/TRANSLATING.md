@@ -36,8 +36,8 @@ You can also do all of this on GitHub. The check runs for every pull request.
   English sentence only shows what it is about, so yours can be built in another way.
 - Keep it as short as in English. Buttons and chips have room for a word or two.
 - Talk to one person, and not formally. German says "du".
-- `%s` or `%1$d` stands for something that Selkie puts in, and the comment above says what. All of them
-  have to stay, but `%2$s` can come before `%1$s`.
+- `%s` or `%1$d` stands for something that Selkie puts in. If the text itself does not say what that is,
+  a comment above does. All of them have to stay, but `%2$s` can come before `%1$s`.
 - `<plurals>` need the forms that your language has. English gets by with `one` and `other`, Polish
   also needs `few` and `many`. Unicode has [a list](https://www.unicode.org/cldr/charts/latest/supplemental/language_plural_rules.html).
 - An apostrophe is written `\'`, a new line `\n`, and a space where no line may end `\u00A0`.
