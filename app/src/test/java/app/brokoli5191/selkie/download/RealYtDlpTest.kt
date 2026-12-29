@@ -238,6 +238,24 @@ class RealYtDlpTest {
         assertEquals(listOf("248", "140"), result.formats)
     }
 
+    // YouTube often has nothing in one piece but a small video, and the large ones as lists.
+    @Test
+    fun `what plays everywhere does not have to be in one piece`() {
+        val large =
+            SMALL_WITH_SOUND.replace("\"18\"", "\"96\"")
+                .replace("\"height\":360", "\"height\":1080")
+                .replace("\"https\"", "\"m3u8_native\"")
+                .replace("small.mp4", "large.m3u8")
+
+        val result =
+            download(
+                known = info(SMALL_WITH_SOUND, large, video("248", 1080, "vp9", "large.webm")),
+                preferences = DownloadPreferences(videoFormat = VideoFormat.Compatible),
+            )
+
+        assertEquals(listOf("96"), result.formats)
+    }
+
     // Most websites say nothing about the language.
     @Test
     fun `without a language yt-dlp takes what it always takes`() {

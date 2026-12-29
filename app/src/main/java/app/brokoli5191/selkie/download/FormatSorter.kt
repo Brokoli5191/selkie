@@ -104,7 +104,7 @@ private fun DownloadPreferences.withoutPicture(): DownloadPreferences =
 
 private fun DownloadPreferences.videoFields(decodesAv1: Boolean): List<String> =
     when (videoFormat) {
-        VideoFormat.Compatible -> listOf("proto", "vcodec:h264", "ext", resolution.sorting)
+        VideoFormat.Compatible -> listOf("vcodec:h264", "ext", resolution.sorting)
         VideoFormat.Quality ->
             listOf(resolution.sorting, if (decodesAv1) "vcodec:av01" else "vcodec:vp9.2")
     }
