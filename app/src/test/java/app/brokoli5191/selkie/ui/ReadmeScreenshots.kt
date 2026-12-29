@@ -305,7 +305,7 @@ class ReadmeScreenshots(private val language: Language) : PictureTest() {
             compose.activity.window.setBackgroundDrawable(TRANSPARENT.toDrawable())
         }
         show { SelkieTheme(selkieColors(isDark = false)) { Title() } }
-        takePicture(pathOf("title"), scale = 1.0)
+        takePicture(pathOf("title"), scale = 1.0, isDrawnAnew = false)
     }
 
     @Composable

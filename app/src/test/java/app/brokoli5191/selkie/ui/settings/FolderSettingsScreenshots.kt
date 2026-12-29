@@ -19,7 +19,6 @@ import app.brokoli5191.selkie.ui.nobody
 import app.brokoli5191.selkie.ui.theme.SelkieTheme
 import app.brokoli5191.selkie.ui.theme.selkieColors
 import java.io.File
-import org.junit.Before
 import org.junit.Test
 
 class FolderSettingsScreenshots(look: Look) : ScreenshotTest(look) {
@@ -27,8 +26,7 @@ class FolderSettingsScreenshots(look: Look) : ScreenshotTest(look) {
     private val phone = samplePhone()
     private var state by mutableStateOf(FoldersState(listOf(phone)))
 
-    @Before
-    fun showPage() {
+    private fun showPage() {
         val downloadSettings = sampleDownloadSettings(settings)
         show {
             SelkieTheme(selkieColors(look.isDark)) {
@@ -51,6 +49,7 @@ class FolderSettingsScreenshots(look: Look) : ScreenshotTest(look) {
 
     @Test
     fun `as it comes`() {
+        showPage()
         photograph("settings/folders")
         scrollTo("No spaces or special characters")
         photograph("settings/folders_end")
@@ -66,6 +65,7 @@ class FolderSettingsScreenshots(look: Look) : ScreenshotTest(look) {
         settings[Storage.PlainNames] = true
         settings[Storage.NameTemplate] = "%(uploader)s/%(title).160B.%(ext)s"
         state = state.copy(volumes = listOf(phone, sampleCard))
+        showPage()
         photograph("settings/folders_changed")
         scrollTo("No spaces or special characters")
         photograph("settings/folders_changed_end")
@@ -75,6 +75,7 @@ class FolderSettingsScreenshots(look: Look) : ScreenshotTest(look) {
     fun `everything is hidden`() {
         settings[Storage.HiddenFolder] = true
         state = state.copy(volumes = listOf(phone, sampleCard))
+        showPage()
         photograph("settings/folders_hidden")
     }
 
@@ -82,6 +83,7 @@ class FolderSettingsScreenshots(look: Look) : ScreenshotTest(look) {
     fun `a folder that cannot be used any more`() {
         settings[Storage.VideoFolder] = onPhone("Videos of mine").path
         state = state.copy(problems = mapOf(FolderUse.Videos to FolderProblem.NotAllowed))
+        showPage()
         photograph("settings/folders_problem")
     }
 
@@ -91,6 +93,7 @@ class FolderSettingsScreenshots(look: Look) : ScreenshotTest(look) {
         settings[Storage.SdCardFolder] =
             "content://com.android.externalstorage.documents/tree/1A2B-3C4D%3ASelkie"
         state = state.copy(sdCardProblem = SdCardProblem.Missing)
+        showPage()
         photograph("settings/folders_sd_card_problem")
     }
 
@@ -99,11 +102,13 @@ class FolderSettingsScreenshots(look: Look) : ScreenshotTest(look) {
         val refused =
             RefusedFolder(FolderUse.Videos, onPhone("Music/Clips"), FolderProblem.NotAllowed)
         state = state.copy(refused = refused)
+        showPage()
         photograph("settings/folders_refused_dialog")
     }
 
     @Test
     fun `asking for a template`() {
+        showPage()
         scrollTo("File names")
         compose.onNodeWithText("Your own").clickForPicture()
         photograph("settings/folders_template_dialog")

@@ -2,19 +2,24 @@ package app.brokoli5191.selkie.ui
 
 import android.graphics.Insets
 import android.view.View
+import android.view.ViewGroup
 import android.view.WindowInsets
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.platform.ViewRootForTest
 import androidx.compose.ui.test.isRoot
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.printToString
+import androidx.core.view.children
 import coil3.SingletonImageLoader
 import coil3.annotation.DelicateCoilApi
 import com.github.takahirom.roborazzi.ExperimentalRoborazziApi
+import com.github.takahirom.roborazzi.InternalRoborazziApi
 import com.github.takahirom.roborazzi.RoborazziOptions
 import com.github.takahirom.roborazzi.captureScreenRoboImage
+import com.github.takahirom.roborazzi.fetchRobolectricWindowRoots
 import org.junit.Before
 import org.junit.Rule
 import org.junit.rules.ExternalResource
@@ -44,19 +49,27 @@ abstract class PictureTest {
      *
      * @param path of the picture, beginning at the folder of this module
      * @param scale how large it is, compared with the screen
+     * @param isDrawnAnew not for a window that lost its background. Nothing clears it, so what is
+     *   half transparent would lie there twice
      */
     @OptIn(ExperimentalRoborazziApi::class)
-    protected fun takePicture(path: String, scale: Double = 2.0 / 3) {
+    protected fun takePicture(
+        path: String,
+        scale: Double = 2.0 / 3,
+        isDrawnAnew: Boolean = true,
+    ) {
         val options =
             RoborazziOptions(recordOptions = RoborazziOptions.RecordOptions(resizeScale = scale))
         compose.waitForIdle()
+        if (isDrawnAnew) drawEverythingAnew()
         val time = compose.mainClock.currentTime
         try {
             captureScreenRoboImage(filePath = path, roborazziOptions = options)
         } catch (different: AssertionError) {
             println("$path was taken after $time ms. This is what it should show:")
-            println(compose.onAllNodes(isRoot()).printToString())
+            println(compose.onAllNodes(isRoot()).printToString(maxDepth = Int.MAX_VALUE))
             // If this one is right, the page was not ready for the first one.
+            drawEverythingAnew()
             runCatching {
                 captureScreenRoboImage(
                     filePath = path.replace(".png", ".again.png"),
@@ -66,6 +79,21 @@ abstract class PictureTest {
             throw different
         }
     }
+}
+
+/**
+ * A picture shows what was drawn last. On the computers of GitHub, the last change of one page was
+ * missing there, although the page itself had it.
+ */
+@OptIn(InternalRoborazziApi::class)
+private fun drawEverythingAnew() {
+    for (window in fetchRobolectricWindowRoots()) window.decorView.drawAnew()
+}
+
+private fun View.drawAnew() {
+    invalidate()
+    if (this is ViewRootForTest) invalidateDescendants()
+    if (this is ViewGroup) for (view in children) view.drawAnew()
 }
 
 /** It has to be there before the activity starts, so this rule needs an order below that one. */
