@@ -42,7 +42,7 @@ Everything below `app/src/main/java/app/brokoli5191/selkie`:
 | `errors` | From the output of a tool to an `ErrorCategory`, as pure functions |
 | `storage` | Unfinished files, moving them to their folders, SD card, what became of saved files |
 | `service` | Foreground service, notifications and their buttons, wake lock, the tile for the quick settings |
-| `history`, `database` | Finished downloads, command templates, cookie profiles (Room) |
+| `history`, `database` | Finished downloads ("All downloads" in the app), command templates, cookie profiles (Room) |
 | `settings` | Every setting as a typed object, e.g. `settings[Formats.Video]`. `ToolUpdates` decides when yt-dlp and gallery-dl are updated |
 | `cookies` | From the store of the web view to `cookies.txt` and back |
 | `backup` | One file with everything (`BackupFile` describes the format), restoring it, exports of Seal |
@@ -74,19 +74,21 @@ program gets a second try, once until the app is closed.
   `<noBackupFilesDir>/youtubedl-android/yt-dlp`. Never call `YoutubeDL.execute()` of the library. All
   calls go through `YtDlp`, which holds the `YtDlpGate`, so an update cannot swap the file under a
   running process.
-- `start_yt_dlp.py` (`res/raw`) makes yt-dlp go on with a video in fragments exactly where it has
-  stopped. It knows the functions that it replaces by their checksums. It also makes yt-dlp download
-  the fragments for a clip where ffmpeg cannot, keeps a live stream playable that somebody stops, keeps
-  aria2c away from what has no end, stops yt-dlp from deleting files that were there before, and gives
-  `--exec` the shell of Android. If `RealFragmentsTest` fails with a newer yt-dlp, look at what has
-  changed in its `downloader/fragment.py`, `hls.py` and `external.py`.
+- `start_yt_dlp.py` (`res/raw`) changes what yt-dlp does with videos in fragments, clips, live streams,
+  aria2c, saved files, long names and `--exec`. Its beginning says why. It knows the functions that count
+  fragments by their checksums. If yt-dlp has changed them, a video that was stopped begins anew. If
+  `RealFragmentsTest` or `RealYtDlpTest` fails with a newer yt-dlp, look at what has changed in its
+  `YoutubeDL.py`, `downloader/fragment.py`, `hls.py` and `external.py`.
+- The script also keeps what Python makes of yt-dlp in `<cacheDir>/yt-dlp/compiled` (`COMPILED_YT_DLP`).
+  Python would compile the archive at every start otherwise, and yt-dlp would need three times as long.
 - stdout and stderr are read separately. The error matcher needs the complete stderr, so never pass
   `--no-warnings` or `-q`.
 - gallery-dl: `libpython.so -m gallery_dl --config-ignore --no-input --no-colors <arguments>` with
   `PYTHONPATH` set to `<noBackupFilesDir>/gallery-dl/versions/<version>-<n>:<the file of yt-dlp>` and
   `PYTHONUNBUFFERED=1`. It is GPL-2.0-only, so it is only ever a process of its own: never import it, and
   never put it into the APK.
-- gallery-dl leaves some videos to yt-dlp, so its processes hold the `YtDlpGate` as well.
+- gallery-dl leaves some videos to yt-dlp, so its processes hold the `YtDlpGate` as well. That yt-dlp
+  runs without the script, because gallery-dl has another license.
 - `InstalledGalleryDl` holds one folder for each installation. An update fills a new one and switches
   over, and a running process keeps the old one until it ends.
 - What gallery-dl does comes back as lines that begin with `@selkie@` (`PostEvents` has the arguments
@@ -100,8 +102,11 @@ program gets a second try, once until the app is closed.
 - `XxxScreen` takes state and callbacks and nothing from Koin, so a screenshot test can show it.
 - Corners come from `SelkieShapes`, colors from the theme (`colorScheme.screen`, `card`, `sheet`,
   `inset`). No numbers for corners in screens, no gradients, no shadows.
-- Curves come from `MaterialTheme.motionScheme` for what comes, goes or unfolds, and from `LocalMotion`
-  for what moves aside (`rearranging`) or jumps under a finger (`jumping`). Nothing slides past its place.
+- A list of cards outside of `Screen` and `SheetPage` needs `roundEnds`. Otherwise they have sharp corners
+  where it goes on.
+- Curves come from `curves` in `Motion.kt` for what comes, goes or unfolds, and from `LocalMotion` for what
+  moves aside (`rearranging`) or jumps under a finger (`jumping`). Nothing slides past its place.
+  `MaterialTheme.motionScheme` is only for Material: while the theme changes, whatever fades with it jumps.
 - A color that depends on a state comes from `fadingColor`, and a row is a `BasicRow`. What Material
   fades by itself is late while the theme changes, and then `SameColorsTest` fails.
 - What fills a card lies `CardGap` from its edges and has `SelkieShapes.InCard`. For any other distance:
