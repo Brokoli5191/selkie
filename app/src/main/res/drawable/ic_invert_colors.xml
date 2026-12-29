@@ -1,0 +1,10 @@
+<!-- Material Symbols by Google, Apache License 2.0. Changed: coordinates rounded. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="960"
+    android:viewportHeight="960">
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M480,848Q344,848 248,753Q152,659 152,524Q152,457 177,399Q203,341 248,296L432,115Q442,106 455,101Q467,96 480,96Q493,96 505,101Q518,106 528,115L712,296Q757,341 783,399Q808,457 808,524Q808,659 712,753Q616,848 480,848ZM480,757L480,196L312,362Q278,395 260,436Q243,477 243,524Q243,620 312,689Q381,757 480,757Z" />
+</vector>
