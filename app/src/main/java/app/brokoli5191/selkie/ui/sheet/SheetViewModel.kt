@@ -141,6 +141,7 @@ class SheetViewModel(
         if (isOver || state.replaces != null) return null
         return Bundle().apply {
             putStringArrayList(LINKS, ArrayList(state.links))
+            putInt(OPENING, state.opening)
             putBoolean(IS_EDITING, state.step == Step.Links)
         }
     }
@@ -148,6 +149,8 @@ class SheetViewModel(
     /** Opens the sheet with what [save] has kept. After a mere rotation it is still open. */
     fun restore(saved: Bundle) {
         if (state.value.step != Step.Closed) return
+        // What somebody has typed is kept under this number, and open() counts up to it.
+        openings = saved.getInt(OPENING) - 1
         open(saved.getStringArrayList(LINKS).orEmpty())
         if (saved.getBoolean(IS_EDITING)) editLinks()
     }
@@ -600,6 +603,7 @@ class SheetViewModel(
     private companion object {
         const val LINKS = "links"
         const val IS_EDITING = "isEditing"
+        const val OPENING = "opening"
 
         /** yt-dlp leaves out a playlist that it cannot find and takes the video alone. */
         val NO_PLAYLIST =

@@ -417,6 +417,21 @@ class SheetViewModelTest {
         assertNull(end())
     }
 
+    // The text of the field on the first page is saved under this number.
+    @Test
+    fun `the sheet keeps its number after Android has ended the app`() = runSheetTest {
+        open()
+        viewModel.close()
+        open()
+        val opening = state.opening
+        val saved = viewModel.save()!!
+
+        viewModel = newViewModel(StandardTestDispatcher(testScheduler), FakeCommandDao())
+        viewModel.restore(saved)
+
+        assertEquals(opening, state.opening)
+    }
+
     @Test
     fun `turning the phone changes nothing`() = runSheetTest {
         open(link)
