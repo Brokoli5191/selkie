@@ -127,9 +127,11 @@ private val SECRETS =
                 """(?:(?!(?<!\\)\\[rn]).){1,16384}+""",
             RegexOption.IGNORE_CASE,
         ) to "$1$2***",
-        // What else can stand for a login, as a header or in JSON, and as a part of a link.
+        // What else can stand for a login, as a header or in JSON, and as a part of a link. In
+        // "Failed to fetch the token: HTTP Error 429", yt-dlp only says why there is none.
         Regex(
-            """((?:(?<=\\n)|(?<![\w-]))[\w-]{0,64}(?:token|api[-_]?key|secret)""" +
+            """((?:(?<=\\n)|(?<![\w-]))(?!(?<=[a-z] )token: )""" +
+                """[\w-]{0,64}(?:token|api[-_]?key|secret)""" +
                 """['"]?\s{0,9}+:\s{0,9}+['"]?)(?:(?!['"]|\\[rn]).){1,16384}+""",
             RegexOption.IGNORE_CASE,
         ) to "$1***",

@@ -63,6 +63,7 @@ class WithoutSecretsTest {
         )
         assertHidden("""{"access_token": "secret", "expires_in": 3600}""")
         assertHidden("X-CSRFToken: secret")
+        assertHidden("yt-dlp --add-headers X-Token:secret --add-headers token:secret")
         assertEquals(
             "HTTP Error 403: https://api.a.test/v1?access_token=***&page=2",
             "HTTP Error 403: https://api.a.test/v1?access_token=secret&page=2".withoutSecrets(),
@@ -155,6 +156,8 @@ class WithoutSecretsTest {
                 "WARNING: This format needs a GVS PO Token which was not provided.",
                 "ERROR: This video is protected by a password, use the --video-password option",
                 "#EXT-X-KEY:METHOD=AES-128,URI=\"https://a.test/key.bin\"",
+                "ERROR: [vimeo] 1: Failed to fetch macos OAuth token: HTTP Error 429: Too Many",
+                "WARNING: Unable to get token: <urlopen error timed out>",
             )
 
         assertEquals(lines, lines.map(String::withoutSecrets))
