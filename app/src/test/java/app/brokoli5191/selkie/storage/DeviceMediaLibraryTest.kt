@@ -279,6 +279,19 @@ class DeviceMediaLibraryTest {
         assertTrue(File(folders.video, "mine.mp4").exists())
     }
 
+    // Both can be on the same phone, and each of them only knows its own downloads.
+    @Test
+    fun `a preview leaves the unfinished files of Selkie alone`() {
+        val own = folders.copy(temporary = File(phone.root, "Download/Selkie/.tmp-preview"))
+        val app = ApplicationProvider.getApplicationContext<Application>()
+        val preview = DeviceMediaLibrary(app) { own }
+        for (hidden in listOf(false, true)) staging("a.mp4", id = "$hidden", hidden = hidden)
+
+        assertEquals(0L, preview.deleteStagingAllBut { emptySet() })
+
+        assertEquals("a.mp4a.mp4".length.toLong(), library.sizeOfStagingAllBut { emptySet() })
+    }
+
     @Test
     fun `the last task takes the empty folders along`() {
         for (hidden in listOf(false, true)) {

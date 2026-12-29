@@ -227,7 +227,18 @@ class DownloadSettingsTest {
             folders.images,
         )
         assertEquals(usualFolder, downloads.commandFolder())
+        assertEquals(File(usualFolder, ".tmp-debug"), folders.temporary)
         assertNull(folders.sdCard)
+    }
+
+    // At the start, each of them deletes the files that belong to none of its own downloads.
+    @Test
+    fun `apps next to each other do not share the folder for unfinished files`() {
+        val id = "app.brokoli5191.selkie"
+
+        assertEquals(".tmp", DownloadSettings.unfinishedFolder(id))
+        assertEquals(".tmp-preview", DownloadSettings.unfinishedFolder("$id.preview"))
+        assertEquals(".tmp-preview-debug", DownloadSettings.unfinishedFolder("$id.preview.debug"))
     }
 
     @Test

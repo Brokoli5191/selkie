@@ -23,7 +23,10 @@ data class Folders(
     val images: File,
     /** For files that no gallery shall show. */
     val hidden: File,
-    /** Unfinished files, on the same volume as the folders above, so that moving takes no time. */
+    /**
+     * Unfinished files, on the same volume as the folders above, so that moving takes no time. In
+     * the folder for [hidden] files is another one with the same name.
+     */
     val temporary: File,
     /** A folder that was chosen with the file picker of the system. It replaces the first three. */
     val sdCard: Uri? = null,
@@ -72,8 +75,10 @@ class DeviceMediaLibrary(private val context: Context, private val folders: () -
     private fun sizeOf(folder: File): Long = folder.walk().filter(File::isFile).sumOf(File::length)
 
     // yt-dlp never lets a name begin with a dot, so no playlist can have this folder as its own.
-    private fun stagingFolder(hidden: Boolean): File =
-        if (hidden) File(folders().hidden, ".tmp") else folders().temporary
+    private fun stagingFolder(hidden: Boolean): File {
+        val folders = folders()
+        return if (hidden) File(folders.hidden, folders.temporary.name) else folders.temporary
+    }
 
     override suspend fun publish(
         staging: Staging,

@@ -2,6 +2,7 @@ package app.brokoli5191.selkie.settings
 
 import android.os.Environment
 import androidx.core.net.toUri
+import app.brokoli5191.selkie.BuildConfig
 import app.brokoli5191.selkie.cookies.CookieStore
 import app.brokoli5191.selkie.download.ConnectionSettings
 import app.brokoli5191.selkie.download.Connections
@@ -95,7 +96,7 @@ class DownloadSettings(
             audio = folder(MediaType.Audio),
             images = folder(MediaType.Image),
             hidden = File(downloads, ".Selkie"),
-            temporary = File(downloads, "Selkie/.tmp"),
+            temporary = File(downloads, "Selkie/${unfinishedFolder(BuildConfig.APPLICATION_ID)}"),
             sdCard =
                 settings[Storage.SdCardFolder]
                     .takeIf { settings[Storage.UseSdCard] && it.isNotEmpty() }
@@ -113,6 +114,14 @@ class DownloadSettings(
     companion object {
         private val downloads: File
             get() = Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS)
+
+        /**
+         * The name of the folder for unfinished files. A preview can be installed next to Selkie,
+         * and at its start, each of them deletes in there what belongs to none of its own
+         * downloads.
+         */
+        internal fun unfinishedFolder(applicationId: String): String =
+            ".tmp" + applicationId.removePrefix("app.brokoli5191.selkie").replace('.', '-')
 
         fun folderSetting(type: MediaType): Setting<String> =
             when (type) {
