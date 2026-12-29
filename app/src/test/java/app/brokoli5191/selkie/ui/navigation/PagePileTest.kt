@@ -467,19 +467,23 @@ class PagePileTest {
     }
 
     @Test
-    fun `pages are still there after a restart`() {
+    fun `pages are still as somebody has left them after a restart`() {
         val tester = StateRestorationTester(compose)
         tester.setContent { Window() }
         open(Route.Network)
+        compose.onNodeWithText("0 taps on Network").performClick()
         open(Route.Cookies)
+        compose.onNodeWithText("0 taps on Cookies").performClick()
         compose.waitForIdle()
 
         tester.emulateSavedInstanceStateRestore()
 
         assertOnly("Cookies")
+        compose.onNodeWithText("1 taps on Cookies").assertIsDisplayed()
         back()
         compose.waitForIdle()
         assertOnly("Network")
+        compose.onNodeWithText("1 taps on Network").assertIsDisplayed()
         assertFalse("Network" in closed)
     }
 }

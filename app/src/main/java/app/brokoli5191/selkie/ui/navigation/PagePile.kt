@@ -74,7 +74,9 @@ internal fun <T : Any> PagePile(
     }
     Box(Modifier.fillMaxSize()) {
         state.visible.forEach { item ->
-            key(item) {
+            // What a page remembers is found again under this after a restart, and an item is new
+            // then.
+            key(item.key) {
                 DisposableEffect(item) {
                     item.isShown = true
                     onDispose { item.isShown = false }

@@ -21,7 +21,8 @@ import kotlinx.coroutines.launch
  * What lies on a [PagePile]. It can change its mind at any time: a page then turns around where it
  * is, with the speed that it has.
  *
- * @param key pages with the same key are the same one with other content
+ * @param key pages with the same key are the same one with other content. It has to have the same
+ *   hash code after a restart.
  */
 @Stable
 internal class PagePileState<T : Any>(private val key: (T) -> Any) {
