@@ -140,11 +140,15 @@ class Downloader(
     fun restart(id: String) = change(id) { if (it.state.isStopped) it.startedAgain() else it }
 
     /** The same for several. Those that were added first begin. */
-    fun restartAll(tasks: List<Task>) {
-        val ids = tasks.mapTo(mutableSetOf(), Task::id)
-        update { all ->
-            all.map { if (it.id in ids && it.state.isStopped) it.startedAgain() else it }
-        }
+    fun restartAll(tasks: List<Task>) = restartAll(tasks.mapTo(mutableSetOf(), Task::id))
+
+    fun restartAll(ids: Set<String>) = restartIf { it.id in ids }
+
+    /** The same for all that have ended together with the app. */
+    fun restartInterrupted() = restartIf { it.state.wasInterrupted }
+
+    private fun restartIf(isMeant: (Task) -> Boolean) = update { tasks ->
+        tasks.map { if (it.state.isStopped && isMeant(it)) it.startedAgain() else it }
     }
 
     /** The same for a task that was skipped because the archive knows it already. */

@@ -268,6 +268,20 @@ class DownloaderTest {
     }
 
     @Test
+    fun `what was interrupted can start again without the rest`() = runTest {
+        val interrupted = TaskState.Canceled(isInterrupted = true)
+        val stored =
+            listOf(task(1, interrupted), task(2, TaskState.Canceled()), task(3, interrupted))
+        val queue = TestQueue(this, FakeTaskStore(stored))
+        runCurrent()
+
+        queue.downloader.restartInterrupted()
+        runCurrent()
+
+        assertEquals(listOf("1", "3"), queue.runner.activeIds)
+    }
+
+    @Test
     fun `canceling does not hide why a task has failed`() = runTest {
         val queue = TestQueue(this)
         queue.enqueue(1)

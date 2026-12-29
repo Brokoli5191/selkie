@@ -20,7 +20,9 @@ class TaskActionReceiver : BroadcastReceiver(), KoinComponent {
             ACTION_USE_METERED_WIFI -> downloader.allowForAll(Consent.MeteredWifi)
             ACTION_RESUME -> {
                 notifications.hideInterrupted()
-                intent.getStringArrayExtra(TASK_IDS)?.forEach(downloader::restart)
+                val ids = intent.getStringArrayExtra(TASK_IDS)
+                if (ids == null) downloader.restartInterrupted()
+                else downloader.restartAll(ids.toSet())
             }
         }
         val taskId = intent.data?.schemeSpecificPart ?: return
@@ -47,7 +49,10 @@ class TaskActionReceiver : BroadcastReceiver(), KoinComponent {
         const val ACTION_RETRY = "app.brokoli5191.selkie.action.RETRY"
         const val ACTION_UPDATE = "app.brokoli5191.selkie.action.UPDATE"
 
-        /** Which downloads [ACTION_RESUME] is about. Others may have stopped long before. */
+        /**
+         * Which downloads [ACTION_RESUME] is about. Others may have stopped long before. If it is
+         * missing, there were too many, and then it is about all that were interrupted.
+         */
         const val TASK_IDS = "task_ids"
     }
 }

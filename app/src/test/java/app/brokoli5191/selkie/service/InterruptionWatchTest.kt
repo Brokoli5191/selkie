@@ -220,4 +220,17 @@ class InterruptionWatchTest {
         assertNull(message)
         assertNotNull(job)
     }
+
+    // Android would refuse an intent that names them all.
+    @Test
+    fun `the button goes on with thousands of downloads`() {
+        val many = List(1_500) { video("$it", otters.state) }
+        startApp(*many.toTypedArray())
+        notifications.showInterrupted(many, Interruption.Memory)
+
+        message!!.press(context)
+        queue.settle()
+
+        assertEquals(0, queue.downloader.tasks.value.count { it.state.isStopped })
+    }
 }

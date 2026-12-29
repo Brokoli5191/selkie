@@ -370,7 +370,10 @@ class DownloadNotifications(
 
     private fun resume(tasks: List<Task>) =
         broadcast(TaskActionReceiver.ACTION_RESUME) {
-            putExtra(TaskActionReceiver.TASK_IDS, tasks.map(Task::id).toTypedArray())
+            // Android refuses an intent that is larger than about a megabyte.
+            if (tasks.size <= MAX_NAMED) {
+                putExtra(TaskActionReceiver.TASK_IDS, tasks.map(Task::id).toTypedArray())
+            }
         }
 
     private fun retry(task: Task) = broadcast(TaskActionReceiver.ACTION_RETRY, task)
@@ -400,6 +403,7 @@ class DownloadNotifications(
         private const val MAX_RESULTS = 20
         private const val RUNNING = "running"
         private const val FINISHED = "finished"
+        private const val MAX_NAMED = 1_000
         private const val FAILED = "failed"
         private const val FLAGS = PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
 
