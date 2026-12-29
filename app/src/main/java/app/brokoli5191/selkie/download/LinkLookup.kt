@@ -139,17 +139,20 @@ internal fun PostLookup.mayKnowMore(url: String, error: TaskError): Boolean =
         ErrorCategory.NoVideoInPost,
         ErrorCategory.UnsupportedSite -> PhotoSites.hasPhotoPosts(url) || isPossible
 
-        // Some of the messages for a post without a video are not that clear. Nobody shall have to
-        // install something because of them.
+        // Some of the messages for a post without a video are not that clear, and a website that
+        // turns one program away may let the other one in. Nobody shall have to install something
+        // because of them.
         ErrorCategory.FormatUnavailable,
+        ErrorCategory.BrowserOnly,
         ErrorCategory.Unknown -> PhotoSites.hasPhotoPosts(url) && isPossible
 
         // Facebook has this for posts without a video, but only if somebody is signed in. It can
         // also mean that yt-dlp is too old for a video, and that is still the reason if gallery-dl
-        // finds nothing.
+        // finds nothing. On TikTok, that gets the videos in its own way.
         ErrorCategory.ExtractorBroken ->
-            mayFindPicturesBeside(url) &&
-                ("No video found" in error.message || error.isAboutAnotherPage(url))
+            isPossible && PhotoSites.isOnTikTok(url) ||
+                mayFindPicturesBeside(url) &&
+                    ("No video found" in error.message || error.isAboutAnotherPage(url))
 
         // The message is all that yt-dlp has said, and it has found the video.
         ErrorCategory.AlreadyInArchive -> false
@@ -192,6 +195,7 @@ private val TaskError.weight: Int
             ErrorCategory.UnsupportedSite -> 0
             ErrorCategory.NoVideoInPost -> 1
             ErrorCategory.FormatUnavailable,
+            ErrorCategory.BrowserOnly,
             ErrorCategory.Unknown -> 2
 
             else -> CERTAIN

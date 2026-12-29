@@ -68,11 +68,13 @@ object PhotoSites {
 
     fun isPin(url: String): Boolean = url.isOn(setOf("pin.it")) || PINTEREST.matches(url.host)
 
+    fun isOnTikTok(url: String): Boolean = url.isOn(setOf("tiktok.com", "tiktokv.com"))
+
     /**
      * On this website, somebody who sees only the music of a post has missed its pictures. A song
      * from elsewhere is just a song.
      */
-    fun hasPicturesWithMusic(url: String): Boolean = url.isOn(setOf("tiktok.com", "tiktokv.com"))
+    fun hasPicturesWithMusic(url: String): Boolean = isOnTikTok(url)
 
     /**
      * The address under which gallery-dl finds the post behind [url].

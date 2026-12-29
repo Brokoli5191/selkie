@@ -6,6 +6,8 @@
     <string name="problem_broken">The website has changed</string>
     <string name="problem_broken_msg">An update usually helps.</string>
     <string name="problem_broken_newest_msg">There is no update for this yet. Try again in a few days.</string>
+    <string name="problem_browser_only">This website only lets browsers in</string>
+    <string name="problem_browser_only_msg">Selkie cannot pass for a browser there.</string>
     <string name="problem_unavailable">Not available</string>
     <string name="problem_unavailable_msg">It is private, deleted or not online right now.</string>
     <string name="problem_geo">Blocked in your country</string>

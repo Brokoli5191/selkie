@@ -139,6 +139,7 @@ class JobRunner(
                     ErrorCategory.LoginRequired,
                     ErrorCategory.Unavailable,
                     ErrorCategory.ExtractorBroken,
+                    ErrorCategory.BrowserOnly,
                     ErrorCategory.Unknown -> true
 
                     // The post shows something from another website, which has its own rules.

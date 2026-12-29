@@ -290,6 +290,42 @@ class LinkLookupTest {
         assertTrue(galleryDl.calls.isEmpty())
     }
 
+    private val video = "https://www.tiktok.com/@mira/video/7240000000000000630"
+
+    /** TikTok only lets browsers in, and yt-dlp cannot pass for one on Android. */
+    private val turnedAway =
+        "WARNING: [TikTok] The extractor is attempting impersonation, but no impersonate target " +
+            "is available. If you encounter errors, then see  https://github.com/yt-dlp\n" +
+            "ERROR: [TikTok] 7240000000000000630: Unexpected response from webpage request; " +
+            "please report this issue on  https://github.com/yt-dlp/yt-dlp/issues?q= "
+
+    @Test
+    fun `gallery-dl gets a chance where TikTok turns yt-dlp away`() {
+        galleryDlFinds("mp4")
+
+        // Nobody knows how the next yt-dlp is going to say it.
+        for (answer in listOf(turnedAway, turnedAway.lines().last())) {
+            ytDlp = FakeYtDlp { _, _ -> ProcessOutput(1, stderr = answer) }
+            assertEquals(1, lookUp(video).pictures().count(MediaType.Video))
+        }
+    }
+
+    @Test
+    fun `if gallery-dl does not get in either, the clearer error is shown`() {
+        ytDlp = FakeYtDlp { _, _ -> ProcessOutput(1, stderr = turnedAway) }
+
+        assertEquals(ErrorCategory.BrowserOnly, lookUp(video).error().category)
+        galleryDlFails("[tiktok][error] HttpError: '403 Forbidden' for '$video'", 4)
+        assertEquals(ErrorCategory.BrowserOnly, lookUp(video).error().category)
+        galleryDlFails(
+            "[tiktok][error] $video: Failed to extract post (AuthorizationError: HTTP redirect " +
+                "to login page ('https://www.tiktok.com/login'))",
+        )
+        assertEquals(ErrorCategory.LoginRequired, lookUp(video).error().category)
+        galleryDlIsMissing()
+        assertEquals(ErrorCategory.BrowserOnly, lookUp(video).error().category)
+    }
+
     @Test
     fun `asks for the component only where there can be pictures`() {
         ytDlpFails("[twitter] 20: No video could be found in this tweet")

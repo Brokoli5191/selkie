@@ -299,6 +299,16 @@ class JobRunnerTest {
     }
 
     @Test
+    fun `gallery-dl gets a chance where TikTok turns yt-dlp away`() {
+        galleryDlHas("mp4")
+
+        for (category in listOf(ErrorCategory.BrowserOnly, ErrorCategory.ExtractorBroken)) {
+            media = { fails(category) }
+            assertEquals("$category", listOf("Garden [7].mp4"), run(task(tikTok)).names())
+        }
+    }
+
+    @Test
     fun `a link that nobody has looked at brings the pictures next to its video`() {
         mediaHasVideo()
         galleryDlHas("mp4", "jpg", "jpg")
@@ -325,6 +335,7 @@ class JobRunnerTest {
                 ErrorCategory.FormatUnavailable,
                 ErrorCategory.LoginRequired,
                 ErrorCategory.ExtractorBroken,
+                ErrorCategory.BrowserOnly,
                 ErrorCategory.Unknown,
                 // Something from another website is in the post.
                 ErrorCategory.UnsupportedSite,

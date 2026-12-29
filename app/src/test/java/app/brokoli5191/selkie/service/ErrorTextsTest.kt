@@ -37,6 +37,7 @@ class ErrorTextsTest {
             mapOf(
                 ErrorCategory.LoginRequired to Remedy.SignIn,
                 ErrorCategory.ExtractorBroken to Remedy.UpdateAndRetry,
+                ErrorCategory.BrowserOnly to null,
                 ErrorCategory.Unavailable to null,
                 ErrorCategory.GeoBlocked to null,
                 ErrorCategory.Drm to null,

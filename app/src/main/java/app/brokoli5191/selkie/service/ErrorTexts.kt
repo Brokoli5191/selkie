@@ -35,6 +35,7 @@ private fun ErrorCategory.title(step: TaskError.Step): Int =
     when (this) {
         ErrorCategory.LoginRequired -> R.string.problem_login
         ErrorCategory.ExtractorBroken -> R.string.problem_broken
+        ErrorCategory.BrowserOnly -> R.string.problem_browser_only
         ErrorCategory.Unavailable -> R.string.problem_unavailable
         ErrorCategory.GeoBlocked -> R.string.problem_geo
         ErrorCategory.Drm -> R.string.problem_drm
@@ -87,6 +88,7 @@ private fun TaskError.advice(isNewest: Boolean): Int? =
         ErrorCategory.ExtractorBroken ->
             if (isNewest) R.string.problem_broken_newest_msg else R.string.problem_broken_msg
 
+        ErrorCategory.BrowserOnly -> R.string.problem_browser_only_msg
         ErrorCategory.Unavailable -> R.string.problem_unavailable_msg
         ErrorCategory.GeoBlocked -> R.string.problem_geo_msg
         ErrorCategory.Drm -> R.string.problem_drm_msg

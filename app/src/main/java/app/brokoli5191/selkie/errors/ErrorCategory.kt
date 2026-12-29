@@ -11,6 +11,12 @@ enum class ErrorCategory {
     /** The program does not understand the website any more. A newer version usually does. */
     ExtractorBroken,
 
+    /**
+     * The website turns away everything that is not a browser. yt-dlp can pass for one, but not
+     * with the Python of this app.
+     */
+    BrowserOnly,
+
     /** Private, deleted, or not there yet. */
     Unavailable,
     GeoBlocked,

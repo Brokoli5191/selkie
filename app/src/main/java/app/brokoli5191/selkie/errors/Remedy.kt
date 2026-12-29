@@ -50,6 +50,7 @@ val ErrorCategory.remedy: Remedy?
             ErrorCategory.AlreadyInArchive,
             ErrorCategory.AlreadySaved -> Remedy.DownloadAnyway
             ErrorCategory.Unknown -> Remedy.ShowDetails
+            ErrorCategory.BrowserOnly,
             ErrorCategory.Unavailable,
             ErrorCategory.GeoBlocked,
             ErrorCategory.Drm,

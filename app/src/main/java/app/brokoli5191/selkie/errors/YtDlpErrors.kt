@@ -5,8 +5,9 @@ package app.brokoli5191.selkie.errors
  *
  * The rules come from the messages in yt-dlp's source and from real runs, and their order matters:
  * many messages contain words that belong to another category. Every rule looks at `ERROR:` blocks
- * only. Warnings decide in four places, see [formatMissing], [transferFailed], [noPlayerResponse]
- * and [mayBeOutdated]. If two explanations are possible, the answer is [ErrorCategory.Unknown].
+ * only. Warnings decide in a few places, see [formatMissing], [transferFailed], [noPlayerResponse],
+ * [Log.wantsBrowser] and [mayBeOutdated]. If two explanations are possible, the answer is
+ * [ErrorCategory.Unknown].
  *
  * Android compiles regular expressions with ICU, which is stricter than the JVM: literal braces
  * have to be escaped, and a lookbehind needs a limited length.
@@ -78,7 +79,14 @@ object YtDlpErrors {
         val warnings: List<String>,
         val text: String,
         val stdout: String,
-    )
+    ) {
+        /**
+         * Whether yt-dlp wanted to pass for a browser, because the website may turn everything else
+         * away. It has tried it nevertheless, and often that goes well.
+         */
+        val wantsBrowser: Boolean
+            get() = warnings.any(NO_BROWSER::containsMatchIn)
+    }
 
     private val ANSI = Regex("\u001B\\[[0-9;]*[A-Za-z]")
 
@@ -146,6 +154,7 @@ object YtDlpErrors {
         if (IMAGE_POST_URL.containsMatchIn(e) || NO_VIDEO.containsMatchIn(e))
             return ErrorCategory.NoVideoInPost
         if (UNSUPPORTED.containsMatchIn(e)) return ErrorCategory.UnsupportedSite
+        if (NO_BROWSER.containsMatchIn(e)) return ErrorCategory.BrowserOnly
         // 6. Known texts whose cause is open.
         if (AMBIGUOUS.containsMatchIn(e)) return ErrorCategory.Unknown
         if (RATE_LIMIT.containsMatchIn(e) && !LOGIN_HINT.containsMatchIn(e))
@@ -163,6 +172,7 @@ object YtDlpErrors {
         // 8. Technical.
         if (FORMAT.containsMatchIn(e)) return formatMissing(log)
         if (NO_PLAYER_RESPONSE.containsMatchIn(e)) return noPlayerResponse(log)
+        if (log.wantsBrowser && TURNED_AWAY.containsMatchIn(e)) return ErrorCategory.BrowserOnly
         if (HTTP_ANY.containsMatchIn(e))
             return ErrorCategory.Unknown // 400, 401, 403, 404 on an API step, 451
         // "X said: ..." is a reason from the site that we do not know, even with "please report
@@ -238,6 +248,7 @@ object YtDlpErrors {
                 log.warnings.any {
                     FORMATS_LOST.containsMatchIn(it) || EXPECTS_403.containsMatchIn(it)
                 } -> ErrorCategory.ExtractorBroken
+            log.wantsBrowser && TURNED_AWAY.containsMatchIn(e) -> ErrorCategory.BrowserOnly
             else -> ErrorCategory.Unknown
         }
 
@@ -360,6 +371,21 @@ object YtDlpErrors {
             ": (?:Read-only file system|File name too long|File too large)\\.?$",
             RegexOption.MULTILINE,
         )
+    private val NO_BROWSER =
+        rx(
+            "but (?:no impersonate target is|none of these impersonate targets are) available",
+            "Cloudflare anti-bot challenge",
+            "blocked due to its TLS fingerprint",
+        )
+
+    // A website can also have a page for all others, in which yt-dlp does not find what it needs.
+    private val TURNED_AWAY =
+        rx(
+            "HTTP Error 403\\b",
+            "No video formats found",
+            "\\bUnable to extract\\b",
+            "Unexpected response from webpage",
+        )
     private val AMBIGUOUS =
         rx(
             "Playback on other websites has been disabled",
@@ -374,11 +400,7 @@ object YtDlpErrors {
             "protected by a password",
             "password[- ]protected",
             "Cannot download embed-only video",
-            "Cloudflare anti-bot challenge",
-            "blocked due to its TLS fingerprint",
             "has been blocked by (?:Websense|Indian censorship|decision of)",
-            "Install a required impersonation",
-            "The extractor is attempting impersonation",
             "Unable to log ?in\\b",
             "Login failed",
             "bad username or password",
