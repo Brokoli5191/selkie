@@ -1,0 +1,4 @@
+# Android compiles these ahead of time instead of while somebody looks at them, so the first pages
+# and lists are as smooth as later ones. The libraries bring lists of their own.
+HSPLapp/brokoli5191/selkie/**->**(**)**
+Lapp/brokoli5191/selkie/**;
