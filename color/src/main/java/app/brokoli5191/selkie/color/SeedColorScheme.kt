@@ -139,6 +139,12 @@ fun ColorScheme.withContrast(level: Float, isDark: Boolean): ColorScheme {
     )
 }
 
+/** The same color, but as light as [tone] says, from 0 for black to 100 for white. */
+fun Color.withTone(tone: Int): Color {
+    val hct = Hct.fromInt(toArgb())
+    return Color(Hct.from(hct.hue, hct.chroma, tone.toDouble()).toInt())
+}
+
 /** Black behind everything, for screens that turn such pixels off. */
 fun ColorScheme.withPureBlack(): ColorScheme =
     copy(

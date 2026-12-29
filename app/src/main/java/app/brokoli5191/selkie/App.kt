@@ -22,6 +22,7 @@ import app.brokoli5191.selkie.update.AppUpdates
 import coil3.ImageLoader
 import coil3.PlatformContext
 import coil3.SingletonImageLoader
+import coil3.request.crossfade
 import com.google.android.material.color.DynamicColors
 import com.tencent.mmkv.MMKV
 import java.io.File
@@ -53,7 +54,7 @@ class App : Application(), SingletonImageLoader.Factory {
 
     /** For all pictures on the screen. */
     override fun newImageLoader(context: PlatformContext): ImageLoader =
-        ImageLoader.Builder(context).components { addDownloadPictures() }.build()
+        ImageLoader.Builder(context).components { addDownloadPictures() }.crossfade(true).build()
 
     /** Work that takes a moment and that no screen has to wait for. */
     private suspend fun prepare(koin: Koin) {
