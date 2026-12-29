@@ -17,8 +17,6 @@ import app.brokoli5191.selkie.download.TaskState
 import app.brokoli5191.selkie.errors.Remedy
 import app.brokoli5191.selkie.settings.inChosenLanguage
 import app.brokoli5191.selkie.storage.SavedFiles
-import java.text.NumberFormat
-import kotlin.math.roundToInt
 
 /**
  * What Selkie shows in the notification area: one notification for everything that is going on, and
@@ -81,9 +79,9 @@ class DownloadNotifications(
                 // Android 16 and later can show this in the status bar and on the lock screen.
                 .setRequestPromotedOngoing(running.isNotEmpty())
         if (running.isNotEmpty()) {
-            builder.setProgress(100, fraction.toPercent(), fraction == null)
+            builder.setProgress(100, (fraction ?: 0f).toPercent(), fraction == null)
             val recorded = running.singleOrNull()?.let { progress[it.id]?.secondsRecorded }
-            (recorded?.toLengthText() ?: fraction?.let(texts.percentFormat::format))?.let(
+            (recorded?.toLengthText() ?: fraction?.toPercentText(texts))?.let(
                 builder::setShortCriticalText,
             )
         }
@@ -153,7 +151,7 @@ class DownloadNotifications(
             listOfNotNull(
                 progress?.secondsRecorded?.toLengthText(),
                 progress?.bytesRecorded?.toSizeText(texts),
-                progress?.fraction?.let(texts.percentFormat::format),
+                progress?.fraction?.toPercentText(texts),
                 progress?.bytesPerSecond?.let {
                     texts.getString(R.string.speed, it.toSizeText(texts))
                 },
@@ -310,11 +308,6 @@ class DownloadNotifications(
         private const val FINISHED = "finished"
         private const val FAILED = "failed"
         private const val FLAGS = PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
-
-        private val Context.percentFormat: NumberFormat
-            get() = NumberFormat.getPercentInstance(resources.configuration.locales[0])
-
-        private fun Float?.toPercent(): Int = ((this ?: 0f) * 100).roundToInt()
 
         /** Null if nobody knows anything. Tasks that do not know it yet are at the beginning. */
         private fun List<Task>.averageOf(fraction: (Task) -> Float?): Float? {

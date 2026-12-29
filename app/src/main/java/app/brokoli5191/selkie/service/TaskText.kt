@@ -14,6 +14,7 @@ import app.brokoli5191.selkie.download.TaskState
 import app.brokoli5191.selkie.engine.Tool
 import app.brokoli5191.selkie.errors.Remedy
 import app.brokoli5191.selkie.links.forDisplay
+import java.text.NumberFormat
 
 /** The best name for a task that is known so far. */
 val Task.title: String
@@ -101,6 +102,17 @@ fun List<String>.joined(separator: String, isMirrored: Boolean): String =
 
 private const val ISOLATE = '\u2068'
 private const val END_OF_ISOLATE = '\u2069'
+
+/** For example "40 %". */
+fun Float.toPercentText(context: Context): String =
+    NumberFormat.getPercentInstance(context.resources.configuration.locales[0])
+        .format(toPercent() / 100.0)
+
+/** In whole percents. There are a hundred of them only when nothing is missing any more. */
+fun Float.toPercent(): Int = (this * 100 + ALMOST_NOTHING).toInt().coerceIn(0, 100)
+
+/** What some fractions are too small by, for example that of 53 percent. */
+private const val ALMOST_NOTHING = 0.001f
 
 /** The length of a video as players write it, for example "1:12:40". */
 fun Int.toLengthText(): String = DateUtils.formatElapsedTime(toLong()).removePrefix("0")

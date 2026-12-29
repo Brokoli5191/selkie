@@ -9,6 +9,7 @@ import app.brokoli5191.selkie.download.MediaStream
 import app.brokoli5191.selkie.download.Task
 import app.brokoli5191.selkie.download.TaskState
 import app.brokoli5191.selkie.media.MediaType
+import app.brokoli5191.selkie.service.toPercent
 import app.brokoli5191.selkie.ui.Samples
 import org.junit.Assert.assertEquals
 import org.junit.Test
@@ -77,8 +78,17 @@ class TextsTest {
     @Test
     fun `no more than everything can be done`() {
         assertSays("40%", "40 %") { percentText(0.4f) }
+        // Something is still missing.
+        assertSays("99%", "99 %") { percentText(0.9999f) }
         // The size at the beginning is often only an estimate.
         assertSays("100%", "100 %") { percentText(1.02f) }
+    }
+
+    @Test
+    fun `no percent gets lost on the way`() {
+        val percents = (0..100).toList()
+
+        assertEquals(percents, percents.map { (it / 100f).toPercent() })
     }
 
     @Test

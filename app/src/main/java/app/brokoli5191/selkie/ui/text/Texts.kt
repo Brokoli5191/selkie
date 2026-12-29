@@ -27,7 +27,7 @@ import app.brokoli5191.selkie.service.message
 import app.brokoli5191.selkie.service.toLengthText
 import app.brokoli5191.selkie.service.toSizeText
 import app.brokoli5191.selkie.service.updateText
-import java.text.NumberFormat
+import app.brokoli5191.selkie.service.toPercentText
 import java.util.Locale
 
 /** The language that the app speaks, which can be another one than that of the phone. */
@@ -68,8 +68,7 @@ fun TaskError.advice(isNewest: Boolean): String? = advice(isNewest, LocalContext
 /** For example "40 %". */
 @Composable
 @ReadOnlyComposable
-fun percentText(fraction: Float): String =
-    NumberFormat.getPercentInstance(locale).format(fraction.coerceIn(0f, 1f))
+fun percentText(fraction: Float): String = fraction.toPercentText(LocalContext.current)
 
 /** For example "84 MB". */
 @Composable
