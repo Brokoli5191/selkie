@@ -3,10 +3,9 @@ package app.brokoli5191.selkie.ui
 import androidx.compose.runtime.Composable
 import app.brokoli5191.selkie.ui.theme.SelkieTheme
 import app.brokoli5191.selkie.ui.theme.selkieColors
-import org.junit.Before
+import org.junit.Rule
 import org.junit.runner.RunWith
 import org.robolectric.ParameterizedRobolectricTestRunner
-import org.robolectric.RuntimeEnvironment
 
 /** How a screen is photographed. */
 enum class Look(val isDark: Boolean = false, val fontScale: Float = 1f) {
@@ -18,7 +17,7 @@ enum class Look(val isDark: Boolean = false, val fontScale: Float = 1f) {
 /** Takes a picture of a screen in every [Look]. */
 @RunWith(ParameterizedRobolectricTestRunner::class)
 abstract class ScreenshotTest(protected val look: Look) : PictureTest() {
-    @Before fun setFontSize() = RuntimeEnvironment.setFontScale(look.fontScale)
+    @get:Rule(order = -2) val letterSize = LetterSize(look.fontScale)
 
     /** Shows [content] in the colors of Selkie and takes a picture of it. */
     protected fun photograph(name: String, content: @Composable () -> Unit) {

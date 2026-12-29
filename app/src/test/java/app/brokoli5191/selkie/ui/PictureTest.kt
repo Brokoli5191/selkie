@@ -61,6 +61,14 @@ class PhoneLanguage(private val qualifiers: String) : ExternalResource() {
     override fun before() = RuntimeEnvironment.setQualifiers(qualifiers)
 }
 
+/**
+ * Has to be there before the activity starts as well. Otherwise Robolectric starts the activity
+ * anew and tidies up the whole memory for every single picture.
+ */
+class LetterSize(private val scale: Float) : ExternalResource() {
+    override fun before() = RuntimeEnvironment.setFontScale(scale)
+}
+
 /** Robolectric has no bars at the top and at the bottom, so nothing would show what hides there. */
 private fun View.showSystemBars() {
     fun px(dp: Int) = (dp * resources.displayMetrics.density).toInt()
