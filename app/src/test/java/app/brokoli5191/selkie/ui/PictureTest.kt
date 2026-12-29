@@ -7,7 +7,9 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.test.isRoot
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
+import androidx.compose.ui.test.printToString
 import coil3.SingletonImageLoader
 import coil3.annotation.DelicateCoilApi
 import com.github.takahirom.roborazzi.ExperimentalRoborazziApi
@@ -45,14 +47,24 @@ abstract class PictureTest {
      */
     @OptIn(ExperimentalRoborazziApi::class)
     protected fun takePicture(path: String, scale: Double = 2.0 / 3) {
+        val options =
+            RoborazziOptions(recordOptions = RoborazziOptions.RecordOptions(resizeScale = scale))
         compose.waitForIdle()
-        captureScreenRoboImage(
-            filePath = path,
-            roborazziOptions =
-                RoborazziOptions(
-                    recordOptions = RoborazziOptions.RecordOptions(resizeScale = scale),
-                ),
-        )
+        val time = compose.mainClock.currentTime
+        try {
+            captureScreenRoboImage(filePath = path, roborazziOptions = options)
+        } catch (different: AssertionError) {
+            println("$path was taken after $time ms. This is what it should show:")
+            println(compose.onAllNodes(isRoot()).printToString())
+            // If this one is right, the page was not ready for the first one.
+            runCatching {
+                captureScreenRoboImage(
+                    filePath = path.replace(".png", ".again.png"),
+                    roborazziOptions = options,
+                )
+            }
+            throw different
+        }
     }
 }
 

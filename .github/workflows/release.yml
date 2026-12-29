@@ -101,6 +101,7 @@ jobs:
           path: |
             app/build/reports
             app/build/outputs/roborazzi
+            app/build/test-results/testGenericDebugUnitTest/*.xml
           retention-days: 7
 
       - name: Decode the keystore outside of the checkout
