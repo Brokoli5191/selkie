@@ -81,6 +81,7 @@ internal fun FormatLabels.ofSuggestion(
  *
  * @param label null if that is not known yet. Then the row says what the settings ask for.
  * @param canBeLeft whether there is anything else to choose
+ * @param shortage says that there is not enough room for it
  */
 internal fun LazyListScope.suggestion(
     label: FormatLabel?,
@@ -88,6 +89,7 @@ internal fun LazyListScope.suggestion(
     settings: Settings,
     isChosen: Boolean,
     canBeLeft: Boolean,
+    shortage: String?,
     onChoose: () -> Unit,
 ) {
     groupHeading(R.string.suggested)
@@ -99,7 +101,13 @@ internal fun LazyListScope.suggestion(
                     else videoFormatText(settings)
             val details = label?.details ?: stringResource(R.string.format_picked_later)
             if (canBeLeft) {
-                ChoiceRow(quality, isChosen, onChoose, text = details.ifEmpty { null })
+                ChoiceRow(
+                    title = quality,
+                    selected = isChosen,
+                    onClick = onChoose,
+                    text = details.ifEmpty { null },
+                    warning = shortage,
+                )
             } else if (details.isEmpty()) {
                 PlainRow { Text(quality) }
             } else {
@@ -115,6 +123,7 @@ internal fun LazyListScope.suggestion(
  * @param hint what a choice in this group means
  * @param isPicked whether somebody has picked [chosen] by hand. Otherwise only the suggestion above
  *   is ticked.
+ * @param shortage says that there is not enough room for what is chosen
  * @param isOpen whether all of them are in view and not only the best ones
  * @param onLeaveOut chooses none of them, or is null if that is not possible
  */
@@ -123,6 +132,7 @@ internal fun LazyListScope.formatGroup(
     @StringRes hint: Int?,
     chosen: Combination?,
     isPicked: Boolean,
+    shortage: String?,
     isOpen: Boolean,
     onOpen: () -> Unit,
     onChoose: (FormatOption) -> Unit,
@@ -138,6 +148,8 @@ internal fun LazyListScope.formatGroup(
                 option = option,
                 label = group.labels.getValue(option.id),
                 isChosen = isPicked && chosen != null && option in chosen,
+                // It is about all of them, but the sound of a video is not what makes it large.
+                shortage = shortage.takeIf { isPicked && option == chosen?.formats?.firstOrNull() },
                 canBeOneOfMany =
                     option.parts == FormatParts.SoundOnly && chosen?.takesSeveralSounds == true,
                 onChoose = { onChoose(option) },
@@ -171,6 +183,7 @@ private fun RowPlace.FormatRow(
     option: FormatOption,
     label: FormatLabel,
     isChosen: Boolean,
+    shortage: String?,
     canBeOneOfMany: Boolean,
     onChoose: () -> Unit,
     onShareAddress: (String) -> Unit,
@@ -193,6 +206,7 @@ private fun RowPlace.FormatRow(
             selected = isChosen,
             onClick = onChoose,
             text = details,
+            warning = shortage,
             onLongClick = share,
             longClickLabel = shareLabel,
         )

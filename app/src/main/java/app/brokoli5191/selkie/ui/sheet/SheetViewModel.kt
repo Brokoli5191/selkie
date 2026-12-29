@@ -10,12 +10,14 @@ import app.brokoli5191.selkie.download.DownloadPreferences
 import app.brokoli5191.selkie.download.Downloader
 import app.brokoli5191.selkie.download.FormatChoice
 import app.brokoli5191.selkie.download.LinkLookup
+import app.brokoli5191.selkie.download.Shortage
 import app.brokoli5191.selkie.download.Task
 import app.brokoli5191.selkie.download.TaskError
 import app.brokoli5191.selkie.download.TaskState
 import app.brokoli5191.selkie.download.ToolRepair
 import app.brokoli5191.selkie.download.choosesLike
 import app.brokoli5191.selkie.download.obstacle
+import app.brokoli5191.selkie.download.shortage
 import app.brokoli5191.selkie.download.toTask
 import app.brokoli5191.selkie.download.toTasks
 import app.brokoli5191.selkie.engine.Tool
@@ -36,6 +38,7 @@ import app.brokoli5191.selkie.settings.Formats
 import app.brokoli5191.selkie.settings.Memory
 import app.brokoli5191.selkie.settings.Settings
 import app.brokoli5191.selkie.settings.StartType
+import app.brokoli5191.selkie.storage.FreeSpace
 import app.brokoli5191.selkie.ui.sheet.SheetState.Step
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
@@ -68,6 +71,7 @@ class SheetViewModel(
     networks: Flow<NetworkState>,
     /** Whether answers take longer because the programs have to be unpacked first. */
     val isSettingUp: Flow<Boolean> = flowOf(false),
+    private val measureSpace: suspend () -> FreeSpace = { FreeSpace.Unknown },
 ) : ViewModel() {
     private val mutableState = MutableStateFlow(SheetState())
     val state: StateFlow<SheetState> = mutableState.asStateFlow()
@@ -82,6 +86,10 @@ class SheetViewModel(
                 network.obstacle(allowed || state.allowsMobileData, state.allowsMeteredWifi)
             }
             .distinctUntilChanged()
+
+    private val mutableFreeSpace = MutableStateFlow(FreeSpace.Unknown)
+    /** As of the last time when somebody has come to this sheet. */
+    val freeSpace: StateFlow<FreeSpace> = mutableFreeSpace.asStateFlow()
 
     /** A download that Android asks about first. It has to be here after a rotation. */
     internal val waitingForStorage = Waiting()
@@ -454,6 +462,33 @@ class SheetViewModel(
     private fun preferences(kind: DownloadKind) =
         downloadSettings.preferences(kind.type ?: MediaType.Video)
 
+    fun lookForSpace() {
+        if (!isOver) viewModelScope.launch { mutableFreeSpace.value = measureSpace() }
+    }
+
+    /**
+     * Whether there is too little room for what is chosen on the sheet. Nobody knows that before
+     * the website has answered, and for playlists it does not say how large the videos are.
+     */
+    fun shortageOf(state: SheetState, free: FreeSpace): Shortage? {
+        val link = state.links.firstOrNull()
+        if (link == null || state.kind == Command) return null
+        val preferences = preferences(state.kind)
+        val tasks =
+            when (val answer = state.answer) {
+                is Answer.Media ->
+                    listOf(answer.info.toTask(link, preferences, answer.lookedUpFor, emptyList()))
+
+                is Answer.Images -> answer.toTasks(link, preferences)
+                else -> return null
+            }
+        return tasks.shortage(free)
+    }
+
+    /** The same for what is picked on the page with the formats. */
+    fun shortageOf(state: SheetState, choice: FormatChoice, free: FreeSpace): Shortage? =
+        state.taskFor(choice)?.let(::listOf)?.shortage(free)
+
     private fun stopAsking() {
         question?.cancel()
         playlistQuestion?.cancel()
@@ -584,14 +619,16 @@ class SheetViewModel(
     }
 
     /** Downloads what was picked on the page with the formats. */
-    fun download(choice: FormatChoice) {
-        val answer = state.value.answer as? Answer.Media ?: return
+    fun download(choice: FormatChoice) = finish(listOfNotNull(state.value.taskFor(choice)))
+
+    private fun SheetState.taskFor(choice: FormatChoice): Task? {
+        val answer = answer as? Answer.Media ?: return null
         val preferences =
             downloadSettings.preferences(
-                type = state.value.kind.type ?: MediaType.Video,
+                type = kind.type ?: MediaType.Video,
                 withSubtitles = choice.hasSubtitles,
             )
-        finish(listOf(answer.info.toTask(preferences.againIf(state.value.hasCopy), choice)))
+        return answer.info.toTask(preferences.againIf(hasCopy), choice)
     }
 
     /** @param positions the chosen videos of a playlist, counted from 1 */

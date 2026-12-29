@@ -130,6 +130,7 @@ abstract class QuickDownloadTest {
             history = history,
             repairOf = { queue.repair },
             networks = queue.network,
+            measureSpace = { queue.freeSpace },
         )
     }
 

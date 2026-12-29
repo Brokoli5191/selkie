@@ -351,6 +351,7 @@ fun appModule(context: Context, scope: CoroutineScope): Module = module {
             { get<ToolUpdates>(named(it)) },
             context.networkStates(),
             get<EngineSetup>().isSlow,
+            get<StorageSpace>()::free,
         )
     }
     viewModel { HistoryViewModel(get(), get(), get(), get()) }

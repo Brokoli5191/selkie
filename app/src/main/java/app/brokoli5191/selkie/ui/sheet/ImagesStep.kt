@@ -50,6 +50,7 @@ import androidx.compose.ui.semantics.paneTitle
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import app.brokoli5191.selkie.R
+import app.brokoli5191.selkie.download.Shortage
 import app.brokoli5191.selkie.download.TaskState
 import app.brokoli5191.selkie.gallery.Post
 import app.brokoli5191.selkie.gallery.PostPart
@@ -81,6 +82,7 @@ import coil3.request.ImageRequest
  * Shows everything that is in a post and asks what of it somebody wants.
  *
  * @param savedFile from an earlier download of the same
+ * @param shortage what there is not enough room for
  */
 @Composable
 internal fun ImagesStep(
@@ -92,6 +94,7 @@ internal fun ImagesStep(
     modifier: Modifier = Modifier,
     obstacle: TaskState.Reason? = null,
     canAskAgain: Boolean = false,
+    shortage: Shortage? = null,
 ) {
     var showsMore by rememberSaveable { mutableStateOf(false) }
     // It is not saved, because whoever turns the phone wants to stay where they are.
@@ -108,6 +111,7 @@ internal fun ImagesStep(
     val notices =
         @Composable {
             StartNotice(isStorageClosed, canAskAgain, obstacle, actions)
+            SpaceNotice(shortage, actions)
             SavedHint(savedFile, actions::open, Modifier.padding(bottom = 16.dp))
         }
     val title = answer.post.toMediaInfo().title

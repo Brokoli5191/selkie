@@ -10,6 +10,7 @@ import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTextReplacement
 import app.brokoli5191.selkie.R
 import app.brokoli5191.selkie.download.Resolution
+import app.brokoli5191.selkie.download.Shortage
 import app.brokoli5191.selkie.download.VideoInfo
 import app.brokoli5191.selkie.settings.DownloadKind
 import app.brokoli5191.selkie.settings.Formats
@@ -29,6 +30,7 @@ class FormatScreenshots(look: Look) : ScreenshotTest(look) {
         info: VideoInfo,
         kind: DownloadKind = DownloadKind.Video,
         willFit: Boolean = true,
+        shortage: Shortage? = null,
         act: () -> Unit = {},
     ) {
         show {
@@ -40,6 +42,7 @@ class FormatScreenshots(look: Look) : ScreenshotTest(look) {
                     onDownload = {},
                     onBack = {},
                     willFit = willFit,
+                    shortageOf = { shortage },
                 )
             }
         }
@@ -66,6 +69,18 @@ class FormatScreenshots(look: Look) : ScreenshotTest(look) {
     @Test
     fun videos() =
         page("videos", FormatSamples.video) { scrollTo(R.string.format_video_without_sound) }
+
+    @Test
+    fun fullPhone() =
+        page(
+            name = "fullPhone",
+            info = FormatSamples.video,
+            shortage = Shortage(needed = 380_000_000, free = 210_000_000),
+        ) {
+            scrollTo("format 399")
+            // Until then, it is only suggested.
+            press("AV1, mp4, 172\u00A0MB")
+        }
 
     @Test
     fun combination() =

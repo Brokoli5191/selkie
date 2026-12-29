@@ -50,4 +50,7 @@ interface SheetActions {
 
     /** Lets Android ask again about saving files, or shows its settings if it does not. */
     fun allowStorage()
+
+    /** Shows what takes up the space on the phone. */
+    fun openStorageSettings()
 }

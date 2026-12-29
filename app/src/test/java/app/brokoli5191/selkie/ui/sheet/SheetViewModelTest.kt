@@ -10,6 +10,7 @@ import app.brokoli5191.selkie.download.Consent
 import app.brokoli5191.selkie.download.DownloadPreferences
 import app.brokoli5191.selkie.download.FakeConnections
 import app.brokoli5191.selkie.download.FakeYtDlp
+import app.brokoli5191.selkie.download.Format
 import app.brokoli5191.selkie.download.FormatChoice
 import app.brokoli5191.selkie.download.HOTSPOT
 import app.brokoli5191.selkie.download.LinkLookup
@@ -19,6 +20,7 @@ import app.brokoli5191.selkie.download.MediaInfo
 import app.brokoli5191.selkie.download.MediaLookup
 import app.brokoli5191.selkie.download.OFFLINE
 import app.brokoli5191.selkie.download.Resolution
+import app.brokoli5191.selkie.download.Shortage
 import app.brokoli5191.selkie.download.Task
 import app.brokoli5191.selkie.download.TaskState
 import app.brokoli5191.selkie.download.TestQueue
@@ -45,6 +47,7 @@ import app.brokoli5191.selkie.settings.Formats
 import app.brokoli5191.selkie.settings.Memory
 import app.brokoli5191.selkie.settings.StartType
 import app.brokoli5191.selkie.settings.Subtitles
+import app.brokoli5191.selkie.storage.FreeSpace
 import app.brokoli5191.selkie.storage.SavedFiles
 import app.brokoli5191.selkie.ui.fakeSettings
 import app.brokoli5191.selkie.ui.sheet.SheetState.Step
@@ -112,6 +115,7 @@ class SheetViewModelTest {
         answer(if (postFiles.isEmpty()) "[]" else postJson(*postFiles.toTypedArray()))
         end()
     }
+    private var freeSpace = FreeSpace.Unknown
     private lateinit var queue: TestQueue
     private lateinit var history: History
     private lateinit var viewModel: SheetViewModel
@@ -170,6 +174,7 @@ class SheetViewModelTest {
             history = history,
             repairOf = queue::repairOf,
             networks = queue.networks,
+            measureSpace = { freeSpace },
         )
 
     private fun TestScope.open(vararg links: String) {
@@ -376,6 +381,71 @@ class SheetViewModelTest {
 
         settings[Connection.MobileData] = true
         assertNull(viewModel.obstacle.first())
+    }
+
+    /** Somebody comes to the sheet, or back to it. */
+    private fun TestScope.look(phone: Long): Shortage? {
+        freeSpace = FreeSpace(phone)
+        viewModel.lookForSpace()
+        runCurrent()
+        return viewModel.shortageOf(state, viewModel.freeSpace.value)
+    }
+
+    @Test
+    fun `says beforehand that there is not enough room`() = runSheetTest {
+        open(link)
+        assertNull("Nobody knows how large it is", look(phone = 0))
+
+        answer(foundVideo(formats = LARGE_VIDEO))
+        assertEquals(Shortage(needed = 6_000, free = 5_000), look(phone = 5_000))
+
+        assertNull("Somebody has made room", look(phone = 6_000))
+        assertEquals("That is no reason to ask the website again", 1, ytDlp.calls.size)
+    }
+
+    @Test
+    fun `whoever wants it anyway gets it`() = runSheetTest {
+        open(link)
+        answer(foundVideo(formats = LARGE_VIDEO))
+        look(phone = 0)
+
+        viewModel.download()
+
+        assertEquals(link, tasks.single().url)
+    }
+
+    @Test
+    fun `says nothing about room if nobody knows how much it takes`() =
+        runSheetTest(songs) {
+            open(link)
+            answer(foundVideo())
+            assertNull("The website does not say it", look(phone = 0))
+
+            answers[link] = CompletableDeferred(foundPlaylist())
+            open(link)
+            assertTrue(state.answer is Answer.Playlist)
+            assertNull(look(phone = 0))
+
+            open(otherLink)
+            answer(foundVideo(formats = LARGE_VIDEO), otherLink)
+            settings[Behavior.Commands] = true
+            viewModel.choose(DownloadKind.Command)
+            runCurrent()
+            assertNull("A command does whatever it wants", look(phone = 0))
+        }
+
+    @Test
+    fun `every format has its own size`() = runSheetTest {
+        open(link)
+        answer(foundVideo(formats = "$LARGE_VIDEO, $VIDEO"))
+        look(phone = 5_000)
+        val formats = (state.answer as Answer.Media).info.formats.orEmpty()
+
+        fun shortageOf(format: Format) =
+            viewModel.shortageOf(state, FormatChoice(listOf(format)), viewModel.freeSpace.value)
+        assertEquals(Shortage(6_000, 5_000), shortageOf(formats.first()))
+        assertNull(shortageOf(formats.first().copy(fileSize = 2_000.0)))
+        assertNull(shortageOf(formats.last()))
     }
 
     @Test
@@ -2007,6 +2077,9 @@ class SheetViewModelTest {
         const val VIDEO =
             """{"format_id": "18", "ext": "mp4", "vcodec": "avc1", "acodec": "mp4a", "width": 640,
                 "height": 360}"""
+        const val LARGE_VIDEO =
+            """{"format_id": "22", "ext": "mp4", "vcodec": "avc1", "acodec": "mp4a",
+                "filesize": 3000}"""
         const val SOUND =
             """{"format_id": "140", "ext": "m4a", "vcodec": "none", "acodec": "mp4a"}"""
     }

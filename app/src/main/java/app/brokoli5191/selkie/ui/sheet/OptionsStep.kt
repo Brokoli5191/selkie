@@ -25,6 +25,7 @@ import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import app.brokoli5191.selkie.R
 import app.brokoli5191.selkie.database.objects.CommandTemplate
+import app.brokoli5191.selkie.download.Shortage
 import app.brokoli5191.selkie.download.TaskState
 import app.brokoli5191.selkie.download.toMediaInfo
 import app.brokoli5191.selkie.media.MediaType
@@ -57,6 +58,7 @@ import app.brokoli5191.selkie.ui.format.length
 import app.brokoli5191.selkie.ui.text.addImagesText
 import app.brokoli5191.selkie.ui.text.announcement
 import app.brokoli5191.selkie.ui.text.audioFormatText
+import app.brokoli5191.selkie.ui.text.text
 import app.brokoli5191.selkie.ui.text.videoFormatText
 import app.brokoli5191.selkie.ui.theme.curves
 import kotlin.time.Duration.Companion.seconds
@@ -70,6 +72,7 @@ import kotlinx.coroutines.withTimeoutOrNull
  * @param obstacle what the downloads are going to wait for, or null if they can begin
  * @param isSettingUp whether the answer takes longer because of the first start
  * @param canAskAgain whether Android asks once more about saving files
+ * @param shortage what there is not enough room for
  */
 @Composable
 internal fun OptionsStep(
@@ -83,6 +86,7 @@ internal fun OptionsStep(
     obstacle: TaskState.Reason? = null,
     isSettingUp: Boolean = false,
     canAskAgain: Boolean = false,
+    shortage: Shortage? = null,
 ) {
     var showsMore by rememberSaveable { mutableStateOf(false) }
     // It is not saved, because whoever turns the phone wants to stay where they are.
@@ -119,7 +123,10 @@ internal fun OptionsStep(
         },
         modifier = modifier,
         scroll = scroll,
-        notices = { StartNotice(isStorageClosed, canAskAgain, obstacle, actions) },
+        notices = {
+            StartNotice(isStorageClosed, canAskAgain, obstacle, actions)
+            SpaceNotice(shortage, actions)
+        },
     ) {
         val motion = curves
         val height = heightMotion<IntSize>()
@@ -217,6 +224,23 @@ internal fun StartNotice(
             modifier = Modifier.padding(bottom = 16.dp),
             quietAction = reason.consent?.let { stringResource(it.label) },
             onQuietAction = { reason.consent?.let(actions::allow) },
+        )
+    }
+}
+
+/**
+ * What there is not enough room for. Nobody has to stop because of it: the size is only an
+ * estimate, somebody can still make room, and there may be a smaller quality right next to it.
+ */
+@Composable
+internal fun SpaceNotice(shortage: Shortage?, actions: SheetActions) {
+    Arrival(shortage) {
+        Notice(
+            text = it.text(),
+            icon = R.drawable.ic_hard_drive,
+            modifier = Modifier.padding(bottom = 16.dp),
+            quietAction = stringResource(R.string.free_up_space),
+            onQuietAction = actions::openStorageSettings,
         )
     }
 }

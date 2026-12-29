@@ -12,6 +12,7 @@ import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import app.brokoli5191.selkie.R
 import app.brokoli5191.selkie.download.FormatChoice
+import app.brokoli5191.selkie.download.Shortage
 import app.brokoli5191.selkie.download.VideoInfo
 import app.brokoli5191.selkie.settings.DownloadKind
 import app.brokoli5191.selkie.settings.Settings
@@ -21,12 +22,14 @@ import app.brokoli5191.selkie.ui.component.Screen
 import app.brokoli5191.selkie.ui.component.animatedItem
 import app.brokoli5191.selkie.ui.component.rememberOtherApps
 import app.brokoli5191.selkie.ui.text.sizeText
+import app.brokoli5191.selkie.ui.text.text
 
 /**
  * All formats of a video, to pick some by hand.
  *
  * @param kind what was chosen on the sheet before
  * @param willFit whether the formats that yt-dlp has suggested are those it is going to take
+ * @param shortageOf what there is not enough room for
  */
 @Composable
 fun FormatScreen(
@@ -36,6 +39,7 @@ fun FormatScreen(
     onDownload: (FormatChoice) -> Unit,
     onBack: () -> Unit,
     willFit: Boolean = true,
+    shortageOf: (FormatChoice) -> Shortage? = { null },
 ) {
     val offer = remember(info, kind, willFit) { OfferedFormats(info, kind, willFit) }
     val labels = rememberFormatLabels()
@@ -57,6 +61,7 @@ fun FormatScreen(
     val snackbars = remember { SnackbarHostState() }
     val apps = rememberOtherApps(snackbars)
     val chosen = draft.chosenFrom(offer)
+    val shortage = shortageOf(draft.toChoice(info, offer, subtitles.all))?.text()
 
     Screen(
         title = stringResource(R.string.format_selection),
@@ -98,6 +103,7 @@ fun FormatScreen(
             settings = settings,
             isChosen = draft.formats == null,
             canBeLeft = offer.hasChoice,
+            shortage = shortage.takeIf { draft.formats == null },
             onChoose = { draft = draft.copy(formats = null) },
         )
         groups.forEach { group ->
@@ -106,6 +112,7 @@ fun FormatScreen(
                 hint = offer.hintFor(group.parts, chosen),
                 chosen = chosen,
                 isPicked = draft.formats != null,
+                shortage = shortage,
                 isOpen = group.parts in openGroups,
                 onOpen = { openGroups += group.parts },
                 onChoose = { draft = draft.choose(it, offer) },

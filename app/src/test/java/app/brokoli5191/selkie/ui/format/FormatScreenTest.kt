@@ -6,6 +6,7 @@ import androidx.activity.ComponentActivity
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsSelected
@@ -28,6 +29,7 @@ import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTextReplacement
 import androidx.test.core.app.ApplicationProvider
 import app.brokoli5191.selkie.download.FormatChoice
+import app.brokoli5191.selkie.download.Shortage
 import app.brokoli5191.selkie.download.VideoClip
 import app.brokoli5191.selkie.download.VideoInfo
 import app.brokoli5191.selkie.settings.DownloadKind
@@ -58,10 +60,18 @@ class FormatScreenTest {
     private fun show(
         info: VideoInfo = FormatSamples.video,
         kind: DownloadKind = DownloadKind.Video,
+        shortageOf: (FormatChoice) -> Shortage? = { null },
     ) = restoration.setContent {
         SelkieTheme(settings) {
             DoubleTapsCountOnce {
-                FormatScreen(info, kind, settings, onDownload = { choices += it }, onBack = {})
+                FormatScreen(
+                    info = info,
+                    kind = kind,
+                    settings = settings,
+                    onDownload = { choices += it },
+                    onBack = {},
+                    shortageOf = shortageOf,
+                )
             }
         }
     }
@@ -102,6 +112,37 @@ class FormatScreenTest {
         show()
 
         assertEquals(FormatChoice(FormatSamples.video.suggestedFormats), download())
+    }
+
+    @Test
+    fun `only a format that does not fit says so`() {
+        val large = setOf("399", "299")
+        show { choice ->
+            Shortage(needed = 380_000_000, free = 210_000_000).takeIf {
+                choice.formats.any { it.formatId in large }
+            }
+        }
+        val warning = hasText("This needs about 380\u00A0MB", substring = true)
+        compose.onNode(isSelected() and warning).assertExists()
+
+        // It is not only the suggestion.
+        choose("format 299", "1080p60", "H.264")
+        compose.onNode(isSelected() and warning).assertExists()
+        // Its sound is chosen as well, but that is not what is so large.
+        compose.onAllNodes(warning).assertCountEquals(1)
+
+        choose("format 298", "720p60", "H.264")
+        compose.onNode(warning).assertDoesNotExist()
+        assertEquals(listOf("298", "140"), download().ids())
+    }
+
+    private fun choose(key: String, quality: String, codec: String) {
+        compose.onNode(hasScrollToKeyAction()).performScrollToKey(key)
+        compose
+            .onAllNodesWithText(quality)
+            .filterToOne(hasText(codec, substring = true))
+            .performSemanticsAction(SemanticsActions.OnClick)
+        compose.waitForIdle()
     }
 
     @Test

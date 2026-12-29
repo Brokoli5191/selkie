@@ -33,6 +33,7 @@ import androidx.core.content.FileProvider
 import androidx.lifecycle.Lifecycle
 import app.brokoli5191.selkie.download.Consent
 import app.brokoli5191.selkie.download.DownloadPreferences
+import app.brokoli5191.selkie.download.Shortage
 import app.brokoli5191.selkie.download.TaskState
 import app.brokoli5191.selkie.download.VideoInfo
 import app.brokoli5191.selkie.errors.ErrorCategory
@@ -76,6 +77,7 @@ class SheetTest {
     private var downloads = 0
     private var obstacle by mutableStateOf<TaskState.Reason?>(null)
     private val settings = fakeSettings()
+    private var shortage by mutableStateOf<Shortage?>(null)
 
     private val actions =
         object : SheetActions by nobody() {
@@ -99,6 +101,10 @@ class SheetTest {
                 if (consent == obstacle?.consent) obstacle = null
             }
 
+            override fun openStorageSettings() {
+                shortage = null
+            }
+
             override fun download() {
                 downloads++
             }
@@ -118,6 +124,7 @@ class SheetTest {
                     isStorageClosed = false,
                     actions = actions,
                     obstacle = obstacle,
+                    shortage = shortage,
                 )
             }
         }
@@ -291,6 +298,25 @@ class SheetTest {
 
             press("Use it anyway")
             compose.onNodeWithText(text).assertDoesNotExist()
+        }
+    }
+
+    @Test
+    fun `what does not fit says so and can be downloaded anyway`() {
+        val image = PostPart(MediaType.Image, link, number = 1, position = 1, siblings = 1)
+        val post = Post("Example", "1", "Otters", "Zoo", link, listOf(image))
+        show(SheetState(Step.Options, listOf(link)))
+
+        for (answer in listOf(Answer.None, Answer.Images(post, setOf(image)))) {
+            state = state.copy(answer = answer)
+            shortage = Shortage(needed = 3_400_000_000, free = 1_200_000_000)
+            compose.waitForIdle()
+            val notice = compose.onNodeWithText("This needs about", substring = true)
+            notice.assertIsDisplayed()
+            compose.onNodeWithText("Download").assertIsEnabled()
+
+            press("Free up space")
+            notice.assertDoesNotExist()
         }
     }
 

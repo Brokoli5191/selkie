@@ -157,6 +157,7 @@ private fun switchColors(row: Color): SwitchColors {
 /**
  * One of several things of which only one can be chosen.
  *
+ * @param warning what somebody should know about this choice. It comes and goes below the [text].
  * @param longClickLabel what a screen reader says about [onLongClick]
  */
 @Composable
@@ -166,6 +167,7 @@ fun RowPlace.ChoiceRow(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     text: String? = null,
+    warning: String? = null,
     enabled: Boolean = true,
     onLongClick: (() -> Unit)? = null,
     longClickLabel: String? = null,
@@ -180,7 +182,15 @@ fun RowPlace.ChoiceRow(
             },
         enabled = enabled,
         leading = { RadioButton(selected, onClick = null, enabled = enabled) },
-        text = text?.let { { ChangingText(it) } },
+        text =
+            text?.let {
+                {
+                    Column {
+                        ChangingText(it)
+                        Unfolding(warning) { DividingText(it, Modifier.announced(isOn = true)) }
+                    }
+                }
+            },
         onLongClick = onLongClick,
         longClickLabel = longClickLabel,
     ) {

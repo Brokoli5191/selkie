@@ -15,6 +15,7 @@ import app.brokoli5191.selkie.download.DownloadPreferences
 import app.brokoli5191.selkie.download.Format
 import app.brokoli5191.selkie.download.PlaylistEntry
 import app.brokoli5191.selkie.download.PlaylistResult
+import app.brokoli5191.selkie.download.Shortage
 import app.brokoli5191.selkie.download.TaskError
 import app.brokoli5191.selkie.download.TaskState
 import app.brokoli5191.selkie.download.VideoInfo
@@ -82,6 +83,7 @@ class SheetScreenshots(look: Look) : ScreenshotTest(look) {
         isOpen: Boolean = false,
         isStorageClosed: Boolean = false,
         obstacle: TaskState.Reason? = null,
+        shortage: Shortage? = null,
         above: @Composable () -> Unit = {},
     ) {
         show {
@@ -96,6 +98,7 @@ class SheetScreenshots(look: Look) : ScreenshotTest(look) {
                         isStorageClosed = isStorageClosed,
                         actions = nobody<SheetActions>(),
                         obstacle = obstacle,
+                        shortage = shortage,
                     )
                 }
                 above()
@@ -153,6 +156,14 @@ class SheetScreenshots(look: Look) : ScreenshotTest(look) {
     @Test
     fun wifiLogin() =
         sheet("wifiLogin", failed(ErrorCategory.Network), obstacle = TaskState.Reason.WifiLogin)
+
+    @Test
+    fun fullPhone() =
+        sheet(
+            "fullPhone",
+            options(Answer.Media(video, DownloadPreferences())),
+            shortage = Shortage(needed = 3_400_000_000, free = 1_200_000_000),
+        )
 
     @Test
     fun several() =

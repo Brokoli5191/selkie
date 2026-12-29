@@ -9,7 +9,9 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.test.junit4.StateRestorationTester
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithText
+import androidx.lifecycle.Lifecycle
 import app.brokoli5191.selkie.QuickDownloadTest
+import app.brokoli5191.selkie.storage.FreeSpace
 import app.brokoli5191.selkie.ui.FakeUser
 import app.brokoli5191.selkie.ui.press
 import app.brokoli5191.selkie.ui.theme.SelkieTheme
@@ -101,5 +103,25 @@ class DownloadFlowTest : QuickDownloadTest() {
         queue.settle()
 
         assertEquals(listOf("https://example.com/a"), queued)
+    }
+
+    @Test
+    fun `whoever comes back may have made room`() {
+        queue.freeSpace = FreeSpace(5_000)
+        val sheet: SheetViewModel = KoinPlatform.getKoin().get()
+        compose.setContent { SelkieTheme(settings) { DownloadFlow(sheet, settings) } }
+        compose.runOnIdle { sheet.open(listOf("https://example.com/a")) }
+        compose.waitForIdle()
+        settle()
+        assertEquals(FreeSpace(5_000), sheet.freeSpace.value)
+
+        compose.activityRule.scenario.moveToState(Lifecycle.State.STARTED)
+        queue.freeSpace = FreeSpace(9_000)
+        settle()
+        assertEquals(FreeSpace(5_000), sheet.freeSpace.value)
+        compose.activityRule.scenario.moveToState(Lifecycle.State.RESUMED)
+        settle()
+
+        assertEquals(FreeSpace(9_000), sheet.freeSpace.value)
     }
 }

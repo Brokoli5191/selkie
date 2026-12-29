@@ -24,11 +24,13 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.IntSize
+import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.brokoli5191.selkie.R
 import app.brokoli5191.selkie.cookies.loginPageOf
 import app.brokoli5191.selkie.database.objects.CommandTemplate
 import app.brokoli5191.selkie.download.Consent
+import app.brokoli5191.selkie.download.Shortage
 import app.brokoli5191.selkie.download.TaskState
 import app.brokoli5191.selkie.errors.Remedy
 import app.brokoli5191.selkie.gallery.PostPart
@@ -74,6 +76,12 @@ fun DownloadFlow(viewModel: SheetViewModel, settings: Settings, onClosed: () -> 
     fun leave() {
         viewModel.close()
         onClosed()
+    }
+    val free by viewModel.freeSpace.collectAsStateWithLifecycle()
+    // Whoever comes back may have made room in the meantime.
+    LifecycleResumeEffect(viewModel, state.opening) {
+        viewModel.lookForSpace()
+        onPauseOrDispose {}
     }
     val messages = remember { SnackbarHostState() }
     val open = rememberFileOpener(messages, ::leave)
@@ -124,6 +132,7 @@ fun DownloadFlow(viewModel: SheetViewModel, settings: Settings, onClosed: () -> 
                     obstacle = obstacle,
                     isSettingUp = isSettingUp,
                     canAskAgain = storage.canAskAgain,
+                    shortage = viewModel.shortageOf(state, free),
                 )
             }
         }
@@ -153,6 +162,7 @@ fun DownloadFlow(viewModel: SheetViewModel, settings: Settings, onClosed: () -> 
                             onDownload = { choice -> storage.use { viewModel.download(choice) } },
                             onBack = viewModel::back,
                             willFit = viewModel.willTakeSuggestion(page),
+                            shortageOf = { choice -> viewModel.shortageOf(page, choice, free) },
                         )
                     }
                 }
@@ -261,6 +271,7 @@ internal fun SheetSteps(
     obstacle: TaskState.Reason? = null,
     isSettingUp: Boolean = false,
     canAskAgain: Boolean = false,
+    shortage: Shortage? = null,
 ) {
     val motion = curves
     val height = heightMotion<IntSize>()
@@ -287,6 +298,7 @@ internal fun SheetSteps(
                     actions = actions,
                     obstacle = obstacle,
                     canAskAgain = canAskAgain,
+                    shortage = shortage,
                 )
 
             Page.Options ->
@@ -300,6 +312,7 @@ internal fun SheetSteps(
                     obstacle = obstacle,
                     isSettingUp = isSettingUp,
                     canAskAgain = canAskAgain,
+                    shortage = shortage,
                 )
         }
     }
@@ -354,4 +367,6 @@ private class Actions(
     }
 
     override fun allowStorage() = storage.use {}
+
+    override fun openStorageSettings() = context.openStorageSettings()
 }
