@@ -134,8 +134,11 @@ class Backups(
             more.newTemplates(before.commands?.templates.orEmpty()).forEach { commands.save(it) }
             more.newShortcuts(before.commands?.shortcuts.orEmpty()).forEach { commands.add(it) }
         }
-        backup.links?.let {
-            settings[Memory.SavedLinks] = (settings[Memory.SavedLinks] + it).distinct()
+        backup.links?.let { links ->
+            val own = settings[Memory.SavedLinks]
+            // A backup without a password has them without their logins.
+            val known = own.mapTo(hashSetOf(), String::withoutLogin)
+            settings[Memory.SavedLinks] = (own + links.filterNot(known::contains)).distinct()
         }
         backup.history?.let {
             history.addAll(it.entries.newTo(before.history?.entries.orEmpty()))

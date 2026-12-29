@@ -3,6 +3,7 @@ package app.brokoli5191.selkie.backup
 import app.brokoli5191.selkie.cookies.Cookie
 import app.brokoli5191.selkie.cookies.NoBrowser
 import app.brokoli5191.selkie.download.ArchiveEntry
+import app.brokoli5191.selkie.history.HistoryEntry
 import app.brokoli5191.selkie.settings.Appearance
 import app.brokoli5191.selkie.settings.Behavior
 import app.brokoli5191.selkie.settings.Connection
@@ -100,6 +101,26 @@ class BackupsTest : BackupTest() {
         )
         assertEquals(setOf("youtube own", "vimeo 77", "youtube 1"), after.history.archive.toSet())
         assertEquals(LooseEnds(), looseEnds)
+    }
+
+    // A backup without a password has the links without their logins.
+    @Test
+    fun `what is here with a login is not added again without it`() = runTest {
+        val link = "https://name:password@example.com/video"
+        val plain = "https://example.com/video"
+        val entry = HistoryEntry(title = "Kestrel", url = link)
+        settings[Memory.SavedLinks] = listOf(link)
+        history.addAll(listOf(entry))
+        val backup =
+            Backup(
+                links = listOf(plain),
+                history = SavedHistory(listOf(entry.copy(url = plain))),
+            )
+
+        backups.restore(backup, RestoreMode.Add)
+
+        assertEquals(listOf(link), settings[Memory.SavedLinks])
+        assertEquals(listOf(link), history.entries.first().map { it.url })
     }
 
     @Test

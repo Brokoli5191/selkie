@@ -7,6 +7,7 @@ import app.brokoli5191.selkie.database.objects.DownloadedVideoInfo
 import app.brokoli5191.selkie.download.MediaInfo
 import app.brokoli5191.selkie.download.OutputTemplate
 import app.brokoli5191.selkie.links.websiteName
+import app.brokoli5191.selkie.links.withoutLogin
 import app.brokoli5191.selkie.media.MediaType
 import app.brokoli5191.selkie.storage.SavedFiles
 import kotlinx.coroutines.CoroutineDispatcher
@@ -235,19 +236,20 @@ class History(
 /**
  * What is not among the [existing] entries, and each of them only once. It is the same download if
  * the same task did it or if it is the same file. Without both, only the link and the title are
- * left to compare.
+ * left to compare, and a backup without a password has the link without its login.
  */
 internal fun List<HistoryEntry>.newTo(existing: List<HistoryEntry>): List<HistoryEntry> {
     val tasks = hashSetOf<String>()
     val paths = hashSetOf<String>()
     val others = hashSetOf<Pair<String, String>>()
     fun isNew(entry: HistoryEntry): Boolean {
+        val linkAndTitle = entry.link.withoutLogin() to entry.title
         val isKnown =
-            if (entry.taskId == null && entry.files.isEmpty()) entry.link to entry.title in others
+            if (entry.taskId == null && entry.files.isEmpty()) linkAndTitle in others
             else entry.taskId in tasks || entry.files.any { it.path in paths }
         entry.taskId?.let(tasks::add)
         entry.files.mapTo(paths, HistoryFile::path)
-        others += entry.link to entry.title
+        others += linkAndTitle
         return !isKnown
     }
     existing.forEach(::isNew)

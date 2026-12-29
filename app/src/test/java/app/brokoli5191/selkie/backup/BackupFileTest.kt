@@ -88,6 +88,23 @@ class BackupFileTest {
     }
 
     @Test
+    fun `logins in links never get into a file without a password`() {
+        val secret = "https://name:password@example.com/video"
+        val plain = "https://example.com/video"
+        val entry =
+            HistoryEntry(title = "Kestrel", url = secret, sharedUrl = secret, thumbnailUrl = secret)
+        val backup = Backup(links = listOf(secret), history = SavedHistory(listOf(entry)))
+
+        val saved = read(format.write(backup)).backup
+
+        assertEquals(listOf(plain), saved.links)
+        assertEquals(
+            listOf(entry.copy(url = plain, sharedUrl = plain, thumbnailUrl = plain)),
+            saved.history!!.entries,
+        )
+    }
+
+    @Test
     fun `a wrong password opens nothing, and the right one still does`() {
         val locked = format.read(format.write(everything, "correct horse")) as BackupContent.Locked
 

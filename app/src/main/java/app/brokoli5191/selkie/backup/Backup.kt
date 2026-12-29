@@ -59,6 +59,14 @@ data class Backup(
                 history?.isEmpty != false &&
                 logins?.cookies.isNullOrEmpty()
 
+    /** Without the names and passwords in addresses, for a file that everybody may open. */
+    fun withoutLoginsInAddresses(): Backup =
+        copy(
+            settings = settings?.withoutProxyLogin(),
+            links = links?.map(String::withoutLogin)?.distinct(),
+            history = history?.run { copy(entries = entries.map { it.withoutLogins() }) },
+        )
+
     fun summary() =
         BackupSummary(
             templates = commands?.templates.orEmpty().size,
@@ -168,6 +176,13 @@ data class SavedHistory(
     val isEmpty: Boolean
         get() = entries.isEmpty() && archive.isEmpty()
 }
+
+private fun HistoryEntry.withoutLogins() =
+    copy(
+        url = url.withoutLogin(),
+        sharedUrl = sharedUrl.withoutLogin(),
+        thumbnailUrl = thumbnailUrl.withoutLogin(),
+    )
 
 @Serializable
 data class SavedLogins(

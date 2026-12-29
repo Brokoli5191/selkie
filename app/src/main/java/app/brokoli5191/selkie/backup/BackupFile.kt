@@ -64,7 +64,7 @@ class BackupFile(private val iterations: Int = 600_000) {
         if (password == null) {
             require(backup.logins == null) { "Logins need a password" }
             file.write(OPEN)
-            file.write(pack(backup.copy(settings = backup.settings?.withoutProxyLogin())))
+            file.write(pack(backup.withoutLoginsInAddresses()))
         } else {
             require(password.isNotEmpty()) { "Nothing is not a password" }
             val protection = Protection(iterations, randomBytes(SALT), randomBytes(NONCE))
