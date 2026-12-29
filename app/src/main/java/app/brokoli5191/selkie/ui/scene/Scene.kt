@@ -9,11 +9,9 @@ import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.FloatState
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
@@ -55,27 +53,31 @@ fun Scene(
     val drawing = remember(picture) { Drawings.get(picture, resources) }
     val painter = remember(drawing) { DrawingPainter(drawing) }
     val colors by rememberSceneColors()
-    val seconds = rememberSeconds()
+    val moves = LocalMotion.current == Motion.Full
+    val clock = rememberClock(moves)
     val hop = remember { Animatable(0f) }
     val scope = rememberCoroutineScope()
     val haptics = LocalHapticFeedback.current
-    val canHop = LocalMotion.current == Motion.Full
     val currentMove by rememberUpdatedState(move)
     Spacer(
         modifier
             .aspectRatio(drawing.size.width / drawing.size.height)
             .clip(shape)
-            .pointerInput(canHop) {
-                if (canHop) {
+            .pointerInput(clock) {
+                if (moves) {
                     detectTapGestures {
                         haptics.performHapticFeedback(HapticFeedbackType.ContextClick)
-                        scope.launch { hop.animateTo(0f, HopSpring, initialVelocity = HOP_SPEED) }
+                        clock.tap()
+                        // Whoever is in the air already does not get much higher.
+                        val speed = HOP_SPEED * (1 - hop.value / MAX_HOP).coerceIn(0f, 1f)
+                        scope.launch { hop.animateTo(0f, HopSpring, speed) }
                     }
                 }
             }
             .drawBehind {
+                val hopMove = HopMove(hop.value, pace = hop.velocity / HOP_SPEED)
                 scale(size.width / drawing.size.width, pivot = Offset.Zero) {
-                    with(painter) { draw(colors, seconds.floatValue, hop.value, currentMove) }
+                    with(painter) { draw(colors, clock, hopMove, currentMove) }
                 }
             },
     )
@@ -89,41 +91,37 @@ private fun rememberSceneColors(): State<SceneColors> {
     return turnedInto(target, tween(FADE_MILLIS, easing = EaseInOut), SceneColors::fadeTo)
 }
 
-/**
- * How long the picture has been moving. If the user does not want animations, it stands still as it
- * was drawn.
- */
+/** @param moves false if the picture stands still as it was drawn */
 @Composable
-private fun rememberSeconds(): FloatState {
-    val seconds = remember { mutableFloatStateOf(0f) }
-    if (LocalMotion.current == Motion.Full) {
-        LaunchedEffect(seconds) {
-            seconds.floatValue = 0f
+private fun rememberClock(moves: Boolean): Clock {
+    val clock = remember(moves) { Clock() }
+    if (moves) {
+        LaunchedEffect(clock) {
             var last = withInfiniteAnimationFrameMillis { it }
             while (true) {
                 delay(PAUSE_MILLIS)
                 withInfiniteAnimationFrameMillis {
-                    seconds.floatValue += (it - last) / 1000f
+                    clock.goOn((it - last) / 1000f)
                     last = it
                 }
             }
         }
-        return seconds
     }
-    return Still
+    return clock
 }
 
-private val Still = mutableFloatStateOf(0f)
-
 /**
- * Between two frames. Slow waves look the same with 30 of them in a second as with 120, and the
- * phone needs far less power.
+ * Between two frames, which makes 60 of them in a second also on a screen that shows 120. Nobody
+ * sees a difference, and the phone needs less power.
  */
-private const val PAUSE_MILLIS = 25L
+private const val PAUSE_MILLIS = 12L
 
 private const val FADE_MILLIS = 700
 
-private val HopSpring = spring<Float>(dampingRatio = 0.45f, stiffness = 180f)
+private val HopSpring = spring<Float>(dampingRatio = 0.4f, stiffness = 60f)
 
-/** In units of a drawing in a second. It takes the seal up by about ten of them. */
-private const val HOP_SPEED = 230f
+/** In units of a drawing in a second. It takes the seal up by about eleven of them. */
+private const val HOP_SPEED = 140f
+
+/** Much higher, and somebody would see where a seal ends that sits in the water. */
+private const val MAX_HOP = 20f

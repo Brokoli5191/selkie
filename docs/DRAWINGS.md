@@ -52,18 +52,41 @@ A `g` with one of these attributes is a part of its own. It has no `transform`, 
 inside of it. All points and lengths are in the units of the whole picture.
 
 - `id="seal"`: the app can move or hide this part (`Scene(move = …)`).
-- `data-tap="hop"`: hops when somebody taps the picture.
 - `data-time="night"` or `"day"`: is only there in the dark or in the light theme.
 - `data-motion="bob 3 4s"`: moves by itself. Several movements are separated by `;`.
+- `data-tap="hop"`: does something when somebody taps the picture.
 
 | Movement | What it does |
 | --- | --- |
 | `bob 3 4s` | up and down by 3 units, once in 4 seconds |
 | `drift 8 9s` | to and fro |
 | `tilt 4 4s 160,90` | swings by 4 degrees around a point |
+| `pulse 0.12 3s` | larger and smaller by 12 percent, like a star |
+| `stretch 0.1 3s` | only wider and narrower, like light on the water |
+| `breathe 0.06 0.01 5s 168,124` | grows from a point by 6 percent in its height and 1 percent in its width when somebody breathes in. One number counts for both, and one below 0 lets it shrink |
+| `heave 2 5s` | is lifted by 2 units by somebody who breathes with the same period |
 | `flow -46 9s` | on and on to the left. The shape has to repeat after 46 units and reach that far beyond the edge |
-| `pulse 0.12 3s` | larger and smaller by 12 percent |
-| `blink 4.6s 78,130` | eyes that close for a moment |
+| `cross 300 -75 120s` | leaves the picture on the left, 75 units from where it was drawn, and comes back on the right, 300 units from there |
+| `fall 9 46 5s` | a drop that falls every 5 seconds, from 9 units above where it was drawn to 46 below |
+| `splash 199,154` | a drop that flies out of the water at this point when somebody taps the picture. It was drawn where it turns around |
+| `blink 4.6s 78,130` | eyes that close for a moment, about once in 4.6 seconds and sometimes twice |
 
-Every movement begins where the part was drawn. Whoever turns animations off sees the picture as it is in the file, and
-so do the screenshot tests. Slow and small movements are enough, and not all of them with the same period.
+What swings (`bob`, `drift`, `tilt`, `pulse`, `stretch`) can say two more things:
+
+- `@0.2`: it is a fifth of the period late. What hangs on something follows it, for example the hand of a wing.
+- `x3 8s`: it swings three times and rests until 8 seconds are over. A tap on the picture sets it going as well.
+
+| Tap | What it does |
+| --- | --- |
+| `hop` | jumps |
+| `dodge` | gets out of the way of somebody who jumps, and comes back |
+| `burst`, `bang` | a bubble is gone at once and grows again later, and what can only be seen while it bursts |
+| `asleep`, `awake` | eyes that are closed until somebody is woken up, and those that are open then |
+
+What to look for:
+
+- Every movement begins where the part was drawn, and slowly. Whoever turns animations off sees the picture as it is in
+  the file, and so do the screenshot tests.
+- Nobody moves all the time. Whoever waves, claps or flaps rests in between, and only the sea and the breath go on.
+- Slow and small movements are enough, and not all of them with the same period. One wind goes through a whole picture.
+- Nothing stands in the air. A drop falls, and a gull beats its wings.

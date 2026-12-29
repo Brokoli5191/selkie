@@ -112,13 +112,17 @@ class DrawingFileTest {
         assertEquals(setOf("seal", "eyes", "stars"), drawing.parts)
         assertEquals(Role.Far, (drawing.nodes[0] as Drawing.Shape).role)
         val seal = drawing.nodes[1] as Drawing.Part
-        assertEquals(true, seal.hops)
+        assertEquals(Reaction.Hop, seal.reaction)
         assertEquals(Offset(105f, 100f), seal.center)
         assertEquals(
-            listOf(Movement.Bob(3f, 4f), Movement.Tilt(1.2f, 7f, Offset(196f, 152f))),
+            listOf(
+                Movement.Bob(3f, Beat(4f)),
+                Movement.Tilt(1.2f, Beat(7f), Offset(196f, 152f)),
+            ),
             seal.movements,
         )
         assertNull(seal.time)
+        assertNull((seal.nodes[0] as Drawing.Part).reaction)
         assertEquals(TimeOfDay.Night, (drawing.nodes[2] as Drawing.Part).time)
     }
 
@@ -128,7 +132,7 @@ class DrawingFileTest {
             part("""<g data-motion="drift 5 6s"><circle class="far" cx="1" cy="1" r="1"/></g>""")
 
         assertNull(part.id)
-        assertEquals(listOf(Movement.Drift(5f, 6f)), part.movements)
+        assertEquals(listOf(Movement.Drift(5f, Beat(6f))), part.movements)
     }
 
     @Test
@@ -141,6 +145,7 @@ class DrawingFileTest {
                 """<circle class="ink" cx="1" cy="1"/>""",
                 """<g transform="skewX(3)"><circle class="ink" cx="1" cy="1" r="1"/></g>""",
                 """<g data-time="noon"><circle class="ink" cx="1" cy="1" r="1"/></g>""",
+                """<g data-tap="sing"><circle class="ink" cx="1" cy="1" r="1"/></g>""",
                 """<g data-motion="jump 3 4s"><circle class="ink" cx="1" cy="1" r="1"/></g>""",
             )
 

@@ -71,7 +71,7 @@ All notable changes to Selkie are documented here. The format is based on
   arrow of "Download" falls into its tray, the land goes round on the globe, and a small seal swims
   along with the download. Under "Animations" you can have fewer of them or none.
 - A few pictures of the seal, by day in the light theme and at night in the dark one, in the colors
-  that you have chosen.
+  that you have chosen. They live a little, and somebody answers when you tap them.
 - The page for the look of the app shows what you change, and new colors fade in. On Android 12 and
   later, the app also starts in the theme that you have chosen there.
 - What was called "Cookies" is now called "Logins".

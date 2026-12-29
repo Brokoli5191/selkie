@@ -44,10 +44,10 @@ private fun XmlPullParser.readGroup(around: Matrix): List<Drawing.Node> {
     val id = attribute("id")
     val movements = attribute("data-motion")?.split(';')?.map(Movement::of).orEmpty()
     val time = attribute("data-time")?.let(::timeOfDay)
-    val hops = attribute("data-tap") == "hop"
+    val reaction = attribute("data-tap")?.let(Reaction::of)
     val nodes = readNodes(around.with(attribute("transform")))
-    return if (id == null && movements.isEmpty() && time == null && !hops) nodes
-    else listOf(Drawing.Part(id, movements, time, hops, nodes))
+    return if (id == null && movements.isEmpty() && time == null && reaction == null) nodes
+    else listOf(Drawing.Part(id, movements, time, reaction, nodes))
 }
 
 private fun timeOfDay(name: String): TimeOfDay =

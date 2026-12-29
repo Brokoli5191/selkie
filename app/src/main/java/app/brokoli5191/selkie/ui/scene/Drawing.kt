@@ -24,12 +24,13 @@ class Drawing internal constructor(val size: Size, internal val nodes: List<Node
      *
      * @param id what the app calls it, null if only the drawing moves it
      * @param time when it is there, null for always
+     * @param reaction what it does when somebody taps the picture, null for nothing
      */
     internal class Part(
         val id: String?,
         val movements: List<Movement>,
         val time: TimeOfDay?,
-        val hops: Boolean,
+        val reaction: Reaction?,
         val nodes: List<Node>,
     ) : Node {
         val center: Offset = nodes.bounds().center
@@ -42,7 +43,13 @@ class Drawing internal constructor(val size: Size, internal val nodes: List<Node
 /** A drawing is the same by day and by night, but there are no stars in the light theme. */
 internal enum class TimeOfDay {
     Day,
-    Night,
+    Night;
+
+    /**
+     * How large something is that belongs to this time. What belongs to the other one goes before
+     * it comes, because the same bird is often there twice, awake and asleep.
+     */
+    fun presence(night: Float): Float = smooth(if (this == Night) 2 * night - 1 else 1 - 2 * night)
 }
 
 private fun List<Drawing.Node>.collectParts(ids: MutableSet<String>) {
@@ -97,6 +104,12 @@ class PartMove internal constructor() {
             scaleY = value
         }
 
+    /** Several things can change its size at the same time. */
+    internal fun grow(shareX: Float, shareY: Float = shareX) {
+        scaleX *= shareX
+        scaleY *= shareY
+    }
+
     internal fun reset(pivot: Offset) {
         x = 0f
         y = 0f
@@ -117,28 +130,28 @@ internal class DrawingPainter(private val drawing: Drawing) {
     /**
      * Draws the picture as wide as it is in its own units.
      *
-     * @param seconds how long the picture has been moving, 0 for the way it was drawn
-     * @param hop how high those are that hop when somebody taps the picture
+     * @param clock how long the picture has been moving. At 0 it is as it was drawn.
+     * @param hop where those are that jump when somebody taps the picture
      * @param move where the app wants a part to be
      */
     fun DrawScope.draw(
         colors: SceneColors,
-        seconds: Float,
-        hop: Float,
+        clock: Clock,
+        hop: HopMove,
         move: PartMove.(part: String) -> Unit,
-    ) = drawNodes(drawing.nodes, colors, seconds, hop, move)
+    ) = drawNodes(drawing.nodes, colors, clock, hop, move)
 
     private fun DrawScope.drawNodes(
         nodes: List<Drawing.Node>,
         colors: SceneColors,
-        seconds: Float,
-        hop: Float,
+        clock: Clock,
+        hop: HopMove,
         move: PartMove.(part: String) -> Unit,
     ) {
         for (node in nodes) {
             when (node) {
                 is Drawing.Shape -> drawShape(node, colors)
-                is Drawing.Part -> drawPart(node, colors, seconds, hop, move)
+                is Drawing.Part -> drawPart(node, colors, clock, hop, move)
             }
         }
     }
@@ -152,29 +165,27 @@ internal class DrawingPainter(private val drawing: Drawing) {
     private fun DrawScope.drawPart(
         part: Drawing.Part,
         colors: SceneColors,
-        seconds: Float,
-        hop: Float,
+        clock: Clock,
+        hop: HopMove,
         move: PartMove.(part: String) -> Unit,
     ) {
         fromApp.reset(part.center)
         fromApp.night = colors.night
         part.id?.let { fromApp.move(it) }
-        when (part.time) {
-            TimeOfDay.Day -> fromApp.scale *= 1f - colors.night
-            TimeOfDay.Night -> fromApp.scale *= colors.night
-            null -> Unit
-        }
+        part.time?.let { fromApp.grow(it.presence(colors.night)) }
+        part.reaction?.move(fromApp, clock, hop)
         if (fromApp.isGone) return
-        if (part.hops) fromApp.y -= hop
+        var isGone = false
         withTransform({
             apply(fromApp)
             for (movement in part.movements) {
                 byItself.reset(part.center)
-                movement.move(byItself, seconds)
-                apply(byItself)
+                movement.move(byItself, clock)
+                isGone = isGone || byItself.isGone
+                if (!isGone) apply(byItself)
             }
         }) {
-            drawNodes(part.nodes, colors, seconds, hop, move)
+            if (!isGone) drawNodes(part.nodes, colors, clock, hop, move)
         }
     }
 
