@@ -448,6 +448,22 @@ class YtDlpArgumentsTest {
         assertEquals(url, lookUp().last())
     }
 
+    @Test
+    fun `a mix without its video is looked up next to it and as a playlist`() {
+        val mix = "https://www.youtube.com/playlist?list=RDdQw4w9WgXcQ"
+
+        for (command in listOf(lookUp(url = mix), download(url = mix))) {
+            assertEquals(
+                "https://www.youtube.com/watch?list=RDdQw4w9WgXcQ&v=dQw4w9WgXcQ",
+                command.last(),
+            )
+            assertTrue("--yes-playlist" in command)
+            assertFalse("--no-playlist" in command)
+            // Nobody has chosen yet, so this only finds out what there is.
+            assertTrue("--flat-playlist" in command)
+        }
+    }
+
     // yt-dlp sends the link of a video on BiliBili along in a header, and that failed.
     @Test
     fun `a link has nothing outside of ASCII in it`() {

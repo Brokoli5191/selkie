@@ -7,7 +7,7 @@ import java.net.IDN
  * remembered stays the link that somebody has shared.
  */
 val String.forPrograms: String
-    get() = withoutMirror.inAscii
+    get() = withoutMirror.withVideoOfMix.inAscii
 
 /**
  * The same address without anything outside of ASCII, as browsers send it. yt-dlp puts links into

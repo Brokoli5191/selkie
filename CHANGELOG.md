@@ -124,6 +124,7 @@ All notable changes to Selkie are documented here. The format is based on
 - The recording of a live stream is saved even if something goes wrong after it, for example with the
   cover. Until now, only the last seconds that the website still had were saved.
 - Links with characters such as “汉” or “ä” in them no longer fail on BiliBili and other websites.
+- Links to a mix from the YouTube app open the mix. Until now, yt-dlp could not find it.
 
 ### Removed
 

@@ -1,6 +1,7 @@
 package app.brokoli5191.selkie.download
 
 import app.brokoli5191.selkie.links.forPrograms
+import app.brokoli5191.selkie.links.isBareMix
 import app.brokoli5191.selkie.links.isYouTubeClip
 import app.brokoli5191.selkie.links.leadsToYouTube
 import app.brokoli5191.selkie.media.MediaType
@@ -79,7 +80,7 @@ class YtDlpArguments(private val certificates: String, private val decodesAv1: (
         this += "--dump-single-json"
         // The entries of a playlist only with their names. Looking up each one could take hours.
         this += "--flat-playlist"
-        this += if (wholePlaylist) "--yes-playlist" else "--no-playlist"
+        this += if (wholePlaylist || url.isBareMix) "--yes-playlist" else "--no-playlist"
         addConnection(connection, listOf(url))
         if (preferences.type == MediaType.Audio) this += "--extract-audio"
         addSorting(preferences)
@@ -134,7 +135,8 @@ class YtDlpArguments(private val certificates: String, private val decodesAv1: (
             // One part of a video would get the name of the whole one.
             this += listOf("--concat-playlist", "never")
         } else {
-            this += listOf("--flat-playlist", "--no-playlist")
+            this += "--flat-playlist"
+            this += if (url.isBareMix) "--yes-playlist" else "--no-playlist"
         }
         // The picture of a page with several videos is not one of its media.
         this += "--no-write-playlist-metafiles"
