@@ -68,7 +68,7 @@ library, ffmpeg and aria2c are unpacked to `noBackupFilesDir/youtubedl-android/p
 `EngineSetup`. The environment is the one `YoutubeDL.executeImpl` sets up: `LD_LIBRARY_PATH`,
 `SSL_CERT_FILE`, `PYTHONHOME`, `HOME`, `TMPDIR`, `PATH`. After unpacking, `EngineSetup` starts Python
 once. If it does not start then, or if Android cannot load it later, everything is unpacked again and the
-program gets a second try, once until the app is closed.
+program gets a second try: once by itself until the app is closed, and whenever somebody taps "Retry".
 
 - yt-dlp: `libpython.so start_yt_dlp.py yt-dlp <arguments>`, both files are in
   `<noBackupFilesDir>/youtubedl-android/yt-dlp`. Never call `YoutubeDL.execute()` of the library. All
@@ -79,7 +79,7 @@ program gets a second try, once until the app is closed.
   fragments by their checksums. If yt-dlp has changed them, a video that was stopped begins anew. If
   `RealFragmentsTest` or `RealYtDlpTest` fails with a newer yt-dlp, look at what has changed in its
   `YoutubeDL.py`, `downloader/fragment.py`, `hls.py` and `external.py`.
-- The script also keeps what Python makes of yt-dlp in `<cacheDir>/yt-dlp/compiled` (`COMPILED_YT_DLP`).
+- The script also keeps what Python makes of yt-dlp in `<codeCacheDir>/yt-dlp` (`COMPILED_YT_DLP`).
   Python would compile the archive at every start otherwise, and yt-dlp would need three times as long.
 - stdout and stderr are read separately. The error matcher needs the complete stderr, so never pass
   `--no-warnings` or `-q`.

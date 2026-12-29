@@ -126,7 +126,7 @@ All notable changes to Selkie are documented here. The format is based on
 - If a website only lets browsers in, Selkie says so. On TikTok, gallery-dl tries it then if it is
   installed.
 - If a file that yt-dlp and gallery-dl need to start is missing or damaged, Selkie unpacks everything
-  again and goes on. Before, every download failed.
+  again and goes on, and so does "Retry". Before, every download failed.
 - If aria2c cannot download something, yt-dlp does it instead.
 - Clips from YouTube (`youtube.com/clip/…`) no longer fail with "Out of memory".
 - Playlists and channels on YouTube no longer fail while "Appear as the built-in browser" is on.
@@ -134,6 +134,8 @@ All notable changes to Selkie are documented here. The format is based on
   less often.
 - A song, a video or the recording of a live stream is saved without its cover if something is wrong
   with the picture. Until now it was downloaded and then lost.
+- Music can be split into its chapters in every format, and each song has its own title, number, album,
+  cover and length.
 - Dolby sound (E-AC-3), FLAC and Opus in `.m4a` files no longer fail while their tags are written.
 - A format that you have picked is also found if the website has given it another ID until the
   download starts. A sound always comes in the language that you have picked: YouTube numbers its
