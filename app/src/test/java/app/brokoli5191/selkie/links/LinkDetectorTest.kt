@@ -102,6 +102,40 @@ class LinkDetectorTest {
         check("看看 http://xhslink.com/abcD，复制本条信息", "http://xhslink.com/abcD")
     }
 
+    // Not everybody puts a space after them, and some languages have none between sentences.
+    @Test
+    fun `sentences end differently in other languages`() {
+        val signs =
+            mapOf(
+                "Greek" to "\u037E",
+                "Armenian" to "\u0589",
+                "Arabic" to "\u060C\u061B\u061F",
+                "Urdu" to "\u06D4",
+                "Syriac" to "\u0700\u0702\u070A",
+                "N'Ko" to "\u07F8\u07F9",
+                "Hindi" to "\u0964\u0965",
+                "Tibetan" to "\u0F0D\u0F0E",
+                "Burmese" to "\u104A\u104B",
+                "Amharic" to "\u1361\u1362\u1363\u1367\u1368",
+                "Khmer" to "\u17D4\u17D5\u17D6",
+                "Mongolian" to "\u1802\u1803\u1808\u1809",
+                "Chinese and Japanese" to "\u3001\u3002\uFF01\uFF0C\uFF0E\uFF1F\uFF61\uFF64",
+                "any" to "\u203C\u2047\u2048\u2049",
+            )
+        val link = "https://example.com/a"
+        for ((language, ends) in signs) {
+            for (end in ends) {
+                val sign = "$language U+%04X".format(end.code)
+                assertEquals(sign, listOf(link), findLinks("$link$end"))
+                assertEquals(sign, listOf(link), findLinks("$link${end}x"))
+                assertEquals(sign, listOf(link, "$link?b"), findLinks("$link$end$link?b"))
+            }
+        }
+        check("شوف الفيديو ده youtu.be/abc؟", "https://youtu.be/abc")
+        check("https://example.com/a،هذا", "https://example.com/a")
+        check("https://example.com/a\u203C\uFE0F", "https://example.com/a")
+    }
+
     @Test
     fun `keeps what belongs to a link`() {
         check(

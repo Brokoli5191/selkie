@@ -18,12 +18,20 @@ fun findLinks(text: String): List<String> =
 
 private val Scheme = Regex("https?://", RegexOption.IGNORE_CASE)
 
+// What ends a sentence, or a part of one, in Greek, Armenian, Arabic, Urdu, Syriac, N'Ko, Hindi,
+// Tibetan, Burmese, Amharic, Khmer and Mongolian. At the end are the signs that are two in one, such
+// as ‼, which most people know as emojis.
+private const val SENTENCE_ENDS =
+    """\u037E\u0589\u060C\u061B\u061F\u06D4\u0700-\u070A\u07F8\u07F9\u0964\u0965""" +
+        """\u0F0D-\u0F11\u104A\u104B\u1361-\u1368\u17D4-\u17D6\u1802\u1803\u1808\u1809""" +
+        """\u203C\u2047-\u2049"""
+
 // Signs that no link contains, among them emojis and those that Chinese and Japanese texts put
 // after one. The numbers stand for signs without a width. Android puts them around a link if it
 // stands in a text that is written from right to left.
 private const val END =
     """\s\p{Z}\p{Cc}\p{So}\u200B\u200E\u200F\u202A-\u202E\u2060-\u2069\uFEFF""" +
-        """<>"“”„«»‹›`\\^{|}→•，。、！？；：（）《》「」『』【】…"""
+        """<>"“”„«»‹›`\\^{|}→•，。、！？；：（）《》「」『』【】…．｡､$SENTENCE_ENDS"""
 
 // Latin letters with their accents. Chinese or Russian words can stand right in front of a link
 // without belonging to it. For Android, `\w` would be the letters of all languages.
