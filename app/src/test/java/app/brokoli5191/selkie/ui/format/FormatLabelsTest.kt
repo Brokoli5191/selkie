@@ -33,8 +33,20 @@ class FormatLabelsTest {
 
     private fun labelOf(format: Format) = labelsOf(format).single()
 
-    private fun suggestionOf(info: VideoInfo, kind: DownloadKind = DownloadKind.Video) =
-        labels.ofSuggestion(OfferedFormats(info, kind).suggestion!!, info, kind, settings).texts()
+    private fun suggestionOf(
+        info: VideoInfo,
+        kind: DownloadKind = DownloadKind.Video,
+        hasSubtitles: Boolean = false,
+    ) =
+        labels
+            .ofSuggestion(
+                OfferedFormats(info, kind).suggestion!!,
+                info,
+                kind,
+                settings,
+                hasSubtitles,
+            )
+            .texts()
 
     @Test
     fun `a video is known by its resolution`() {
@@ -124,11 +136,15 @@ class FormatLabelsTest {
         assertEquals("FLAC, 24 MB", suggestionOf(FormatSamples.song, DownloadKind.Audio).second)
 
         settings[Formats.MergeToMkv] = false
-        settings[Subtitles.Embed] = true
-        assertEquals("AV1, AAC, mp4, 184 MB", suggestionOf(FormatSamples.video).second)
+        fun withSubtitles() = suggestionOf(FormatSamples.video, hasSubtitles = true).second
+        assertEquals("AV1, AAC, mp4, 184 MB", withSubtitles())
 
+        settings[Subtitles.Embed] = true
+        assertEquals("AV1, AAC, mkv, 184 MB", withSubtitles())
+
+        // The video has none, or nobody wants them for this one.
         settings[Subtitles.IsOn] = true
-        assertEquals("AV1, AAC, mkv, 184 MB", suggestionOf(FormatSamples.video).second)
+        assertEquals("AV1, AAC, mp4, 184 MB", suggestionOf(FormatSamples.video).second)
     }
 
     @Test

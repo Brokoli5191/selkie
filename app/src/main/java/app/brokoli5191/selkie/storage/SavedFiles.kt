@@ -32,7 +32,9 @@ class SavedFiles(private val context: Context) {
 
     /** The name without the folder, but with the extension. */
     fun nameOf(path: String): String =
-        if (path.isLink) Uri.decode(path).substringAfterLast('/').substringAfterLast(':')
+        // The last part is the whole path on its volume, such as "1A2B-3C4D:Songs/Lanterns.mp3".
+        if (path.isLink)
+            path.toUri().lastPathSegment.orEmpty().substringAfter(':').substringAfterLast('/')
         else File(path).name
 
     /** Where the files are, as people know it, for example "SD card/Songs/Lanterns.mp3". */

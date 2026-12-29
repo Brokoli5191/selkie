@@ -7,10 +7,19 @@ import app.brokoli5191.selkie.settings.Formats
 import app.brokoli5191.selkie.settings.Settings
 import app.brokoli5191.selkie.settings.Subtitles
 
-/** What kind of file the [suggestion] of yt-dlp becomes. The settings can ask for another one. */
-fun VideoInfo.containerOf(suggestion: Combination, kind: DownloadKind, settings: Settings): String {
+/**
+ * What kind of file the [suggestion] of yt-dlp becomes. The settings can ask for another one.
+ *
+ * @param hasSubtitles whether any are chosen for this download
+ */
+fun VideoInfo.containerOf(
+    suggestion: Combination,
+    kind: DownloadKind,
+    settings: Settings,
+    hasSubtitles: Boolean,
+): String {
     val isVideo = kind != DownloadKind.Audio && suggestion.formats.any { it.stream.hasVideo }
-    val embedsSubtitles = settings[Subtitles.IsOn] && settings[Subtitles.Embed]
+    val embedsSubtitles = hasSubtitles && settings[Subtitles.Embed]
     return if (isVideo && (settings[Formats.MergeToMkv] || embedsSubtitles)) "mkv" else ext
 }
 

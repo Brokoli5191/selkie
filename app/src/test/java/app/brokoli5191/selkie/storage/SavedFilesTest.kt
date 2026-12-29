@@ -117,6 +117,7 @@ class SavedFilesTest {
 
         assertEquals("My song.m4a", files.nameOf(song + "1A2B-3C4D%3AMusic%2FMy%20song.m4a"))
         assertEquals("My song.m4a", files.nameOf(song + "1A2B-3C4D%3AMy%20song.m4a"))
+        assertEquals("Part 1: Tide.m4a", files.nameOf(song + "1A2B-3C4D%3APart%201%3A%20Tide.m4a"))
         assertEquals(MediaType.Audio, files.typeOf(song + "1A2B-3C4D%3AMy%20song.m4a"))
         assertEquals("100% me.mp4", files.nameOf("/storage/emulated/0/Movies/100% me.mp4"))
     }

@@ -87,7 +87,11 @@ fun FormatScreen(
             )
         }
         suggestion(
-            label = offer.suggestion?.let { labels.ofSuggestion(it, info, kind, settings) },
+            label =
+                offer.suggestion?.let {
+                    val hasSubtitles = draft.languages.isNotEmpty()
+                    labels.ofSuggestion(it, info, kind, settings, hasSubtitles)
+                },
             kind = kind,
             settings = settings,
             isChosen = draft.formats == null,

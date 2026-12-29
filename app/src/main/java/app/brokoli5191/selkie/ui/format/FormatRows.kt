@@ -63,13 +63,14 @@ internal fun FormatLabels.ofSuggestion(
     info: VideoInfo,
     kind: DownloadKind,
     settings: Settings,
+    hasSubtitles: Boolean,
 ): FormatLabel =
     if (kind == DownloadKind.Audio && suggestion.formats.any { it.stream.hasVideo }) {
         ofSoundIn(suggestion.formats.first(), suggestion.conversionFor(kind, settings))
     } else {
         ofWhole(
             combination = suggestion,
-            container = info.containerOf(suggestion, kind, settings),
+            container = info.containerOf(suggestion, kind, settings, hasSubtitles),
             conversion = suggestion.conversionFor(kind, settings),
         )
     }
