@@ -11,6 +11,7 @@
     <string name="audio">Audio</string>
     <string name="link_copied">Link copied</string>
     <string name="remove">Remove</string>
+    <!-- %s is the name of what goes away, for example a shortcut such as "-x" or a video -->
     <string name="remove_named">Remove %s</string>
     <string name="about">About</string>
     <string name="back">Back</string>
