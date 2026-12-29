@@ -76,6 +76,7 @@ internal fun HistoryItem(
             title = entry.title,
             picture = entry.picture,
             type = entry.types.firstOrNull(),
+            isGone = isFileGone,
             trailing = {
                 val chosen = latest(isChosen)
                 Exchange(isChosen == null) { isResting ->

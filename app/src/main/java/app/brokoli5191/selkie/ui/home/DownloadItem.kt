@@ -247,6 +247,7 @@ private fun RestingDownload(
         picture = item.picture,
         type = item.types.firstOrNull(),
         trailing = { ItemAction(item, actions) },
+        isGone = isFileGone,
         pictureModifier = picture,
         overlay = { DoneMark(isNews) },
     ) {
