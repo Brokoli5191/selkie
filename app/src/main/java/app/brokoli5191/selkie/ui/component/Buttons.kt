@@ -19,8 +19,11 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.offset
 import app.brokoli5191.selkie.ui.icon.LivelyIcon
 
 /**
@@ -96,14 +99,22 @@ fun PlainButton(
     }
 }
 
-/** Stands below a text and begins where that begins, although a button has some space around it. */
+/** Stands below a text like another line of it, although a button has some space around it. */
 @Composable
 fun InlineButton(
     text: String,
     onClick: () -> Unit,
     color: Color = MaterialTheme.colorScheme.primary,
 ) {
-    PlainButton(text, onClick, Modifier.offset(x = (-16).dp), color)
+    PlainButton(text, onClick, Modifier.reachesOut(sides = 16.dp, ends = 8.dp), color)
+}
+
+/** Lets the empty space around something lie outside of its place. */
+private fun Modifier.reachesOut(sides: Dp, ends: Dp): Modifier = layout { content, constraints ->
+    val x = sides.roundToPx()
+    val y = ends.roundToPx()
+    val placeable = content.measure(constraints.offset(horizontal = 2 * x, vertical = 2 * y))
+    layout(placeable.width - 2 * x, placeable.height - 2 * y) { placeable.placeRelative(-x, -y) }
 }
 
 @Composable

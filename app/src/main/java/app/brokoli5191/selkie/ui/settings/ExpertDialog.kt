@@ -1,6 +1,8 @@
 package app.brokoli5191.selkie.ui.settings
 
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.input.TextFieldLineLimits
@@ -11,6 +13,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.unit.dp
 import app.brokoli5191.selkie.R
 import app.brokoli5191.selkie.ui.component.CardDialog
 import app.brokoli5191.selkie.ui.component.InlineButton
@@ -61,7 +64,9 @@ internal fun ExpertDialog(
                 lineLimits = TextFieldLineLimits.MultiLine(minHeightInLines = 2),
             )
             more()
-            InlineButton(stringResource(R.string.settings_yt_dlp_docs), onOpenDocs)
+            Box(Modifier.padding(top = 8.dp)) {
+                InlineButton(stringResource(R.string.settings_yt_dlp_docs), onOpenDocs)
+            }
         }
     }
 }
