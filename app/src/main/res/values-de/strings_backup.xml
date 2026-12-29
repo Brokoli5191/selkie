@@ -18,9 +18,9 @@
         <item quantity="one">%d Website</item>
         <item quantity="other">%d Websites</item>
     </plurals>
-    <plurals name="backup_open_logins">
-        <item quantity="one">Wer das Backup öffnet, kommt in dein Konto auf %d Website</item>
-        <item quantity="other">Wer das Backup öffnet, kommt in deine Konten auf %d Websites</item>
+    <plurals name="backup_with_logins">
+        <item quantity="one">Damit kommt jeder, der das Backup öffnet, in dein Konto auf %d Website</item>
+        <item quantity="other">Damit kommt jeder, der das Backup öffnet, in deine Konten auf %d Websites</item>
     </plurals>
     <string name="backup_without_proxy_login">Ohne Passwort fehlen die Zugangsdaten für deinen Proxy</string>
     <string name="backup_open_commands">%s. Darin stehen Zugangsdaten.</string>

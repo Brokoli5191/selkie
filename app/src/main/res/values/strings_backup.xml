@@ -21,9 +21,10 @@
         <item quantity="one">%d website</item>
         <item quantity="other">%d websites</item>
     </plurals>
-    <plurals name="backup_open_logins">
-        <item quantity="one">Whoever opens the backup gets into your account on %d website</item>
-        <item quantity="other">Whoever opens the backup gets into your accounts on %d websites</item>
+    <!-- Below "Logins", whether they are chosen or not -->
+    <plurals name="backup_with_logins">
+        <item quantity="one">With them, whoever opens the backup gets into your account on %d website</item>
+        <item quantity="other">With them, whoever opens the backup gets into your accounts on %d websites</item>
     </plurals>
     <string name="backup_without_proxy_login">Without a password, your proxy login is left out</string>
     <!-- %s is for example "2 templates and 1 shortcut" -->

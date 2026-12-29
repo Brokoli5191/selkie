@@ -68,9 +68,8 @@ class BackupScreenTest {
         row("Commands").assertIsOn().assertTextContains("2 templates and 1 shortcut")
         row("Saved links").assertIsOn().assertTextContains("3 links")
         row("List of downloads").assertIsOn().assertTextContains("214 downloads")
-        row("Logins")
-            .assertIsOff()
-            .assertTextContains("gets into your accounts on 2 websites", substring = true)
+        // This has to be true as well as long as they are left out.
+        row("Logins").assertIsOff().assertTextContains("With them, whoever opens", substring = true)
 
         save.performClick()
 

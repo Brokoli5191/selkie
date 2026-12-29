@@ -224,7 +224,7 @@ private fun partText(
         part == BackupPart.Commands && summary.hasLoginInCommands && !isLocked ->
             stringResource(R.string.backup_open_commands, summary.commandsText())
         part == BackupPart.Logins ->
-            pluralStringResource(R.plurals.backup_open_logins, summary.websites, summary.websites)
+            pluralStringResource(R.plurals.backup_with_logins, summary.websites, summary.websites)
         else -> summary.text(part)
     }
 }
