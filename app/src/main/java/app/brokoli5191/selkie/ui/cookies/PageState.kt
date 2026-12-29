@@ -44,6 +44,8 @@ data class PageState(
     val behind: String? = null,
     /** The link without encryption that is being opened with it instead. */
     val upgrade: String? = null,
+    /** The last [upgrade] whose page has arrived. */
+    val arrivedUpgrade: String? = null,
 ) {
     /** The name of the website, for example `www.instagram.com`. */
     val host: String
@@ -73,7 +75,13 @@ data class PageState(
 
     /** Another page has taken the place of the one before. It can also be an error message. */
     fun arrived(address: String, hasHistory: Boolean): PageState =
-        at(address).copy(hasHistory = hasHistory, behind = null, upgrade = null)
+        at(address)
+            .copy(
+                hasHistory = hasHistory,
+                behind = null,
+                upgrade = null,
+                arrivedUpgrade = upgrade ?: arrivedUpgrade,
+            )
 
     /** The page has drawn something. */
     fun shown(): PageState = if (problem == null) copy(isVisible = true) else this
@@ -108,10 +116,12 @@ data class PageState(
 
     /**
      * A link without encryption is opened as [address] with it. Some websites lead straight back
-     * from there, and that would never end.
+     * from there, and that would never end. Once the page is there, only a tap gets it again,
+     * because many websites have links to themselves without encryption.
      */
-    fun upgraded(address: String): PageState =
-        if (address == upgrade) refused(address) else copy(upgrade = address)
+    fun upgraded(address: String, isTap: Boolean): PageState =
+        if (address == upgrade || address == arrivedUpgrade && !isTap) refused(address)
+        else copy(upgrade = address)
 
     /** A new window is empty at first and belongs to the website that has opened it. */
     private fun at(address: String): PageState =

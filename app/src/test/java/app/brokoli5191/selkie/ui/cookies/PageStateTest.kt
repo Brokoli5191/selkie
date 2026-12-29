@@ -104,12 +104,12 @@ class PageStateTest {
     @Test
     fun `a website that always leads back to an address without encryption is refused`() {
         val secure = "https://example.com/"
-        val first = opened.upgraded(secure)
+        val first = opened.upgraded(secure, isTap = true)
         assertNull(first.problem)
         // The first address ends without a page of its own.
         assertEquals(first, first.finished())
 
-        val second = first.started().upgraded(secure)
+        val second = first.started().upgraded(secure, isTap = true)
         assertEquals(PageProblem.NotSecure, second.problem)
         assertEquals(home, second.returned().address)
     }
@@ -117,9 +117,27 @@ class PageStateTest {
     @Test
     fun `many links without encryption are no problem one after the other`() {
         val secure = "https://example.com/"
-        val visited = opened.upgraded(secure).arrived(secure, hasHistory = true).shown().finished()
+        val visited =
+            opened
+                .upgraded(secure, isTap = true)
+                .arrived(secure, hasHistory = true)
+                .shown()
+                .finished()
 
-        assertNull(visited.upgraded(secure).problem)
+        assertNull(visited.upgraded(secure, isTap = true).problem)
+    }
+
+    @Test
+    fun `a page that has arrived cannot lead back there by itself`() {
+        val secure = "https://example.com/"
+        val visited =
+            opened
+                .upgraded(secure, isTap = false)
+                .arrived(secure, hasHistory = true)
+                .shown()
+                .finished()
+
+        assertEquals(PageProblem.NotSecure, visited.upgraded(secure, isTap = false).problem)
     }
 
     // For example about:blank, before the website fills it.

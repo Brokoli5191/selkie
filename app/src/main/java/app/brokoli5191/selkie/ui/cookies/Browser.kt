@@ -214,7 +214,7 @@ class BrowserWindow(
         when {
             target is LinkTarget.Page && target.address == link -> return false
             target is LinkTarget.Page && isForMainFrame -> {
-                page = page.upgraded(target.address)
+                page = page.upgraded(target.address, isTap)
                 if (page.problem == null) open(target.address)
             }
             target is LinkTarget.OtherApp && isTap -> browser.linkToOtherApp = target.link

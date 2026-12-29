@@ -114,6 +114,30 @@ class BrowserTest {
         assertEquals("https://example.com/login", shadowOf(view).lastLoadedUrl)
     }
 
+    // A script or a refresh on the page would otherwise load it for ever.
+    @Test
+    fun `a page that leads to itself without encryption is loaded only once`() {
+        start()
+        view.follow("http://example.com/", isTap = false)
+        view.show("https://example.com/")
+
+        view.follow("http://example.com/", isTap = false)
+
+        assertEquals(PageProblem.NotSecure, browser.page.problem)
+    }
+
+    @Test
+    fun `a tapped link without encryption opens its page again`() {
+        start()
+        view.follow("http://example.com/")
+        view.show("https://example.com/")
+
+        view.follow("http://example.com/")
+
+        assertNull(browser.page.problem)
+        assertEquals("https://example.com/", shadowOf(view).lastLoadedUrl)
+    }
+
     @Test
     fun `only a tap leads to another app`() {
         start()
