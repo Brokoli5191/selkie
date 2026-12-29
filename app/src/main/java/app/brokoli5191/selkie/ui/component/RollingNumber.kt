@@ -53,47 +53,47 @@ internal fun RollingNumber(
         // A row would leave out the signs that it has no space for.
         FlowRow(asOneText) {
             val words = text.words()
-            words.forEachIndexed { index, places ->
+            words.forEachIndexed { index, word ->
                 // Counted from the end like the signs, so that each of them stays where it is.
-                key(words.size - index) { FlowRow { Signs(text, places, meter, color, digits) } }
+                key(words.size - index) { FlowRow { Signs(word, meter, color, digits, wraps) } }
             }
         }
     } else {
-        Row(asOneText) { Signs(text, text.indices, meter, color, digits) }
+        Row(asOneText) { Signs(text, meter, color, digits, wraps) }
     }
 }
 
-/** Where the words are, each with what follows it. A line can end after each of them. */
-internal fun String.words(): List<IntRange> {
+/** Each word with what follows it. A line can end after each of them. */
+internal fun String.words(): List<String> {
     val breaks = BreakIterator.getLineInstance()
     breaks.setText(this)
     val ends = generateSequence { breaks.next().takeIf { it != BreakIterator.DONE } }
-    return (sequenceOf(0) + ends).zipWithNext { start, end -> start until end }.toList()
+    return (sequenceOf(0) + ends).zipWithNext { start, end -> substring(start, end) }.toList()
 }
 
+/** Each digit, because it turns on its own, and what stands between them. */
+internal fun String.signs(): List<String> = Sign.findAll(this).map { it.value }.toList()
+
+private val Sign = Regex("""\d|\D+""")
+
 @Composable
-private fun Signs(
-    text: String,
-    places: IntRange,
-    meter: Meter,
-    color: Color,
-    style: TextStyle,
-) {
-    places.forEach {
+private fun Signs(text: String, meter: Meter, color: Color, style: TextStyle, wraps: Boolean) {
+    val signs = remember(text) { text.signs() }
+    signs.forEachIndexed { index, sign ->
         // The last digit stays the last one when the number gets longer.
-        key(text.length - it) { Digit(text[it], meter, color, style) }
+        key(signs.size - index) { Sign(sign, meter, color, style, wraps) }
     }
 }
 
 @Composable
-private fun Digit(sign: Char, meter: Meter, color: Color, style: TextStyle) {
+private fun Sign(sign: String, meter: Meter, color: Color, style: TextStyle, wraps: Boolean) {
     val shown = remember { MutableTransitionState(if (meter.hasChanged) EMPTY else sign) }
     shown.targetState = sign
     val motion = MaterialTheme.motionScheme
     rememberTransition(shown).AnimatedContent(
         transitionSpec = { rolls(motion, meter.isGrowing) },
     ) {
-        Text(it.toString(), color = color, softWrap = false, style = style)
+        Text(it, color = color, softWrap = wraps, style = style)
     }
 }
 
@@ -118,4 +118,4 @@ private class Meter(private var text: String) {
 }
 
 /** As wide as a digit. */
-private const val EMPTY = '\u2007'
+private const val EMPTY = "\u2007"

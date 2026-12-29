@@ -11,6 +11,7 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.graphics.drawscope.withTransform
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.util.lerp
 import app.brokoli5191.selkie.color.withTone
 import app.brokoli5191.selkie.ui.theme.isDark
@@ -39,6 +40,14 @@ internal fun swimmerColors(colors: ColorScheme) =
         head = colors.primary.withTone(if (colors.isDark) 90 else 80),
         muzzle = colors.primary.withTone(98),
         ink = colors.primary.withTone(15),
+    )
+
+internal fun mixed(one: SwimmerColors, other: SwimmerColors, share: Float) =
+    SwimmerColors(
+        water = lerp(one.water, other.water, share),
+        head = lerp(one.head, other.head, share),
+        muzzle = lerp(one.muzzle, other.muzzle, share),
+        ink = lerp(one.ink, other.ink, share),
     )
 
 /** The seal on its way along a line of water. All lengths are in dp. */

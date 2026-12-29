@@ -8,13 +8,13 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.FloatState
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
@@ -31,9 +31,7 @@ import app.brokoli5191.selkie.ui.text.timeLeftText
 import app.brokoli5191.selkie.ui.theme.CardGap
 import app.brokoli5191.selkie.ui.theme.SelkieShapes
 import app.brokoli5191.selkie.ui.theme.card
-import app.brokoli5191.selkie.ui.theme.counting
 import kotlin.math.abs
-import kotlin.math.roundToInt
 import kotlinx.coroutines.delay
 
 /**
@@ -42,7 +40,8 @@ import kotlinx.coroutines.delay
  */
 @Composable
 internal fun LookPreview(modifier: Modifier = Modifier) {
-    val share by rememberRunningDownload()
+    val download = rememberRunningDownload()
+    val share = download.share
     Surface(
         modifier = modifier.clearAndSetSemantics {},
         shape = SelkieShapes.Card,
@@ -73,11 +72,11 @@ internal fun LookPreview(modifier: Modifier = Modifier) {
                         text = percentText(share),
                         style = MaterialTheme.typography.displaySmallEmphasized,
                     )
-                    Text(
-                        text = timeLeftText(((1 - share) * SECONDS).roundToInt()).orEmpty(),
+                    RollingNumber(
+                        text = timeLeftText(download.secondsLeft).orEmpty(),
                         modifier = Modifier.padding(bottom = 4.dp),
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        style = MaterialTheme.typography.bodyMedium.counting(),
+                        style = MaterialTheme.typography.bodyMedium,
                     )
                 }
                 SealProgress(share)
@@ -88,18 +87,34 @@ internal fun LookPreview(modifier: Modifier = Modifier) {
 
 /** It goes on while somebody looks at it, and begins anew once it is done. */
 @Composable
-private fun rememberRunningDownload(): FloatState {
-    val share = remember { mutableFloatStateOf(0.42f) }
-    LaunchedEffect(share) {
+private fun rememberRunningDownload(): RunningDownload {
+    val download = remember { RunningDownload() }
+    LaunchedEffect(download) {
         while (true) {
             // In a test, there is no end to wait for.
             withInfiniteAnimationFrameMillis {}
-            delay(900)
-            share.floatValue = if (share.floatValue < 0.99f) share.floatValue + 0.01f else 0f
+            delay(100)
+            download.goOn()
         }
     }
-    return share
+    return download
 }
 
-/** How long all of it would take. */
-private const val SECONDS = 90
+/** Both numbers come from the same clock, or a second would last longer now and then. */
+private class RunningDownload {
+    private var tenths by mutableIntStateOf(378)
+
+    /** In whole percents. */
+    val share: Float by derivedStateOf { tenths * 100 / TENTHS / 100f }
+
+    val secondsLeft: Int by derivedStateOf { (TENTHS - tenths) / 10 }
+
+    fun goOn() {
+        tenths = (tenths + 1) % TENTHS
+    }
+
+    private companion object {
+        /** How long all of it takes. */
+        const val TENTHS = 900
+    }
+}

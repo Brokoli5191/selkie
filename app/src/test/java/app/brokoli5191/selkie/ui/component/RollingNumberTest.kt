@@ -40,17 +40,22 @@ class RollingNumberTest {
 
         compose.runOnIdle {
             val bounds = row.layoutInfo.coordinates.boundsInRoot()
-            assertEquals(text.length, signs.count { it.width > 0 && it.liesIn(bounds) })
+            assertEquals(text.pieces().size, signs.count { it.width > 0 && it.liesIn(bounds) })
         }
     }
 
+    /** What turns on its own, one word after the other. */
+    private fun String.pieces() = words().flatMap(String::signs)
+
     @Test
     fun `a line can only end between two words`() {
-        val text = "1 von 100 ausgewählt"
+        assertEquals(listOf("1 ", "von ", "100 ", "ausgewählt"), "1 von 100 ausgewählt".words())
+    }
 
-        val words = text.words().map { text.substring(it) }
-
-        assertEquals(listOf("1 ", "von ", "100 ", "ausgewählt"), words)
+    @Test
+    fun `only digits turn on their own`() {
+        assertEquals(listOf("1", "2", ".", "4", "\u00A0MB/s"), "12.4\u00A0MB/s".signs())
+        assertEquals(listOf("Noch ", "3", "3", " Sek."), "Noch 33 Sek.".signs())
     }
 
     private fun LayoutInfo.liesIn(bounds: Rect): Boolean {

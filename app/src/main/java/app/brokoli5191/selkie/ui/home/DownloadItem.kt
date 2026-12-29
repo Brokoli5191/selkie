@@ -36,8 +36,10 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import app.brokoli5191.selkie.R
 import app.brokoli5191.selkie.download.Progress
@@ -47,7 +49,7 @@ import app.brokoli5191.selkie.errors.Remedy
 import app.brokoli5191.selkie.service.label
 import app.brokoli5191.selkie.service.text
 import app.brokoli5191.selkie.service.title
-import app.brokoli5191.selkie.ui.component.DividingText
+import app.brokoli5191.selkie.ui.component.ChangingText
 import app.brokoli5191.selkie.ui.component.DoneMark
 import app.brokoli5191.selkie.ui.component.DownloadProgress
 import app.brokoli5191.selkie.ui.component.IconAction
@@ -61,8 +63,10 @@ import app.brokoli5191.selkie.ui.component.RollingNumber
 import app.brokoli5191.selkie.ui.component.SealProgress
 import app.brokoli5191.selkie.ui.component.SmallPicture
 import app.brokoli5191.selkie.ui.component.StopAction
+import app.brokoli5191.selkie.ui.component.Succession
 import app.brokoli5191.selkie.ui.component.animatedShape
 import app.brokoli5191.selkie.ui.component.canBeStopped
+import app.brokoli5191.selkie.ui.component.countingDown
 import app.brokoli5191.selkie.ui.component.picture
 import app.brokoli5191.selkie.ui.component.smallPictureWidth
 import app.brokoli5191.selkie.ui.component.springy
@@ -77,10 +81,10 @@ import app.brokoli5191.selkie.ui.text.status
 import app.brokoli5191.selkie.ui.text.summary
 import app.brokoli5191.selkie.ui.text.timeLeftText
 import app.brokoli5191.selkie.ui.theme.CardGap
+import app.brokoli5191.selkie.ui.theme.LocalMotion
 import app.brokoli5191.selkie.ui.theme.SelkieShape
 import app.brokoli5191.selkie.ui.theme.SelkieShapes
 import app.brokoli5191.selkie.ui.theme.card
-import app.brokoli5191.selkie.ui.theme.counting
 import kotlinx.coroutines.delay
 
 /** What a tap on a download in the list does. */
@@ -130,6 +134,7 @@ internal fun DownloadItem(
     val isPressed by interactions.collectIsPressedAsState()
     val isNews = hasJustEnded(item)
     val motion = MaterialTheme.motionScheme
+    val height = LocalMotion.current.rearranging<IntSize>()
     Surface(
         modifier = modifier.springy(interactions).fillMaxWidth(),
         shape = animatedShape(if (isPressed) SelkieShapes.CardPressed else corners),
@@ -150,7 +155,7 @@ internal fun DownloadItem(
                 transitionSpec = {
                     fadeIn(motion.defaultEffectsSpec())
                         .togetherWith(fadeOut(motion.fastEffectsSpec()))
-                        .using(SizeTransform(clip = false) { _, _ -> motion.defaultSpatialSpec() })
+                        .using(SizeTransform(clip = false) { _, _ -> height })
                 },
                 contentKey = { it.form },
             ) { shown ->
@@ -212,12 +217,13 @@ private fun Modifier.movingPicture(
     visibility: AnimatedVisibilityScope,
     shape: SelkieShape,
 ): Modifier {
-    val spring = MaterialTheme.motionScheme.defaultSpatialSpec<androidx.compose.ui.geometry.Rect>()
+    // As fast as the card around it changes its height.
+    val move = LocalMotion.current.rearranging<Rect>()
     return with(transition) {
         sharedElement(
             sharedContentState = rememberSharedContentState("picture"),
             animatedVisibilityScope = visibility,
-            boundsTransform = { _, _ -> spring },
+            boundsTransform = { _, _ -> move },
             clipInOverlayDuringTransition = OverlayClip(shape),
         )
     }
@@ -282,7 +288,7 @@ private fun Status(item: HomeItem, isFileGone: Boolean) {
                 tint = color,
             )
         }
-        DividingText(
+        ChangingText(
             text =
                 when {
                     isFileGone -> stringResource(R.string.file_deleted)
@@ -404,26 +410,38 @@ private fun RunningStatus(task: Task, isLarge: Boolean, progress: () -> Progress
     val fraction = current?.fraction
     val stage = current?.text
     val recorded = current?.secondsRecorded?.let(::lengthText)
-    val number = recorded ?: fraction?.let { percentText(it) }
     FlowRow(
         modifier = Modifier.fillMaxWidth().padding(top = 6.dp),
         horizontalArrangement = Arrangement.SpaceBetween,
         itemVerticalAlignment = Alignment.Bottom,
     ) {
-        if (number != null && stage == null) {
-            val typography = MaterialTheme.typography
-            RollingNumber(
-                text = number,
-                // Of several numbers, none is more important than the others.
-                style =
-                    if (isLarge) typography.displaySmallEmphasized else typography.headlineSmall,
-            )
-        } else {
-            Text(
-                text = stage?.let { stringResource(it) } ?: task.status(),
-                modifier = Modifier.padding(vertical = 8.dp),
-                style = MaterialTheme.typography.titleLarge,
-            )
+        val number = recorded ?: fraction?.let { percentText(it) }
+        val shown =
+            when {
+                stage != null -> Headline.Words(stringResource(stage))
+                number != null -> Headline.Number(number)
+                else -> Headline.Words(task.status())
+            }
+        Succession(shown, contentKey = Headline::key) {
+            when (it) {
+                is Headline.Words ->
+                    Text(
+                        text = it.text,
+                        modifier = Modifier.padding(vertical = 8.dp),
+                        style = MaterialTheme.typography.titleLarge,
+                    )
+
+                is Headline.Number -> {
+                    val typography = MaterialTheme.typography
+                    RollingNumber(
+                        text = it.text,
+                        // Of several numbers, none is more important than the others.
+                        style =
+                            if (isLarge) typography.displaySmallEmphasized
+                            else typography.headlineSmall,
+                    )
+                }
+            }
         }
         Column(
             // It stays on the right as well if large text leaves no room for it beside the number.
@@ -433,7 +451,9 @@ private fun RunningStatus(task: Task, isLarge: Boolean, progress: () -> Progress
             if (recorded != null) Fact(task.status())
             current?.bytesRecorded?.let { Fact(sizeText(it)) }
             current?.bytesPerSecond?.let { Fact(stringResource(R.string.speed, sizeText(it))) }
-            current?.secondsLeft?.let { timeLeftText(it) }?.let { Fact(it) }
+            countingDown(current?.secondsLeft, news = current)
+                ?.let { timeLeftText(it) }
+                ?.let { Fact(it) }
         }
     }
     val isFinishing = current?.isFinishing == true
@@ -449,6 +469,20 @@ private fun RunningStatus(task: Task, isLarge: Boolean, progress: () -> Progress
     }
 }
 
+/** What a running download says in large letters. */
+private sealed interface Headline {
+    /** A number goes on without another one that takes its place. */
+    val key: Any
+
+    data class Number(val text: String) : Headline {
+        override val key = Number::class
+    }
+
+    data class Words(val text: String) : Headline {
+        override val key = text
+    }
+}
+
 /** Between two states there can be a moment without any progress, and nothing shall flicker. */
 private class LastProgress {
     private var latest: Progress? = null
@@ -460,13 +494,12 @@ private class LastProgress {
 }
 
 @Composable
-private fun Fact(text: String) {
-    Text(
+private fun Fact(text: String) =
+    RollingNumber(
         text = text,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
-        style = MaterialTheme.typography.bodyMedium.counting(),
+        style = MaterialTheme.typography.bodyMedium,
     )
-}
 
 @Composable
 private fun ItemPicture(item: HomeItem, shape: SelkieShape, modifier: Modifier) {

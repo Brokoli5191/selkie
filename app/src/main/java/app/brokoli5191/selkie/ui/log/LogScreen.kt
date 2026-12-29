@@ -61,14 +61,17 @@ import app.brokoli5191.selkie.errors.isFinal
 import app.brokoli5191.selkie.errors.remedy
 import app.brokoli5191.selkie.service.text
 import app.brokoli5191.selkie.service.title
+import app.brokoli5191.selkie.ui.component.ChangingText
 import app.brokoli5191.selkie.ui.component.DownloadProgress
 import app.brokoli5191.selkie.ui.component.EmptyState
 import app.brokoli5191.selkie.ui.component.IconAction
 import app.brokoli5191.selkie.ui.component.QuietButton
+import app.brokoli5191.selkie.ui.component.RollingNumber
 import app.brokoli5191.selkie.ui.component.ScreenFrame
 import app.brokoli5191.selkie.ui.component.StopButton
 import app.brokoli5191.selkie.ui.component.StrongButton
 import app.brokoli5191.selkie.ui.component.contentMargin
+import app.brokoli5191.selkie.ui.component.countingDown
 import app.brokoli5191.selkie.ui.component.countsEveryTap
 import app.brokoli5191.selkie.ui.component.rememberCopyMark
 import app.brokoli5191.selkie.ui.text.joined
@@ -81,7 +84,6 @@ import app.brokoli5191.selkie.ui.theme.CardGap
 import app.brokoli5191.selkie.ui.theme.SelkieShapes
 import app.brokoli5191.selkie.ui.theme.card
 import app.brokoli5191.selkie.ui.theme.codeBlock
-import app.brokoli5191.selkie.ui.theme.counting
 
 interface LogActions {
     fun back()
@@ -223,17 +225,19 @@ private fun TaskProgress(task: Task, progress: () -> Progress?, modifier: Modifi
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             val style = MaterialTheme.typography.titleMedium
             if (isFailed) LineIcon(R.drawable.ic_error, style, color)
-            Text(
+            ChangingText(
                 text = stage?.let { stringResource(it) } ?: task.statusText(),
                 color = color,
                 style = style,
             )
         }
         if (state.isRunning) {
-            Text(
-                text = if (stage != null) "" else current?.numbers().orEmpty(),
+            val secondsLeft = countingDown(current?.secondsLeft, news = current)
+            RollingNumber(
+                text = if (stage != null) "" else current?.numbers(secondsLeft).orEmpty(),
                 color = colors.onSurfaceVariant,
-                style = MaterialTheme.typography.bodyMedium.counting(),
+                style = MaterialTheme.typography.bodyMedium,
+                wraps = true,
             )
             DownloadProgress(
                 fraction = current?.fraction,
@@ -258,7 +262,7 @@ private fun LineIcon(@DrawableRes icon: Int, style: TextStyle, tint: Color) {
 
 /** For example "64 %, 3.4 MB/s, 2 min left", or "1:23:45, 1.2 GB" for a recording. */
 @Composable
-private fun Progress.numbers(): String =
+private fun Progress.numbers(secondsLeft: Int?): String =
     listOfNotNull(
             secondsRecorded?.let(::lengthText),
             bytesRecorded?.let { sizeText(it) },

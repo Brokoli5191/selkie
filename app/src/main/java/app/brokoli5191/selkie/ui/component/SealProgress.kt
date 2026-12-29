@@ -28,7 +28,8 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import app.brokoli5191.selkie.ui.theme.LocalMotion
 import app.brokoli5191.selkie.ui.theme.Motion
-import app.brokoli5191.selkie.ui.theme.isDark
+import app.brokoli5191.selkie.ui.theme.nextColors
+import app.brokoli5191.selkie.ui.theme.turnedInto
 
 /**
  * The same as [DownloadProgress] for the one download that everybody looks at: the seal of the app
@@ -40,29 +41,25 @@ import app.brokoli5191.selkie.ui.theme.isDark
 @Composable
 fun SealProgress(fraction: Float?, modifier: Modifier = Modifier, isFinishing: Boolean = false) {
     val moves = LocalMotion.current == Motion.Full
-    val motion = MaterialTheme.motionScheme
     val isUnknown = fraction == null || isFinishing
-    val share by
-        animateFloatAsState(
-            targetValue = if (isFinishing) 1f else fraction ?: 0f,
-            animationSpec = motion.slowEffectsSpec(),
-        )
+    val share by gliding(if (isFinishing) 1f else fraction)
     val search by
         animateFloatAsState(
             targetValue = if (isUnknown && moves) 1f else 0f,
-            animationSpec = motion.slowEffectsSpec(),
+            animationSpec = MaterialTheme.motionScheme.slowEffectsSpec(),
         )
     // It comes up once, and not again whenever somebody scrolls back to it.
     var hasEmerged by rememberSaveable { mutableStateOf(false) }
     val emergence = remember { Animatable(if (moves && !hasEmerged) 0f else 1f) }
+    val buoyancy = LocalMotion.current.jumping<Float>(stiffness = 200f)
     LaunchedEffect(emergence) {
         hasEmerged = true
-        emergence.animateTo(1f, motion.slowSpatialSpec())
+        emergence.animateTo(1f, buoyancy)
     }
     val seconds = rememberSwimmingSeconds(moves)
     val swimmer = remember { Swimmer() }
-    val colors = MaterialTheme.colorScheme
-    val look = remember(colors.primary, colors.isDark) { swimmerColors(colors) }
+    val colors = nextColors
+    val look by turnedInto(remember(colors) { swimmerColors(colors) }, mix = ::mixed)
     Spacer(
         modifier
             .fillMaxWidth()

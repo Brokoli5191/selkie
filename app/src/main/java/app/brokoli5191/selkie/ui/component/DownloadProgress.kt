@@ -1,6 +1,5 @@
 package app.brokoli5191.selkie.ui.component
 
-import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.material3.LinearWavyProgressIndicator
 import androidx.compose.material3.MaterialTheme
@@ -47,11 +46,7 @@ fun DownloadProgress(
         )
         return
     }
-    val shown by
-        animateFloatAsState(
-            targetValue = if (isFinishing) 1f else fraction ?: 0f,
-            animationSpec = MaterialTheme.motionScheme.slowEffectsSpec(),
-        )
+    val shown by gliding(if (isFinishing) 1f else fraction)
     LinearWavyProgressIndicator(
         progress = { shown },
         modifier =
