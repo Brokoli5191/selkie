@@ -388,12 +388,7 @@ class Downloader(
                 problem != null && error.remedy == Remedy.InstallComponent ->
                     it.copy(state = TaskState.Failed(problem))
 
-                else ->
-                    it.copy(
-                        state = TaskState.Queued,
-                        queuedAt = now(),
-                        wasRepaired = problem == null,
-                    )
+                else -> it.startedAgain().copy(wasRepaired = problem == null)
             }
         }
     }

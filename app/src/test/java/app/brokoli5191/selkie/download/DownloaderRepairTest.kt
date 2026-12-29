@@ -393,6 +393,17 @@ class DownloaderRepairTest {
     }
 
     @Test
+    fun `whoever asks for an update gives the task all its chances back`() = runTest {
+        val queue = TestQueue(this, FakeTaskStore(listOf(task(1, failed).copy(pauses = 3))))
+
+        queue.downloader.updateAndRestart("1")
+        runCurrent()
+        finishUpdate(queue, "2")
+
+        assertEquals(0, queue.runner.latest(1).task.pauses)
+    }
+
+    @Test
     fun `an update that was cut off by the end of the app has failed`() = runTest {
         val queue = TestQueue(this, FakeTaskStore(listOf(task(1, updating))))
 
