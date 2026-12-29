@@ -83,7 +83,8 @@ class PythonRuntimeTest {
         YoutubeDL.init(context)
         val runtime = PythonRuntime(context)
         val cache = File(context.cacheDir, "yt-dlp")
-        val ytDlp = PythonYtDlp(SystemProcessRunner(), runtime, YtDlpGate(), cache) {}
+        val compiled = File(context.codeCacheDir, "yt-dlp")
+        val ytDlp = PythonYtDlp(SystemProcessRunner(), runtime, YtDlpGate(), cache, compiled) {}
 
         val expected =
             YoutubeDL.execute(
@@ -120,6 +121,7 @@ class PythonRuntimeTest {
                 runtime,
                 YtDlpGate(),
                 File(context.cacheDir, "yt-dlp"),
+                File(context.codeCacheDir, "yt-dlp"),
                 setup::repair,
                 setup::ensureReady,
             )

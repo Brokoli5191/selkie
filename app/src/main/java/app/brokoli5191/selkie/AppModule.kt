@@ -141,6 +141,9 @@ fun appModule(context: Context, scope: CoroutineScope): Module = module {
             runtime = get(),
             gate = get(),
             cache = File(context.cacheDir, "yt-dlp"),
+            // Android empties it with every update of the app, and "Clear the cache" leaves it
+            // alone.
+            compiled = File(context.codeCacheDir, "yt-dlp"),
             repair = { get<EngineSetup>().repair() },
             prepare = { get<EngineSetup>().ensureReady() },
         )

@@ -19,14 +19,19 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
+import org.junit.Rule
 import org.junit.Test
+import org.junit.rules.TemporaryFolder
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class PythonYtDlpTest {
+    @get:Rule val compiled = TemporaryFolder()
+
     private val runtime =
         PythonRuntime(File("/native"), File("/packages"), File("/engine/yt-dlp"), File("/tmp"))
-    private val environment =
-        runtime.environment + ("COMPILED_YT_DLP" to "/data/cache/yt-dlp/compiled")
+    private val environment by lazy {
+        runtime.environment + ("COMPILED_YT_DLP" to compiled.root.path)
+    }
     private val gate = YtDlpGate()
     private val processes = FakeProcessRunner { command, _ -> answer(command) }
 
@@ -34,10 +39,17 @@ class PythonYtDlpTest {
     private var prepare: suspend () -> Unit = {}
     private var repair: suspend () -> Unit = {}
 
-    private val ytDlp =
-        PythonYtDlp(processes, runtime, gate, File("/data/cache/yt-dlp"), { repair() }) {
-            prepare()
-        }
+    private val ytDlp by lazy {
+        PythonYtDlp(
+            processes = processes,
+            runtime = runtime,
+            gate = gate,
+            cache = File("/data/cache/yt-dlp"),
+            compiled = compiled.root,
+            repair = { repair() },
+            prepare = { prepare() },
+        )
+    }
 
     private val notLoaded =
         ProcessOutput(
