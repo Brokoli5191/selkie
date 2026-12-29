@@ -1,6 +1,7 @@
 package app.brokoli5191.selkie.gallery
 
 import app.brokoli5191.selkie.download.ConnectionSettings
+import app.brokoli5191.selkie.links.forPrograms
 import java.io.File
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
@@ -33,7 +34,7 @@ class GalleryDlArguments(ffmpeg: String, private val cache: File) {
         // Short links lead to another page, which is asked as well.
         this += "--resolve-json"
         this += listOf("--range", "1-$MAX_PARTS")
-        this += listOf("--", url)
+        this += listOf("--", url.forPrograms)
     }
 
     /**

@@ -123,6 +123,7 @@ All notable changes to Selkie are documented here. The format is based on
   some websites, nothing was left of them.
 - The recording of a live stream is saved even if something goes wrong after it, for example with the
   cover. Until now, only the last seconds that the website still had were saved.
+- Links with characters such as “汉” or “ä” in them no longer fail on BiliBili and other websites.
 
 ### Removed
 

@@ -15,8 +15,10 @@ class GalleryDlArgumentsTest {
     private val arguments = GalleryDlArguments("/native/libffmpeg.so", File("/data/cache.sqlite3"))
     private val url = "https://example.invalid/post/1"
 
-    private fun lookUp(connection: ConnectionSettings = ConnectionSettings()) =
-        arguments.lookUp(url, connection)
+    private fun lookUp(
+        connection: ConnectionSettings = ConnectionSettings(),
+        url: String = this.url,
+    ) = arguments.lookUp(url, connection)
 
     private fun download(
         connection: ConnectionSettings = ConnectionSettings(),
@@ -46,6 +48,13 @@ class GalleryDlArgumentsTest {
             assertEquals(listOf("--", url), command.takeLast(2))
         }
     }
+
+    @Test
+    fun `a link has nothing outside of ASCII in it`() =
+        assertEquals(
+            "https://example.invalid/%E6%B1%89?a=%C3%A4",
+            lookUp(url = "https://example.invalid/汉?a=ä").last(),
+        )
 
     @Test
     fun `asks for a limited number of parts with the page of each`() {

@@ -448,6 +448,18 @@ class YtDlpArgumentsTest {
         assertEquals(url, lookUp().last())
     }
 
+    // yt-dlp sends the link of a video on BiliBili along in a header, and that failed.
+    @Test
+    fun `a link has nothing outside of ASCII in it`() {
+        val link = "https://www.bilibili.com/video/BV1J8hQzkE6k?t=汉字"
+        val expected = "https://www.bilibili.com/video/BV1J8hQzkE6k?t=%E6%B1%89%E5%AD%97"
+
+        assertEquals(expected, lookUp(url = link).last())
+        assertEquals(expected, download(url = link).last())
+        val command = arguments.command(listOf(link), File("/t/config.txt"), File("/t/results.txt"))
+        assertEquals(expected, command.last())
+    }
+
     @Test
     fun `SponsorBlock is only asked if there is something to cut out`() {
         val command = download(DownloadPreferences(sponsorBlock = "sponsor,intro"))
