@@ -106,6 +106,8 @@ class ToolsViewModelTest {
                 installedYtDlp = installedYtDlp,
                 installedGalleryDl = installedGalleryDl,
                 downloader = queue.downloader,
+                // Nothing may still be deleted when a test ends and takes its folder with it.
+                dispatcher = Dispatchers.Unconfined,
             )
     }
 
