@@ -28,8 +28,11 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
 
+// High enough that no row is behind the buttons.
 @RunWith(RobolectricTestRunner::class)
+@Config(qualifiers = "+h1600dp")
 class BackupScreenTest {
     @get:Rule val compose = createAndroidComposeRule<ComponentActivity>()
 
@@ -188,7 +191,7 @@ class BackupScreenTest {
         show(BackupState())
 
         save.assertIsNotEnabled()
-        row("Restore a backup").performClick()
+        compose.onNodeWithText("Restore").performClick()
         assertEquals(listOf("restore"), calls)
     }
 

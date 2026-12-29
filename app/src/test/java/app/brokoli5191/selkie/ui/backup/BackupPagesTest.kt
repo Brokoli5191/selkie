@@ -72,7 +72,7 @@ import org.robolectric.annotation.Config
 
 /** Walks through the pages as somebody would, with everything behind them. */
 @RunWith(RobolectricTestRunner::class)
-@Config(shadows = [ShadowDocumentsProvider::class])
+@Config(shadows = [ShadowDocumentsProvider::class], qualifiers = "+h1600dp")
 class BackupPagesTest {
     @get:Rule val compose = createAndroidComposeRule<ComponentActivity>()
     @get:Rule val temporary = TemporaryFolder()
@@ -179,7 +179,7 @@ class BackupPagesTest {
         settings[Memory.SavedLinks] = emptyList()
         browser.removeAllCookies(null)
         folders.problems[clips] = FolderProblem.NotAllowed
-        tap("Restore a backup")
+        compose.onNodeWithText("Restore").performClick()
         returnFromPicker()
         waitForText("Password")
         type("Password", "correct horse")
@@ -228,7 +228,7 @@ class BackupPagesTest {
 
         compose.onNodeWithText("Save backup").performClick()
         returnFromPicker()
-        tap("Restore a backup")
+        compose.onNodeWithText("Restore").performClick()
         returnFromPicker()
 
         compose.onNodeWithText("Save backup").assertExists()

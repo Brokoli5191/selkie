@@ -3,9 +3,12 @@ package app.brokoli5191.selkie.ui.backup
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.text.input.TextFieldState
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -19,21 +22,23 @@ import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.unit.dp
 import app.brokoli5191.selkie.R
 import app.brokoli5191.selkie.backup.BackupPart
 import app.brokoli5191.selkie.backup.BackupSummary
 import app.brokoli5191.selkie.backup.withoutLogin
 import app.brokoli5191.selkie.settings.Connection
 import app.brokoli5191.selkie.settings.Settings
-import app.brokoli5191.selkie.ui.component.ActionRow
+import app.brokoli5191.selkie.ui.component.ButtonPair
 import app.brokoli5191.selkie.ui.component.CheckRow
-import app.brokoli5191.selkie.ui.component.MainButton
+import app.brokoli5191.selkie.ui.component.PairedAction
 import app.brokoli5191.selkie.ui.component.PasswordInput
 import app.brokoli5191.selkie.ui.component.PlainRow
 import app.brokoli5191.selkie.ui.component.RowPlace
 import app.brokoli5191.selkie.ui.component.Screen
 import app.brokoli5191.selkie.ui.component.SwitchRow
 import app.brokoli5191.selkie.ui.component.TextRow
+import app.brokoli5191.selkie.ui.component.animatedItem
 import app.brokoli5191.selkie.ui.component.goToEnd
 import app.brokoli5191.selkie.ui.component.group
 import app.brokoli5191.selkie.ui.component.heading
@@ -120,29 +125,28 @@ fun BackupScreen(
         title = stringResource(R.string.backup_title),
         subtitle = stringResource(R.string.backup_about),
         onBack = actions::back,
-        mainAction = {
-            MainButton(
-                text =
-                    stringResource(
-                        if (state.isSaving) R.string.backup_saving else R.string.backup_save,
+        dock = {
+            ButtonPair(
+                quiet =
+                    PairedAction(stringResource(R.string.restore_do), onClick = actions::restore),
+                strong =
+                    PairedAction(
+                        text =
+                            stringResource(
+                                if (state.isSaving) R.string.backup_saving
+                                else R.string.backup_save,
+                            ),
+                        icon = R.drawable.ic_archive,
+                        isEnabled = !state.isSaving && chosen.isNotEmpty(),
+                        onClick = ::save,
                     ),
-                onClick = ::save,
-                enabled = !state.isSaving && chosen.isNotEmpty(),
+                isMain = true,
+                isInCard = false,
             )
         },
         snackbars = snackbars,
         listState = list,
     ) {
-        group {
-            row {
-                ActionRow(
-                    title = stringResource(R.string.restore_title),
-                    text = stringResource(R.string.restore_from_file),
-                    onClick = actions::restore,
-                    icon = R.drawable.ic_settings_backup_restore,
-                )
-            }
-        }
         val summary = state.summary ?: return@Screen
         heading(R.string.backup_parts)
         group {
@@ -152,6 +156,8 @@ fun BackupScreen(
                     checked = part in chosen,
                     onCheckedChange = { leftOut = if (it) leftOut - part else leftOut + part },
                     text = partText(part, summary, settings, isLocked),
+                    icon = part.icon,
+                    tint = part.tint,
                     enabled = !summary.lacks(part),
                 )
             }
@@ -161,13 +167,18 @@ fun BackupScreen(
                 val title = stringResource(R.string.backup_protect)
                 if (needsPassword) {
                     // There is nothing to decide any more, but something to read.
-                    TextRow(title, stringResource(R.string.backup_protect_logins))
+                    TextRow(
+                        title = title,
+                        text = stringResource(R.string.backup_protect_logins),
+                        icon = R.drawable.ic_lock,
+                    )
                 } else {
                     SwitchRow(
                         title = title,
                         checked = wantsPassword,
                         onCheckedChange = { wantsPassword = it },
                         text = stringResource(R.string.backup_protect_desc),
+                        icon = R.drawable.ic_lock,
                     )
                 }
             }
@@ -181,6 +192,14 @@ fun BackupScreen(
                     )
                 }
             }
+        }
+        item(key = "seal") {
+            Text(
+                text = stringResource(R.string.backup_from_seal),
+                modifier = animatedItem().padding(horizontal = 8.dp),
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                style = MaterialTheme.typography.bodyMedium,
+            )
         }
     }
 }
