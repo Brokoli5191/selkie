@@ -118,27 +118,48 @@ class RealYtDlpTest {
         assertEquals(6.0, duration("small [small].mp4"), 0.3)
     }
 
-    @Test
-    fun `aria2c gets the certificates and its progress is understood`() {
-        val programs = File(folder, "bin").apply { mkdirs() }
+    /** What [FAKE_ARIA2C] gets if somebody calls it. */
+    private val receivedByAria2c by lazy { File(folder, "bin/arguments.txt") }
+
+    private fun downloadWithAria2c(url: String, maxRate: Int? = null, known: File? = null): Result {
+        val programs = receivedByAria2c.parentFile!!.apply { mkdirs() }
         val aria2c = File(programs, "libaria2c.so")
         aria2c.writeText(FAKE_ARIA2C)
         aria2c.setExecutable(true)
+        return download(
+            url,
+            connection = ConnectionSettings(useAria2c = true, maxRate = maxRate),
+            known = known,
+            environment = mapOf("PATH" to "${programs.path}:${System.getenv("PATH")}"),
+        )
+    }
 
-        val result =
-            download(
-                url("small.mp4"),
-                connection = ConnectionSettings(useAria2c = true, maxRate = 700),
-                environment = mapOf("PATH" to "${programs.path}:${System.getenv("PATH")}"),
-            )
+    @Test
+    fun `aria2c gets the certificates and its progress is understood`() {
+        val result = downloadWithAria2c(url("small.mp4"), maxRate = 700)
 
         assertEquals(listOf("small [small].mp4"), result.media)
-        val received = File(programs, "arguments.txt").readLines()
+        val received = receivedByAria2c.readLines()
         assertTrue("--ca-certificate=/etc/cert.pem" in received)
         // A summary would be several lines every second, and the log has room for 2000.
         assertTrue("--summary-interval=0" in received)
         assertTrue(received.any { it == "--max-overall-download-limit=716800" || it == "716800" })
         assertTrue(result.progress.any { it.fraction == 0.4f && it.secondsLeft == 1 })
+    }
+
+    // If the connection breaks, it would begin anew in the same file, without a word.
+    @Test
+    fun `aria2c gets no live streams`() {
+        val picture = video("1", 360, "mp4v")
+
+        for ((extra, isForAria2c) in listOf("" to true, """"is_live":true,""" to false)) {
+            staging = newStaging("live: ${!isForAria2c}")
+            receivedByAria2c.delete()
+            val result = downloadWithAria2c(url("page"), known = info(picture, extra = extra))
+
+            assertEquals(1, result.media.size)
+            assertEquals(extra, isForAria2c, receivedByAria2c.exists())
+        }
     }
 
     @Test

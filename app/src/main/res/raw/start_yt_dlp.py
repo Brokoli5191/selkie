@@ -17,6 +17,9 @@ of such a video. So yt-dlp downloads the fragments that a clip needs, and ffmpeg
 It also leaves live streams over DASH to ffmpeg, and that writes the index of an MP4 at its end. If
 somebody stops the stream before that, nobody can play the file. So this gives it many small ones.
 
+If aria2c is turned on, it gets live streams as well. When the connection breaks, it begins anew in
+the same file and does not say so. So this leaves live streams to yt-dlp.
+
 If a command wants the sound of a video that is saved already, yt-dlp takes it out of that file. Then
 it deletes the video, as if it had downloaded that only for the sound. So this keeps the video.
 
@@ -265,6 +268,16 @@ def write_indexes(downloader):
     downloader.real_download = real_download
 
 
+def leave_out_live_streams(downloader):
+    supports = downloader.supports
+
+    @classmethod
+    def supports_files(cls, info_dict):
+        return not info_dict.get('is_live') and supports(info_dict)
+
+    downloader.supports = supports_files
+
+
 def keep_saved_files(ydl):
     process, delete = ydl.post_process, ydl._delete_downloaded_files
     saved = set()
@@ -309,6 +322,10 @@ if __name__ == '__main__':
 
         download_clips(FFmpegFD, HlsFD)
         write_indexes(FFmpegFD)
+    with suppress(ImportError, AttributeError):
+        from yt_dlp.downloader.external import Aria2cFD
+
+        leave_out_live_streams(Aria2cFD)
     with suppress(ImportError, AttributeError):
         from yt_dlp.downloader.fragment import FragmentFD
         from yt_dlp.downloader.hls import HlsFD
