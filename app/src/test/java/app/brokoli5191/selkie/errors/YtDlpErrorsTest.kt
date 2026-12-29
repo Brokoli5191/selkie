@@ -349,6 +349,11 @@ class YtDlpErrorsTest {
         "[youtube] abc: Unable to download API page: HTTP Error 400: Bad Request " +
             "(caused by <HTTPError 400: Bad Request>)"
 
+    /** On some websites, yt-dlp says this before every video, and mostly all goes well then. */
+    private val noBrowser =
+        "WARNING: [TikTok] The extractor is attempting impersonation, but no impersonate target " +
+            "is available. If you encounter errors, then see  https://github.com/yt-dlp\n"
+
     // With the messages of version 2026.12.12, which a local server has provoked.
     @Test
     fun `a newer yt-dlp may help although the message can mean something else`() {
@@ -369,6 +374,12 @@ class YtDlpErrorsTest {
                 refusal + "WARNING: $badRequest\n" + pleaseSignIn,
                 // This one leaves no doubt.
                 "ERROR: [youtube] abc: nsig extraction failed: Some formats may be missing",
+                // The website has let yt-dlp in, only the file is refused.
+                noBrowser + forbidden,
+                // This is about the subtitles, on YouTube every time.
+                "WARNING: The extractor specified to use impersonation for this download, but no " +
+                    "impersonate target is available. If you encounter errors, then see\n" +
+                    forbidden,
             )
 
         assertEquals(emptyList<String>(), outdated.filterNot(YtDlpErrors::mayBeOutdated))

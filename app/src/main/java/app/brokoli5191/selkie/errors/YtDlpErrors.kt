@@ -249,7 +249,6 @@ object YtDlpErrors {
                 log.warnings.any {
                     FORMATS_LOST.containsMatchIn(it) || EXPECTS_403.containsMatchIn(it)
                 } -> ErrorCategory.ExtractorBroken
-            log.wantsBrowser && TURNED_AWAY.containsMatchIn(e) -> ErrorCategory.BrowserOnly
             else -> ErrorCategory.Unknown
         }
 
@@ -372,9 +371,12 @@ object YtDlpErrors {
             ": (?:Read-only file system|File name too long|File too large)\\.?$",
             RegexOption.MULTILINE,
         )
+
+    // yt-dlp warns about files in a similar way. On YouTube, these are the subtitles, which says
+    // nothing about the video.
     private val NO_BROWSER =
         rx(
-            "but (?:no impersonate target is|none of these impersonate targets are) available",
+            "The extractor is attempting impersonation",
             "Cloudflare anti-bot challenge",
             "blocked due to its TLS fingerprint",
         )
