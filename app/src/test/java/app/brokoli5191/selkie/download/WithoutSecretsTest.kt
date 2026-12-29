@@ -111,6 +111,19 @@ class WithoutSecretsTest {
         assertHidden("tt=secret; Domain=.a.test; Path=/; Secure")
     }
 
+    @Test
+    fun `hides a line of a file with cookies that Python cannot read`() {
+        val line = """'.a.test\tFALSE\t/\tTRUE\t0\tsession\tsecret'"""
+        assertEquals(
+            "WARNING: skipping cookie file entry ***",
+            "WARNING: skipping cookie file entry due to invalid length 6: $line".withoutSecrets(),
+        )
+        assertEquals(
+            "ERROR: invalid Netscape format cookies file ***",
+            "ERROR: invalid Netscape format cookies file '/a/cookies.txt': $line".withoutSecrets(),
+        )
+    }
+
     // The answer of a website can be one line of several megabytes.
     @Test(timeout = 20_000)
     fun `does not take long for a very long line`() {

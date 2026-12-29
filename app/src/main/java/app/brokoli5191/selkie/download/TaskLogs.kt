@@ -151,7 +151,9 @@ private val SECRETS =
                 """(?=(?:; path=[^;\n]{0,1024}+)?; domain=)""",
             RegexOption.IGNORE_CASE,
         ) to "***",
-        Regex("""(skipping cookie file entry).*""") to "$1 ***",
+        // Both show a line of cookies.txt that Python cannot read.
+        Regex("""(skipping cookie file entry|invalid Netscape format cookies file).*""") to
+            "$1 ***",
     )
 
 /** Takes out what would let somebody else use an account of the user. */
