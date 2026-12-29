@@ -56,6 +56,7 @@ fun TroubleshootingScreen(
             row {
                 ActionRow(
                     title = stringResource(R.string.ytdlp_update_action),
+                    icon = R.drawable.ic_update,
                     text = stringResource(R.string.troubleshooting_update_desc),
                     onClick = actions::openUpdates,
                 )
@@ -63,6 +64,7 @@ fun TroubleshootingScreen(
             row {
                 ActionRow(
                     title = stringResource(R.string.troubleshooting_sign_in),
+                    icon = R.drawable.ic_login,
                     text = stringResource(R.string.troubleshooting_sign_in_desc),
                     onClick = actions::openCookies,
                 )
@@ -74,6 +76,7 @@ fun TroubleshootingScreen(
             row {
                 SwitchRow(
                     title = stringResource(R.string.troubleshooting_verbose),
+                    icon = R.drawable.ic_article,
                     text = stringResource(R.string.troubleshooting_verbose_desc),
                     checked = settings[Behavior.Verbose],
                     onCheckedChange = { settings[Behavior.Verbose] = it },
@@ -82,6 +85,7 @@ fun TroubleshootingScreen(
             row {
                 ActionRow(
                     title = stringResource(R.string.troubleshooting_versions),
+                    icon = R.drawable.ic_info,
                     text = stringResource(R.string.troubleshooting_versions_desc),
                     onClick = actions::copyVersions,
                 )
@@ -89,6 +93,7 @@ fun TroubleshootingScreen(
             row {
                 ActionRow(
                     title = stringResource(R.string.troubleshooting_report_website),
+                    icon = R.drawable.ic_public,
                     text = stringResource(R.string.troubleshooting_report_website_desc),
                     onClick = actions::reportWebsite,
                     trailing = { LeavesSelkie() },
@@ -97,6 +102,7 @@ fun TroubleshootingScreen(
             row {
                 ActionRow(
                     title = stringResource(R.string.troubleshooting_report_app),
+                    icon = R.drawable.ic_bug_report,
                     text = stringResource(R.string.troubleshooting_report_app_desc),
                     onClick = actions::reportApp,
                     trailing = { LeavesSelkie() },
@@ -113,6 +119,7 @@ fun TroubleshootingScreen(
 private fun RowPlace.CacheRow(size: Long?, onEmpty: () -> Unit) {
     ActionRow(
         title = stringResource(R.string.troubleshooting_cache),
+        icon = R.drawable.ic_cleaning_services,
         text =
             when (size) {
                 null -> null
@@ -130,6 +137,7 @@ private fun RowPlace.UnfinishedFilesRow(size: Long?, onDelete: () -> Unit) {
     var isAsking by rememberSaveable { mutableStateOf(false) }
     ActionRow(
         title = stringResource(R.string.unfinished_files),
+        icon = R.drawable.ic_delete,
         text =
             when (size) {
                 null -> null

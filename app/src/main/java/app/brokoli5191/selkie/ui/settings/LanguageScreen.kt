@@ -49,6 +49,7 @@ fun LanguageScreen(
                 row {
                     ActionRow(
                         title = stringResource(R.string.language_in_android),
+                        icon = R.drawable.ic_settings,
                         onClick = onAndroidPage,
                         trailing = { LeavesSelkie() },
                     )

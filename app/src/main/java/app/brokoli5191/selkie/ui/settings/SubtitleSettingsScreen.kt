@@ -51,6 +51,7 @@ fun SubtitleSettingsScreen(
             row {
                 SwitchRow(
                     title = stringResource(R.string.download_subtitles),
+                    icon = R.drawable.ic_subtitles,
                     checked = isOn,
                     onCheckedChange = { settings[Subtitles.IsOn] = it },
                 )
@@ -72,6 +73,7 @@ fun SubtitleSettingsScreen(
             row {
                 ActionRow(
                     title = stringResource(R.string.subtitles_pattern),
+                    icon = R.drawable.ic_edit,
                     onClick = { dialog = SubtitleDialog.Pattern },
                     text = settings[Subtitles.Languages].ifEmpty { stringResource(R.string.none) },
                     enabled = isOn,
@@ -113,6 +115,7 @@ private fun RowGroupScope.choiceRows(
     row {
         ActionRow(
             title = stringResource(R.string.subtitles_languages),
+            icon = R.drawable.ic_translate,
             onClick = { onOpen(SubtitleDialog.Languages) },
             text = subtitleLanguagesText(settings[Subtitles.Languages]),
             enabled = isOn,
@@ -121,6 +124,7 @@ private fun RowGroupScope.choiceRows(
     row {
         SwitchRow(
             title = stringResource(R.string.subtitles_automatic),
+            icon = R.drawable.ic_auto_awesome,
             checked = settings[Subtitles.Automatic],
             onCheckedChange = { settings[Subtitles.Automatic] = it },
             text = stringResource(R.string.subtitles_automatic_desc),
@@ -131,6 +135,7 @@ private fun RowGroupScope.choiceRows(
         val hasAutomatic = settings[Subtitles.Automatic]
         SwitchRow(
             title = stringResource(R.string.subtitles_translated),
+            icon = R.drawable.ic_public,
             checked = settings[Subtitles.Translated],
             onCheckedChange = {
                 if (it) onOpen(SubtitleDialog.Translated)
@@ -152,6 +157,7 @@ private fun RowGroupScope.fileRows(settings: Settings, isOn: Boolean) {
         val place = settings.subtitlePlace
         ConnectedChoiceRow(
             title = stringResource(R.string.subtitles_save),
+            icon = R.drawable.ic_folder,
             options = SubtitlePlace.entries,
             selected = place,
             onSelect = { settings.subtitlePlace = it },
@@ -163,6 +169,7 @@ private fun RowGroupScope.fileRows(settings: Settings, isOn: Boolean) {
     row {
         PickerRow(
             title = stringResource(R.string.convert_subtitle),
+            icon = R.drawable.ic_swap_horiz,
             options =
                 listOf(
                     SubtitleConversion.None,

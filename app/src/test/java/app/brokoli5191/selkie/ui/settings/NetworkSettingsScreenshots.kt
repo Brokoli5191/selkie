@@ -42,7 +42,7 @@ class NetworkSettingsScreenshots(look: Look) : ScreenshotTest(look) {
     @Test
     fun `as it comes`() {
         photograph("settings/network")
-        scrollTo("Cookies")
+        scrollTo("Logins")
         photograph("settings/network_end")
     }
 
@@ -55,7 +55,7 @@ class NetworkSettingsScreenshots(look: Look) : ScreenshotTest(look) {
         settings[Connection.UseProxy] = true
         settings[Connection.Proxy] = "socks5://marta:secret@192.168.1.5:1080"
         photograph("settings/network_changed")
-        scrollTo("Cookies")
+        scrollTo("Logins")
         photograph("settings/network_changed_end")
     }
 

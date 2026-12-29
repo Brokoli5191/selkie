@@ -57,6 +57,7 @@ fun DownloadSettingsScreen(
             row {
                 SwitchRow(
                     title = stringResource(R.string.look_up_first),
+                    icon = R.drawable.ic_search,
                     checked = settings[Behavior.Preview],
                     onCheckedChange = { settings[Behavior.Preview] = it },
                 )
@@ -65,6 +66,7 @@ fun DownloadSettingsScreen(
                 row {
                     ActionRow(
                         title = stringResource(R.string.tile_add),
+                        icon = R.drawable.ic_add,
                         text = stringResource(R.string.tile_add_desc),
                         onClick = onAddTile,
                     )
@@ -77,6 +79,7 @@ fun DownloadSettingsScreen(
             row {
                 ActionRow(
                     title = stringResource(R.string.work_in_background),
+                    icon = R.drawable.ic_battery_3_bar,
                     text =
                         stringResource(
                             if (allowed.background) R.string.allowed
@@ -91,6 +94,7 @@ fun DownloadSettingsScreen(
             row {
                 SwitchRow(
                     title = stringResource(R.string.create_thumbnail),
+                    icon = R.drawable.ic_image,
                     text = stringResource(R.string.create_thumbnail_desc),
                     checked = settings[Extras.SaveThumbnail],
                     onCheckedChange = { settings[Extras.SaveThumbnail] = it },
@@ -99,6 +103,7 @@ fun DownloadSettingsScreen(
             row {
                 SwitchRow(
                     title = stringResource(R.string.sponsorblock),
+                    icon = R.drawable.ic_content_cut,
                     text = stringResource(R.string.sponsorblock_explained),
                     checked = settings[Extras.SponsorBlock],
                     onCheckedChange = { settings[Extras.SponsorBlock] = it },
@@ -111,6 +116,7 @@ fun DownloadSettingsScreen(
             row {
                 SwitchRow(
                     title = stringResource(R.string.private_mode),
+                    icon = R.drawable.ic_visibility_off,
                     text = stringResource(R.string.incognito_desc),
                     checked = settings[Behavior.Incognito],
                     onCheckedChange = { settings[Behavior.Incognito] = it },
@@ -120,6 +126,7 @@ fun DownloadSettingsScreen(
                 val isIncognito = settings[Behavior.Incognito]
                 SwitchRow(
                     title = stringResource(R.string.nothing_twice),
+                    icon = R.drawable.ic_content_copy,
                     text =
                         stringResource(
                             if (isIncognito) R.string.nothing_twice_incognito
@@ -133,6 +140,7 @@ fun DownloadSettingsScreen(
             row {
                 ActionRow(
                     title = stringResource(R.string.archive_title),
+                    icon = R.drawable.ic_archive,
                     onClick = actions::openArchive,
                 )
             }
@@ -144,6 +152,7 @@ fun DownloadSettingsScreen(
 private fun RowPlace.SharedLinkRow(settings: Settings) {
     ConnectedChoiceRow(
         title = stringResource(R.string.share_behavior),
+        icon = R.drawable.ic_share,
         options = listOf(true, false),
         selected = settings[Behavior.AskFirst],
         onSelect = { settings[Behavior.AskFirst] = it },
@@ -163,6 +172,7 @@ private fun RowPlace.NotificationsRow(
     val isWanted = settings[Behavior.Notifications]
     SwitchRow(
         title = stringResource(R.string.downloads_notifications),
+        icon = R.drawable.ic_notifications,
         text =
             stringResource(
                 if (isWanted && !isAllowed) R.string.not_allowed
@@ -183,6 +193,7 @@ private fun RowPlace.SponsorCategoriesRow(settings: Settings) {
     val choice = SponsorChoice.of(settings[Extras.SponsorCategories])
     ActionRow(
         title = stringResource(R.string.sponsor_categories),
+        icon = R.drawable.ic_tune,
         text = if (isOn) choice.summary() else null,
         onClick = { isOpen = true },
         enabled = isOn,

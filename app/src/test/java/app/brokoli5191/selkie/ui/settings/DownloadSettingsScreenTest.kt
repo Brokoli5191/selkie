@@ -66,24 +66,24 @@ class DownloadSettingsScreenTest {
     fun `switches reach the settings`() {
         show()
 
-        row("Download at once").performClick()
+        row("Start right away").performClick()
         assertFalse(settings[Behavior.AskFirst])
         row("Show title and picture before the download").assertIsOn().performClick().assertIsOff()
         assertFalse(settings[Behavior.Preview])
         row("Save thumbnail").performClick()
         assertTrue(settings[Extras.SaveThumbnail])
-        row("Download nothing twice").performClick()
+        row("Never download twice").performClick()
         assertTrue(settings[Behavior.Archive])
         row("Incognito").performClick()
         assertTrue(settings[Behavior.Incognito])
-        row("Download nothing twice").assertIsNotEnabled()
+        row("Never download twice").assertIsNotEnabled()
     }
 
     @Test
     fun `rows lead to other places`() {
         show()
 
-        row("Work in the background").performClick()
+        row("Download in the background").performClick()
         row("Download archive").performClick()
 
         assertEquals(listOf("openBackgroundLimits", "openArchive"), calls)
@@ -137,7 +137,7 @@ class DownloadSettingsScreenTest {
             SponsorCategory.entries.toSet() - SponsorCategory.Filler - SponsorCategory.Preview,
             SponsorChoice.of(settings[Extras.SponsorCategories]).categories,
         )
-        choose("Previews and recaps", "Digressions and jokes")
+        choose("Previews and recaps", "Off-topic parts and jokes")
         assertEquals("all", settings[Extras.SponsorCategories])
         row("Everything")
     }

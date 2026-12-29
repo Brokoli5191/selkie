@@ -79,7 +79,7 @@ data class SponsorChoice(
     }
 }
 
-/** For example "Everything except “Digressions”". */
+/** For example "Everything except “Off-topic parts and jokes”". */
 @Composable
 @ReadOnlyComposable
 fun SponsorChoice.summary(): String {

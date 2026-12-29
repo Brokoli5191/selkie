@@ -48,7 +48,7 @@ class TroubleshootingScreenTest {
     fun `every row does what it says`() {
         row("Update yt-dlp").performClick()
         row("Sign in to the website").performClick()
-        row("Empty yt-dlp's cache").performClick()
+        row("Clear the cache").performClick()
         row("Detailed log").performClick()
         row("Copy versions").performClick()
         row("Report a problem with a website").performClick()
@@ -86,7 +86,7 @@ class TroubleshootingScreenTest {
             leftovers = nothing
             compose.waitForIdle()
 
-            row("Empty yt-dlp's cache").assertIsNotEnabled()
+            row("Clear the cache").assertIsNotEnabled()
             row("Delete unfinished files").assertIsNotEnabled()
         }
     }

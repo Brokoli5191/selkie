@@ -80,7 +80,7 @@ class FormatSettingsScreenTest {
         assertTrue(settings[Formats.MergeToMkv])
 
         val hadPicture = settings[Extras.Thumbnail]
-        tap("Embed the thumbnail")
+        tap("Thumbnail as cover")
         assertEquals(!hadPicture, settings[Extras.Thumbnail])
 
         tap("Prefer original audio")

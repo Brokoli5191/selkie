@@ -136,12 +136,12 @@ class UpdatesScreenTest {
 
     @Test
     fun `it is a choice when and what Selkie looks for`() {
-        row("Check every day").assertIsOn().performClick()
+        row("Check automatically").assertIsOn().performClick()
         assertFalse(settings[Updates.App])
 
         settings[Updates.AppPreReleases] = false
         compose.waitForIdle()
-        row("Pre-releases").performClick()
+        row("Test versions").performClick()
         assertEquals(listOf("offerPreReleases true"), calls)
     }
 
@@ -182,7 +182,7 @@ class UpdatesScreenTest {
 
     @Test
     fun `gallery-dl is installed when somebody wants it`() {
-        row("gallery-dl is not installed").assertExists()
+        row("Images need gallery-dl").assertExists()
         compose.onNodeWithText("Remove gallery-dl").assertDoesNotExist()
         row("Install").performClick()
 

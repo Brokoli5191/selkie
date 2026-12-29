@@ -22,6 +22,7 @@ import app.brokoli5191.selkie.settings.ownName
 import app.brokoli5191.selkie.ui.component.ActionRow
 import app.brokoli5191.selkie.ui.component.RowGroupScope
 import app.brokoli5191.selkie.ui.component.Screen
+import app.brokoli5191.selkie.ui.component.Tint
 import app.brokoli5191.selkie.ui.component.group
 import app.brokoli5191.selkie.ui.navigation.Navigator
 import app.brokoli5191.selkie.ui.navigation.Route
@@ -42,6 +43,7 @@ fun SettingsScreen(settings: Settings, place: String, version: String, navigator
         route: Route,
         @StringRes title: Int,
         @DrawableRes icon: Int,
+        tint: Tint,
         text: @Composable () -> String? = { null },
     ) = row {
         ActionRow(
@@ -49,53 +51,63 @@ fun SettingsScreen(settings: Settings, place: String, version: String, navigator
             onClick = { navigator.open(route) },
             text = text(),
             icon = icon,
+            tint = tint,
         )
     }
 
     Screen(title = stringResource(R.string.settings), onBack = navigator::back) {
         group {
-            page(Route.Format, R.string.format, R.drawable.ic_tune) { formatText(settings) }
-            page(Route.Subtitles, R.string.settings_subtitles, R.drawable.ic_subtitles) {
+            page(Route.Format, R.string.format, R.drawable.ic_tune, Tint.First) {
+                formatText(settings)
+            }
+            page(
+                Route.Subtitles,
+                R.string.settings_subtitles,
+                R.drawable.ic_subtitles,
+                Tint.First,
+            ) {
                 if (settings[Subtitles.IsOn]) subtitleLanguagesText(settings[Subtitles.Languages])
                 else stringResource(R.string.off)
             }
-            page(Route.Folders, R.string.settings_folders, R.drawable.ic_folder) { place }
+            page(Route.Folders, R.string.settings_folders, R.drawable.ic_folder, Tint.First) {
+                place
+            }
         }
         group {
-            page(Route.Downloads, R.string.downloads_title, R.drawable.ic_download) {
+            page(Route.Downloads, R.string.downloads_title, R.drawable.ic_download, Tint.Third) {
                 stringResource(
                     if (settings[Behavior.AskFirst]) R.string.settings_asks_first
                     else R.string.settings_downloads_at_once,
                 )
             }
-            page(Route.Network, R.string.network, R.drawable.ic_wifi) {
+            page(Route.Network, R.string.network, R.drawable.ic_wifi, Tint.Third) {
                 stringResource(
                     if (settings[Connection.MobileData]) R.string.settings_all_networks
                     else R.string.settings_only_wifi,
                 )
             }
-            page(Route.Cookies, R.string.cookies, R.drawable.ic_cookie) {
+            page(Route.Cookies, R.string.logins, R.drawable.ic_cookie, Tint.Third) {
                 onOrOff(settings[Connection.Cookies])
             }
-            page(Route.Commands, R.string.commands, R.drawable.ic_terminal) {
+            page(Route.Commands, R.string.commands, R.drawable.ic_terminal, Tint.Third) {
                 onOrOff(settings[Behavior.Commands])
             }
         }
         group {
-            page(Route.Appearance, R.string.look_and_feel, R.drawable.ic_palette) {
+            page(Route.Appearance, R.string.look_and_feel, R.drawable.ic_palette, Tint.Second) {
                 stringResource(settings[Appearance.Theme].summary)
             }
-            page(Route.Language, R.string.language, R.drawable.ic_translate) {
+            page(Route.Language, R.string.language, R.drawable.ic_translate, Tint.Second) {
                 LocalConfiguration.current.locales[0].ownName
             }
         }
         group {
-            page(Route.Updates, R.string.updates_title, R.drawable.ic_update) {
+            page(Route.Updates, R.string.updates_title, R.drawable.ic_update, Tint.First) {
                 updatesText(settings)
             }
-            page(Route.Backup, R.string.backup_title, R.drawable.ic_archive)
-            page(Route.Troubleshooting, R.string.trouble_shooting, R.drawable.ic_build)
-            page(Route.About, R.string.about, R.drawable.ic_info) {
+            page(Route.Backup, R.string.backup_title, R.drawable.ic_archive, Tint.First)
+            page(Route.Troubleshooting, R.string.trouble_shooting, R.drawable.ic_build, Tint.First)
+            page(Route.About, R.string.about, R.drawable.ic_info, Tint.First) {
                 stringResource(R.string.settings_version, version)
             }
         }

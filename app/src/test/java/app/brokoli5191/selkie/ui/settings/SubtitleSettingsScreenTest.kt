@@ -62,7 +62,7 @@ class SubtitleSettingsScreenTest {
                 "Languages",
                 "Automatic subtitles",
                 "Translated subtitles",
-                "Convert subtitles",
+                "Subtitle format",
                 "Pattern for languages",
             )
 
@@ -112,7 +112,7 @@ class SubtitleSettingsScreenTest {
     @Test
     fun `subtitles can be converted`() {
         turnOn()
-        tap("Convert subtitles")
+        tap("Subtitle format")
         tap("SRT")
 
         assertEquals(SubtitleConversion.Srt, settings[Subtitles.Conversion])

@@ -57,13 +57,13 @@ class SettingsScreenTest {
                 "Folders" to Route.Folders,
                 "Downloads" to Route.Downloads,
                 "Network" to Route.Network,
-                "Cookies" to Route.Cookies,
+                "Logins" to Route.Cookies,
                 "Commands" to Route.Commands,
                 "Appearance" to Route.Appearance,
                 "Language" to Route.Language,
                 "Updates" to Route.Updates,
                 "Backup" to Route.Backup,
-                "Troubleshooting" to Route.Troubleshooting,
+                "Fix problems" to Route.Troubleshooting,
                 "About" to Route.About,
             )
 
@@ -79,7 +79,7 @@ class SettingsScreenTest {
         assertRow("Folders", "Download/Selkie")
         assertRow("Downloads", "Asks first")
         assertRow("Network", "Only over Wi-Fi")
-        assertRow("Cookies", "Off")
+        assertRow("Logins", "Off")
         assertRow("Language", "English (United States)")
         assertRow("Updates", "On")
         assertRow("About", "Version 1.0.0")
@@ -93,9 +93,9 @@ class SettingsScreenTest {
         settings[Updates.App] = false
         assertRow("Format", "Best quality, up to 1080p")
         assertRow("Subtitles", "German, English")
-        assertRow("Downloads", "Downloads at once")
+        assertRow("Downloads", "Starts right away")
         assertRow("Network", "Wi-Fi and mobile data")
-        assertRow("Cookies", "On")
+        assertRow("Logins", "On")
         assertRow("Updates", "Only for yt-dlp and gallery-dl")
     }
 

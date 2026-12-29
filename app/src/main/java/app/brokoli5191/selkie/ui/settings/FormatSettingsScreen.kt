@@ -55,6 +55,7 @@ fun FormatSettingsScreen(
             row {
                 ConnectedChoiceRow(
                     title = stringResource(R.string.format_new_downloads),
+                    icon = R.drawable.ic_download,
                     options = StartType.entries,
                     selected = settings[Formats.Start],
                     onSelect = { settings[Formats.Start] = it },
@@ -88,6 +89,7 @@ private fun RowGroupScope.videoRows(settings: Settings) {
         val format = settings[Formats.Video]
         ConnectedChoiceRow(
             title = stringResource(R.string.format),
+            icon = R.drawable.ic_movie,
             options = listOf(VideoFormat.Quality, VideoFormat.Compatible),
             selected = format,
             onSelect = { settings[Formats.Video] = it },
@@ -99,6 +101,7 @@ private fun RowGroupScope.videoRows(settings: Settings) {
     row {
         PickerRow(
             title = stringResource(R.string.maximum_resolution),
+            icon = R.drawable.ic_high_quality,
             options = Resolution.entries,
             selected = settings[Formats.MaxResolution],
             onSelect = { settings[Formats.MaxResolution] = it },
@@ -111,6 +114,7 @@ private fun RowGroupScope.videoRows(settings: Settings) {
         val isNeeded = settings[Subtitles.IsOn] && settings[Subtitles.Embed]
         SwitchRow(
             title = stringResource(R.string.format_mkv),
+            icon = R.drawable.ic_archive,
             checked = isNeeded || settings[Formats.MergeToMkv],
             onCheckedChange = { settings[Formats.MergeToMkv] = it },
             text =
@@ -124,6 +128,7 @@ private fun RowGroupScope.videoRows(settings: Settings) {
     row {
         SwitchRow(
             title = stringResource(R.string.format_preview_picture),
+            icon = R.drawable.ic_image,
             checked = settings[Extras.Thumbnail],
             onCheckedChange = { settings[Extras.Thumbnail] = it },
             text = stringResource(R.string.format_preview_picture_desc),
@@ -138,6 +143,7 @@ private fun RowGroupScope.audioRows(settings: Settings) {
             !settings.hasOwnSorting || settings[Formats.Audio].conversion != AudioConversion.None
         PickerRow(
             title = stringResource(R.string.audio_quality),
+            icon = R.drawable.ic_graphic_eq,
             options = AudioQuality.entries,
             selected = settings[Formats.Quality],
             onSelect = { settings[Formats.Quality] = it },
@@ -149,6 +155,7 @@ private fun RowGroupScope.audioRows(settings: Settings) {
     row {
         SwitchRow(
             title = stringResource(R.string.prefer_original_audio),
+            icon = R.drawable.ic_mic,
             checked = settings[Formats.PreferOriginalAudio],
             onCheckedChange = { settings[Formats.PreferOriginalAudio] = it },
             text = settings.whyNoChoice() ?: stringResource(R.string.prefer_original_audio_desc),
@@ -158,6 +165,7 @@ private fun RowGroupScope.audioRows(settings: Settings) {
     row {
         SwitchRow(
             title = stringResource(R.string.format_song_details),
+            icon = R.drawable.ic_article,
             checked = settings[Extras.Metadata],
             onCheckedChange = { settings[Extras.Metadata] = it },
             text = stringResource(R.string.format_song_details_desc),
@@ -167,6 +175,7 @@ private fun RowGroupScope.audioRows(settings: Settings) {
         val hasCover = settings[Extras.Metadata]
         SwitchRow(
             title = stringResource(R.string.format_square_covers),
+            icon = R.drawable.ic_album,
             checked = settings[Extras.CropArtwork],
             onCheckedChange = { settings[Extras.CropArtwork] = it },
             text = if (hasCover) null else stringResource(R.string.format_square_covers_off),
@@ -184,6 +193,7 @@ private fun RowPlace.AudioFormatRow(settings: Settings) {
         else AudioChoice.entries
     PickerRow(
         title = stringResource(R.string.format),
+        icon = R.drawable.ic_music_note,
         options = options,
         selected = if (choice in options) choice else AudioChoice.Original,
         onSelect = { settings[Formats.Audio] = it },
@@ -196,6 +206,7 @@ private fun RowGroupScope.sortingRows(settings: Settings, onEdit: () -> Unit) {
     row(key = Formats.HasOwnSorting.key) {
         SwitchRow(
             title = stringResource(R.string.own_sorting),
+            icon = R.drawable.ic_sort,
             checked = settings.hasOwnSorting,
             onCheckedChange = {
                 if (it && settings[Formats.Sorting].isEmpty()) onEdit()
@@ -208,6 +219,7 @@ private fun RowGroupScope.sortingRows(settings: Settings, onEdit: () -> Unit) {
         row(key = Formats.Sorting.key) {
             ActionRow(
                 title = stringResource(R.string.format_sorting_order),
+                icon = R.drawable.ic_edit,
                 onClick = onEdit,
                 text = settings[Formats.Sorting],
             )

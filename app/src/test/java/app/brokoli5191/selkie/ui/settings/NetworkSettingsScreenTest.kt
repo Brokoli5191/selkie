@@ -69,7 +69,7 @@ class NetworkSettingsScreenTest {
         assertTrue(settings[Connection.MobileData])
         row("Only IPv4").performClick()
         assertTrue(settings[Connection.ForceIpv4])
-        row("Cookies").performClick()
+        row("Logins").performClick()
         assertEquals(1, cookiesOpened)
     }
 
