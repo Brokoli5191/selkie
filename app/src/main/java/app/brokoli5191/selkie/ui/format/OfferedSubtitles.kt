@@ -44,6 +44,18 @@ class OfferedSubtitles(
         it.code in chosen && it !in usual
     }
 
+    /**
+     * Out of [chosen], those that the settings have to name from now on. As long as they name none,
+     * yt-dlp takes one by itself, and it does not do that any more once another one is named.
+     *
+     * @param named the list in the settings
+     */
+    fun toRemember(chosen: List<String>, named: String): List<SubtitleLanguage> {
+        val new = newIn(chosen)
+        return if (new.isEmpty() || named.split(',').any(String::isNotBlank)) new
+        else all.filter { it.code in chosen }
+    }
+
     /** Those that get a place on the page: a few that a person wrote, and all of [picked]. */
     fun inView(picked: List<String>): List<SubtitleLanguage> {
         val first = all.filterNot { it.isAutomatic }.take(IN_VIEW)

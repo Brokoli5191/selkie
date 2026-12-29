@@ -135,6 +135,15 @@ class OfferedSubtitlesTest {
     }
 
     @Test
+    fun `with no language in the settings, everything that is marked is remembered`() {
+        val offer = offer(written("de", "en", "nl"), usual = written("en"))
+
+        assertEquals(listOf("en", "de"), offer.toRemember(listOf("en", "de"), " , ").codes())
+        assertEquals(listOf("de"), offer.toRemember(listOf("en", "de"), "en.*").codes())
+        assertEquals(emptyList<String>(), offer.toRemember(listOf("en"), "").codes())
+    }
+
+    @Test
     fun `knows which ones the settings do not ask for`() {
         val offer = offer(written("de", "en", "nl"), usual = written("en"))
 

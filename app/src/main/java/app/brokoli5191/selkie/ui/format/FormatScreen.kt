@@ -15,6 +15,7 @@ import app.brokoli5191.selkie.download.FormatChoice
 import app.brokoli5191.selkie.download.VideoInfo
 import app.brokoli5191.selkie.settings.DownloadKind
 import app.brokoli5191.selkie.settings.Settings
+import app.brokoli5191.selkie.settings.Subtitles
 import app.brokoli5191.selkie.ui.component.MainButton
 import app.brokoli5191.selkie.ui.component.Screen
 import app.brokoli5191.selkie.ui.component.animatedItem
@@ -68,7 +69,8 @@ fun FormatScreen(
                     else stringResource(R.string.format_download_size, sizeText(size)),
                 onClick = {
                     if (draft.remembersLanguages) {
-                        settings.remember(subtitles.newIn(draft.languages))
+                        val named = settings[Subtitles.Languages]
+                        settings.remember(subtitles.toRemember(draft.languages, named))
                     }
                     onDownload(draft.toChoice(info, offer, subtitles.all))
                 },

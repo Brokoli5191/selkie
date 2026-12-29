@@ -212,6 +212,20 @@ class FormatScreenTest {
         assertEquals("de", settings[Subtitles.Languages])
     }
 
+    // With no language in the settings, the page marks the one that yt-dlp takes by itself.
+    @Test
+    fun `remembering one more language keeps the one that was marked`() {
+        settings[Subtitles.IsOn] = true
+        settings[Subtitles.Languages] = ""
+        show()
+
+        pressRow("languages", "German")
+        pressRow("remember languages", "Use for other videos too")
+        download()
+
+        assertEquals("en,de", settings[Subtitles.Languages])
+    }
+
     @Test
     fun `automatic subtitles come from the dialog`() {
         show()
