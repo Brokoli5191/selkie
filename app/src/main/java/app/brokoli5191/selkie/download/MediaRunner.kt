@@ -54,8 +54,9 @@ class MediaRunner(
             }
             val isAllThere =
                 attempt.output.succeeded || attempt.finishesUnknownFile() || attempt.hasLooseParts()
-            if (isAllThere) save(attempt)
-            else attempt.failed(attempt.category, attempt.output.errorMessage())
+            if (isAllThere) return@use save(attempt)
+            attempt.forgetBrokenParts()
+            attempt.failed(attempt.category, attempt.output.errorMessage())
         }
     }
 
@@ -335,6 +336,19 @@ class MediaRunner(
             return true
         }
 
+        /**
+         * yt-dlp takes the files that are there, and what ffmpeg cannot read today it cannot read
+         * tomorrow. So if joining or converting has failed, the next attempt gets everything anew,
+         * unless it is known that the files are fine. A recording exists only once.
+         */
+        fun forgetBrokenParts() {
+            val isKnown = category.orFullStorage(staging) != ErrorCategory.Unknown
+            if (openSteps.isEmpty() || isKnown || isLive || staging.recordings.isNotEmpty()) return
+            if (FFMPEG_DID_NOT_END.containsMatchIn(output.stderr)) return
+            log.add("[selkie] The files may be broken, the next attempt downloads them anew")
+            staging.clearParts()
+        }
+
         /** Returns null if nobody wants any or if there is no video. */
         suspend fun downloadImages(): PartDownloader.Result? {
             val parts = task.media.images?.ifEmpty { null } ?: return null
@@ -392,6 +406,10 @@ class MediaRunner(
 
         // Comes before the first of them.
         val SEVERAL_ON_UNKNOWN_PAGE = Regex("""^\[generic] Playlist .*: Downloading \d+ items""")
+
+        // It is missing, or Android has ended it, and then its last words are not about an error.
+        val FFMPEG_DID_NOT_END =
+            Regex("""ERROR: \w+: +(Stream #|frame=|size=)|Press \[q]|ffmpeg not found""")
 
         // Only ffmpeg as a downloader says it like this, for example for a clip.
         val IPOD_REFUSES = Regex("""\[ipod @ .*codec not currently supported in container""")

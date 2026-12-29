@@ -513,6 +513,28 @@ class MediaRunnerTest {
         assertEquals(1, attempts)
     }
 
+    // yt-dlp takes what is there, so Retry would end in the same way for ever.
+    @Test
+    fun `parts that ffmpeg cannot use are not kept`() = runTest {
+        suspend fun keepsPartAfter(reason: String): Boolean {
+            val part = File(library.staging("1", hidden = false).parts, "One.f1.mp4")
+            val runner = runner {
+                announce(video())
+                part.writeText("a part")
+                print("selkie-processing|Merger|started|mp4")
+                fail("ERROR: Postprocessing: $reason")
+            }
+            runner.run(task()).error()
+            return part.exists()
+        }
+
+        assertFalse(keepsPartAfter("Invalid data found when processing input"))
+        // Nothing is wrong with them, and nobody wants to download gigabytes twice.
+        assertTrue(keepsPartAfter("No space left on device"))
+        assertTrue(keepsPartAfter("ffprobe and ffmpeg not found. Please install"))
+        assertTrue(keepsPartAfter("frame=  240 fps=0.0 q=-1.0 size=    1024kB time=00:00:08.00"))
+    }
+
     @Test
     fun `does not try again if something else is wrong`() = runTest {
         val ytDlp = FakeYtDlp { arguments, onLine ->

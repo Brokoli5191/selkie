@@ -55,6 +55,12 @@ class Staging(val root: File, private val shared: List<File> = emptyList()) {
         folders.forEach(File::mkdirs)
     }
 
+    /** Lets everything begin anew that is not finished. */
+    fun clearParts() {
+        parts.deleteRecursively()
+        parts.mkdirs()
+    }
+
     /**
      * Lets videos in fragments begin anew. Only the yt-dlp that Selkie starts itself goes on with
      * the right fragment, see `start_yt_dlp.py`.
