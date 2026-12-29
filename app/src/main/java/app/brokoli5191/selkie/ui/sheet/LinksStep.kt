@@ -1,7 +1,6 @@
 package app.brokoli5191.selkie.ui.sheet
 
 import androidx.annotation.StringRes
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.input.TextFieldLineLimits
@@ -59,8 +58,8 @@ internal fun LinksStep(
                     if (isEmpty) goOnWith(actions.paste(), R.string.no_link_in_clipboard)
                     else goOnWith(findLinks(field.text.toString()), R.string.no_link_in_text)
                 },
-                modifier = Modifier.fillMaxWidth(),
                 icon = if (isEmpty) R.drawable.ic_content_paste else null,
+                isWide = true,
             )
         },
         modifier = modifier,

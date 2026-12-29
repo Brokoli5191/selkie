@@ -27,10 +27,14 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import app.brokoli5191.selkie.R
 import app.brokoli5191.selkie.history.HistoryEntry
+import app.brokoli5191.selkie.ui.component.CheckCircle
+import app.brokoli5191.selkie.ui.component.Exchange
 import app.brokoli5191.selkie.ui.component.IconAction
 import app.brokoli5191.selkie.ui.component.MediaRow
 import app.brokoli5191.selkie.ui.component.animatedShape
+import app.brokoli5191.selkie.ui.component.latest
 import app.brokoli5191.selkie.ui.component.picture
+import app.brokoli5191.selkie.ui.component.springy
 import app.brokoli5191.selkie.ui.text.summary
 import app.brokoli5191.selkie.ui.theme.SelkieShape
 import app.brokoli5191.selkie.ui.theme.SelkieShapes
@@ -61,7 +65,7 @@ internal fun HistoryItem(
             animationSpec = MaterialTheme.motionScheme.fastEffectsSpec(),
         )
     Surface(
-        modifier = modifier.fillMaxWidth(),
+        modifier = modifier.springy(interactions).fillMaxWidth(),
         shape =
             animatedShape(
                 when {
@@ -78,15 +82,18 @@ internal fun HistoryItem(
             picture = entry.picture,
             type = entry.types.firstOrNull(),
             trailing = {
-                if (isChosen == null) {
-                    IconAction(
-                        icon = R.drawable.ic_more_vert,
-                        label = stringResource(R.string.more_about, entry.title),
-                        onClick = { actions.showDetails(entry) },
-                    )
-                } else {
-                    Box(Modifier.size(48.dp), contentAlignment = Alignment.Center) {
-                        Checkbox(isChosen, onCheckedChange = null)
+                val chosen = latest(isChosen)
+                Exchange(isChosen == null) { isResting ->
+                    if (isResting) {
+                        IconAction(
+                            icon = R.drawable.ic_more_vert,
+                            label = stringResource(R.string.more_about, entry.title),
+                            onClick = { actions.showDetails(entry) },
+                        )
+                    } else {
+                        Box(Modifier.size(48.dp), contentAlignment = Alignment.Center) {
+                            CheckCircle(chosen == true)
+                        }
                     }
                 }
             },

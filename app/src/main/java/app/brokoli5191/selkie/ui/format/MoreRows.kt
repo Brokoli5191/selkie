@@ -82,6 +82,7 @@ internal fun LazyListScope.moreRows(
                     title = pluralStringResource(R.plurals.format_share_address, addresses.size),
                     onClick = { onShare(addresses.joinToString("\n")) },
                     text = stringResource(R.string.format_share_address_desc),
+                    icon = R.drawable.ic_share,
                 )
             }
         }
@@ -108,6 +109,7 @@ private fun RowPlace.PartRow(draft: FormatDraft, length: Int, onChange: (Boolean
                         lengthText(length),
                     )
             },
+        icon = R.drawable.ic_content_cut,
         enabled = !draft.splitsChapters,
     )
 }
@@ -123,6 +125,7 @@ private fun RowPlace.ChapterRow(draft: FormatDraft, count: Int, onChange: (Boole
             stringResource(
                 if (isCut) R.string.format_not_with_part else R.string.format_split_desc,
             ),
+        icon = R.drawable.ic_bookmark,
         enabled = !isCut,
     )
 }

@@ -172,7 +172,7 @@ class AnnouncementTest(animations: AnimationLevel) {
 
         assertEquals(listOf("Otters | Zoo"), titles)
         val problem = problems.single()
-        assertTrue(problem, problem.startsWith("gallery-dl is not installed | Selkie needs"))
+        assertTrue(problem, problem.startsWith("Images need gallery-dl | This free program"))
         assertTrue(problem, problem.endsWith("Install | Details"))
     }
 

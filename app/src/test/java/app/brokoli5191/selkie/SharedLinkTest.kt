@@ -158,7 +158,7 @@ class SharedLinkTest : QuickDownloadTest() {
 
         queue.network.value = NetworkState.Offline
         downloadAtOnce()
-        assertEquals("Waiting for network", ShadowToast.getTextOfLatestToast())
+        assertEquals("Waiting for internet", ShadowToast.getTextOfLatestToast())
         assertEquals(2, queued.size)
     }
 

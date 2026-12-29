@@ -105,7 +105,7 @@ class FormatScreenshots(look: Look) : ScreenshotTest(look) {
             press("Start")
             enter("Start", "130")
             enter("End", "845")
-            press("Apply")
+            press("Done")
             scrollTo(R.string.format_subtitles)
         }
     }

@@ -90,8 +90,8 @@ class TextsTest {
     @Test
     fun `a task that waits for a network says for which`() {
         assertStatus(
-            "Waiting for network",
-            "Wartet auf Netzwerk",
+            "Waiting for internet",
+            "Wartet auf Internet",
             TaskState.WaitingForNetwork(TaskState.Reason.Offline),
         )
         assertStatus(

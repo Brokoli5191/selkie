@@ -36,6 +36,7 @@ import app.brokoli5191.selkie.ui.component.MainButton
 import app.brokoli5191.selkie.ui.component.Screen
 import app.brokoli5191.selkie.ui.component.countsEveryTap
 import app.brokoli5191.selkie.ui.component.group
+import app.brokoli5191.selkie.ui.component.rememberCopyMark
 import app.brokoli5191.selkie.ui.component.rememberOtherApps
 import app.brokoli5191.selkie.ui.theme.SelkieShapes
 import app.brokoli5191.selkie.ui.theme.card
@@ -50,7 +51,13 @@ fun CrashReportScreen(report: String, onStartAgain: () -> Unit) {
     Screen(
         title = stringResource(R.string.crash_title),
         subtitle = stringResource(R.string.crash_what_now),
-        mainAction = { MainButton(stringResource(R.string.crash_start_again), onStartAgain) },
+        mainAction = {
+            MainButton(
+                text = stringResource(R.string.crash_start_again),
+                onClick = onStartAgain,
+                icon = R.drawable.ic_restart_alt,
+            )
+        },
         snackbars = snackbars,
     ) {
         group {
@@ -63,10 +70,14 @@ fun CrashReportScreen(report: String, onStartAgain: () -> Unit) {
                 )
             }
             row {
+                val mark = rememberCopyMark()
                 ActionRow(
                     title = stringResource(R.string.copy_error_report),
-                    onClick = { otherApps.copy(report, R.string.error_copied) },
-                    icon = R.drawable.ic_content_copy,
+                    onClick = {
+                        otherApps.copy(report, R.string.error_copied)
+                        mark.copied()
+                    },
+                    icon = mark.icon,
                 )
             }
             row {

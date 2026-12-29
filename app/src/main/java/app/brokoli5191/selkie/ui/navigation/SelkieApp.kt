@@ -1,5 +1,10 @@
 package app.brokoli5191.selkie.ui.navigation
 
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.AnimatedContentTransitionScope.SlideDirection
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
@@ -12,6 +17,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalResources
+import androidx.compose.ui.unit.IntOffset
 import androidx.navigation.NavBackStackEntry
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.rememberNavController
@@ -26,6 +33,7 @@ import app.brokoli5191.selkie.ui.history.historyPages
 import app.brokoli5191.selkie.ui.home.homePages
 import app.brokoli5191.selkie.ui.log.logPages
 import app.brokoli5191.selkie.ui.onboarding.WelcomeScreen
+import app.brokoli5191.selkie.ui.scene.preparePictures
 import app.brokoli5191.selkie.ui.settings.behaviorPages
 import app.brokoli5191.selkie.ui.settings.settingsPages
 import app.brokoli5191.selkie.ui.sheet.DownloadFlow
@@ -38,20 +46,34 @@ fun SelkieApp(settings: Settings, sheet: SheetViewModel) {
     // Whoever comes from another phone can begin with a backup.
     var backup by rememberSaveable { mutableStateOf<String?>(null) }
     Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.screen)) {
-        if (settings[Memory.WasWelcomed]) {
-            AppPages(sheet, backup, onBackupOpened = { backup = null })
-            DownloadFlow(sheet, settings)
-        } else {
-            WelcomeScreen(
-                settings = settings,
-                onDone = { settings[Memory.WasWelcomed] = true },
-                onRestore = {
-                    backup = it.toString()
-                    settings[Memory.WasWelcomed] = true
-                },
-            )
+        val motion = MaterialTheme.motionScheme
+        AnimatedContent(
+            targetState = settings[Memory.WasWelcomed],
+            transitionSpec = {
+                // The first page goes the same way as all the others.
+                val move = motion.slowSpatialSpec<IntOffset>()
+                val fade = motion.defaultEffectsSpec<Float>()
+                slideIntoContainer(SlideDirection.Start, move) + fadeIn(fade) togetherWith
+                    slideOutOfContainer(SlideDirection.Start, move) + fadeOut(fade)
+            },
+        ) { wasWelcomed ->
+            if (wasWelcomed) {
+                AppPages(sheet, backup, onBackupOpened = { backup = null })
+                DownloadFlow(sheet, settings)
+            } else {
+                WelcomeScreen(
+                    settings = settings,
+                    onDone = { settings[Memory.WasWelcomed] = true },
+                    onRestore = {
+                        backup = it.toString()
+                        settings[Memory.WasWelcomed] = true
+                    },
+                )
+            }
         }
     }
+    val resources = LocalResources.current
+    LaunchedEffect(resources) { preparePictures(resources) }
 }
 
 /** @param backup a file to restore on top of the first page */

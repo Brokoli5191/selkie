@@ -144,7 +144,11 @@ internal fun LazyListScope.formatGroup(
         }
         if (inView.size < options.size) {
             row(key = "all ${group.parts}") {
-                ActionRow(stringResource(R.string.format_show_all, options.size), onOpen)
+                ActionRow(
+                    title = stringResource(R.string.format_show_all, options.size),
+                    onClick = onOpen,
+                    icon = R.drawable.ic_keyboard_arrow_down,
+                )
             }
         }
         if (onLeaveOut != null) {

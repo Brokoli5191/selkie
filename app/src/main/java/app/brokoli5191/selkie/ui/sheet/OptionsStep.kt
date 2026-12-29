@@ -243,7 +243,7 @@ private fun RowGroupScope.moreRows(state: SheetState, settings: Settings, action
 
 /** What can be done with every link. */
 internal fun RowGroupScope.linkRows(settings: Settings, actions: SheetActions) {
-    switch(settings, Connection.Cookies, R.string.use_cookies, R.drawable.ic_cookie)
+    switch(settings, Connection.Cookies, R.string.use_logins, R.drawable.ic_cookie)
     row {
         ActionRow(
             title = stringResource(R.string.save_link),

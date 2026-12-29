@@ -1,7 +1,14 @@
 package app.brokoli5191.selkie.ui.sheet
 
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.EnterExitState
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
 import androidx.compose.foundation.background
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -17,9 +24,9 @@ import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.foundation.selection.toggleable
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.ReadOnlyComposable
@@ -35,7 +42,6 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -58,6 +64,8 @@ import app.brokoli5191.selkie.ui.component.RowGroup
 import app.brokoli5191.selkie.ui.component.goToEnd
 import app.brokoli5191.selkie.ui.component.inCornerOf
 import app.brokoli5191.selkie.ui.component.isLow
+import app.brokoli5191.selkie.ui.component.springy
+import app.brokoli5191.selkie.ui.icon.LivelyIcon
 import app.brokoli5191.selkie.ui.text.lengthText
 import app.brokoli5191.selkie.ui.theme.LocalMotion
 import app.brokoli5191.selkie.ui.theme.SelkieShapes
@@ -169,6 +177,7 @@ private fun LazyGridScope.parts(answer: Answer.Images, actions: SheetActions) {
                     chosen = answer.chosen.size,
                     count = post.parts.size,
                     onToggle = actions::toggleAll,
+                    icon = R.drawable.ic_select_all,
                 )
             }
         }
@@ -221,11 +230,18 @@ private fun PartTile(part: PostPart, isChosen: Boolean, onToggle: () -> Unit) {
             targetValue = if (isChosen) 1f else 0.35f,
             animationSpec = MaterialTheme.motionScheme.fastEffectsSpec(),
         )
+    val interactions = remember { MutableInteractionSource() }
     Box(
-        Modifier.fillMaxWidth()
+        Modifier.springy(interactions)
+            .fillMaxWidth()
             .aspectRatio(1f)
             .clip(SelkieShapes.Media)
-            .toggleable(value = isChosen, role = Role.Checkbox) {
+            .toggleable(
+                value = isChosen,
+                interactionSource = interactions,
+                indication = ripple(),
+                role = Role.Checkbox,
+            ) {
                 haptics.performHapticFeedback(HapticFeedbackType.SegmentTick)
                 onToggle()
             }
@@ -240,23 +256,29 @@ private fun PartTile(part: PostPart, isChosen: Boolean, onToggle: () -> Unit) {
                 LengthLabel(part.duration)
             }
         }
-        if (isChosen) ChosenMark(Modifier.align(Alignment.TopEnd))
+        val motion = MaterialTheme.motionScheme
+        AnimatedVisibility(
+            visible = isChosen,
+            modifier = Modifier.align(Alignment.TopEnd).inCornerOf(SelkieShapes.Media),
+            enter = scaleIn(motion.fastSpatialSpec()) + fadeIn(motion.fastEffectsSpec()),
+            exit = scaleOut(motion.fastSpatialSpec()) + fadeOut(motion.fastEffectsSpec()),
+        ) {
+            // Not while somebody only scrolls through a post in which everything is chosen.
+            ChosenMark(isNew = remember { transition.currentState == EnterExitState.PreEnter })
+        }
     }
 }
 
 @Composable
-private fun ChosenMark(modifier: Modifier) {
+private fun ChosenMark(isNew: Boolean) {
     val colors = MaterialTheme.colorScheme
-    Icon(
-        painterResource(R.drawable.ic_check),
-        contentDescription = null,
-        modifier =
-            modifier
-                .inCornerOf(SelkieShapes.Media)
-                .background(colors.primary, SelkieShapes.Pill)
-                .padding(3.dp)
-                .size(18.dp),
+    LivelyIcon(
+        icon = R.drawable.ic_check,
+        interactions = null,
+        modifier = Modifier.background(colors.primary, SelkieShapes.Pill).padding(3.dp).size(18.dp),
         tint = colors.onPrimary,
+        room = 3.dp,
+        isNew = isNew,
     )
 }
 

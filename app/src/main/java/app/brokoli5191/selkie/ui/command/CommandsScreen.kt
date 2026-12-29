@@ -3,7 +3,6 @@ package app.brokoli5191.selkie.ui.command
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.Checkbox
 import androidx.compose.material3.FabPosition
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SegmentedListItem
@@ -29,6 +28,7 @@ import app.brokoli5191.selkie.settings.Behavior
 import app.brokoli5191.selkie.settings.Settings
 import app.brokoli5191.selkie.ui.component.ActionRow
 import app.brokoli5191.selkie.ui.component.BackAction
+import app.brokoli5191.selkie.ui.component.CheckCircle
 import app.brokoli5191.selkie.ui.component.EndSelectionAction
 import app.brokoli5191.selkie.ui.component.IconAction
 import app.brokoli5191.selkie.ui.component.LeavesSelkie
@@ -46,6 +46,7 @@ import app.brokoli5191.selkie.ui.component.TextDialog
 import app.brokoli5191.selkie.ui.component.TextRow
 import app.brokoli5191.selkie.ui.component.group
 import app.brokoli5191.selkie.ui.component.heading
+import app.brokoli5191.selkie.ui.component.rememberCopyMark
 import app.brokoli5191.selkie.ui.component.rowColors
 import app.brokoli5191.selkie.ui.sheet.chosen
 import app.brokoli5191.selkie.ui.theme.code
@@ -204,6 +205,7 @@ private fun RowGroupScope.offer(settings: Settings, templates: List<CommandTempl
     row("offer") {
         SwitchRow(
             title = stringResource(R.string.command_offer),
+            icon = R.drawable.ic_terminal,
             checked = settings[Behavior.Commands],
             onCheckedChange = { settings[Behavior.Commands] = it },
             text = stringResource(R.string.command_offer_desc),
@@ -215,6 +217,7 @@ private fun RowGroupScope.offer(settings: Settings, templates: List<CommandTempl
         row("first") {
             PickerRow(
                 title = stringResource(R.string.command_suggested),
+                icon = R.drawable.ic_play_arrow,
                 options = templates,
                 selected = first,
                 onSelect = { settings[Behavior.Template] = it.id },
@@ -229,6 +232,7 @@ private fun RowGroupScope.offer(settings: Settings, templates: List<CommandTempl
 internal fun RowPlace.DocumentationRow(onClick: () -> Unit) {
     ActionRow(
         title = stringResource(R.string.command_all_options),
+        icon = R.drawable.ic_article,
         onClick = onClick,
         trailing = { LeavesSelkie() },
     )
@@ -306,7 +310,7 @@ private fun RowPlace.TemplateRow(
             actions.select(if (it) selected + template.id else selected - template.id)
         },
         shapes = shapes,
-        trailingContent = { Checkbox(isSelected, onCheckedChange = null) },
+        trailingContent = { CheckCircle(isSelected) },
         supportingContent = options,
         verticalAlignment = Alignment.CenterVertically,
         colors = rowColors(color),
@@ -347,10 +351,14 @@ private fun RowGroupScope.transfer(hasTemplates: Boolean, actions: CommandsActio
     }
     if (hasTemplates) {
         row("export") {
+            val mark = rememberCopyMark()
             ActionRow(
                 title = stringResource(R.string.export_to_clipboard),
-                onClick = actions::exportAll,
-                icon = R.drawable.ic_content_copy,
+                onClick = {
+                    actions.exportAll()
+                    mark.copied()
+                },
+                icon = mark.icon,
             )
         }
     }

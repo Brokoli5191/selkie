@@ -136,7 +136,7 @@ class HistoryPageTest {
         compose.onNodeWithText("Download again").performClick()
         compose.waitForIdle()
         assertEquals(listOf(listOf(linkTo("Lanterns"))), navigator.downloads)
-        row("Lanterns").assert(hasText("File not found"))
+        row("Lanterns").assert(hasText("File is gone"))
     }
 
     @Test

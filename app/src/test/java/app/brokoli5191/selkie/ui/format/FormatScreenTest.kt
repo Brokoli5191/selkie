@@ -217,7 +217,7 @@ class FormatScreenTest {
         show()
         pressRow("all languages", "Automatic subtitles")
         press("English, original, automatic")
-        press("Apply")
+        press("Done")
 
         val choice = download()
 
@@ -235,7 +235,7 @@ class FormatScreenTest {
         pressRow("clip", "Start")
         enter("Start", "130")
         enter("End", "245")
-        press("Apply")
+        press("Done")
         assertEquals(listOf(VideoClip(90, 165)), download().clips)
 
         pressRow("part", "Download only a part")
@@ -251,11 +251,11 @@ class FormatScreenTest {
         enter("End", "2000")
 
         compose.onNodeWithText("The video ends at 12:34").assertExists()
-        compose.onNode(hasText("Apply")).assertIsNotEnabled()
+        compose.onNode(hasText("Done")).assertIsNotEnabled()
 
         enter("End", "1000")
 
-        compose.onNode(hasText("Apply")).assertIsEnabled()
+        compose.onNode(hasText("Done")).assertIsEnabled()
     }
 
     // It can lie behind the button that has just closed the dialog for the times.
@@ -265,7 +265,7 @@ class FormatScreenTest {
         pressRow("part", "Download only a part")
         pressRow("clip", "Start")
         enter("End", "245")
-        press("Apply")
+        press("Done")
         // Away from the main action, which lies above the end of the list.
         compose.onNode(hasScrollToKeyAction()).performSemanticsAction(SemanticsActions.ScrollBy) {
             it(0f, Float.MAX_VALUE)
@@ -340,7 +340,7 @@ class FormatScreenTest {
         pressRow("part", "Download only a part")
         pressRow("clip", "Start")
         enter("Start", "10")
-        press("Apply")
+        press("Done")
         val before = download()
 
         restoration.emulateSavedInstanceStateRestore()

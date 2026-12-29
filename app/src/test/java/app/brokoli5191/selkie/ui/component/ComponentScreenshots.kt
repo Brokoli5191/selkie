@@ -18,6 +18,7 @@ import app.brokoli5191.selkie.media.MediaType
 import app.brokoli5191.selkie.ui.Look
 import app.brokoli5191.selkie.ui.ScreenshotTest
 import app.brokoli5191.selkie.ui.component.experimental.Loading
+import app.brokoli5191.selkie.ui.scene.Picture
 import org.junit.Test
 
 /** Every component once, to see whether they still go together. */
@@ -158,7 +159,13 @@ class ComponentScreenshots(look: Look) : ScreenshotTest(look) {
                         Loading()
                     }
                 }
-                item { EmptyState("Share a link with Selkie from any other app to download it.") }
+                item {
+                    EmptyState(
+                        Picture.Home,
+                        "Share a link with Selkie from any other app to download it.",
+                    )
+                }
+                item { EmptyState(R.drawable.ic_search, "No result") }
                 item { Text("The end") }
             }
         }

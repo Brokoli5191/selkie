@@ -5,7 +5,6 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
-import androidx.compose.material3.Checkbox
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SegmentedListItem
@@ -20,6 +19,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import app.brokoli5191.selkie.R
 import app.brokoli5191.selkie.media.MediaType
+import app.brokoli5191.selkie.ui.component.CheckCircle
 import app.brokoli5191.selkie.ui.component.LengthLabel
 import app.brokoli5191.selkie.ui.component.MediaPreview
 import app.brokoli5191.selkie.ui.component.PictureGap
@@ -83,7 +83,7 @@ internal fun RowPlace.VideoRow(
         shapes = remember(shapes) { shapes.copy(selectedShape = shapes.shape) },
         enabled = isAvailable,
         leadingContent = if (isStacked) null else picture,
-        trailingContent = { Checkbox(isChosen, onCheckedChange = null, enabled = isAvailable) },
+        trailingContent = { CheckCircle(isChosen, enabled = isAvailable) },
         overlineContent = {
             Text(
                 text = numberText(video.position),

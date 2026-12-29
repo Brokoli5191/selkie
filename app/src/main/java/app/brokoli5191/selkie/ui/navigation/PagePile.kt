@@ -59,6 +59,7 @@ internal fun <T : Any> PagePile(
         )
     // The last one that comes is asked first, so this has to come after what it lies on.
     if (canGoBack) {
+        @Suppress("NoCollectCallFound") // pull() collects them.
         PredictiveBackHandler { events ->
             state.pull(events, canMove = motion != Motion.None, onPull, onBack)
         }

@@ -42,8 +42,11 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows.shadowOf
+import org.robolectric.annotation.Config
 
+// High enough that no row is behind the main action.
 @RunWith(RobolectricTestRunner::class)
+@Config(qualifiers = "+h1600dp")
 class CommandsPageTest {
     @get:Rule val compose = createAndroidComposeRule<ComponentActivity>()
 

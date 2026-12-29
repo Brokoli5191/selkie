@@ -122,7 +122,7 @@ private fun Bar(page: PageState, canFinish: Boolean, actions: SignInActions) {
                 modifier = Modifier.padding(start = 4.dp, end = 8.dp),
                 enabled = canFinish,
             ) {
-                Text(stringResource(R.string.cookies_done))
+                Text(stringResource(R.string.done))
             }
         },
         windowInsets =

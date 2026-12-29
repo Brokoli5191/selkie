@@ -204,10 +204,10 @@ class CookiePagesTest {
         click("Done")
 
         waitForText("1 cookie")
-        compose.onNodeWithText("Use cookies").assertIsOn()
+        compose.onNodeWithText("Use your logins").assertIsOn()
         assertEquals(listOf(instagram), profiles.urls)
         assertEquals(
-            "Cookies saved and turned on",
+            "Downloads now use your logins",
             ShadowToast.getTextOfLatestToast(),
         )
         assertTrue(shadowOf(view).wasDestroyCalled())
@@ -329,8 +329,8 @@ class CookiePagesTest {
         click("Remove")
         waitForText("Not signed in anywhere")
 
-        compose.onNodeWithText("Use cookies").assertIsOn().performClick()
-        compose.onNodeWithText("Use cookies").assertDoesNotExist()
+        compose.onNodeWithText("Use your logins").assertIsOn().performClick()
+        compose.onNodeWithText("Use your logins").assertDoesNotExist()
         assertFalse(settings[Connection.Cookies])
     }
 
