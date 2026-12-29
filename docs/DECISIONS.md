@@ -60,7 +60,7 @@ One line per decision, with its reason. The milestones are in the order in which
 - For the same reason, a live stream has "Stop recording" instead of "Cancel", and that saves what there is. yt-dlp would leave an unfinished file behind. Selkie ends the programs as always and lets ffmpeg make a video of that file (`Recordings`). Such a video has no tags, no subtitles and no thumbnail next to it. If ffmpeg cannot do that, for example because the phone is full, the file is saved as it is.
 - If the connection breaks, a recording goes on in another file until the stream is over (`LiveRunner`), and all files are one entry. The programs do not do that on their own: ffmpeg says that all went well after it has missed the list of fragments once, or it asks forever for fragments that are not there yet. The files stay apart, because a stream can come back with another size or codec. Until then they are only put aside, because the stream goes on while ffmpeg converts them.
 - A recording shows how long and how large it is instead of a percentage. The length is what ffmpeg says while it writes, and all parts of a stream count. Selkie does not look into files for it, so it begins anew after the app was closed, and streams that yt-dlp loads by itself have only a size.
-- Selkie waits ten minutes for a stream that is gone, whatever the error says, and shows that it is waiting. A router needs some minutes to start, and a website that has trouble also answers with 403 or 503. The recording is only saved right away if the website says that the stream is over. If the phone is full, it is an error and everything stays where it is until there is room.
+- Once there is something of a live stream, Selkie waits ten minutes for one that is gone, whatever the error says, and shows that it is waiting. A router needs some minutes to start, and a website that has trouble also answers with 403 or 503. The recording is only saved right away if the website says that the stream is over. If the phone is full, it is an error and everything stays where it is until there is room.
 - Twitch shows advertisements at the beginning of a recording, and with many channels the stream after them does not fit into the same MP4. In 6 of 10 recordings, ffmpeg wrote that two pictures are shown hours later, and in 2 of 10 the sound had another sampling rate and played too fast. Selkie corrects the time of such pictures, and it encodes the sound anew if it changes on the way (`File.changesSound`). yt-dlp does neither of that when a stream is over, so Selkie then makes the video by itself, and it has no tags.
 - If somebody wants only the sound, ffmpeg waits up to ten seconds for the picture that the advertisement on Twitch has and the stream does not. These seconds are lost when somebody stops the recording, so Selkie lets it wait for one second (`-max_interleave_delta`).
 - ffmpeg writes a live stream over DASH into an MP4 that cannot be played without its end. Selkie makes it write an index for every fragment. YouTube and Twitch use HLS, which yt-dlp saves as MPEG-TS, and that needs no index. Only AV1 on Twitch becomes an MP4.
@@ -139,10 +139,10 @@ Home and history
 
 Format and playlist selection
 
-- If nobody changes the suggestion, the settings decide when the download starts. The page says so if the settings were changed after the lookup.
+- If nobody changes the suggestion, the settings decide when the download starts. If they were changed after the lookup, the suggestion goes away and the row says what the settings say now.
 - A video picked by hand brings the suggested sound with it. Without any sound it is silent, and the page says that.
 - As long as the suggestion is chosen, only the suggestion has a tick, although its formats are in the lists as well. So the first tap on one of them takes them over and does not take anything away.
-- A group shows its six best formats and offers the rest behind "Show all".
+- A group shows its six best formats and offers the rest behind "Show all". What is chosen is always in view, and a single one is not worth a button.
 - Languages of subtitles are remembered for other videos only if somebody turns that on, and only when the download starts.
 - In playlists of up to 50 videos all of them are selected at first, in longer ones none, so nobody starts hundreds of downloads with one tap.
 
