@@ -964,6 +964,31 @@ class RealYtDlpTest {
         assertTrue("done.txt" in target.names())
     }
 
+    @Test
+    fun `a command that stops early has not failed`() {
+        val target = File(folder, "early")
+
+        val result = runTask(url("feed.xml"), "--max-downloads 1", target)
+
+        assertEquals(TaskRunner.Result.Completed(listOf("$target/One [small].mp4")), result)
+    }
+
+    @Test
+    fun `a command that stops at the archive can be run anyway`() {
+        val target = File(folder, "existing")
+        val template = "--download-archive done.txt --break-on-existing"
+        val first = runTask(url("feed.xml"), template, target)
+        assertEquals(2, (first as TaskRunner.Result.Completed).files.size)
+
+        val blocked = runTask(url("feed.xml"), template, target)
+
+        assertEquals(
+            ErrorCategory.AlreadyInArchive,
+            (blocked as TaskRunner.Result.Failed).error.category,
+        )
+        assertEquals(first, runTask(url("feed.xml"), template, target, again = true))
+    }
+
     // The Python in the app looks for a shell that only Termux has.
     @Test
     fun `--exec runs its command with the shell of Android`() {
@@ -1034,6 +1059,7 @@ class RealYtDlpTest {
         url: String,
         template: String,
         target: File,
+        again: Boolean = false,
     ) = runBlocking {
         val ytDlp =
             object : YtDlp {
@@ -1066,7 +1092,7 @@ class RealYtDlpTest {
 
                 override fun progress(progress: Progress) = Unit
             }
-        val job = Task.Job.Command(CommandTemplate(1, "All", template))
+        val job = Task.Job.Command(CommandTemplate(1, "All", template), again = again)
         commands.run(Task(url, job, id = "1"), updates)
     }
 

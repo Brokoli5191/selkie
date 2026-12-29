@@ -142,6 +142,7 @@ All notable changes to Selkie are documented here. The format is based on
 - A command that the download archive blocks can be downloaded anyway.
 - Commands with `--exec` work, and so do options that write a file with a relative name.
 - A command with a playlist or several links says how many files are saved and how many videos failed.
+- A command that stops early, for example with `--max-downloads`, no longer counts as failed.
 
 ### Removed
 

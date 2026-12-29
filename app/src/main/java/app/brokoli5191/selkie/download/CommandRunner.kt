@@ -46,9 +46,10 @@ class CommandRunner(
                 withContext(NonCancellable) { library.announce(files.map(::File)) }
             }
         val errors = output.stderr.lineSequence().count { it.startsWith("ERROR:") }
+        val isDone = output.succeeded || (output.exitCode == ENDED_EARLY && errors == 0)
         val category =
             when {
-                !output.succeeded -> YtDlpErrors.categoryOf(output.stderr, output.stdout)
+                !isDone -> YtDlpErrors.categoryOf(output.stderr, output.stdout)
                 files.isEmpty() && output.saysIsInArchive -> ErrorCategory.AlreadyInArchive
                 else -> return TaskRunner.Result.Completed(files)
             }
@@ -139,5 +140,8 @@ class CommandRunner(
     private companion object {
         val PLAYLIST = Regex("""^\[download] Downloading (?:playlist|multi_video): """)
         val ENTRY = Regex("""^\[download] Downloading item \d+ of """)
+
+        /** What yt-dlp ends with if the command has stopped it, for example by --max-downloads. */
+        const val ENDED_EARLY = 101
     }
 }
