@@ -1,7 +1,10 @@
 package app.brokoli5191.selkie.ui.home
 
+import app.brokoli5191.selkie.download.BreakStatus
 import app.brokoli5191.selkie.download.Task
 import app.brokoli5191.selkie.download.TaskState
+import app.brokoli5191.selkie.download.breakStatuses
+import app.brokoli5191.selkie.download.turns
 import app.brokoli5191.selkie.errors.Remedy
 import app.brokoli5191.selkie.history.HistoryEntry
 import app.brokoli5191.selkie.media.MediaType
@@ -41,8 +44,16 @@ internal val HomeItem.files: List<String>
             is HomeItem.InHistory -> entry.files.map { it.path }
         }
 
-/** Downloads that are in the same situation, and what stands above them. */
-data class HomeSection(val kind: Kind, val items: List<HomeItem>) {
+/**
+ * Downloads that are in the same situation, and what stands above them.
+ *
+ * @param breaks of the websites that some of them wait for
+ */
+data class HomeSection(
+    val kind: Kind,
+    val items: List<HomeItem>,
+    val breaks: List<BreakStatus> = emptyList(),
+) {
     sealed interface Kind {
         data object Running : Kind
 
@@ -131,7 +142,7 @@ fun homeSections(
         val (withoutSpace, next) =
             waiting.sortedBy(Task::queuedAt).partition { it.state is TaskState.WaitingForSpace }
         add(HomeSection.Kind.Running to running.toItems())
-        add(HomeSection.Kind.Waiting to next.toItems())
+        add(HomeSection.Kind.Waiting to next.sortedWith(turns).toItems())
         add(HomeSection.Kind.WaitingForSpace to withoutSpace.toItems())
         add(
             HomeSection.Kind.Stopped to
@@ -145,15 +156,22 @@ fun homeSections(
             .groupBy({ (time, _) -> time?.toDay(timeZone) }, { (_, item) -> item })
             .forEach { (day, items) -> add(HomeSection.Kind.Done(day) to items) }
     }
+    val breaks = tasks.breakStatuses()
     return sections
         .filter { (kind, _) -> filter.state == null || filter.state == kind.filter }
         .map { (kind, items) ->
-            HomeSection(kind, items.filter { filter.type == null || filter.type in it.types })
+            val shown = items.filter { filter.type == null || filter.type in it.types }
+            HomeSection(kind, shown, breaks.filter { shown.any(it::holdsBack) })
         }
         .filter { it.items.isNotEmpty() }
 }
 
 private fun List<Task>.toItems() = map(HomeItem::InQueue)
+
+private fun BreakStatus.holdsBack(item: HomeItem): Boolean =
+    item is HomeItem.InQueue &&
+        item.task.state == TaskState.Queued &&
+        item.task.websiteBreak == websiteBreak
 
 private val Task.waitsForUpdate: Boolean
     get() = (state as? TaskState.Updating)?.isWaiting == true

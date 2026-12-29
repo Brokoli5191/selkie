@@ -4,6 +4,7 @@ import app.brokoli5191.selkie.download.DownloadPreferences
 import app.brokoli5191.selkie.download.MediaInfo
 import app.brokoli5191.selkie.download.Task
 import app.brokoli5191.selkie.download.TaskState
+import app.brokoli5191.selkie.download.WebsiteBreak
 import app.brokoli5191.selkie.errors.ErrorCategory
 import app.brokoli5191.selkie.history.HistoryEntry
 import app.brokoli5191.selkie.history.HistoryFile
@@ -242,6 +243,39 @@ class HomeListTest {
             ),
             sections(tasks, history, HomeFilter(type = MediaType.Audio)),
         )
+    }
+
+    @Test
+    fun `a website that needs a break stands once above what waits for it`() {
+        val rest = WebsiteBreak("example.com", until = afterMidnight)
+        fun song(id: String, queuedAt: Long) =
+            task(id, TaskState.Queued, queuedAt, MediaType.Audio).copy(websiteBreak = rest)
+        val tasks =
+            listOf(
+                song("turned away", queuedAt = 1).copy(refusals = 1),
+                song("next", queuedAt = 2),
+                task("from elsewhere", TaskState.Queued, queuedAt = 3),
+                task("running", TaskState.Downloading),
+            )
+        fun breaks(filter: HomeFilter = HomeFilter()) =
+            homeSections(tasks, emptyList(), filter).associate { section ->
+                section.kind to section.breaks.map { it.websiteBreak to it.next.id }
+            }
+
+        assertEquals(
+            listOf("from elsewhere", "next", "turned away"),
+            sections(tasks).last().second,
+        )
+        assertEquals(
+            mapOf(Kind.Running to emptyList<Any>(), Kind.Waiting to listOf(rest to "next")),
+            breaks(),
+        )
+        assertEquals(
+            mapOf(Kind.Waiting to listOf(rest to "next")),
+            breaks(HomeFilter(type = MediaType.Audio)),
+        )
+        // Whoever looks only for videos sees nothing that waits for the website.
+        assertTrue(breaks(HomeFilter(type = MediaType.Video)).values.all { it.isEmpty() })
     }
 
     private fun resumable(tasks: List<Task>, filter: HomeFilter = HomeFilter()) =

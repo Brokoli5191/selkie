@@ -19,6 +19,7 @@ import app.brokoli5191.selkie.database.objects.CommandTemplate
 import app.brokoli5191.selkie.download.Task
 import app.brokoli5191.selkie.download.TaskError
 import app.brokoli5191.selkie.download.TaskState
+import app.brokoli5191.selkie.download.WebsiteBreak
 import app.brokoli5191.selkie.errors.ErrorCategory
 import app.brokoli5191.selkie.service.title
 import app.brokoli5191.selkie.ui.Samples
@@ -118,6 +119,17 @@ class DetailsTest {
     @Test
     fun `says nothing about a stream that has only begun`() {
         assertSays("null", "null") { "${Recorded(seconds = null, bytes = null).text()}" }
+    }
+
+    @Test
+    fun `nobody has to wait until a website has had its break`() {
+        val waiting = Samples.waiting.first()
+        show(waiting.copy(websiteBreak = WebsiteBreak("example.com", until = Long.MAX_VALUE)))
+        compose.onNodeWithText("Try now").assertExists()
+
+        task = waiting
+
+        compose.onNodeWithText("Try now").assertDoesNotExist()
     }
 
     @Test

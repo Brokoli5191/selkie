@@ -101,7 +101,7 @@ interface DetailsActions : EntryActions {
 
     fun restart(task: Task)
 
-    /** Does not wait any longer until there is enough room. */
+    /** Does not wait any longer for enough room or for the next attempt. */
     fun tryNow(task: Task)
 
     /** Does what helps against the error of [task]. */
@@ -229,6 +229,9 @@ fun TaskDetails(
             ),
         mainActions = mainActions(task, actions, sheet),
     ) {
+        if (task.isHeldBack) {
+            action(sheet, R.string.try_now, R.drawable.ic_refresh) { actions.tryNow(task) }
+        }
         // Whatever the button above is good for need not be here once more.
         val canRetry = state is TaskState.Failed && !state.error.category.isFinal
         if (canRetry && task.remedy != Remedy.Retry) {

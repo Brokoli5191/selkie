@@ -211,6 +211,26 @@ class HomePageTest {
     }
 
     @Test
+    fun `nobody has to wait until a website has had its break`() {
+        val refusal =
+            TaskError.of(
+                ErrorCategory.Network,
+                "HTTP Error 429",
+                TaskError.Step.Download,
+                asksForBreak = true,
+            )
+        val task = queue.add(video("Herons"))
+        queue.fail(task, refusal)
+        assertFalse(queue.isRunning(task))
+        show()
+
+        await("example.com needs a break").assertExists()
+        tap("Try now")
+
+        assertTrue(queue.isRunning(task))
+    }
+
+    @Test
     fun `whoever does not mind can use a hotspot for a download`() {
         queue.network.value = NetworkState(isConnected = true, isMetered = true, isWifi = true)
         val task = queue.add(video("Herons"))

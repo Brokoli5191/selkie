@@ -4,6 +4,7 @@ import androidx.compose.material3.SnackbarHostState
 import app.brokoli5191.selkie.download.Progress
 import app.brokoli5191.selkie.download.Task
 import app.brokoli5191.selkie.download.TaskState
+import app.brokoli5191.selkie.download.WebsiteBreak
 import app.brokoli5191.selkie.errors.ErrorCategory
 import app.brokoli5191.selkie.history.HistoryEntry
 import app.brokoli5191.selkie.ui.Look
@@ -145,6 +146,17 @@ class HomeScreenshots(look: Look) : ScreenshotTest(look) {
             Samples.task(title, "Slow Windows", state)
         }
         home("waitingForSpace", listOf(Samples.running) + waiting, Samples.done)
+    }
+
+    /** The website has had too many requests in the middle of a playlist. */
+    @Test
+    fun resting() {
+        val rest = WebsiteBreak("youtube.com", until = 1_798_360_860_000)
+        val lessons =
+            (1..7).map {
+                Samples.task("Lesson $it of twelve", "Dutch for sailors").copy(websiteBreak = rest)
+            }
+        home("resting", lessons)
     }
 
     /** The app was closed in the middle of a playlist. */

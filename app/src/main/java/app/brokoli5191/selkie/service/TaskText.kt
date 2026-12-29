@@ -1,10 +1,12 @@
 package app.brokoli5191.selkie.service
 
 import android.content.Context
+import android.text.format.DateFormat
 import android.text.format.Formatter
 import android.view.View
 import androidx.annotation.StringRes
 import app.brokoli5191.selkie.R
+import app.brokoli5191.selkie.download.BreakStatus
 import app.brokoli5191.selkie.download.Consent
 import app.brokoli5191.selkie.download.Progress
 import app.brokoli5191.selkie.download.Task
@@ -14,6 +16,7 @@ import app.brokoli5191.selkie.engine.Tool
 import app.brokoli5191.selkie.errors.Remedy
 import app.brokoli5191.selkie.links.forDisplay
 import java.text.NumberFormat
+import java.util.Date
 
 /** The best name for a task that is known so far. */
 val Task.title: String
@@ -67,6 +70,27 @@ val Consent.label: Int
             Consent.MobileData -> R.string.use_mobile_data
             Consent.MeteredWifi -> R.string.use_anyway
         }
+
+/** Which website needs a break. */
+fun BreakStatus.title(texts: Context): String =
+    texts.getString(R.string.website_needs_break, websiteBreak.website)
+
+/**
+ * When it goes on there.
+ *
+ * @param isShort for a notification, where the first line has to say it
+ */
+fun BreakStatus.message(texts: Context, isShort: Boolean = false): String =
+    when (stage) {
+        BreakStatus.Stage.Resting ->
+            texts.getString(
+                if (isShort) R.string.break_until else R.string.website_needs_break_msg,
+                DateFormat.getTimeFormat(texts).format(Date(websiteBreak.until)),
+            )
+
+        BreakStatus.Stage.WaitingForPlace -> texts.getString(R.string.break_needs_place)
+        BreakStatus.Stage.Trying -> texts.getString(R.string.break_is_tested)
+    }
 
 /**
  * Says which program is on its way.

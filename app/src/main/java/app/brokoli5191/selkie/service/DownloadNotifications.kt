@@ -14,6 +14,7 @@ import app.brokoli5191.selkie.download.Consent
 import app.brokoli5191.selkie.download.Progress
 import app.brokoli5191.selkie.download.Task
 import app.brokoli5191.selkie.download.TaskState
+import app.brokoli5191.selkie.download.breakStatuses
 import app.brokoli5191.selkie.download.needSpace
 import app.brokoli5191.selkie.errors.Remedy
 import app.brokoli5191.selkie.settings.inChosenLanguage
@@ -67,12 +68,22 @@ class DownloadNotifications(
         val active = tasks.filter { it.state.isActive }
         val running = active.filter { it.state.isRunning }
         val reason = active.reasonToWait().takeIf { running.isEmpty() }
+        // Whatever somebody can do something about comes first.
+        val rest =
+            active.breakStatuses().firstOrNull().takeIf {
+                running.isEmpty() &&
+                    !active.needSpace &&
+                    (reason == null || reason == TaskState.Reason.NoAnswer)
+            }
         val fraction = running.averageOf { progress[it.id]?.fraction }
         val builder =
             NotificationCompat.Builder(context, RUNNING)
                 .setSmallIcon(R.drawable.ic_stat_selkie)
-                .setContentTitle(titleFor(active, reason, texts))
-                .setContentText(textFor(running, reason, progress, texts))
+                .setContentTitle(rest?.title(texts) ?: titleFor(active, reason, texts))
+                .setContentText(
+                    rest?.message(texts, isShort = true)
+                        ?: textFor(running, reason, progress, texts),
+                )
                 .setContentIntent(openApp())
                 .setOngoing(true)
                 .setOnlyAlertOnce(true)

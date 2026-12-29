@@ -15,6 +15,15 @@
     <string name="state_metered_wifi">This Wi-Fi counts as mobile data</string>
     <string name="state_metered_vpn">Your VPN counts as mobile data</string>
     <string name="state_no_answer">Connection problem, trying again soon</string>
+    <!-- The address of a website, for example "youtube.com needs a break". Below stands when it goes on -->
+    <string name="website_needs_break">%s needs a break</string>
+    <!-- The time, for example 4:30 PM -->
+    <string name="website_needs_break_msg">It is getting too many requests. Selkie tries again at %s.</string>
+    <!-- The same in a notification, where there is less room -->
+    <string name="break_until">Selkie tries again at %s.</string>
+    <string name="break_needs_place">Selkie tries again as soon as another download is done.</string>
+    <!-- One download goes first, and the others follow if it works -->
+    <string name="break_is_tested">Selkie is checking whether it works again.</string>
     <!-- The phone or the SD card is full. Also stands above the downloads that wait because of it. -->
     <string name="state_waiting_for_space">Waiting for space</string>
     <!-- Below the title of such a download. %s is a size, for example "1.2 GB" -->

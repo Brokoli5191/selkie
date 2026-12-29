@@ -10,6 +10,7 @@ import android.content.pm.PackageManager
 import android.os.Environment
 import android.os.LocaleList
 import android.provider.Settings
+import android.text.format.DateFormat
 import androidx.core.content.getSystemService
 import androidx.test.core.app.ApplicationProvider
 import app.brokoli5191.selkie.MainActivity
@@ -18,9 +19,11 @@ import app.brokoli5191.selkie.download.MediaInfo
 import app.brokoli5191.selkie.download.Progress
 import app.brokoli5191.selkie.download.Task
 import app.brokoli5191.selkie.download.TaskState
+import app.brokoli5191.selkie.download.WebsiteBreak
 import app.brokoli5191.selkie.errors.ErrorCategory
 import java.io.File
 import java.time.Duration
+import java.util.Date
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertNotNull
@@ -209,6 +212,25 @@ class DownloadNotificationsTest {
         assertEquals("This Wi-Fi counts as mobile data", ongoing(video(state = hotspot)).text)
         assertEquals("Your VPN counts as mobile data", ongoing(video(state = vpn)).text)
         assertEquals("", ongoing(video()).text)
+    }
+
+    @Test
+    fun `says until when a website needs a break, and what is missing on the phone before that`() {
+        val rest = WebsiteBreak("youtube.com", until = 1_798_360_860_000)
+        val lessons = Array(3) { video("Otters").copy(websiteBreak = rest) }
+        fun waiting(reason: TaskState.Reason) = video(state = TaskState.WaitingForNetwork(reason))
+
+        val notification = ongoing(*lessons, waiting(TaskState.Reason.NoAnswer))
+
+        assertEquals("youtube.com needs a break", notification.title)
+        val time = DateFormat.getTimeFormat(context).format(Date(rest.until))
+        assertEquals("Selkie tries again at $time.", notification.text)
+        assertEquals(
+            "Waiting for Wi-Fi",
+            ongoing(*lessons, waiting(TaskState.Reason.MobileData)).title,
+        )
+        // Something goes on elsewhere, or somebody has gone first.
+        assertEquals("Otters", ongoing(*lessons, downloading).title)
     }
 
     @Test

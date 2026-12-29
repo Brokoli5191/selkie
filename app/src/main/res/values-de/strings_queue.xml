@@ -13,6 +13,11 @@
     <string name="state_metered_wifi">Dieses WLAN zählt als mobile Daten</string>
     <string name="state_metered_vpn">Dein VPN zählt als mobile Daten</string>
     <string name="state_no_answer">Verbindungsproblem, neuer Versuch in Kürze</string>
+    <string name="website_needs_break">%s braucht eine Pause</string>
+    <string name="website_needs_break_msg">Gerade sind es zu viele Anfragen. Selkie versucht es um %s wieder.</string>
+    <string name="break_until">Selkie versucht es um %s wieder.</string>
+    <string name="break_needs_place">Selkie versucht es wieder, sobald ein anderer Download fertig ist.</string>
+    <string name="break_is_tested">Selkie schaut gerade nach, ob es wieder geht.</string>
     <string name="state_waiting_for_space">Wartet auf Platz</string>
     <string name="space_missing">Es fehlen noch %s</string>
     <string name="space_missing_on_card">Auf der SD-Karte fehlen noch %s</string>

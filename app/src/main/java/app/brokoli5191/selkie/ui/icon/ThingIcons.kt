@@ -147,6 +147,17 @@ internal object ThingIcons {
             }
         }
 
+    /** Somebody takes a sip. The saucer stays where it is. */
+    val Coffee =
+        IconAnswer(1f) {
+            draw(4)
+            val sip = flick(out = 0.2f, stays = 0.2f)
+            draw(0, 1, 2, 3) {
+                translate(top = -70f * sip)
+                rotate(-14f * sip, Offset(437f, 717f))
+            }
+        }
+
     /** Snip, snip. */
     val ContentCut =
         IconAnswer(0.85f) {

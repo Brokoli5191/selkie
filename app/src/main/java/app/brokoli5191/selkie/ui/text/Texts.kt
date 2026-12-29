@@ -16,6 +16,7 @@ import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.LayoutDirection
 import app.brokoli5191.selkie.R
+import app.brokoli5191.selkie.download.BreakStatus
 import app.brokoli5191.selkie.download.Shortage
 import app.brokoli5191.selkie.download.Task
 import app.brokoli5191.selkie.download.TaskError
@@ -28,6 +29,7 @@ import app.brokoli5191.selkie.service.downloadingText
 import app.brokoli5191.selkie.service.headline
 import app.brokoli5191.selkie.service.joined
 import app.brokoli5191.selkie.service.message
+import app.brokoli5191.selkie.service.title
 import app.brokoli5191.selkie.service.toLengthText
 import app.brokoli5191.selkie.service.toPercentText
 import app.brokoli5191.selkie.service.toSizeText
@@ -68,6 +70,12 @@ fun TaskError.advice(isNewest: Boolean): String? = advice(isNewest, LocalContext
 
 /** What went wrong, or how much is there if a part of it has worked. */
 @Composable @ReadOnlyComposable fun TaskError.headline(): String = headline(LocalContext.current)
+
+/** Which website needs a break. */
+@Composable @ReadOnlyComposable fun BreakStatus.title(): String = title(LocalContext.current)
+
+/** When it goes on there. */
+@Composable @ReadOnlyComposable fun BreakStatus.message(): String = message(LocalContext.current)
 
 /** For example "40 %". */
 @Composable

@@ -46,6 +46,7 @@ private val Answers: Map<Int, IconAnswer> by lazy {
         R.drawable.ic_bookmark to ThingIcons.Bookmark,
         R.drawable.ic_build to ThingIcons.Build,
         R.drawable.ic_cleaning_services to ThingIcons.CleaningServices,
+        R.drawable.ic_coffee to ThingIcons.Coffee,
         R.drawable.ic_content_cut to ThingIcons.ContentCut,
         R.drawable.ic_cookie to ThingIcons.Cookie,
         R.drawable.ic_delete to ThingIcons.Delete,

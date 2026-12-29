@@ -18,6 +18,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import app.brokoli5191.selkie.R
+import app.brokoli5191.selkie.download.BreakStatus
 import app.brokoli5191.selkie.download.Progress
 import app.brokoli5191.selkie.download.Task
 import app.brokoli5191.selkie.media.MediaType
@@ -28,6 +29,7 @@ import app.brokoli5191.selkie.ui.component.FilterToggle
 import app.brokoli5191.selkie.ui.component.Heading
 import app.brokoli5191.selkie.ui.component.IconAction
 import app.brokoli5191.selkie.ui.component.MainButton
+import app.brokoli5191.selkie.ui.component.Notice
 import app.brokoli5191.selkie.ui.component.RowPlace
 import app.brokoli5191.selkie.ui.component.Screen
 import app.brokoli5191.selkie.ui.component.animatedItem
@@ -37,6 +39,8 @@ import app.brokoli5191.selkie.ui.home.HomeSection.Kind
 import app.brokoli5191.selkie.ui.scene.Picture
 import app.brokoli5191.selkie.ui.text.dateText
 import app.brokoli5191.selkie.ui.text.label
+import app.brokoli5191.selkie.ui.text.message
+import app.brokoli5191.selkie.ui.text.title
 import app.brokoli5191.selkie.ui.theme.RowGap
 import app.brokoli5191.selkie.ui.theme.SelkieShapes
 import app.brokoli5191.selkie.ui.theme.card
@@ -152,6 +156,7 @@ fun HomeScreen(
         items(count = rows.size, key = { rows[it].key }) { index ->
             when (val row = rows[index]) {
                 is HomeRow.Head -> Head(row.section, actions)
+                is HomeRow.Break -> Break(row.status, actions)
                 is HomeRow.More -> More(row) { openSections += row.kind.toString() }
                 is HomeRow.Item ->
                     Download(
@@ -205,6 +210,11 @@ private sealed interface HomeRow {
         override val key = "head ${section.kind}"
     }
 
+    /** Says once for all of them why they wait. */
+    data class Break(val status: BreakStatus) : HomeRow {
+        override val key = "break ${status.websiteBreak.website}"
+    }
+
     data class Item(val item: HomeItem, val kind: Kind, val index: Int, val count: Int) : HomeRow {
         override val key = item.key
     }
@@ -236,6 +246,7 @@ private fun List<HomeSection>.toRows(isOpen: (Kind) -> Boolean): List<HomeRow> =
         val count = shown.size + if (hidden > 0) 1 else 0
         buildList {
             if (kind != Kind.Running) add(HomeRow.Head(section))
+            section.breaks.mapTo(this, HomeRow::Break)
             shown.forEachIndexed { index, item -> add(HomeRow.Item(item, kind, index, count)) }
             if (hidden > 0) add(HomeRow.More(kind, hidden, index = shown.size))
         }
@@ -274,6 +285,19 @@ private fun LazyItemScope.Head(section: HomeSection, actions: HomeActions) {
 
         else -> Heading(title, animatedItem())
     }
+}
+
+@Composable
+private fun LazyItemScope.Break(status: BreakStatus, actions: HomeActions) {
+    val isResting = status.stage == BreakStatus.Stage.Resting
+    Notice(
+        text = status.message(),
+        icon = R.drawable.ic_coffee,
+        modifier = animatedItem().padding(bottom = 12.dp),
+        title = status.title(),
+        quietAction = stringResource(R.string.try_now).takeIf { isResting },
+        onQuietAction = { actions.tryNow(status.next) },
+    )
 }
 
 @Composable

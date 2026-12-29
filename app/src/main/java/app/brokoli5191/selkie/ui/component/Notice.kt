@@ -32,7 +32,7 @@ enum class NoticeKind {
 }
 
 /**
- * Something to know before going on.
+ * Something to know before going on. Its text and its buttons may change while somebody looks.
  *
  * @param text what [title] and [action] leave open
  * @param action the one thing to do about it
@@ -68,21 +68,22 @@ fun Notice(
                     )
                 }
                 if (text != null) {
-                    DividingText(
+                    ChangingText(
                         text = text,
                         modifier = Modifier.padding(bottom = 4.dp),
                         style = MaterialTheme.typography.bodyMedium,
                     )
                 }
-                if (action != null || quietAction != null) {
+                val hasButtons = action != null || quietAction != null
+                Unfolding((action to quietAction).takeIf { hasButtons }) { (strong, quiet) ->
                     FlowRow(
                         modifier = Modifier.padding(top = 8.dp),
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
                     ) {
-                        action?.let { Action(it, onAction, kind) }
+                        strong?.let { Action(it, onAction, kind) }
                         val color = LocalContentColor.current
-                        quietAction?.let {
-                            if (action == null) InlineButton(it, onQuietAction, color)
+                        quiet?.let {
+                            if (strong == null) InlineButton(it, onQuietAction, color)
                             else PlainButton(it, onQuietAction, color = color)
                         }
                     }
