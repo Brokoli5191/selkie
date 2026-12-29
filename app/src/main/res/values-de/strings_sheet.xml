@@ -70,8 +70,8 @@
     <string name="and_up_to">%1$s, bis %2$s</string>
     <string name="and_plays_everywhere">%s, läuft überall</string>
     <string name="plays_everywhere">Läuft überall</string>
-    <string name="plays_everywhere_desc">Als MP4, auf YouTube höchstens 1080p</string>
-    <string name="best_quality_desc">Alte Geräte spielen das oft nicht ab</string>
+    <string name="plays_everywhere_desc">MP4 für WhatsApp und jeden Fernseher, auf YouTube höchstens 1080p</string>
+    <string name="best_quality_desc">Für WhatsApp und Fernseher oft zu neu</string>
     <string name="maximum_resolution">Maximale Auflösung</string>
     <string name="highest">Höchste</string>
     <string name="lowest">Niedrigste</string>

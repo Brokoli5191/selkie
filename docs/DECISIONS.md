@@ -194,6 +194,7 @@ Cookies
 Welcome, crash report and About
 
 - The welcome page is a single page and nothing on it is mandatory.
+- The welcome page asks how videos should be saved. 32 reports about Seal are about videos that WhatsApp, a TV or another app turned away, and nobody looks for that in the settings beforehand. "Best quality" is chosen until somebody says otherwise. The hint about "Share" made room for it, because Home says the same right afterwards.
 - The welcome page asks for the storage permission up to Android 10, because saving with a path needs it there.
 - A crash report replaces names of files, links and hosts. It is never sent anywhere: somebody can copy it or open a form on GitHub that is already filled in.
 - The crash page uses none of the settings, because one of them could be the reason for the crash.
@@ -364,8 +365,8 @@ Technology
 
 - Seal's page about the look was the measure: it shows what it changes. Selkie does that where there is something to show, and all other pages stay calm.
 - Five places have a picture, and those are the ones that would be empty or that show something. There was one on every page for a while, and it only pushed down what somebody was looking for.
-- Pictures are SVG files whose shapes have roles such as `water` or `fur`, and the theme gives each role its color. So it is day in the light theme and night in the dark one, with every wallpaper. A picture in fixed colors would look like a sticker.
 - Whoever waves, claps or flaps in a picture rests in between, and everything sets out slowly. It looked like clockwork as long as all parts swung without an end. A tap on the picture wakes everybody up. Pictures move 60 times a second, also on screens that show 120: with 30, the wings of a gull jerk, and more only needs power.
+- Pictures are SVG files whose shapes have roles such as `water` or `fur`, and the theme gives each role its color. So it is day in the light theme and night in the dark one, with every wallpaper. A picture in fixed colors would look like a sticker.
 - The rows of a group have round corners of their own and 4 dp between them. Material gives neighbors small corners and only the chosen row round ones, and then sharp corners stood right next to it.
 - A list that goes on behind the bar or a button ends in a curve there (`RoundEnds.kt`). It was the third place where cards had sharp corners, after the rows of a group and the light under a finger. The curve is only as deep as what is hidden, because the first card can still stand right at the edge.
 - A main button carries its icon on a coin and is as wide as the card or the window where it is the only way to go on. Two of them share the width, and the one that most people want has more of it.

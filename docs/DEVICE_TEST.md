@@ -15,6 +15,7 @@ copy the details and the link. Put that into an [issue](https://github.com/Broko
 ## 0. The first start
 
 - [ ] Install the APK and open Selkie. Nothing on the first page is cut off.
+- [ ] Choose "Plays everywhere". Later, the same is chosen under Settings > Format.
 - [ ] Allow "Notifications" and "Download in the background", and tap "Get started". The start page is
       empty and says how to share a link.
 - [ ] Share a link right away. The sheet may say "Setting up Selkie" for a few seconds, and then it
@@ -141,10 +142,10 @@ This needs two releases, so it is for another day. A preview cannot be updated.
       again. It starts in the chosen theme, without a flash. The same with "Pure Black".
 - [ ] Tap a few buttons and switches and watch their icons. Only the part moves that would move on the
       real thing, and it is never in your way when you are in a hurry.
-- [ ] Watch a download with a large picture. The seal swims smoothly along the wave, and at the end the
 - [ ] Watch the pictures on the first page, on Home while it is empty, and under Settings > Appearance
       and About for a while, and tap them. Everybody rests now and then, nothing jerks, and nothing goes on
       while you are on another page.
+- [ ] Watch a download with a large picture. The seal swims smoothly along the wave, and at the end the
       picture gets its check mark.
 - [ ] Go back from a few pages with a slow swipe from the edge. The page follows your finger to the right,
       and the one before comes out from under it. Let go halfway, throw it, and change your mind: it never

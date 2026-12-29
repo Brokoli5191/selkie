@@ -22,6 +22,7 @@ All notable changes to Selkie are documented here. The format is based on
   leaves out what you have.
 - A quick settings tile that downloads the link in the clipboard. Android 13 and later can add it
   from the settings.
+- The first page asks whether videos get the best quality or play everywhere, for example in WhatsApp.
 - Backups: settings, folders, commands, saved links, the list of downloads and logins in one file.
   Logins are left out unless you choose them, and then the backup needs a password. The list of
   downloads that Seal has exported to a file can be restored as well.

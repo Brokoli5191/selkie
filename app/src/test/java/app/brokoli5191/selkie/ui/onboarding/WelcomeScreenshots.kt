@@ -7,7 +7,9 @@ import androidx.compose.ui.test.hasScrollToIndexAction
 import androidx.compose.ui.test.performScrollToIndex
 import androidx.core.content.getSystemService
 import androidx.test.core.app.ApplicationProvider
+import app.brokoli5191.selkie.download.VideoFormat
 import app.brokoli5191.selkie.settings.DownloadKind
+import app.brokoli5191.selkie.settings.Formats
 import app.brokoli5191.selkie.ui.Look
 import app.brokoli5191.selkie.ui.ScreenshotTest
 import app.brokoli5191.selkie.ui.component.experimental.Sheet
@@ -36,16 +38,17 @@ class WelcomeScreenshots(look: Look) : ScreenshotTest(look) {
         compose.activityRule.scenario.recreate()
     }
 
+    private val settings = fakeSettings()
+
     private fun welcome(name: String) =
-        photograph("welcome/$name") {
-            WelcomeScreen(fakeSettings(), onDone = {}, onRestore = {})
-        }
+        photograph("welcome/$name") { WelcomeScreen(settings, onDone = {}, onRestore = {}) }
 
     @Test fun nothing() = welcome("nothing")
 
     @Test
     fun everything() {
         allowEverything()
+        settings[Formats.Video] = VideoFormat.Compatible
         welcome("everything")
     }
 
@@ -61,12 +64,12 @@ class WelcomeScreenshots(look: Look) : ScreenshotTest(look) {
         layPhoneOnItsSide()
         show {
             SelkieTheme(selkieColors(look.isDark)) {
-                WelcomeScreen(fakeSettings(), onDone = {}, onRestore = {})
+                WelcomeScreen(settings, onDone = {}, onRestore = {})
             }
         }
-        // Large text leaves room for one column only, and the rows are at the end of it.
+        // Large text leaves room for one column only, and the permissions are at the end of it.
         if (look == Look.LargeFont) {
-            compose.onNode(hasScrollToIndexAction()).performScrollToIndex(4)
+            compose.onNode(hasScrollToIndexAction()).performScrollToIndex(6)
         }
         photograph("welcome/everythingLow")
     }

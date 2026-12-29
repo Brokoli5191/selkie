@@ -80,8 +80,8 @@
     <!-- %s is what else counts, for example "Up to 1080p" -->
     <string name="and_plays_everywhere">%s, plays everywhere</string>
     <string name="plays_everywhere">Plays everywhere</string>
-    <string name="plays_everywhere_desc">As MP4, on YouTube at most 1080p</string>
-    <string name="best_quality_desc">Old devices may not play it</string>
+    <string name="plays_everywhere_desc">MP4 for WhatsApp and any TV, on YouTube at most 1080p</string>
+    <string name="best_quality_desc">Often too new for WhatsApp or a TV</string>
     <string name="maximum_resolution">Maximum resolution</string>
     <string name="highest">Highest</string>
     <string name="lowest">Lowest</string>

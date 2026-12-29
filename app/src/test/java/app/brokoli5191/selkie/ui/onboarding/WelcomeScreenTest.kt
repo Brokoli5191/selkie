@@ -11,6 +11,8 @@ import android.provider.Settings as Android
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.LocalActivityResultRegistryOwner
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.test.assertIsNotSelected
+import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithText
@@ -19,6 +21,8 @@ import androidx.core.content.getSystemService
 import androidx.core.net.toUri
 import androidx.lifecycle.Lifecycle
 import androidx.test.core.app.ApplicationProvider
+import app.brokoli5191.selkie.download.VideoFormat
+import app.brokoli5191.selkie.settings.Formats
 import app.brokoli5191.selkie.settings.Memory
 import app.brokoli5191.selkie.ui.FakeUser
 import app.brokoli5191.selkie.ui.fakeSettings
@@ -33,9 +37,12 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows.shadowOf
+import org.robolectric.annotation.Config
 import org.robolectric.util.ReflectionHelpers
 
+/** The window is high enough for the whole page. */
 @RunWith(RobolectricTestRunner::class)
+@Config(qualifiers = "w412dp-h1400dp")
 class WelcomeScreenTest {
     @get:Rule val compose = createAndroidComposeRule<ComponentActivity>()
 
@@ -93,6 +100,20 @@ class WelcomeScreenTest {
         assertTrue(isDone)
         assertEquals(emptyList<Any?>(), user.questions)
         assertFalse(settings[Memory.AskedForNotifications])
+    }
+
+    @Test
+    fun `videos have the best quality unless somebody wants them to play everywhere`() {
+        show()
+        compose.onNodeWithText("Best quality").assertIsSelected()
+        compose.onNodeWithText("Plays everywhere").assertIsNotSelected()
+
+        tap("Plays everywhere")
+
+        assertEquals(VideoFormat.Compatible, settings[Formats.Video])
+        compose.onNodeWithText("Plays everywhere").assertIsSelected()
+        compose.onNodeWithText("Best quality").assertIsNotSelected()
+        assertFalse(isDone)
     }
 
     @Test

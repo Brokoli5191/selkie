@@ -1,8 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="welcome_what">Speichert Videos, Musik und Bilder aus dem Internet.</string>
-    <string name="welcome_share">Tipp in einer App auf „Teilen“ und wähl Selkie aus.</string>
     <string name="welcome_start">Los geht\'s</string>
+
+    <string name="welcome_videos">Wie sollen Videos gespeichert werden?</string>
 
     <string name="welcome_permissions">Jetzt oder später erlauben</string>
     <string name="welcome_notifications_desc">Für Fortschritt und fertige Downloads</string>

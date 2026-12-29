@@ -2,9 +2,10 @@
 <resources>
     <!-- What Selkie does. The name stands above it. -->
     <string name="welcome_what">Saves videos, music and images from the internet.</string>
-    <!-- "Share" is what the button is called on the user's phone. -->
-    <string name="welcome_share">Tap “Share” in any app and choose Selkie.</string>
     <string name="welcome_start">Get started</string>
+
+    <!-- Above "Best quality" and "Plays everywhere" -->
+    <string name="welcome_videos">How should videos be saved?</string>
 
     <!-- Above what Android asks the user about. Nothing of it is necessary. -->
     <string name="welcome_permissions">Allow now or later</string>
