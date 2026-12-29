@@ -55,15 +55,16 @@
     <td><img src="docs/screenshots/de/links.png" width="178" alt="Drei Links mit einer gemeinsamen Auswahl"></td>
     <td><img src="docs/screenshots/de/folders.png" width="178" alt="Die Ordner für Videos, Audio und Bilder"></td>
     <td><img src="docs/screenshots/de/appearance.png" width="178" alt="Die Seite für Design und Farben in Bernstein"></td>
-    <td><img src="docs/screenshots/de/backup.png" width="178" alt="Die Seite für ein Backup mit Einstellungen, Befehlen, Links und Verlauf"></td>
+    <td><img src="docs/screenshots/de/backup.png" width="178" alt="Die Seite für ein Backup mit Einstellungen, Befehlen, Links und der Liste der Downloads"></td>
   </tr>
 </table>
 
 > [!NOTE]
-> Bisher gibt es nur eine Vorschau. Die automatischen Tests laufen durch, und im Emulator hat die App
-> funktioniert. Die [Checkliste für ein echtes Handy](docs/DEVICE_TEST.md) (auf Englisch) hat aber noch
-> niemand abgearbeitet. Die Vorschau heißt „Selkie Preview“. Das fertige Selkie lässt sich später
-> daneben installieren.
+> Bisher gibt es nur eine Vorschau. Die automatischen Tests laufen durch, im Emulator hat die App
+> funktioniert, und auf einem Handy ist sie täglich in Verwendung. Die ganze
+> [Checkliste für ein echtes Handy](docs/DEVICE_TEST.md) (auf Englisch) hat aber noch niemand
+> abgearbeitet. Die Vorschau heißt „Selkie Preview“. Das fertige Selkie lässt sich später daneben
+> installieren.
 
 ## Was Selkie kann
 
@@ -113,8 +114,8 @@ solche Speicherseiten in den Entwickleroptionen einschalten.
 
 Selkie ist ein unabhängiger Fork von [Seal](https://github.com/JunkFood02/Seal) und steht in keiner
 Verbindung zu Seal oder dessen Autor. Es ist aus Seals Code vom Dezember 2026 entstanden, samt der ganzen
-History. Seither sind alle Seiten neu gestaltet. Dazugekommen sind Bilder aus Beiträgen, viele Links auf
-einmal, verständliche Fehlermeldungen, die Kachel und Backups, in die auch Einstellungen und Logins
+History. Seither sind alle Seiten neu gestaltet. Dazugekommen sind Bilder aus Beiträgen, Aufnahmen von
+Livestreams, verständliche Fehlermeldungen, die Kachel und Backups, in die auch Einstellungen und Logins
 passen. Außerdem bringt die App die JavaScript-Engine mit, die yt-dlp mittlerweile für YouTube braucht.
 Selkie spricht Deutsch und Englisch. Seals andere Sprachen kommen wieder dazu, sobald sie zur Hälfte
 übersetzt sind.
@@ -124,7 +125,8 @@ Selkie spricht Deutsch und Englisch. Seals andere Sprachen kommen wieder dazu, s
 
 Du kannst beide Apps nebeneinander installieren.
 
-- Verlauf: in Seal als Datei speichern und in Selkie unter „Einstellungen > Backup“ wiederherstellen
+- Liste der Downloads: in Seal als „Vollständiges Backup“ in eine Datei exportieren und in Selkie unter
+  „Einstellungen > Backup“ wiederherstellen
 - Befehle und Shortcuts: in Seal in die Zwischenablage exportieren, in Selkie unter „Einstellungen >
   Befehle“ die Option „Eigene Befehle für yt-dlp“ einschalten und auf „Aus Zwischenablage importieren“
   tippen

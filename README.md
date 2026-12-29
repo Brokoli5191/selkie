@@ -55,14 +55,14 @@
     <td><img src="docs/screenshots/en/links.png" width="178" alt="The sheet with three links and one choice for all of them"></td>
     <td><img src="docs/screenshots/en/folders.png" width="178" alt="The folders for videos, audio and images"></td>
     <td><img src="docs/screenshots/en/appearance.png" width="178" alt="The page for theme and colors in amber"></td>
-    <td><img src="docs/screenshots/en/backup.png" width="178" alt="The page for a backup with settings, commands, links and history"></td>
+    <td><img src="docs/screenshots/en/backup.png" width="178" alt="The page for a backup with settings, commands, links and the list of downloads"></td>
   </tr>
 </table>
 
 > [!NOTE]
-> There is only a preview so far. It passes its automated tests and has run in an emulator, but nobody
-> has gone through the [checklist for a real phone](docs/DEVICE_TEST.md) yet. It is called Selkie
-> Preview, and the finished Selkie will install next to it.
+> There is only a preview so far. It passes its automated tests, has run in emulators and is in daily
+> use on a phone. But nobody has gone through the whole [checklist for a real phone](docs/DEVICE_TEST.md)
+> yet. It is called Selkie Preview, and the finished Selkie will install next to it.
 
 ## What it does
 
@@ -110,8 +110,8 @@ on in the developer options.
 
 Selkie is an independent fork of [Seal](https://github.com/JunkFood02/Seal) and not affiliated with Seal
 or its author. It began with Seal's code of December 2026 and keeps its complete history. Since then,
-every page has been redesigned. Pictures from posts, many links at once, errors in plain words, the
-tile and backups with settings and logins are new. The app also contains the JavaScript engine that
+every page has been redesigned. Pictures from posts, recordings of live streams, errors in plain words,
+the tile and backups with settings and logins are new. The app also contains the JavaScript engine that
 yt-dlp needs for YouTube by now. Selkie speaks English and German. Seal's other languages come back
 as soon as half of their texts are translated.
 
@@ -120,7 +120,8 @@ as soon as half of their texts are translated.
 
 You can install both apps at the same time.
 
-- History: save it to a file in Seal and restore it in Selkie under Settings > Backup.
+- List of downloads: export it in Seal as a "Full backup" to a file and restore that in Selkie under
+  Settings > Backup.
 - Commands and shortcuts: export them to the clipboard in Seal. In Selkie, turn on Settings > Commands >
   "Use your own yt-dlp commands" and tap "Import from clipboard".
 - Download archive: copy its text in Seal and import it under Settings > Downloads > Download archive.
