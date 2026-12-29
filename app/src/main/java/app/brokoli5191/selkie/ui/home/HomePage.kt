@@ -19,6 +19,7 @@ import app.brokoli5191.selkie.cookies.loginPageOf
 import app.brokoli5191.selkie.download.Task
 import app.brokoli5191.selkie.errors.Remedy
 import app.brokoli5191.selkie.history.HistoryEntry
+import app.brokoli5191.selkie.links.withoutLogin
 import app.brokoli5191.selkie.media.MediaType
 import app.brokoli5191.selkie.settings.Settings
 import app.brokoli5191.selkie.ui.component.OtherApps
@@ -194,7 +195,7 @@ private class Actions(
 
     override fun openPage(url: String) = apps.openPage(url)
 
-    override fun copyLink(url: String) = apps.copy(url, R.string.link_copied)
+    override fun copyLink(url: String) = apps.copy(url.withoutLogin(), R.string.link_copied)
 
     override fun download(url: String) = navigator.download(listOf(url))
 

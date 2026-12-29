@@ -10,6 +10,7 @@ import app.brokoli5191.selkie.download.ArchiveEntry
 import app.brokoli5191.selkie.download.DownloadArchive
 import app.brokoli5191.selkie.history.History
 import app.brokoli5191.selkie.history.newTo
+import app.brokoli5191.selkie.links.withoutLogin
 import app.brokoli5191.selkie.settings.Appearance
 import app.brokoli5191.selkie.settings.Behavior
 import app.brokoli5191.selkie.settings.Connection

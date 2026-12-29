@@ -9,6 +9,7 @@ import app.brokoli5191.selkie.database.objects.OptionShortcut
 import app.brokoli5191.selkie.download.withoutSecrets
 import app.brokoli5191.selkie.history.HistoryEntry
 import app.brokoli5191.selkie.links.findLinks
+import app.brokoli5191.selkie.links.withoutLogin
 import app.brokoli5191.selkie.settings.Connection
 import kotlinx.serialization.Serializable
 
@@ -119,11 +120,6 @@ data class SavedSettings(
     // The values stay out of any log.
     override fun toString() = "SavedSettings(${texts.keys})"
 }
-
-/** For example `socks5://example.com:1080` from `socks5://name:password@example.com:1080`. */
-internal fun String.withoutLogin(): String = replaceFirst(LOGIN, "://")
-
-private val LOGIN = Regex("""://[^/?#]*@""")
 
 /** The IDs are only valid inside of the backup. */
 @Serializable

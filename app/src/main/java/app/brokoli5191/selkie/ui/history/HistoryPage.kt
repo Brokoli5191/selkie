@@ -22,6 +22,7 @@ import androidx.lifecycle.compose.LifecycleStartEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.brokoli5191.selkie.R
 import app.brokoli5191.selkie.history.HistoryEntry
+import app.brokoli5191.selkie.links.withoutLogin
 import app.brokoli5191.selkie.media.MediaType
 import app.brokoli5191.selkie.ui.component.OtherApps
 import app.brokoli5191.selkie.ui.component.experimental.Sheet
@@ -214,7 +215,7 @@ private class Actions(
             chosen.links().ifEmpty {
                 return
             }
-        val text = links.joinToString("\n")
+        val text = links.joinToString("\n") { it.withoutLogin() }
         if (text.length > COPIED_AT_ONCE) {
             messages.say(R.string.history_too_many_links)
         } else {
@@ -239,7 +240,7 @@ private class Actions(
 
     override fun openPage(url: String) = apps.openPage(url)
 
-    override fun copyLink(url: String) = apps.copy(url, R.string.link_copied)
+    override fun copyLink(url: String) = apps.copy(url.withoutLogin(), R.string.link_copied)
 
     override fun download(url: String) = navigator.download(listOf(url))
 

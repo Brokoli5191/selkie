@@ -26,7 +26,7 @@ import androidx.compose.ui.unit.dp
 import app.brokoli5191.selkie.R
 import app.brokoli5191.selkie.backup.BackupPart
 import app.brokoli5191.selkie.backup.BackupSummary
-import app.brokoli5191.selkie.backup.withoutLogin
+import app.brokoli5191.selkie.links.withoutLogin
 import app.brokoli5191.selkie.settings.Connection
 import app.brokoli5191.selkie.settings.Settings
 import app.brokoli5191.selkie.ui.component.ButtonPair

@@ -294,6 +294,18 @@ class HistoryPageTest {
     }
 
     @Test
+    fun `no password gets into the clipboard`() {
+        add("Puffins", link = "https://otter:secret@example.com/a")
+        add("Seals", link = "https://example.com/b")
+        choose("Puffins", "Seals")
+
+        button("Copy links").performClick()
+
+        val clip = application.getSystemService<ClipboardManager>()!!.primaryClip
+        assertEquals("https://example.com/b\nhttps://example.com/a", clip?.getItemAt(0)?.text)
+    }
+
+    @Test
     fun `says so if there are too many links to copy`() {
         listOf("One", "Two").forEach { add(it, link = linkTo(it).padEnd(130_000, 'x')) }
         choose("One", "Two")
