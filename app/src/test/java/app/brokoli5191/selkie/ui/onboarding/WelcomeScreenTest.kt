@@ -88,7 +88,7 @@ class WelcomeScreenTest {
     fun `nobody has to allow anything`() {
         show()
 
-        tap("Start")
+        tap("Get started")
 
         assertTrue(isDone)
         assertEquals(emptyList<Any?>(), user.questions)
@@ -170,7 +170,7 @@ class WelcomeScreenTest {
     @Test
     fun `asks to run in the background and sees the answer`() {
         show()
-        tap("Work in the background")
+        tap("Download in the background")
 
         val intent = nextActivity()!!
         assertEquals(Android.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, intent.action)
@@ -180,10 +180,10 @@ class WelcomeScreenTest {
             shadowOf(app.getSystemService<PowerManager>())
                 .setIgnoringBatteryOptimizations(app.packageName, true)
         }
-        assertSays("Work in the background", "Allowed")
+        assertSays("Download in the background", "Allowed")
 
         // Somebody may want to take that back.
-        tap("Work in the background")
+        tap("Download in the background")
         assertEquals(Android.ACTION_APPLICATION_DETAILS_SETTINGS, nextActivity()?.action)
     }
 

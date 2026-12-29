@@ -135,7 +135,7 @@ private fun batteryUse(openSettings: () -> Unit, ask: (Intent) -> Unit): Permiss
     }
     return Permission(
         title = R.string.work_in_background,
-        reason = R.string.work_in_background_limited,
+        reason = R.string.welcome_background_desc,
         icon = R.drawable.ic_battery_3_bar,
         answer = if (isAllowed) Permission.Answer.Allowed else Permission.Answer.None,
         onClick = {

@@ -5,13 +5,15 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.calculateEndPadding
 import androidx.compose.foundation.layout.calculateStartPadding
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
@@ -21,27 +23,31 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.LocalWindowInfo
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.LineBreak
-import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import app.brokoli5191.selkie.R
 import app.brokoli5191.selkie.settings.Settings
 import app.brokoli5191.selkie.ui.backup.rememberBackupPicker
 import app.brokoli5191.selkie.ui.component.ActionRow
 import app.brokoli5191.selkie.ui.component.Covered
-import app.brokoli5191.selkie.ui.component.Emblem
+import app.brokoli5191.selkie.ui.component.Entrance
 import app.brokoli5191.selkie.ui.component.MainButton
 import app.brokoli5191.selkie.ui.component.Notice
 import app.brokoli5191.selkie.ui.component.RowPlace
 import app.brokoli5191.selkie.ui.component.ScreenFrame
 import app.brokoli5191.selkie.ui.component.contentMargin
+import app.brokoli5191.selkie.ui.component.entering
 import app.brokoli5191.selkie.ui.component.group
 import app.brokoli5191.selkie.ui.component.heading
+import app.brokoli5191.selkie.ui.component.isLow
+import app.brokoli5191.selkie.ui.component.rememberEntrance
 import app.brokoli5191.selkie.ui.component.rememberOtherApps
+import app.brokoli5191.selkie.ui.icon.LivelyIcon
+import app.brokoli5191.selkie.ui.scene.Picture
+import app.brokoli5191.selkie.ui.scene.Scene
 
 /** The first page of all, shown only once. Nobody has to do anything on it but to go on. */
 @Composable
@@ -63,9 +69,21 @@ internal fun WelcomePage(
     onRestore: () -> Unit,
     snackbars: SnackbarHostState,
 ) {
+    val entrance = rememberEntrance()
+    // A bar below the list would leave too little of a phone that lies on its side.
+    val isLow = isLow
+    val start: @Composable () -> Unit = {
+        MainButton(
+            text = stringResource(R.string.welcome_start),
+            onClick = onStart,
+            icon = R.drawable.ic_play_arrow,
+            isWide = !isLow,
+        )
+    }
     ScreenFrame(
         title = "",
-        mainAction = { MainButton(stringResource(R.string.start), onStart) },
+        mainAction = start.takeIf { isLow },
+        dock = start.takeUnless { isLow },
         snackbars = snackbars,
         bar = {},
     ) { insets ->
@@ -85,22 +103,22 @@ internal fun WelcomePage(
                     modifier = Modifier.weight(1f),
                     contentPadding = PaddingValues(bottom = 24.dp),
                 ) {
-                    introduction(emblemSize = 72.dp)
+                    introduction(entrance)
                 }
                 Covered(bottom = bottom) {
                     LazyColumn(
                         modifier = Modifier.weight(1f),
                         contentPadding = PaddingValues(bottom = bottom),
                     ) {
-                        decisions(permissions, onRestore)
+                        decisions(permissions, onRestore, entrance)
                     }
                 }
             }
         } else {
             Covered(bottom = bottom) {
-                LazyColumn(sides, contentPadding = PaddingValues(top = 32.dp, bottom = bottom)) {
-                    introduction(emblemSize = 96.dp)
-                    decisions(permissions, onRestore)
+                LazyColumn(sides, contentPadding = PaddingValues(top = 8.dp, bottom = bottom)) {
+                    introduction(entrance)
+                    decisions(permissions, onRestore, entrance)
                 }
             }
         }
@@ -114,13 +132,17 @@ private fun isLowAndWide(): Boolean {
     return window.height < 500.dp && window.width >= 520.dp * LocalDensity.current.fontScale
 }
 
-private fun LazyListScope.introduction(emblemSize: Dp) {
+private fun LazyListScope.introduction(entrance: Entrance) {
     item {
-        Column(Modifier.padding(start = 8.dp, end = 8.dp, bottom = 20.dp)) {
-            Emblem(Modifier.size(emblemSize))
+        val size =
+            if (isLow) Modifier.height(140.dp).aspectRatio(16f / 9) else Modifier.fillMaxWidth()
+        Scene(Picture.Welcome, Modifier.entering(entrance, 0).then(size))
+    }
+    item {
+        Column(Modifier.entering(entrance, 1).padding(horizontal = 8.dp, vertical = 16.dp)) {
             Text(
                 text = stringResource(R.string.selkie),
-                modifier = Modifier.padding(top = 12.dp).semantics { heading() },
+                modifier = Modifier.semantics { heading() },
                 style = MaterialTheme.typography.displaySmallEmphasized,
             )
             Text(
@@ -136,19 +158,28 @@ private fun LazyListScope.introduction(emblemSize: Dp) {
         Notice(
             text = stringResource(R.string.welcome_share),
             icon = R.drawable.ic_share,
-            modifier = Modifier.padding(bottom = 20.dp),
+            modifier = Modifier.entering(entrance, 2).padding(bottom = 20.dp),
         )
     }
 }
 
-private fun LazyListScope.decisions(permissions: List<Permission>, onRestore: () -> Unit) {
-    heading(R.string.welcome_permissions)
-    group { rows(permissions, key = null) { PermissionRow(it) } }
+private fun LazyListScope.decisions(
+    permissions: List<Permission>,
+    onRestore: () -> Unit,
+    entrance: Entrance,
+) {
+    heading(R.string.welcome_permissions, Modifier.entering(entrance, 3))
+    group {
+        rows(permissions, key = null) {
+            PermissionRow(it, Modifier.entering(entrance, 4 + permissions.indexOf(it)))
+        }
+    }
     group {
         row {
             ActionRow(
                 title = stringResource(R.string.restore_title),
                 onClick = onRestore,
+                modifier = Modifier.entering(entrance, 4 + permissions.size),
                 text = stringResource(R.string.restore_from_file),
                 icon = R.drawable.ic_settings_backup_restore,
             )
@@ -157,10 +188,11 @@ private fun LazyListScope.decisions(permissions: List<Permission>, onRestore: ()
 }
 
 @Composable
-private fun RowPlace.PermissionRow(permission: Permission) {
+private fun RowPlace.PermissionRow(permission: Permission, modifier: Modifier) {
     ActionRow(
         title = stringResource(permission.title),
         onClick = permission.onClick,
+        modifier = modifier,
         text =
             stringResource(
                 when (permission.answer) {
@@ -173,10 +205,11 @@ private fun RowPlace.PermissionRow(permission: Permission) {
         trailing =
             if (permission.answer == Permission.Answer.Allowed) {
                 {
-                    Icon(
-                        painterResource(R.drawable.ic_check),
-                        contentDescription = null,
+                    LivelyIcon(
+                        icon = R.drawable.ic_check,
+                        interactions = null,
                         tint = MaterialTheme.colorScheme.primary,
+                        isNew = true,
                     )
                 }
             } else {
