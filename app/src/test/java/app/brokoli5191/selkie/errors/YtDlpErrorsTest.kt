@@ -409,6 +409,33 @@ class YtDlpErrorsTest {
     }
 
     @Test
+    fun `a newer yt-dlp may help if the old one stumbles over an answer`() {
+        val exceptions =
+            listOf(
+                "TypeError: 'NoneType' object is not subscriptable",
+                "TypeError: 'NoneType' object is not iterable",
+                "AttributeError: 'NoneType' object has no attribute 'get'",
+                "TypeError: argument of type 'NoneType' is not iterable",
+                "TypeError: argument of type 'NoneType' is not a container or iterable",
+                "TypeError: expected string or bytes-like object, got 'NoneType'",
+                "TypeError: the JSON object must be str, bytes or bytearray, not NoneType",
+                "TypeError: string indices must be integers, not 'str'",
+                "TypeError: unsupported operand type(s) for +: 'NoneType' and 'str'",
+                "TypeError: int() argument must be a string, a bytes-like object or a real " +
+                    "number, not 'NoneType'",
+                "TypeError: can only concatenate str (not \"NoneType\") to str",
+            )
+        // yt-dlp goes on after errors unless somebody forbids it, and then only the text is left.
+        val messages = exceptions.map { "ERROR: ${it.substringAfter(": ")}" }
+        val tracebacks = exceptions.map {
+            "Traceback (most recent call last):\n  File \"start_yt_dlp.py\", line 9, in <module>\n$it"
+        }
+
+        assertEquals(emptyList<String>(), messages.filterNot(YtDlpErrors::mayBeOutdated))
+        assertEquals(emptyList<String>(), tracebacks.filterNot(YtDlpErrors::mayBeOutdated))
+    }
+
+    @Test
     fun `a newer yt-dlp does not help against everything`() {
         val others =
             listOf(
@@ -428,6 +455,9 @@ class YtDlpErrorsTest {
                     "ERROR: [XHamster] a: Unable to download webpage: HTTP Error 403: Forbidden",
                 "ERROR: [Bandcamp] 1: The extractor is attempting impersonation, but no " +
                     "impersonate target is available. See  https://github.com/yt-dlp",
+                // Neither ffmpeg nor a title has anything to do with the website.
+                "ERROR: Postprocessing: 'NoneType' object has no attribute 'get'",
+                "ERROR: [generic] 7: No media in \"'NoneType' object is not iterable\"",
                 "ImportError: dlopen failed: library \"libssl.so.3\" not found: needed by _ssl.so",
             )
 

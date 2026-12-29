@@ -290,6 +290,18 @@ class LinkLookupTest {
         assertTrue(galleryDl.calls.isEmpty())
     }
 
+    @Test
+    fun `gallery-dl gets a chance if yt-dlp was sent to a login page`() {
+        ytDlpFails("Unsupported URL: https://example.com/accounts/login/?next=%2Fp%2F5")
+
+        galleryDlFinds("jpg")
+        assertEquals(1, lookUp(other).pictures().parts.size)
+        galleryDlFails("[example][error] NotFoundError: Requested post could not be found")
+        assertEquals(ErrorCategory.LoginRequired, lookUp(other).error().category)
+        galleryDlIsMissing()
+        assertEquals(ErrorCategory.LoginRequired, lookUp(other).error().category)
+    }
+
     private val video = "https://www.tiktok.com/@mira/video/7240000000000000630"
 
     /** TikTok only lets browsers in, and yt-dlp cannot pass for one on Android. */

@@ -93,7 +93,8 @@ object YtDlpErrors {
                     "aria2c exited" in e && ARIA2C_REFUSED.containsMatchIn(log.stdout) ||
                     FORMAT.containsMatchIn(e) ||
                     BAD_REQUEST.containsMatchIn(e) ||
-                    WAS_OUTDATED.containsMatchIn(e)
+                    WAS_OUTDATED.containsMatchIn(e) ||
+                    STUMBLED.containsMatchIn(e)
 
             // The website may have changed all the same. Nobody can tell the two apart.
             ErrorCategory.BrowserOnly -> BROKEN.containsMatchIn(e)
@@ -184,6 +185,7 @@ object YtDlpErrors {
         if (DRM.containsMatchIn(e)) return ErrorCategory.Drm
         if (IMAGE_POST_URL.containsMatchIn(e) || NO_VIDEO.containsMatchIn(e))
             return ErrorCategory.NoVideoInPost
+        if (LOGIN_PAGE.containsMatchIn(e)) return ErrorCategory.LoginRequired
         if (UNSUPPORTED.containsMatchIn(e)) return ErrorCategory.UnsupportedSite
         if (NO_BROWSER.containsMatchIn(e)) return ErrorCategory.BrowserOnly
         // 6. Known texts whose cause is open.
@@ -392,6 +394,12 @@ object YtDlpErrors {
             // and no poll. If one of them is broken indeed, gallery-dl finds the video as well.
             "^\\[(?:Instagram|Pinterest|Weibo|twitter)\\] \\S+: No video formats found!",
         )
+    // The website has sent yt-dlp on to it. Only whole parts of the path count, because a title can
+    // stand in there as well.
+    private val LOGIN_PAGE =
+        rx(
+            "^Unsupported URL: https?://[^/?#\\s]+/(?:[^?#\\s]*/)?(?:log|sign)[-_]?in(?:\\.\\w+)?(?:[/?#\\s]|$)",
+        )
     private val UNSUPPORTED =
         rx(
             "^Unsupported URL: ",
@@ -586,6 +594,25 @@ object YtDlpErrors {
             "^\\[facebook\\S*\\] \\S+: No video found\\. Check if this post is accessible",
             "^\\[BiliBili\\S*\\] \\S+: Unable to download [^\\n]*: HTTP Error 412\\b",
         )
+
+    /**
+     * Something has come that yt-dlp did not expect, mostly because the website has changed. Then
+     * the text of a Python exception is all that it says. If it does not go on after errors, that
+     * is the last line of a traceback. A title never stands at the beginning.
+     */
+    private val STUMBLED =
+        listOf(
+                "'\\w+' object (?:is not |has no attribute '|does not support )",
+                "argument of type '\\w+' is not ",
+                "expected string or bytes-like object",
+                "the JSON object must be str, bytes or bytearray, not ",
+                "(?:string|list) indices must be integers",
+                "unsupported operand type\\(s\\) for ",
+                "(?:int|float)\\(\\) argument must be a string",
+                "can only concatenate (?:str|list) ",
+            )
+            .joinToString("|", prefix = "^(?:\\w+Error: )?(?:", postfix = ")")
+            .toRegex()
     private val API_BUSY = Regex("Unable to download API page: HTTP Error (?:429|5\\d\\d)")
     private val API_REFUSES = Regex("Unable to download API page: HTTP Error 429\\b")
     private val NO_PLAYER_RESPONSE = rx("Failed to extract any player response")

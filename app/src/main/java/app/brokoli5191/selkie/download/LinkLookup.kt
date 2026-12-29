@@ -157,7 +157,10 @@ internal fun PostLookup.mayKnowMore(url: String, error: TaskError): Boolean =
         // The message is all that yt-dlp has said, and it has found the video.
         ErrorCategory.AlreadyInArchive -> false
 
-        else -> mayFindPicturesBeside(url) && error.isAboutAnotherPage(url)
+        else ->
+            mayFindPicturesBeside(url) && error.isAboutAnotherPage(url) ||
+                // yt-dlp does not know the link and was sent to a page where one has to sign in.
+                isPossible && "Unsupported URL" in error.message
     }
 
 /**
