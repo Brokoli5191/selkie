@@ -11,12 +11,25 @@ internal class CommandText(private val text: String) {
     /** Every `\` that a shell would need to go on in the next line. */
     private val continuations: List<Int>
 
+    /** Where what yt-dlp takes one by one stands. */
+    private val words: List<IntRange>
+
     init {
         var quote: Int? = null
         val lineEnds = mutableListOf<Int>()
+        val found = mutableListOf<IntRange>()
+        var wordStart: Int? = null
         var i = 0
         while (i < text.length) {
             val char = text[i]
+            if (quote == null) {
+                if (char !in BETWEEN_WORDS) {
+                    wordStart = wordStart ?: i
+                } else {
+                    wordStart?.let { found += it until i }
+                    wordStart = null
+                }
+            }
             when {
                 quote != null ->
                     when (char) {
@@ -33,22 +46,68 @@ internal class CommandText(private val text: String) {
             }
             i++
         }
+        wordStart?.let { found += it until text.length }
         openQuote = quote
         continuations = lineEnds
+        words = found
     }
 
     fun withoutContinuations(): String = text.filterIndexed { index, _ ->
         continuations.binarySearch(index) < 0
     }
+
+    /**
+     * Without the links at the end that are certainly no value of an option. After an option, only
+     * the list of all of them could tell, so such a link stays.
+     */
+    fun withoutLinksAtTheEnd(): String {
+        if (openQuote != null) return text
+        var result = text
+        for (index in words.indices.reversed()) {
+            if (!isLinkOfItsOwn(index)) break
+            val word = words[index]
+            var end = word.last + 1
+            // What follows a `#` in a link is a comment for yt-dlp.
+            if (text.getOrNull(end) == '#') {
+                while (end < text.length && text[end] != '\n') end++
+            }
+            result = result.removeRange(word.first, end)
+        }
+        return result
+    }
+
+    private fun isLinkOfItsOwn(index: Int): Boolean {
+        if (!Link.containsMatchIn(wordAt(index))) return false
+        if ((2..3).any { wordAt(index - it) in WithSeveralValues }) return false
+        val before = wordAt(index - 1)
+        val isOption = before.startsWith('-') && !(before.startsWith("--") && '=' in before)
+        // A header that somebody has forgotten to put into quotes, as in `Referer: https://…`
+        return !isOption && !before.endsWith(':')
+    }
+
+    /** As yt-dlp gets it, more or less. Empty if there is none. */
+    private fun wordAt(index: Int): String =
+        words.getOrNull(index)?.let { text.substring(it).filterNot(QUOTING::contains) }.orEmpty()
+
+    private companion object {
+        const val BETWEEN_WORDS = " \t\r\n#"
+        const val QUOTING = "\"'\\"
+        val Link = Regex("""^https?://""", RegexOption.IGNORE_CASE)
+
+        /** The options of yt-dlp that take more than one value. */
+        val WithSeveralValues = setOf("--replace-in-metadata", "--print-to-file", "--alias")
+    }
 }
 
 /**
  * Makes something that works in a shell work here as well. yt-dlp reads a command from a file,
- * where a line ends without a `\` and where its own name would be one more link.
+ * where a line ends without a `\` and where its own name would be one more link. So would the link
+ * that a command from a guide ends with, which would be downloaded every time.
  */
 internal fun String.tidied(): String {
     val options = replace("\r\n", "\n").trim().replaceFirst(ProgramName, "")
-    return CommandText(options).withoutContinuations().trim()
+    val joined = CommandText(options).withoutContinuations()
+    return CommandText(joined).withoutLinksAtTheEnd().trim()
 }
 
 private val ProgramName = Regex("""^(?:\$\s*)?yt-dlp(?:\.exe)?(?=\s|$)""")

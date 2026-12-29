@@ -49,6 +49,43 @@ class CommandTextTest {
         assertEquals("yt-dlp-plugin", "yt-dlp-plugin".tidied())
     }
 
+    // It would be downloaded every time, besides the shared one.
+    @Test
+    fun `leaves out the link that a command ends with`() {
+        val link = "https://youtu.be/dQw4w9WgXcQ"
+        val commands =
+            mapOf(
+                "yt-dlp $link" to "",
+                "yt-dlp -f best $link" to "-f best",
+                "-x --audio-format=mp3 \\\n  \"$link\"" to "-x --audio-format=mp3",
+                "-f best '$link#t=5' " to "-f best",
+                "-f best $link # any video" to "-f best  # any video",
+                "--referer $link $link" to "--referer $link",
+                "-f best $link $link" to "-f best",
+            )
+
+        for ((command, tidied) in commands) assertEquals(command, tidied, command.tidied())
+    }
+
+    @Test
+    fun `keeps every link that can belong to an option`() {
+        val link = "https://example.com/"
+        listOf(
+                "--referer $link",
+                "--proxy \"$link\"",
+                "\"--referer\" $link",
+                "-x $link",
+                "--add-headers Referer:$link",
+                "--add-headers Referer: $link",
+                "--replace-in-metadata title site $link",
+                "-f best $link -x",
+                "-f best # $link",
+                "--exec 'echo $link'",
+                "-o \"name $link",
+            )
+            .forEach { assertEquals(it, it, it.tidied()) }
+    }
+
     @Test
     fun `keeps the lines but not what joins them`() {
         assertEquals("-x \n--audio-format mp3", "-x \\\n--audio-format mp3".tidied())
