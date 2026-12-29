@@ -13,6 +13,7 @@ import app.brokoli5191.selkie.database.FakeCookieProfileDao
 import app.brokoli5191.selkie.settings.Connection
 import app.brokoli5191.selkie.ui.fakeSettings
 import java.io.ByteArrayOutputStream
+import java.io.File
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.first
@@ -205,6 +206,17 @@ class CookiesViewModelTest {
         assertEquals(LoadResult.Problem.NotReadable, viewModel.load(gone))
 
         assertFalse(settings[Connection.Cookies])
+    }
+
+    @Test
+    fun `takes over logins on a full phone`() = runCookiesTest { viewModel ->
+        CookieStore(context).export()
+        // Where the new file for the programs would have to be.
+        assertTrue(File(context.noBackupFilesDir, "cookies.txt.new/full").mkdirs())
+
+        val result = viewModel.loadFile(".example.com\tTRUE\t/\tTRUE\t0\tid\tabc")
+
+        assertEquals(LoadResult.Loaded(1), result)
     }
 
     @Test

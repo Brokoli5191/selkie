@@ -137,7 +137,7 @@ class CookieStore(private val context: Context) {
                 manager.setCookie(address, header)
             }
             // Without its database, the browser is only asked about cookies that are known.
-            writing.withLock { write((cookies + known()).distinctBy(::placeOf)) }
+            writing.withLock { writeOrDelete((cookies + known()).distinctBy(::placeOf)) }
         }
     }
 
@@ -190,13 +190,17 @@ class CookieStore(private val context: Context) {
 
     private fun write(cookies: List<Cookie>) = file.writeAtomically(cookies.toNetscapeFile())
 
-    /** On a full phone, no login at all is better than one that somebody has signed out of. */
+    /**
+     * On a full phone, the file stays as it was. But no login at all is better than one that
+     * somebody has signed out of.
+     */
     private fun writeOrDelete(cookies: List<Cookie>) {
         try {
             write(cookies)
         } catch (e: IOException) {
             Log.w(TAG, "Could not write the cookies", e)
-            file.delete()
+            val places = cookies.mapTo(hashSetOf(), ::placeOf)
+            if (known().any { placeOf(it) !in places }) file.delete()
         }
     }
 

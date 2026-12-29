@@ -514,6 +514,20 @@ class CookieStoreTest {
         assertTrue("def" in store.lend { it.readText() })
     }
 
+    // Without its database, the browser is only asked about cookies that are in the file.
+    @Test
+    fun `a full phone does not forget the logins of a browser that has to be asked`() = runTest {
+        hiddenBrowser().createDatabase { add(".example.com", "id", "abc") }
+        store.export(listOf("https://www.example.com/"))
+        val obstacle = File(context.noBackupFilesDir, "cookies.txt.new/full")
+        assertTrue(obstacle.mkdirs())
+
+        store.export()
+
+        obstacle.parentFile!!.deleteRecursively()
+        assertEquals(listOf("abc"), store.export().map { it.value })
+    }
+
     @Test
     @Config(shadows = [NoBrowser::class])
     fun `everything can be deleted without a WebView, but not a single website`() = runTest {
