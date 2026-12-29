@@ -170,6 +170,21 @@ class YtDlpArgumentsTest {
         assertFalse("--download-archive" in again)
     }
 
+    // Otherwise the whole video would count as downloaded, and so would all other parts of it.
+    @Test
+    fun `the archive knows nothing of parts`() {
+        val connection = ConnectionSettings(archive = File("/a.txt"))
+        val part = DownloadPreferences(clips = listOf(VideoClip(5, 10)))
+        assertFalse("--download-archive" in download(part, connection = connection))
+
+        // There, the whole video is saved as well.
+        val chapters = DownloadPreferences(splitByChapter = true)
+        assertTrue("--download-archive" in download(chapters, connection = connection))
+        // And this one has an ID of its own.
+        val clip = "https://www.youtube.com/clip/UgkxZ1"
+        assertTrue("--download-archive" in download(connection = connection, url = clip))
+    }
+
     // An archive must not hide a video from somebody who only wants to look at it.
     @Test
     fun `a lookup ignores the archive`() {

@@ -165,8 +165,11 @@ class YtDlpArguments(private val certificates: String, private val decodesAv1: (
                 this += listOf("--postprocessor-args", "$it+ffmpeg_o:$AS_MP4")
             }
         }
+        // The archive only knows the IDs of videos. Whoever has a part of one does not have the rest,
+        // and whoever has all of it can still want a part.
+        val isPart = preferences.clips.isNotEmpty()
         connection.archive
-            ?.takeUnless { preferences.incognito || preferences.again }
+            ?.takeUnless { preferences.incognito || preferences.again || isPart }
             ?.let { this += listOf("--download-archive", it.path) }
 
         this += listOf("--paths", "home:${staging.media.path}")
