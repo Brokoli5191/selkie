@@ -15,8 +15,8 @@ package app.brokoli5191.selkie.errors
 object YtDlpErrors {
 
     /**
-     * @param stdout only counts if aria2c has given up. It says there why a connection has broken,
-     *   and yt-dlp knows nothing but its exit code.
+     * @param stdout only counts if aria2c has given up. It says there what has gone wrong, and
+     *   yt-dlp knows nothing but its exit code.
      */
     fun categoryOf(stderr: String, stdout: String = ""): ErrorCategory {
         if (PythonErrors.areIn(stderr)) return ErrorCategory.PythonDoesNotStart
@@ -50,9 +50,11 @@ object YtDlpErrors {
     /**
      * Whether a newer yt-dlp may get further. [ErrorCategory.ExtractorBroken] says so for sure, but
      * YouTube turns an outdated one away in other ways too, and those can have other reasons.
+     *
+     * @param stdout for aria2c, as in [categoryOf]
      */
-    fun mayBeOutdated(stderr: String): Boolean {
-        val log = parse(normalize(stderr), stdout = "")
+    fun mayBeOutdated(stderr: String, stdout: String = ""): Boolean {
+        val log = parse(normalize(stderr), stdout)
         val causes = log.errors.filterNot(FOLLOW_UP::containsMatchIn)
         return causes.isNotEmpty() && causes.all { mayBeOutdated(it, log) }
     }
@@ -65,6 +67,7 @@ object YtDlpErrors {
             // does not know the app any more that yt-dlp claims to be.
             ErrorCategory.Unknown ->
                 TRANSFER.containsMatchIn(e) && "HTTP Error 403" in e ||
+                    "aria2c exited" in e && ARIA2C_REFUSED.containsMatchIn(log.stdout) ||
                     FORMAT.containsMatchIn(e) ||
                     BAD_REQUEST.containsMatchIn(e)
 
@@ -327,6 +330,8 @@ object YtDlpErrors {
         Regex(
             "\\] errorCode=1 (?:Failed to (?:(?:receive|send|peek) data|establish connection|connect to the host)|SSL/TLS handshake failure|Got EOF from the server)",
         )
+    private val ARIA2C_REFUSED =
+        Regex("\\] errorCode=22 The response status is not successful\\. status=403")
     private val TRANSFER =
         rx(
             "^\\[download\\] Got error: ",

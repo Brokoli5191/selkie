@@ -264,13 +264,26 @@ class CommandRunnerTest {
 
     @Test
     fun `yt-dlp may be too old for a command as well`() = runTest {
-        val refused = "ERROR: unable to download video data: HTTP Error 403: Forbidden"
-        val runner = runner { _, _ -> ProcessOutput(1, stderr = refused) }
+        val refused =
+            ProcessOutput(
+                exitCode = 1,
+                stderr = "ERROR: unable to download video data: HTTP Error 403: Forbidden",
+            )
+        val refusedToAria2c =
+            ProcessOutput(
+                exitCode = 1,
+                stdout =
+                    "Exception: [HttpSkipResponseCommand.cc:239] errorCode=22 The response status " +
+                        "is not successful. status=403",
+                stderr = "ERROR: aria2c exited with code 22",
+            )
 
-        val error = (runner.run(task(), updates) as TaskRunner.Result.Failed).error
-
-        assertEquals(ErrorCategory.Unknown, error.category)
-        assertTrue(error.mayBeOutdated)
+        for (output in listOf(refused, refusedToAria2c)) {
+            val runner = runner { _, _ -> output }
+            val error = (runner.run(task(), updates) as TaskRunner.Result.Failed).error
+            assertEquals(ErrorCategory.Unknown, error.category)
+            assertTrue(error.message, error.mayBeOutdated)
+        }
     }
 
     @Test

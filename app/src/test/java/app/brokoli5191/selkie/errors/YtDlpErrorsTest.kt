@@ -13,6 +13,8 @@ import app.brokoli5191.selkie.errors.ErrorCategory.UnsupportedSite
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class YtDlpErrorsTest {
@@ -412,5 +414,20 @@ class YtDlpErrorsTest {
             )
 
         assertEquals(emptyList<String>(), others.filter(YtDlpErrors::mayBeOutdated))
+    }
+
+    // The words are the ones in the aria2c of the app.
+    @Test
+    fun `aria2c says on its own that a video is refused`() {
+        val exit = "ERROR: aria2c exited with code 22"
+        fun answer(status: Int) =
+            "Exception: [HttpSkipResponseCommand.cc:239] errorCode=22 The response status is not " +
+                "successful. status=$status"
+
+        assertTrue(YtDlpErrors.mayBeOutdated(exit, answer(403)))
+        assertFalse(YtDlpErrors.mayBeOutdated(exit, answer(410)))
+        // One of several links in a command, and another one that is gone.
+        val gone = "ERROR: [youtube] b: Video unavailable"
+        assertFalse(YtDlpErrors.mayBeOutdated("$exit\n$gone", answer(403)))
     }
 }

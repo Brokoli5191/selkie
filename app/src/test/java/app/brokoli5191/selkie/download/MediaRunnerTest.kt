@@ -729,8 +729,17 @@ class MediaRunnerTest {
             finish("One.mp4")
             ProcessOutput(0)
         }
+        val byAria2c = runner {
+            announce(video())
+            fail("ERROR: aria2c exited with code 22")
+                .copy(
+                    stdout =
+                        "Exception: [HttpSkipResponseCommand.cc:239] errorCode=22 The response " +
+                            "status is not successful. status=403",
+                )
+        }
 
-        for (runner in listOf(whole, inFragments)) {
+        for (runner in listOf(whole, inFragments, byAria2c)) {
             val error = runner.run().error()
             assertEquals(ErrorCategory.Unknown, error.category)
             assertTrue(error.message, error.mayBeOutdated)
