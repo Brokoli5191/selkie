@@ -42,6 +42,8 @@ All notable changes to Selkie are documented here. The format is based on
 - The page for when something does not work shows how much space stopped downloads take and frees it. Home
   can remove all of them at once.
 - Selkie says if your proxy refuses it or cannot be reached, and if a video has not begun yet.
+- If Android closes Selkie during a download, a silent notification says so some minutes later, with the
+  reason if Android tells it. One tap resumes the download.
 - "Stop recording" saves what there is of a live stream. Until then, Selkie shows how long and how large
   the recording is. If the connection breaks in between, the stream goes on in another file. Internet
   radio can be recorded in the same way.

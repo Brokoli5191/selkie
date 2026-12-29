@@ -468,6 +468,16 @@ Networks and proxies
 - yt-dlp and gallery-dl do not say that it is the proxy that does not answer. So after a problem with the network or an unknown one, Selkie connects to the proxy itself and sends nothing. The pauses stay, because the phone may only be in another network. A proxy that refuses ends the download at once.
 - The sheet looks again by itself once the connection is back, once each time and never while somebody is busy.
 
+When Android ends the app
+
+- If Android ends the app during a download, a silent notification says so some minutes later and offers to resume. Nothing starts by itself, because the app may have been closed on purpose.
+- After its end the app cannot say anything, so it keeps a job 5 minutes ahead of itself and moves it every 2.5 minutes, or an hour ahead while downloads only wait. The deadline of 20 minutes is there because Android otherwise holds back the jobs of apps that nobody uses for up to half an hour.
+- The job has a process of its own (`:watch`). In that of the app, waiting downloads would go on by themselves.
+- Whoever has ended the app is not told. Swiping it away cancels the job, because some phones end the app at that moment. If it lives on, the job soon comes back.
+- A job that is still there at the next start means that nobody has been told yet. The tile can start the app first, and after that the queue no longer says what was cut off.
+- The sheet for shared links does not count as opening the app, because it does not show what was interrupted.
+- "Probably to save power" is a guess. It only stands there while Selkie may not run in the background without limits, together with the button that changes this.
+
 What goes wrong
 
 - A link that ends on a login page belongs to a website that wants a login, not to one that is not supported. Only whole parts of the path count, because a title can have the same words.

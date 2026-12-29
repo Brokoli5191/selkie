@@ -41,7 +41,7 @@ Everything below `app/src/main/java/app/brokoli5191/selkie`:
 | `download` | The queue (`Downloader`), its tasks and states, arguments for yt-dlp. `LinkLookup` decides which program fits a link, `JobRunner` which one downloads it, and `LiveRunner` records live streams. Who has to wait stands in `SharedSpace` and `WebsiteBreaks` |
 | `errors` | From the output of a tool to an `ErrorCategory`, as pure functions |
 | `storage` | Unfinished files, moving them to their folders, SD card, what became of saved files |
-| `service` | Foreground service, notifications and their buttons, wake lock, the tile for the quick settings |
+| `service` | Foreground service, notifications and their buttons, wake lock, the tile for the quick settings. `InterruptionWatch` and `InterruptionService` (a process of its own) tell about downloads that have ended together with the app |
 | `history`, `database` | Finished downloads ("All downloads" in the app), command templates, cookie profiles (Room) |
 | `settings` | Every setting as a typed object, e.g. `settings[Formats.Video]`. `ToolUpdates` decides when yt-dlp and gallery-dl are updated |
 | `cookies` | From the store of the web view to `cookies.txt` and back |
