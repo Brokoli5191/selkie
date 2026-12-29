@@ -14,7 +14,7 @@
     <string name="app_update_out_desc">Du hast Version %2$s.\nDer Download hat %1$s.</string>
     <string name="skip">Überspringen</string>
     <string name="app_update_skipped">Version %s übersprungen</string>
-    <string name="app_update_loading">Selkie %s wird geladen</string>
+    <string name="app_update_loading">Selkie %s wird heruntergeladen</string>
     <string name="app_update_not_downloaded">Selkie %s ließ sich nicht herunterladen</string>
     <string name="app_update_ready">Selkie %s ist bereit</string>
     <string name="app_update_installed">Du hast Version %s</string>
@@ -50,7 +50,7 @@
     <string name="self_healing">Nach einem Fehler aktualisieren</string>
     <string name="self_healing_desc">Aktualisiert und versucht es noch einmal, wenn sich eine Website geändert hat</string>
 
-    <string name="update_problem_offline">%s ist gerade nicht erreichbar.</string>
+    <string name="update_problem_offline">%s ist gerade nicht erreichbar. Bist du online?</string>
     <string name="update_problem_refused">%s hat die Anfrage abgelehnt. Probier es später noch einmal.</string>
     <string name="update_problem_damaged">Die Datei von %s war beschädigt. Probier es noch einmal.</string>
     <string name="update_problem_full">Auf deinem Handy ist zu wenig Platz frei.</string>

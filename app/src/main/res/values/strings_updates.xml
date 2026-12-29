@@ -63,7 +63,7 @@
     <string name="self_healing_desc">Updates and retries if a website has changed</string>
 
     <!-- Why an update did not work. %s is where it comes from, for example "GitHub" -->
-    <string name="update_problem_offline">%s cannot be reached right now.</string>
+    <string name="update_problem_offline">%s cannot be reached right now. Are you online?</string>
     <string name="update_problem_refused">%s refused the request. Try again later.</string>
     <string name="update_problem_damaged">The file from %s was damaged. Try again.</string>
     <string name="update_problem_full">There is not enough free space on your phone.</string>
