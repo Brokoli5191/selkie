@@ -631,6 +631,116 @@ class RealYtDlpTest {
         }
     }
 
+    /** Six words, one for each second. */
+    private fun videoWithWords(vararg formats: String): File =
+        info(*formats).apply { writeText(readText().replace("/en.vtt", "/words.vtt")) }
+
+    @Test
+    fun `a clip gets the words that are said in it`() {
+        val mp4 =
+            videoWithWords(
+                video("137", 1080, "avc1.640028"),
+                audio("140", "en", 10, "mp4a.40.2", "en.m4a"),
+            )
+
+        val result =
+            download(
+                known = mp4,
+                preferences =
+                    DownloadPreferences(
+                        clips = listOf(VideoClip(1, 3), VideoClip(4, 6)),
+                        subtitles =
+                            SubtitlePreferences(
+                                languages = "en",
+                                conversion = SubtitleConversion.Srt,
+                            ),
+                    ),
+            )
+
+        assertTrue(result.output.stderr, result.output.succeeded)
+        assertEquals(4, result.media.size)
+        val words = "1\n00:00:00,000 --> 00:00:01,000\n%s\n\n2\n00:00:01,000 --> 00:00:02,000\n%s"
+        for ((clip, two) in
+            mapOf("1-3" to listOf("two", "three"), "4-6" to listOf("five", "six"))) {
+            assertEquals(
+                words.format(*two.toTypedArray()),
+                staging.media.text("Clip [$clip].en.srt").trim(),
+            )
+        }
+    }
+
+    // The picture can only begin where it does not build on earlier ones. An MP4 file hides what
+    // is too much, and in any other one the clip begins early.
+    @Test
+    fun `the words fit a clip that begins before the wanted moment`() {
+        val mp4 = video("137", 1080, "avc1.640028", file = "rare.mp4")
+        val m4a = audio("140", "en", 10, "mp4a.40.2", "en.m4a")
+        val webm = video("248", 1080, "vp9", file = "rare.webm")
+        val opus = audio("251", "de", -1, "opus", "de.webm")
+        val files =
+            listOf(
+                Triple("mp4", listOf(mp4, m4a), DownloadPreferences()),
+                Triple("webm", listOf(webm, opus), DownloadPreferences()),
+                Triple("mkv", listOf(mp4, m4a), DownloadPreferences(mergeToMkv = true)),
+                Triple("opus", listOf(opus), DownloadPreferences(type = MediaType.Audio)),
+            )
+        for ((ending, formats, preferences) in files) {
+            staging = newStaging(ending)
+
+            val result =
+                download(
+                    known = videoWithWords(*formats.toTypedArray()),
+                    preferences =
+                        preferences.copy(
+                            clips = listOf(VideoClip(4, 6)),
+                            subtitles = SubtitlePreferences(languages = "en"),
+                        ),
+                )
+
+            assertEquals(
+                setOf("Clip [4-6].$ending", "Clip [4-6].en.vtt"),
+                result.media.toSet(),
+            )
+            val words = staging.media.text("Clip [4-6].en.vtt").split("\n\n")
+            val five = words.single { it.trim().endsWith("five") }.substringBefore(" -->")
+            val clip = duration("Clip [4-6].$ending") - 2
+            assertEquals(ending, clip, five.substringAfter(':').toDouble(), 0.2)
+            assertEquals(ending, ending != "mp4", clip > 0.5)
+        }
+    }
+
+    @Test
+    fun `nobody has to say something in a clip`() {
+        val known = dubbedVideo()
+        val preferences =
+            DownloadPreferences(
+                clips = listOf(VideoClip(3, 5)),
+                subtitles = SubtitlePreferences(languages = "en", embed = true),
+            )
+
+        val result = download(known = known, preferences = preferences)
+
+        assertTrue(result.output.stderr, result.output.succeeded)
+        assertEquals(1, result.media.size)
+        assertEquals(emptyList<String>(), subtitleLanguages(result.media.single()))
+    }
+
+    @Test
+    fun `a clip only loses the advertisements that are in it`() {
+        val preferences =
+            DownloadPreferences(clips = listOf(VideoClip(2, 6)), sponsorBlock = "sponsor")
+
+        val result =
+            download(
+                known = dubbedVideo(),
+                preferences = preferences,
+                environment = mapOf("PYTHONPATH" to plugin(ADVERTISEMENTS)),
+            )
+
+        assertTrue(result.output.stderr, result.output.succeeded)
+        assertEquals(3.0, duration(result.media.single()), 0.3)
+    }
+
     @Test
     fun `chapters become files next to the whole video`() {
         val result =
@@ -1458,6 +1568,16 @@ class SelkieTestIE(InfoExtractor):
         }
 """
 
+        /** What people have told SponsorBlock about a video: there are two in it. */
+        private const val ADVERTISEMENTS =
+            """
+from yt_dlp.postprocessor.sponsorblock import SponsorBlockPP
+
+SponsorBlockPP._get_sponsor_segments = lambda *_: [
+    {'segment': time, 'category': 'sponsor', 'actionType': 'skip', 'videoDuration': 6}
+    for time in ([0, 1], [3, 4])]
+"""
+
         /** What X says about three posts. Everything else is up to yt-dlp. */
         private const val X =
             """
@@ -1506,11 +1626,22 @@ if '-v' not in arguments:
             generate("small.mp4", lavfi("$picture=320x180") + sound + mpeg4)
             generate("large.mp4", lavfi("$picture=640x360") + mpeg4)
             generate("large.webm", lavfi("$picture=640x360") + VP9)
+            // Both have only two pictures at which a clip can begin.
+            generate("rare.webm", lavfi("$picture=640x360") + VP9.dropLast(1) + "30")
+            generate("rare.mp4", lavfi("$picture=640x360") + mpeg4.dropLast(1) + "30")
             generate("en.m4a", sound)
             generate("de.webm", sound + listOf("-c:a", "libopus"))
             generate("cover.png", lavfi("$picture=320x180") + listOf("-frames:v", "1"))
             generate("cover.jpg", lavfi("$picture=320x180") + listOf("-frames:v", "1"))
             server.add("en.vtt", "WEBVTT\n\n00:00.000 --> 00:02.000\nHello\n".encodeToByteArray())
+            val words =
+                listOf("one", "two", "three", "four", "five", "six").mapIndexed { second, word ->
+                    "00:0$second.000 --> 00:0${second + 1}.000\n$word\n"
+                }
+            server.add(
+                "words.vtt",
+                (listOf("WEBVTT\n") + words).joinToString("\n").encodeToByteArray(),
+            )
             server.start()
             server.add(
                 "two.html",

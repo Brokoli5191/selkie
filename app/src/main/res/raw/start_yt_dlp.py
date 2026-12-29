@@ -14,6 +14,9 @@ one it begins anew.
 yt-dlp leaves clips to ffmpeg. If the fragments are MP4 files, ffmpeg gets nothing out of the middle
 of such a video. So yt-dlp downloads the fragments that a clip needs, and ffmpeg cuts what is there.
 
+A clip gets the subtitles of the whole video, and yt-dlp cuts advertisements out of it where they
+would be in that. So this moves both to where they are in the clip.
+
 It also leaves live streams over DASH to ffmpeg, and that writes the index of an MP4 at its end. If
 somebody stops the stream before that, nobody can play the file. So this gives it many small ones.
 
@@ -57,6 +60,15 @@ KNOWN = {
 # until the first fragment is there, because ffmpeg can only describe Dolby sound after it has seen
 # some.
 INDEXES = '+frag_keyframe+empty_moov+delay_moov'
+
+# Stands in the name of subtitles that are still those of the whole video.
+WHOLE = '.selkie-whole'
+
+# What yt-dlp does with a finished file and with the times in the video.
+USE_TIMES = ('EmbedSubtitle', 'ModifyChapters', 'Metadata', 'SplitChapters', 'MoveFilesAfterDownload')
+
+# For example 01:02:03.456, 1:02:03.45 or 02:03,456.
+TIME = r'(?:(\d+):)?(\d?\d):(\d\d)([.,])(\d\d\d?)'
 
 
 def is_known(downloader):
@@ -258,6 +270,121 @@ def download_clips(downloader, loader):
     downloader.real_download = real_download
 
 
+def is_clip(info):
+    return info.get('section_start') is not None or info.get('section_end') is not None
+
+
+def begin_of(ffmpeg, file, start, end):
+    """The moment of the whole video at which the file of a clip begins.
+
+    It can only begin with certain pictures, so there is often more in it than somebody wants. An MP4
+    file tells players to skip that, and then it is only a little longer at its end.
+    """
+    with suppress(Exception):
+        early = ffmpeg._get_real_video_duration(file) - (end - start)
+        if early > (0.5 if file.endswith(('.mp4', '.m4a', '.mov')) else 0):
+            return start - early
+    return start
+
+
+def cut_chapters(chapters, begin, end):
+    return [
+        {**chapter, 'start_time': max(chapter['start_time'] - begin, 0),
+         'end_time': min(chapter.get('end_time') or end, end) - begin}
+        for chapter in chapters or []
+        if chapter['start_time'] < end and (chapter.get('end_time') or end) > begin]
+
+
+def cut_subtitles(text, begin, end):
+    """Leaves what is said between two moments. Empty if that is nothing."""
+
+    def seconds(time):
+        hours, minutes, seconds, _, rest = time.groups()
+        return int(hours or 0) * 3600 + int(minutes) * 60 + float(f'{seconds}.{rest}')
+
+    def moved(time):
+        hours, _, _, mark, rest = time.groups()
+        parts = 10 ** len(rest)
+        moment = min(max(seconds(time), begin), end) - begin
+        left, part = divmod(round(moment * parts), parts)
+        left, second = divmod(left, 60)
+        text = f'{second:02}{mark}{part:0{len(rest)}}'
+        if hours is None:
+            return f'{left:02}:{text}'
+        return f'{left // 60:0{len(hours)}}:{left % 60:02}:{text}'
+
+    # In the formats srt and vtt, empty lines are between them. In ass and lrc, each has one line.
+    has_blocks = '-->' in text
+    pieces, count = [], 0
+    for piece in re.split(r'\n[ \t]*\n+', text) if has_blocks else text.split('\n'):
+        head = piece if not has_blocks or '-->' in piece else ''
+        # In the format lrc, it only says when something begins.
+        is_line = re.match(r'\[\d', head)
+        times = [seconds(time) for time in re.finditer(TIME, head)][:1 if is_line else 2]
+        if not times:
+            pieces.append(piece)
+        elif times[0] < end and (times[-1] > begin or times[-1] == times[0] >= begin):
+            count += 1
+            piece = re.sub(TIME, moved, piece, count=len(times))
+            # The moment at which a single word appears.
+            piece = re.sub(f'(?<=<){TIME}(?=>)', moved, piece)
+            pieces.append(re.sub(r'^\d+(?=\n)', str(count), piece))
+    return ('\n\n' if has_blocks else '\n').join(pieces) if count else ''
+
+
+def move_into_clips(ydl, ffmpeg):
+    write, run = ydl._write_subtitles, ydl.run_pp
+
+    def _write_subtitles(self, info, filename):
+        if is_clip(info):
+            # So the next attempt sees what has been cut already.
+            name, ending = os.path.splitext(filename)
+            filename = f'{name}{WHOLE}{ending}'
+        return write(self, info, filename)
+
+    def cut_files(subtitles, files, begin, end):
+        """Returns the subtitles of a clip. Another one of the same video still needs all of them."""
+        clip = {}
+        for language, subtitle in subtitles.items():
+            whole = subtitle.get('filepath') or ''
+            file = whole.replace(WHOLE, '')
+            if file != whole and os.path.isfile(whole):
+                target = files.pop(whole, None)
+                if subtitle['ext'] in ('ass', 'lrc', 'srt', 'ssa', 'vtt'):
+                    with open(whole, encoding='utf-8', errors='surrogateescape') as source:
+                        text = cut_subtitles(source.read(), begin, end)
+                    if text:
+                        with open(file, 'w', encoding='utf-8', errors='surrogateescape') as copy:
+                            copy.write(text)
+                    os.remove(whole)
+                    if not text:
+                        continue
+                else:
+                    os.replace(whole, file)
+                if target is not None:
+                    files[file] = target
+                subtitle = {**subtitle, 'filepath': file}
+            clip[language] = subtitle
+        return clip
+
+    def run_pp(self, step, info):
+        start, end = info.get('section_start') or 0, info.get('section_end') or info.get('duration')
+        # The steps before these can turn the file into one of another kind, which begins earlier.
+        if step.pp_key() in USE_TIMES and is_clip(info) and end and not info.get('__is_moved'):
+            begin = begin_of(ffmpeg(self), info['filepath'], start, end)
+            info.update(duration=end - begin, __is_moved=True)
+            for key in ('chapters', 'sponsorblock_chapters'):
+                if info.get(key):
+                    info[key] = cut_chapters(info[key], begin, end)
+            if info.get('requested_subtitles'):
+                info['requested_subtitles'] = cut_files(
+                    info['requested_subtitles'], info.get('__files_to_move') or {}, begin, end)
+        return run(self, step, info)
+
+    ydl._write_subtitles = _write_subtitles
+    ydl.run_pp = run_pp
+
+
 def write_indexes(downloader):
     """Lets whoever stops a live stream play what there is of it.
 
@@ -370,6 +497,10 @@ if __name__ == '__main__':
 
         download_clips(FFmpegFD, HlsFD)
         write_indexes(FFmpegFD)
+    with suppress(ImportError, AttributeError):
+        from yt_dlp.postprocessor.ffmpeg import FFmpegPostProcessor
+
+        move_into_clips(yt_dlp.YoutubeDL, FFmpegPostProcessor)
     with suppress(ImportError, AttributeError):
         from yt_dlp.downloader.external import Aria2cFD
         from yt_dlp.downloader.http import HttpFD
