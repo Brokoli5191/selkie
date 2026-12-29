@@ -1,58 +1,34 @@
 package app.brokoli5191.selkie.ui.settings
 
+import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
-import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.selection.selectable
-import androidx.compose.foundation.selection.selectableGroup
-import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.remember
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalConfiguration
-import androidx.compose.ui.platform.LocalHapticFeedback
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import app.brokoli5191.selkie.R
 import app.brokoli5191.selkie.settings.AnimationLevel
 import app.brokoli5191.selkie.settings.Appearance
 import app.brokoli5191.selkie.settings.ColorStyle
 import app.brokoli5191.selkie.settings.ContrastLevel
-import app.brokoli5191.selkie.settings.SeedColor
 import app.brokoli5191.selkie.settings.Settings
 import app.brokoli5191.selkie.settings.ThemeMode
 import app.brokoli5191.selkie.settings.ownName
 import app.brokoli5191.selkie.ui.component.ActionRow
 import app.brokoli5191.selkie.ui.component.ConnectedChoiceRow
 import app.brokoli5191.selkie.ui.component.PickerRow
-import app.brokoli5191.selkie.ui.component.PlainRow
-import app.brokoli5191.selkie.ui.component.RowPlace
 import app.brokoli5191.selkie.ui.component.Screen
 import app.brokoli5191.selkie.ui.component.SwitchRow
 import app.brokoli5191.selkie.ui.component.group
 import app.brokoli5191.selkie.ui.component.heading
-import app.brokoli5191.selkie.ui.theme.SelkieShapes
 import app.brokoli5191.selkie.ui.theme.hasDynamicColor
-import app.brokoli5191.selkie.ui.theme.isDark
-import app.brokoli5191.selkie.ui.theme.selkieColors
 
 @Composable
 fun AppearanceScreen(settings: Settings, onBack: () -> Unit, onLanguage: () -> Unit) {
     Screen(title = stringResource(R.string.look_and_feel), onBack = onBack) {
+        item(contentType = "preview") { LookPreview(Modifier.padding(bottom = 20.dp)) }
         group {
             row {
                 ConnectedChoiceRow(
@@ -61,6 +37,7 @@ fun AppearanceScreen(settings: Settings, onBack: () -> Unit, onLanguage: () -> U
                     selected = settings[Appearance.Theme],
                     onSelect = { settings[Appearance.Theme] = it },
                     label = { stringResource(it.label) },
+                    optionIcon = { it.icon },
                 )
             }
             row {
@@ -68,40 +45,43 @@ fun AppearanceScreen(settings: Settings, onBack: () -> Unit, onLanguage: () -> U
                     title = stringResource(R.string.pure_black),
                     checked = settings[Appearance.PureBlack],
                     onCheckedChange = { settings[Appearance.PureBlack] = it },
+                    icon = R.drawable.ic_invert_colors,
                 )
             }
         }
         heading(R.string.colors)
         group {
             val isDynamic = settings[Appearance.DynamicColor] && hasDynamicColor
+            val style = settings[Appearance.Style]
+            val seed = settings[Appearance.Seed]
+            row(key = Appearance.Seed.key) {
+                // Gray looks the same with every color.
+                val hasColor = !isDynamic && style != ColorStyle.Gray
+                SeedColorRow(
+                    selected = seed.takeIf { hasColor },
+                    style = if (style == ColorStyle.Gray) ColorStyle.Balanced else style,
+                    onSelect = {
+                        settings[Appearance.Seed] = it
+                        settings[Appearance.DynamicColor] = false
+                        if (style == ColorStyle.Gray) {
+                            settings[Appearance.Style] = ColorStyle.Balanced
+                        }
+                    },
+                )
+            }
+            if (!isDynamic) {
+                row(key = Appearance.Style.key) {
+                    ColorStyleRow(style, seed, onSelect = { settings[Appearance.Style] = it })
+                }
+            }
             if (hasDynamicColor) {
                 row(key = Appearance.DynamicColor.key) {
                     SwitchRow(
                         title = stringResource(R.string.dynamic_color),
                         checked = isDynamic,
                         onCheckedChange = { settings[Appearance.DynamicColor] = it },
+                        icon = R.drawable.ic_wallpaper,
                     )
-                }
-            }
-            if (!isDynamic) {
-                row(key = Appearance.Style.key) {
-                    PickerRow(
-                        title = stringResource(R.string.color_style),
-                        options = ColorStyle.entries,
-                        selected = settings[Appearance.Style],
-                        onSelect = { settings[Appearance.Style] = it },
-                        label = { stringResource(it.label) },
-                    )
-                }
-                // All of them make the same gray.
-                if (settings[Appearance.Style] != ColorStyle.Gray) {
-                    row(key = Appearance.Seed.key) {
-                        SeedColorRow(
-                            selected = settings[Appearance.Seed],
-                            onSelect = { settings[Appearance.Seed] = it },
-                            style = settings[Appearance.Style],
-                        )
-                    }
                 }
             }
             row(key = Appearance.Contrast.key) {
@@ -111,6 +91,7 @@ fun AppearanceScreen(settings: Settings, onBack: () -> Unit, onLanguage: () -> U
                     selected = settings[Appearance.Contrast],
                     onSelect = { settings[Appearance.Contrast] = it },
                     label = { stringResource(it.label) },
+                    icon = R.drawable.ic_contrast,
                 )
             }
         }
@@ -123,6 +104,7 @@ fun AppearanceScreen(settings: Settings, onBack: () -> Unit, onLanguage: () -> U
                     selected = settings[Appearance.Animations],
                     onSelect = { settings[Appearance.Animations] = it },
                     label = { stringResource(it.label) },
+                    icon = R.drawable.ic_animation,
                     explanation = { level -> level.explanation?.let { stringResource(it) } },
                 )
             }
@@ -131,6 +113,7 @@ fun AppearanceScreen(settings: Settings, onBack: () -> Unit, onLanguage: () -> U
                     title = stringResource(R.string.haptics),
                     checked = settings[Appearance.Haptics],
                     onCheckedChange = { settings[Appearance.Haptics] = it },
+                    icon = R.drawable.ic_vibration,
                 )
             }
         }
@@ -139,60 +122,10 @@ fun AppearanceScreen(settings: Settings, onBack: () -> Unit, onLanguage: () -> U
                 ActionRow(
                     title = stringResource(R.string.language),
                     text = LocalConfiguration.current.locales[0].ownName,
+                    icon = R.drawable.ic_translate,
                     onClick = onLanguage,
                 )
             }
-        }
-    }
-}
-
-@Composable
-private fun RowPlace.SeedColorRow(
-    selected: SeedColor,
-    onSelect: (SeedColor) -> Unit,
-    style: ColorStyle,
-) {
-    PlainRow {
-        Column {
-            Text(stringResource(R.string.color))
-            FlowRow(
-                modifier = Modifier.padding(top = 12.dp, bottom = 4.dp).selectableGroup(),
-                horizontalArrangement = Arrangement.spacedBy(12.dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp),
-            ) {
-                SeedColor.entries.forEach { seed ->
-                    Swatch(seed, style, isSelected = seed == selected) { onSelect(seed) }
-                }
-            }
-        }
-    }
-}
-
-/** Shows what the app will look like, which is not the seed color itself. */
-@Composable
-private fun Swatch(seed: SeedColor, style: ColorStyle, isSelected: Boolean, onClick: () -> Unit) {
-    val haptics = LocalHapticFeedback.current
-    val isDark = MaterialTheme.colorScheme.isDark
-    val colors = remember(seed, style, isDark) { selkieColors(isDark, seed, style) }
-    val name = stringResource(seed.label)
-    Box(
-        modifier =
-            Modifier.size(52.dp)
-                .clip(SelkieShapes.Pill)
-                .background(colors.primary)
-                .selectable(isSelected, role = Role.RadioButton) {
-                    haptics.performHapticFeedback(HapticFeedbackType.SegmentTick)
-                    onClick()
-                }
-                .semantics { contentDescription = name },
-        contentAlignment = Alignment.Center,
-    ) {
-        if (isSelected) {
-            Icon(
-                painterResource(R.drawable.ic_check),
-                contentDescription = null,
-                tint = colors.onPrimary,
-            )
         }
     }
 }
@@ -206,29 +139,13 @@ private val ThemeMode.label: Int
             ThemeMode.Dark -> R.string.theme_dark
         }
 
-@get:StringRes
-private val SeedColor.label: Int
+@get:DrawableRes
+private val ThemeMode.icon: Int
     get() =
         when (this) {
-            SeedColor.Water -> R.string.color_water
-            SeedColor.Amber -> R.string.color_amber
-            SeedColor.Moss -> R.string.color_moss
-            SeedColor.Brick -> R.string.color_brick
-            SeedColor.Raspberry -> R.string.color_raspberry
-            SeedColor.Lilac -> R.string.color_lilac
-            SeedColor.Ink -> R.string.color_ink
-            SeedColor.Spruce -> R.string.color_spruce
-        }
-
-@get:StringRes
-private val ColorStyle.label: Int
-    get() =
-        when (this) {
-            ColorStyle.Balanced -> R.string.color_style_balanced
-            ColorStyle.Muted -> R.string.color_style_muted
-            ColorStyle.Vivid -> R.string.color_style_vivid
-            ColorStyle.Playful -> R.string.color_style_playful
-            ColorStyle.Gray -> R.string.color_style_gray
+            ThemeMode.System -> R.drawable.ic_routine
+            ThemeMode.Light -> R.drawable.ic_light_mode
+            ThemeMode.Dark -> R.drawable.ic_dark_mode
         }
 
 @get:StringRes

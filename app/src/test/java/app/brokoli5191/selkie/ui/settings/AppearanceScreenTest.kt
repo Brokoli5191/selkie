@@ -1,15 +1,13 @@
 package app.brokoli5191.selkie.ui.settings
 
+import androidx.compose.ui.test.assertIsNotSelected
+import androidx.compose.ui.test.assertIsOff
 import androidx.compose.ui.test.assertIsOn
 import androidx.compose.ui.test.assertIsSelected
-import androidx.compose.ui.test.hasContentDescription
-import androidx.compose.ui.test.hasScrollToNodeAction
-import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
-import androidx.compose.ui.test.performScrollToNode
 import app.brokoli5191.selkie.settings.Appearance
 import app.brokoli5191.selkie.settings.ColorStyle
 import app.brokoli5191.selkie.settings.SeedColor
@@ -23,8 +21,11 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
 
+// High enough that everything is there at once.
 @RunWith(RobolectricTestRunner::class)
+@Config(qualifiers = "+h2400dp")
 class AppearanceScreenTest {
     @get:Rule val compose = createComposeRule()
 
@@ -40,9 +41,6 @@ class AppearanceScreenTest {
         }
     }
 
-    private fun scrollTo(text: String) =
-        compose.onNode(hasScrollToNodeAction()).performScrollToNode(hasText(text))
-
     @Test
     fun `a tap on a theme changes it`() {
         compose.onNodeWithText("Dark").performClick().assertIsOn()
@@ -51,33 +49,44 @@ class AppearanceScreenTest {
     }
 
     @Test
-    fun `own colors can be chosen when dynamic color is off`() {
-        compose.onNodeWithText("Color style").assertDoesNotExist()
-        compose.onNodeWithText("Colors from your wallpaper").performClick()
-        assertFalse(settings[Appearance.DynamicColor])
+    fun `a color takes the place of those from the wallpaper`() {
+        compose.onNodeWithContentDescription("Amber").assertIsNotSelected()
 
-        scrollTo("Contrast")
         compose.onNodeWithContentDescription("Amber").performClick().assertIsSelected()
+
         assertEquals(SeedColor.Amber, settings[Appearance.Seed])
+        assertFalse(settings[Appearance.DynamicColor])
+        compose.onNodeWithText("Colors from your wallpaper").assertIsOff()
     }
 
     @Test
-    fun `gray needs no color`() {
-        settings[Appearance.DynamicColor] = false
-        compose.waitForIdle()
-        compose
-            .onNode(hasScrollToNodeAction())
-            .performScrollToNode(hasContentDescription("Moss green"))
+    fun `a style belongs to a color of our own`() {
+        compose.onNodeWithText("Color style").assertDoesNotExist()
 
+        compose.onNodeWithText("Colors from your wallpaper").performClick()
+        compose.onNodeWithContentDescription("Vivid").performClick().assertIsSelected()
+
+        assertFalse(settings[Appearance.DynamicColor])
+        assertEquals(ColorStyle.Vivid, settings[Appearance.Style])
+    }
+
+    @Test
+    fun `gray has no color until somebody takes one`() {
+        settings[Appearance.DynamicColor] = false
         settings[Appearance.Style] = ColorStyle.Gray
         compose.waitForIdle()
+        for (color in listOf("Water blue", "Amber", "Moss green", "Brick red")) {
+            compose.onNodeWithContentDescription(color).assertIsNotSelected()
+        }
 
-        compose.onNodeWithContentDescription("Moss green").assertDoesNotExist()
+        compose.onNodeWithContentDescription("Moss green").performClick().assertIsSelected()
+
+        assertEquals(SeedColor.Moss, settings[Appearance.Seed])
+        assertEquals(ColorStyle.Balanced, settings[Appearance.Style])
     }
 
     @Test
     fun `the language can be reached from here`() {
-        scrollTo("Language")
         compose.onNodeWithText("Language").performClick()
 
         assertEquals(1, languageOpened)
