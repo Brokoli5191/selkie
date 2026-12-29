@@ -94,6 +94,11 @@ class ChosenFoldersTest {
         assertEquals("SD card/Selkie", nameOf(tree, volumes))
         val cloud = DocumentsContract.buildTreeDocumentUri("com.example.cloud", "7:Holiday")
         assertEquals("Holiday", nameOf(cloud, volumes))
+        // Its row says already that it is on the card, and nobody knows the number of that.
+        val gone = DocumentsContract.buildTreeDocumentUri(STORAGE, "FFFF-0000:Music")
+        assertEquals("Music", nameOf(gone, volumes))
+        val whole = DocumentsContract.buildTreeDocumentUri(STORAGE, "FFFF-0000:")
+        assertEquals("FFFF-0000", nameOf(whole, volumes))
     }
 
     // What Android lets apps save where

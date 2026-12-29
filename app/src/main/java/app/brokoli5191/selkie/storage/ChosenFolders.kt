@@ -80,10 +80,14 @@ fun nameOf(folder: File, volumes: List<Volume>): String {
     }
 }
 
-/** The same for a link of the file picker. */
-fun nameOf(tree: Uri, volumes: List<Volume>): String =
-    folderOf(tree, volumes)?.let { nameOf(it, volumes) }
-        ?: tree.lastPathSegment.orEmpty().substringAfterLast(':')
+/** The same for a link of the file picker, which is always about a card or a cloud. */
+fun nameOf(tree: Uri, volumes: List<Volume>): String {
+    val folder = folderOf(tree, volumes)?.takeIf { volumes.of(it) != null }
+    if (folder != null) return nameOf(folder, volumes)
+    // The number of a card that is not in the phone says nothing to anybody.
+    val id = tree.lastPathSegment.orEmpty()
+    return id.substringAfterLast(':').ifEmpty { id.removeSuffix(":") }
+}
 
 /**
  * Whether Android keeps Selkie from saving there, as far as the path and its version tell. For all
