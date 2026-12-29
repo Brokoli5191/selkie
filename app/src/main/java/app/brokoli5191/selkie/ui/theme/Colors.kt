@@ -4,8 +4,6 @@ import android.app.UiModeManager
 import android.os.Build
 import androidx.annotation.ChecksSdkIntAtLeast
 import androidx.compose.material3.ColorScheme
-import androidx.compose.material3.dynamicDarkColorScheme
-import androidx.compose.material3.dynamicLightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
@@ -57,8 +55,12 @@ val ColorScheme.off: Color
 val ColorScheme.problem: Color
     get() = if (isDark) errorContainer.copy(alpha = 0.55f).compositeOver(card) else errorContainer
 
+/** While one theme turns into the other, this changes halfway. */
 internal val ColorScheme.isDark: Boolean
-    get() = onSurface.luminance() > 0.5f
+    get() = onSurface.luminance() > MIDDLE_GRAY
+
+/** What the eye takes for the middle between black and white. */
+private const val MIDDLE_GRAY = 0.18f
 
 val hasDynamicColor: Boolean
     @ChecksSdkIntAtLeast(api = Build.VERSION_CODES.S)
@@ -68,24 +70,23 @@ val hasDynamicColor: Boolean
 @Composable
 internal fun Settings.colors(isDark: Boolean): ColorScheme {
     val context = LocalContext.current
-    val isDynamic = this[Appearance.DynamicColor] && hasDynamicColor
-    val chosen = this[Appearance.Contrast]
-    // Android has put its own contrast into the colors of the wallpaper already.
-    val contrast =
-        if (chosen == ContrastLevel.System) if (isDynamic) 0f else systemContrast()
-        else chosen.value
+    val isDynamic = this[Appearance.DynamicColor]
+    // With another wallpaper, Android starts the whole window anew.
+    val phone =
+        remember(context, isDynamic, isDark) {
+            if (isDynamic && hasDynamicColor) context.phoneColors(isDark) else null
+        }
     val seed = this[Appearance.Seed]
     val style = this[Appearance.Style]
-    val isPureBlack = this[Appearance.PureBlack] && isDark
-    val base =
-        if (isDynamic && hasDynamicColor) {
-            // With another wallpaper, Android starts the whole window anew.
-            remember(context, isDark) {
-                if (isDark) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
-            }
-        } else {
-            remember(seed, style, isDark) { selkieColors(isDark, seed, style) }
+    val base = phone?.scheme ?: remember(seed, style, isDark) { selkieColors(isDark, seed, style) }
+    val chosen = this[Appearance.Contrast]
+    val contrast =
+        when {
+            chosen != ContrastLevel.System -> chosen.value
+            phone?.hasContrast == true -> 0f
+            else -> systemContrast()
         }
+    val isPureBlack = this[Appearance.PureBlack] && isDark
     return remember(base, contrast, isPureBlack) {
         base.withContrast(contrast, isDark).run { if (isPureBlack) withPureBlack() else this }
     }
