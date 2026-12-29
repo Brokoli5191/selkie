@@ -2,12 +2,14 @@ package app.brokoli5191.selkie
 
 import android.content.Context
 import android.net.Uri
+import android.widget.Toast
 import app.brokoli5191.selkie.backup.BackupDocuments
 import app.brokoli5191.selkie.backup.Backups
 import app.brokoli5191.selkie.cookies.CookieStore
 import app.brokoli5191.selkie.cookies.Websites
 import app.brokoli5191.selkie.crash.Reports
 import app.brokoli5191.selkie.database.AppDatabase
+import app.brokoli5191.selkie.database.DatabaseWrites
 import app.brokoli5191.selkie.download.CommandRunner
 import app.brokoli5191.selkie.download.Connections
 import app.brokoli5191.selkie.download.DeviceSpaceMeter
@@ -64,6 +66,7 @@ import app.brokoli5191.selkie.settings.Storage
 import app.brokoli5191.selkie.settings.ToolUpdates
 import app.brokoli5191.selkie.settings.UpdateChecks
 import app.brokoli5191.selkie.settings.Updates
+import app.brokoli5191.selkie.settings.inChosenLanguage
 import app.brokoli5191.selkie.storage.DeviceFolderAccess
 import app.brokoli5191.selkie.storage.DeviceMediaLibrary
 import app.brokoli5191.selkie.storage.FolderAccess
@@ -347,7 +350,15 @@ fun appModule(context: Context, scope: CoroutineScope): Module = module {
     }
     single { Reports(ytDlp = get(), galleryDl = get()) }
 
-    viewModel { HomeViewModel(get(), get(), get(), get(), get(), get(), get()) }
+    single {
+        DatabaseWrites {
+            val text = context.inChosenLanguage().getString(R.string.phone_is_full)
+            Toast.makeText(context, text, Toast.LENGTH_LONG).show()
+        }
+    }
+    viewModel {
+        HomeViewModel(get(), get(), get(), get(), get(), get(), library = get(), writes = get())
+    }
     viewModel {
         SheetViewModel(
             get(),
@@ -362,9 +373,9 @@ fun appModule(context: Context, scope: CoroutineScope): Module = module {
             get<StorageSpace>()::free,
         )
     }
-    viewModel { HistoryViewModel(get(), get(), get(), get()) }
-    viewModel { CommandsViewModel(get()) }
-    viewModel { (id: Int) -> TemplateViewModel(id, get()) }
+    viewModel { HistoryViewModel(get(), get(), get(), get(), writes = get()) }
+    viewModel { CommandsViewModel(get(), get()) }
+    viewModel { (id: Int) -> TemplateViewModel(id, get(), get()) }
     viewModel { (taskId: String) -> LogViewModel(taskId, get(), get()) }
     viewModel { FoldersViewModel(get(), get(), get(), get<History>().entries) }
     viewModel {
@@ -398,6 +409,6 @@ fun appModule(context: Context, scope: CoroutineScope): Module = module {
             },
         )
     }
-    viewModel { CookiesViewModel(get(), get(), get(), get()) }
-    viewModel { (url: String) -> SignInViewModel(url, get(), get(), get(), get()) }
+    viewModel { CookiesViewModel(get(), get(), get(), get(), get()) }
+    viewModel { (url: String) -> SignInViewModel(url, get(), get(), get(), get(), get()) }
 }

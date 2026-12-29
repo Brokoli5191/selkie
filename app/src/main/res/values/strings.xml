@@ -46,6 +46,8 @@
     <string name="private_mode">Incognito</string>
     <string name="dynamic_color">Colors from your wallpaper</string>
     <string name="file_unavailable">The file is gone</string>
+    <!-- For whatever could not be saved or deleted because of that -->
+    <string name="phone_is_full">That did not work, your phone is full</string>
     <string name="network">Network</string>
     <string name="unavailable">Unavailable</string>
     <string name="select_all">Select all</string>

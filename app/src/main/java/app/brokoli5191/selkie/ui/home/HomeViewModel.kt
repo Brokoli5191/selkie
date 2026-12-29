@@ -3,6 +3,7 @@ package app.brokoli5191.selkie.ui.home
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import app.brokoli5191.selkie.crash.Reports
+import app.brokoli5191.selkie.database.DatabaseWrites
 import app.brokoli5191.selkie.download.Consent
 import app.brokoli5191.selkie.download.Downloader
 import app.brokoli5191.selkie.download.Progress
@@ -59,6 +60,7 @@ class HomeViewModel(
     private val logs: TaskLogs,
     private val reports: Reports,
     private val library: MediaLibrary,
+    private val writes: DatabaseWrites = DatabaseWrites(),
 ) : ViewModel() {
     private val filter = MutableStateFlow(HomeFilter())
     private val checks = MutableStateFlow(0)
@@ -154,7 +156,10 @@ class HomeViewModel(
 
             is HomeItem.InHistory -> {
                 item.entry.taskId?.let(downloader::remove)
-                appScope.async { history.remove(listOf(item.entry), withFiles) }
+                appScope.async {
+                    // If the phone is full, there is a message about that already.
+                    writes.unlessFull { history.remove(listOf(item.entry), withFiles) } ?: true
+                }
             }
         }
 
@@ -166,7 +171,7 @@ class HomeViewModel(
     fun restore(entry: HistoryEntry, removal: Deferred<Boolean>) {
         appScope.launch {
             removal.join()
-            history.restore(listOf(entry))
+            writes.unlessFull { history.restore(listOf(entry)) }
         }
     }
 

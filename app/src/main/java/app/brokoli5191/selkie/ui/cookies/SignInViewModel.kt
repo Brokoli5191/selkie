@@ -7,6 +7,7 @@ import app.brokoli5191.selkie.cookies.CookieStore
 import app.brokoli5191.selkie.cookies.Websites
 import app.brokoli5191.selkie.cookies.findWebAddress
 import app.brokoli5191.selkie.database.CookieProfileDao
+import app.brokoli5191.selkie.database.DatabaseWrites
 import app.brokoli5191.selkie.settings.Connection
 import app.brokoli5191.selkie.settings.Settings
 import kotlinx.coroutines.CoroutineScope
@@ -32,6 +33,7 @@ class SignInViewModel(
     private val settings: Settings,
     store: CookieStore,
     profiles: CookieProfileDao,
+    private val writes: DatabaseWrites = DatabaseWrites(),
 ) : ViewModel() {
     private val websites = Websites(store, profiles)
 
@@ -43,7 +45,8 @@ class SignInViewModel(
     internal suspend fun finish(visited: List<String>, userAgent: String?): SignInResult =
         appScope
             .async {
-                if (websites.remember(visited) == 0) return@async SignInResult.NoCookies
+                val count = writes.unlessFull { websites.remember(visited) } ?: 0
+                if (count == 0) return@async SignInResult.NoCookies
                 if (userAgent != null) settings[Connection.UserAgent] = userAgent
                 if (settings[Connection.Cookies]) return@async SignInResult.Saved
                 settings[Connection.Cookies] = true
@@ -58,7 +61,8 @@ class SignInViewModel(
     fun onHidden() {
         browser.pause()
         val visited = browser.visited.toList()
-        if (visited.isNotEmpty()) appScope.launch { websites.remember(visited) }
+        if (visited.isEmpty()) return
+        appScope.launch { writes.unlessFull { websites.remember(visited) } }
     }
 
     override fun onCleared() = browser.close()

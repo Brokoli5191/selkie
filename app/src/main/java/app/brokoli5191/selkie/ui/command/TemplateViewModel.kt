@@ -3,6 +3,7 @@ package app.brokoli5191.selkie.ui.command
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import app.brokoli5191.selkie.database.CommandDao
+import app.brokoli5191.selkie.database.DatabaseWrites
 import app.brokoli5191.selkie.database.objects.CommandTemplate
 import app.brokoli5191.selkie.database.objects.OptionShortcut
 import app.brokoli5191.selkie.download.tidied
@@ -16,7 +17,11 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
 /** @param id 0 for a new template */
-class TemplateViewModel(id: Int, private val commands: CommandDao) : ViewModel() {
+class TemplateViewModel(
+    id: Int,
+    private val commands: CommandDao,
+    private val writes: DatabaseWrites = DatabaseWrites(),
+) : ViewModel() {
     private val mutableSaved = MutableStateFlow(if (id == 0) NewTemplate else null)
     private val mutableIsDone = MutableStateFlow(false)
     private var change: Job? = null
@@ -51,8 +56,9 @@ class TemplateViewModel(id: Int, private val commands: CommandDao) : ViewModel()
         val template = saved.value ?: return
         if (change != null) return
         change = viewModelScope.launch {
-            action(template)
-            mutableIsDone.value = true
+            if (writes.unlessFull { action(template) } != null) mutableIsDone.value = true
+            // Somebody can make space and then save it.
+            else change = null
         }
     }
 

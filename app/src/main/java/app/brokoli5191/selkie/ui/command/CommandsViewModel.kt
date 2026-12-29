@@ -5,6 +5,7 @@ import androidx.lifecycle.viewModelScope
 import app.brokoli5191.selkie.backup.SavedCommands
 import app.brokoli5191.selkie.backup.SealBackup
 import app.brokoli5191.selkie.database.CommandDao
+import app.brokoli5191.selkie.database.DatabaseWrites
 import app.brokoli5191.selkie.database.objects.CommandTemplate
 import app.brokoli5191.selkie.database.objects.OptionShortcut
 import kotlinx.coroutines.Dispatchers
@@ -28,7 +29,10 @@ data class CommandsState(
 /** How much was new in an export. */
 data class Imported(val templates: Int, val shortcuts: Int)
 
-class CommandsViewModel(private val commands: CommandDao) : ViewModel() {
+class CommandsViewModel(
+    private val commands: CommandDao,
+    private val writes: DatabaseWrites = DatabaseWrites(),
+) : ViewModel() {
     private val adding = Mutex()
 
     /** Null until everything has been read. */
@@ -43,18 +47,20 @@ class CommandsViewModel(private val commands: CommandDao) : ViewModel() {
     }
 
     fun delete(ids: Set<Int>) {
-        viewModelScope.launch { commands.deleteTemplates(ids.toList()) }
+        viewModelScope.launch { writes.unlessFull { commands.deleteTemplates(ids.toList()) } }
     }
 
     fun add(shortcut: OptionShortcut) {
         val new = shortcut.copy(option = shortcut.option.trim())
         val exists = state.value?.shortcuts.orEmpty().any { it.option == new.option }
         if (new.option.isEmpty() || exists) return
-        viewModelScope.launch { commands.add(new) }
+        viewModelScope.launch { writes.unlessFull { commands.add(new) } }
     }
 
     fun remove(shortcut: OptionShortcut) {
-        viewModelScope.launch { commands.deleteShortcut(shortcut.option) }
+        viewModelScope.launch {
+            writes.unlessFull { commands.deleteShortcut(shortcut.option) }
+        }
     }
 
     fun export(): String {
@@ -83,9 +89,11 @@ class CommandsViewModel(private val commands: CommandDao) : ViewModel() {
             adding.withLock {
                 val templates = more.newTemplates(commands.templates().first())
                 val shortcuts = more.newShortcuts(commands.shortcuts().first())
-                templates.forEach { commands.save(it) }
-                shortcuts.forEach { commands.add(it) }
-                Imported(templates.size, shortcuts.size)
+                writes.unlessFull {
+                    templates.forEach { commands.save(it) }
+                    shortcuts.forEach { commands.add(it) }
+                    Imported(templates.size, shortcuts.size)
+                } ?: Imported(0, 0)
             }
         }
 }

@@ -10,6 +10,7 @@ import app.brokoli5191.selkie.cookies.Website
 import app.brokoli5191.selkie.cookies.Websites
 import app.brokoli5191.selkie.cookies.describeWebsites
 import app.brokoli5191.selkie.database.CookieProfileDao
+import app.brokoli5191.selkie.database.DatabaseWrites
 import app.brokoli5191.selkie.database.objects.CookieProfile
 import app.brokoli5191.selkie.settings.Connection
 import app.brokoli5191.selkie.settings.Settings
@@ -55,6 +56,7 @@ class CookiesViewModel(
     private val settings: Settings,
     private val store: CookieStore,
     profiles: CookieProfileDao,
+    private val writes: DatabaseWrites = DatabaseWrites(),
 ) : ViewModel() {
     private val websites = Websites(store, profiles)
     private val visits = MutableStateFlow(0)
@@ -91,11 +93,12 @@ class CookiesViewModel(
 
     /** @return how many cookies of the website are still there, see [Websites.remove] */
     suspend fun remove(website: Website): Int = finish {
-        websites.remove(website).also { visits.update { it + 1 } }
+        val left = writes.unlessFull { websites.remove(website) } ?: 0
+        left.also { visits.update { it + 1 } }
     }
 
     fun removeAll() {
-        appScope.launch { websites.removeAll() }
+        appScope.launch { writes.unlessFull { websites.removeAll() } }
     }
 
     /** Takes over the logins from the `cookies.txt` of another browser, and puts them into use. */
@@ -103,7 +106,7 @@ class CookiesViewModel(
         val cookies = store.readFrom(document) ?: return@finish LoadResult.Problem.NotReadable
         val valid = cookies.filter { it.isValid(System.currentTimeMillis()) }
         if (valid.isEmpty() && cookies.isNotEmpty()) return@finish LoadResult.Problem.Expired
-        val count = websites.add(valid)
+        val count = writes.unlessFull { websites.add(valid) } ?: 0
         if (count == 0) return@finish LoadResult.Problem.NoCookies
         settings[Connection.Cookies] = true
         visits.update { it + 1 }

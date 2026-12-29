@@ -2,6 +2,7 @@ package app.brokoli5191.selkie.ui.history
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import app.brokoli5191.selkie.database.DatabaseWrites
 import app.brokoli5191.selkie.download.Downloader
 import app.brokoli5191.selkie.history.History
 import app.brokoli5191.selkie.history.HistoryEntry
@@ -47,6 +48,7 @@ class HistoryViewModel(
     private val history: History,
     private val savedFiles: SavedFiles,
     dispatcher: CoroutineDispatcher = Dispatchers.Default,
+    private val writes: DatabaseWrites = DatabaseWrites(),
 ) : ViewModel() {
     private val filter = MutableStateFlow(HistoryFilter())
     private val chosen = MutableStateFlow(emptySet<Int>())
@@ -120,7 +122,12 @@ class HistoryViewModel(
     fun remove(entries: List<HistoryEntry>, withFiles: Boolean): Deferred<Boolean> {
         chooseNone()
         entries.mapNotNull { it.taskId }.forEach(downloader::remove)
-        return appScope.async { history.remove(entries, withFiles) }.also { removal = it }
+        return appScope
+            .async {
+                // If the phone is full, there is a message about that already.
+                writes.unlessFull { history.remove(entries, withFiles) } ?: true
+            }
+            .also { removal = it }
     }
 
     /** Brings back what [remove] has taken away without the files. */
@@ -128,7 +135,7 @@ class HistoryViewModel(
         val removal = removal
         appScope.launch {
             removal?.join()
-            history.restore(entries)
+            writes.unlessFull { history.restore(entries) }
         }
     }
 
