@@ -35,6 +35,7 @@ class LinkLoginTest {
                 "https://example.com#otter@example.com",
                 "https://example.com?mail=otter@example.com",
                 "https://example.com\notter@example.com",
+                "https://example.com/play?src=https://example.org&by=otter@example.com",
                 "",
             )) assertEquals(link, link.withoutLogin())
     }
