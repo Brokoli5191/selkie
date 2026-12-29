@@ -99,8 +99,11 @@ program gets a second try, once until the app is closed.
 - Logic that can be a pure function is one, and has a unit test.
 - `XxxScreen` takes state and callbacks and nothing from Koin, so a screenshot test can show it.
 - Corners come from `SelkieShapes`, colors from the theme (`colorScheme.screen`, `card`, `sheet`,
-  `inset`), springs from `MaterialTheme.motionScheme`. No numbers for corners in screens, no
-  gradients, no shadows.
+  `inset`). No numbers for corners in screens, no gradients, no shadows.
+- Curves come from `MaterialTheme.motionScheme` for what comes, goes or unfolds, and from `LocalMotion`
+  for what moves aside (`rearranging`) or jumps under a finger (`jumping`). Nothing slides past its place.
+- A color that depends on a state comes from `fadingColor`, and a row is a `BasicRow`. What Material
+  fades by itself is late while the theme changes, and then `SameColorsTest` fails.
 - What fills a card lies `CardGap` from its edges and has `SelkieShapes.InCard`. For any other distance:
   inner radius = outer radius - space between the two (`SelkieShape.within`). Pictures outside of cards
   are the rounder the larger they are (`SelkieShapes.Media`).

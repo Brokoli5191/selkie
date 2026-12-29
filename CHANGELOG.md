@@ -53,6 +53,7 @@ All notable changes to Selkie are documented here. The format is based on
 - Pages slide in from the side. When you go back, the page follows your finger and slides out there
   again.
 - The title of a page moves into the bar at the top while you scroll.
+- The progress of a download moves evenly, and the time left counts down second by second.
 - Buttons, icons, switches and numbers move when you touch them or when something has happened. The
   arrow of "Download" falls into its tray, the land goes round on the globe, and a small seal swims
   along with the download. Under "Animations" you can have fewer of them or none.
@@ -89,6 +90,8 @@ All notable changes to Selkie are documented here. The format is based on
 ### Fixed
 
 - The phone stays awake while something is downloaded with the screen off.
+- On some Samsung phones, apps stay blue although another color palette is chosen. Selkie has the right
+  colors there.
 - "Best quality" takes the largest version of a video, even if a smaller one has the newer codec.
 - “Plays everywhere” no longer saves a video from YouTube in 360p only because the website has nothing
   larger in a single file.
