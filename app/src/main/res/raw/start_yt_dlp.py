@@ -498,12 +498,14 @@ def keep_compiled(file, folder):
     """Python only does that itself for modules that are not in an archive."""
     state = os.stat(file)
     kept = os.path.join(folder, f'{MAGIC_NUMBER.hex()}-{state.st_size}-{state.st_mtime_ns}')
-    if not os.path.isdir(kept):
-        # What is there belongs to another yt-dlp or to another Python.
-        shutil.rmtree(folder, ignore_errors=True)
-        # Without space for it, everything is compiled as before.
-        with suppress(OSError):
-            os.makedirs(kept, exist_ok=True)
+    # Without space for it, everything is compiled as before.
+    with suppress(OSError):
+        os.makedirs(kept)
+        # Only the first start of a yt-dlp gets here. Selkie tries out an update while downloads go
+        # on with the one before, so that one stays, and what is older goes.
+        others = [entry.path for entry in os.scandir(folder) if entry.path != kept]
+        for old in sorted(others, key=os.path.getmtime)[:-1]:
+            shutil.rmtree(old, ignore_errors=True)
 
     def with_checksum(content):
         return zlib.crc32(content).to_bytes(4, 'little') + content
