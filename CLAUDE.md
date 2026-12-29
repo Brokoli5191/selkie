@@ -38,7 +38,7 @@ Everything below `app/src/main/java/app/brokoli5191/selkie`:
 | --- | --- |
 | `engine` | Starts Python processes, keeps yt-dlp up to date. `ProcessRunner` is the interface that tests replace |
 | `gallery` | gallery-dl: installing it from PyPI, what it says about a post, its arguments |
-| `download` | The queue (`Downloader`), its tasks and states, arguments for yt-dlp. `LinkLookup` decides which program fits a link, `JobRunner` which one downloads it, and `LiveRunner` records live streams |
+| `download` | The queue (`Downloader`), its tasks and states, arguments for yt-dlp. `LinkLookup` decides which program fits a link, `JobRunner` which one downloads it, and `LiveRunner` records live streams. Who has to wait stands in `SharedSpace` and `WebsiteBreaks` |
 | `errors` | From the output of a tool to an `ErrorCategory`, as pure functions |
 | `storage` | Unfinished files, moving them to their folders, SD card, what became of saved files |
 | `service` | Foreground service, notifications and their buttons, wake lock, the tile for the quick settings |
@@ -75,7 +75,7 @@ program gets a second try: once by itself until the app is closed, and whenever 
   calls go through `YtDlp`, which holds the `YtDlpGate`, so an update cannot swap the file under a
   running process.
 - `start_yt_dlp.py` (`res/raw`) changes what yt-dlp does with videos in fragments, clips, live streams,
-  aria2c, saved files, long names and `--exec`. Its beginning says why. It knows the functions that count
+  aria2c, SOCKS proxies, saved files, long names and `--exec`. Its beginning says why. It knows the functions that count
   fragments by their checksums. If yt-dlp has changed them, a video that was stopped begins anew. If
   `RealFragmentsTest` or `RealYtDlpTest` fails with a newer yt-dlp, look at what has changed in its
   `YoutubeDL.py`, `downloader/fragment.py`, `hls.py` and `external.py`.
@@ -122,6 +122,8 @@ program gets a second try: once by itself until the app is closed, and whenever 
   move on the real thing. A new icon needs a movement in `ui/icon`, or `IconAnswersTest` fails.
 - `LocalMotion` decides whether something may travel or grow. Without that, everything still says the same.
 - Text can be twice as large: no fixed heights around text, no `fontSize`, dialogs scroll.
+- `rememberSaveable` finds its values through the hash codes of all keys around it. So `key()` gets a text, a
+  number or an enum, or a turned phone forgets everything below it.
 - The pictures in the READMEs come from `ReadmeScreenshots` and are recorded and compared like all
   the others.
 - Icons are Material Symbols (Rounded, weight 500) as `ic_<name>.xml`, with one path of absolute `M`, `L`, `Q`

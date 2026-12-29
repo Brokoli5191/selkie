@@ -47,7 +47,7 @@ One line per decision, with its reason. The milestones are in the order in which
 - Without a limit for the resolution, Selkie still sorts by it (`res`) before the codec. Otherwise a phone that decodes AV1 would take a small AV1 version of a video that has a large one only in another codec. Seal had this flaw.
 - A format that is suggested and kept is not passed on as a fixed ID, so the settings for conversion still apply. Formats picked by hand are taken as they are.
 - If a website does not answer although the phone is online, that is an error. If the phone has lost its connection, or loses it within a second, the task waits and goes on by itself.
-- After a restart, tasks that waited for a network go on. Tasks that ran or were queued come back as interrupted.
+- After a restart, tasks that waited for a network, for space or for a website go on. Tasks that ran or were queued come back as interrupted.
 - Many websites hand out a video in hundreds of fragments. yt-dlp leaves out those that it does not get, so a video that ends where the connection has broken would count as done. Selkie makes yt-dlp give up instead (`--abort-on-unavailable-fragments`), and the next attempt goes on from there.
 - With several connections, yt-dlp often notes a wrong number of fragments that it has. After 18 of 60 interruptions on a computer, the finished video would have lacked some seconds or had them twice. So Selkie starts yt-dlp with a script that corrects the number (`res/raw/start_yt_dlp.py`). If a later yt-dlp counts in another way, a video that was stopped begins anew.
 - If the website itself does not have a fragment, Selkie stops yt-dlp after three such answers, and a second attempt with new links goes on without it. yt-dlp alone would ask twenty times and wait for more than a minute. More than one fragment, or two percent of a long video, may not be missing, because otherwise links that have become too old would cut off the rest. Picture and sound are counted apart, because they often lack the same moment.
@@ -61,14 +61,14 @@ One line per decision, with its reason. The milestones are in the order in which
 - For the same reason, a live stream has "Stop recording" instead of "Cancel", and that saves what there is. yt-dlp would leave an unfinished file behind. Selkie ends the programs as always and lets ffmpeg make a video of that file (`Recordings`). Such a video has no tags, no subtitles and no thumbnail next to it. If ffmpeg cannot do that, for example because the phone is full, the file is saved as it is.
 - If the connection breaks, a recording goes on in another file until the stream is over (`LiveRunner`), and all files are one entry. The programs do not do that on their own: ffmpeg says that all went well after it has missed the list of fragments once, or it asks forever for fragments that are not there yet. The files stay apart, because a stream can come back with another size or codec. Until then they are only put aside, because the stream goes on while ffmpeg converts them.
 - A recording shows how long and how large it is instead of a percentage. The length is what ffmpeg says while it writes, and all parts of a stream count. Selkie does not look into files for it, so it begins anew after the app was closed, and streams that yt-dlp loads by itself have only a size.
-- Once there is something of a live stream, Selkie waits ten minutes for one that is gone, whatever the error says, and shows that it is waiting. A router needs some minutes to start, and a website that has trouble also answers with 403 or 503. The recording is only saved right away if the website says that the stream is over. If the phone is full, it is an error and everything stays where it is until there is room.
+- Once there is something of a live stream, Selkie waits ten minutes for one that is gone, whatever the error says, and shows that it is waiting. A router needs some minutes to start, and a website that has trouble also answers with 403 or 503. The recording is only saved right away if the website says that the stream is over. If the phone is full, the recording waits with all it has and goes on once there is room.
 - Twitch shows advertisements at the beginning of a recording, and with many channels the stream after them does not fit into the same MP4. In 6 of 10 recordings, ffmpeg wrote that two pictures are shown hours later, and in 2 of 10 the sound had another sampling rate and played too fast. Selkie corrects the time of such pictures, and it encodes the sound anew if it changes on the way (`File.changesSound`). yt-dlp does neither of that when a stream is over, so Selkie then makes the video by itself, and it has no tags.
 - If somebody wants only the sound, ffmpeg waits up to ten seconds for the picture that the advertisement on Twitch has and the stream does not. These seconds are lost when somebody stops the recording, so Selkie lets it wait for one second (`-max_interleave_delta`).
 - ffmpeg writes a live stream over DASH into an MP4 that cannot be played without its end. Selkie makes it write an index for every fragment. YouTube and Twitch use HLS, which yt-dlp saves as MPEG-TS, and that needs no index. Only AV1 on Twitch becomes an MP4.
 - yt-dlp adds the time to the title of a live stream whenever it reads what it knows about it. Selkie remembers the answer of a lookup without that time, otherwise the recording would have two of them in its name.
 - yt-dlp writes subtitles before it begins with the video, and the chat of a live stream ends with the stream. So Selkie does not ask for subtitles while something is live, and it takes the chat of an old stream only if somebody has chosen it.
 - If a website refuses the subtitles, the whole download fails, as in yt-dlp. Whoever wants subtitles should not have to find out later that they are missing.
-- Unfinished files lie in `Download/Selkie/.tmp`. The dot hides them from galleries and file managers.
+- Unfinished files lie in `Download/Selkie/.tmp`, those of the preview in `.tmp-preview` and those of a debug build in `.tmp-debug`. The dot hides them from galleries and file managers. At its start, each app deletes what belongs to none of its own downloads, so they cannot share a folder.
 - The notification also has "Cancel all" if more than one download is active, and at most 20 results stay visible, because Android ignores an app's notifications after the fiftieth.
 - An exported `cookies.txt` stays as it is if WebView's database cannot be read, so nobody is logged out by that.
 - The arguments for yt-dlp are tested with the bundled yt-dlp against a local server. These tests are skipped on computers without Python, mutagen or ffmpeg, but not on GitHub.
@@ -126,9 +126,9 @@ General
 Home and history
 
 - The app says "All downloads", and "List of downloads" in a backup. For a while it also said "history", and nobody could know that this is the same. The word is only left in the code and here.
-- Order on Home: running, waiting (four of them, then "more"), stopped, then the finished ones by day.
+- Order on Home: running, waiting, waiting for space, stopped (four of each of these three, then "more"), then the finished ones by day.
 - Home offers filters from eight downloads on, because fewer can be seen at a glance. They stay as long as one of them is chosen. Otherwise nobody could turn it off again after removing something.
-- "Resume all" stands beside "Stopped" as soon as two downloads need nothing but that: canceled and interrupted ones, and those that failed and only have to try again. It starts what is in view, so a filter counts.
+- "Resume all" stands beside "Stopped" as soon as two downloads need nothing but that: canceled and interrupted ones, and those that failed and only have to try again, also because the proxy was gone. It starts what is in view, so a filter counts.
 - The time that is left is only shown if it is less than a day. "209 hours left" says nothing but that the connection is bad at the moment.
 - As soon as a download is done, its size is that of its files, even if it does not go into the history. What yt-dlp says before that is often only an estimate, and a command says nothing.
 - Removing an entry from the history also takes the task with the same files out of the queue.
@@ -215,7 +215,7 @@ Technology
 - Permission to use mobile data for a single download does not count for updates. They follow the setting.
 - An update waits until the running downloads are done, and the failed one says so. It would otherwise replace yt-dlp under a running process.
 - If the newest yt-dlp has failed as well, the text says so and does not promise that an update helps.
-- Buttons in notifications are only there for what works without opening the app: canceling, trying again, updating and using mobile data. The last one is there while everything waits, and lets everything go on that waits for Wi-Fi at that moment. A tap on the notification of an error opens Home.
+- Buttons in notifications are only there for what works without opening the app: canceling, trying again, updating and using mobile data. The last one is there while everything waits, and lets everything go on that waits for Wi-Fi at that moment. If the phone is full, a button leads to Android's own page for that. A tap on the notification of an error opens Home.
 - After signing in because of an error, the download that needed the login starts again by itself, together with all others that have failed for want of the same one.
 - On an SD card all types share the one folder that was chosen there, because Android gives access folder by folder.
 
@@ -252,7 +252,7 @@ Technology
 - Everything in a post is chosen at first. Whoever used "Audio" the last time gets only the music.
 - A post with more than 300 files shows the first 300 and says so. Without a limit, a link to a whole profile would load for minutes.
 - The names of files follow the same settings as videos, with a number behind them if a post has several files. Folders for playlists and yt-dlp's download archive do not count for posts.
-- A post is saved even if some of its files could not be downloaded. The list and the details say how many are missing.
+- A post is saved even if some of its files could not be downloaded. The list and the details say how many are missing. If the website only asked for fewer requests, the post waits for the rest.
 - The parts of a post have a number that belongs to its page. Before downloading, Selkie does not ask again, so a post that was changed in between can give other files.
 - Lists show an image itself and not the preview of the website, because the addresses of previews stop working after some hours. Videos and songs have the preview until then, and after that the cover in the file or a frame of the video.
 - If a post has a video as well as pictures, the sheet offers the video first, and a row below it adds the pictures. Then everything stands side by side and can be chosen, also a video that only yt-dlp knows.
@@ -267,7 +267,7 @@ Technology
 - The checksum is there because AES-GCM alone cannot tell a damaged file from a wrong password.
 - Logins are left out until somebody chooses them, and then a password with at least 8 characters is mandatory. It has to be typed twice, because nobody gets the backup back without it.
 - The login for a proxy only gets into a backup with a password. The page says so, and restoring asks for the login again.
-- Passwords are kept nowhere. If Android ends Selkie while the file picker is open, nothing is saved.
+- Passwords are kept nowhere. If Android ends Selkie while the file picker is open, a backup without one is saved all the same. For one with a password, Selkie says what has happened and asks for it again.
 - A backup is not read again after saving, because a cloud may not have it yet.
 - Restoring adds unless somebody chooses otherwise: commands, saved links and the history come on top, settings and logins stay as they are. "Replace" takes over everything that is in the backup. On a new phone there is no question.
 - If restoring fails, Selkie puts back everything that was there before. There is no protection against Android ending Selkie in exactly this moment.
@@ -321,7 +321,7 @@ Technology
 - Progress bars have no dot at the end, and sliders have none at all. Material draws one there to mark the end, but the track does that already, and the dot looked like a mistake. A slider for numbers would even have one for each of them.
 - An error has a sentence only if its title and its button leave something open. "Format not available" with "Choose another format" does not.
 - If Selkie does not know an error, it quotes the last sentence of yt-dlp or gallery-dl. That is in English, but often it is the reason that the website has given. Messages keep the marks of the programs for it, such as `ERROR:`, because without them nobody can tell a reason from a warning.
-- The sheet says beforehand that its downloads wait for Wi-Fi. It closes after a tap on "Download", and then nothing would happen. "Use mobile data" counts for these downloads only and does not change the setting.
+- The sheet says beforehand that its downloads wait for Wi-Fi. It closes after a tap on "Download", and then nothing would happen. "Use mobile data" counts for these downloads only and does not change the setting, and so does "Use it anyway" in a metered Wi-Fi.
 - A language gets into the app when half of its texts are there, counted from the files when the app is built. Android would even prefer one with a few texts to another one that the user speaks and that is complete. For now this leaves English and German, and the files of the others stay in the repository. If something is missing in a language, the page where it is chosen says how much there is.
 - Debug builds have the two languages that Android invents for tests, `en-XA` and `ar-XB`. They show texts that cannot be translated and pages that do not turn around before there is a translation.
 - Text begins at the edge where the language of the app begins, also an English title in an Arabic app. Logs and commands always begin at the left.
@@ -382,11 +382,11 @@ Technology
 - Chapters are numbered with two digits, and with three from a hundred on, because many players and file managers sort by name.
 - A part of a FLAC file is encoded anew. A copied one says that it is as long as the whole, and FLAC loses nothing by that.
 - The file of a clip often begins earlier than the chosen moment, because a video can only begin with certain pictures, and nothing says how much earlier. So Selkie looks how long the file has become: what is too much lies at its beginning. An MP4 file tells players to skip that, and up to half a second more is only its end. Subtitles have `.selkie-whole` in their name until they are cut, so a second attempt knows what is done already.
-- YouTube never gets the user agent of the built-in browser, also while "Appear as the built-in browser" is on. It is the one of a phone, and yt-dlp cannot read the playlists and channels that YouTube has for phones. A command can only have one user agent, so there it is left out if all links lead to YouTube.
+- YouTube never gets the user agent of the built-in browser, also while "Appear as the built-in browser" is on. It is the one of a phone, and yt-dlp cannot read the playlists and channels that YouTube has for phones. A command can only have one user agent, so there it is left out if all links lead to YouTube. The same goes for Bilibili, where yt-dlp would only get one poor format.
 - Before each file with subtitles, yt-dlp waits for a second (`--sleep-subtitles`). Websites refuse too many requests in a row with HTTP 429, and then there is no video either. yt-dlp suggests five seconds, but everybody would wait for them, and most people want one or two languages. How many requests YouTube allows is not known.
 - A song or video is never lost because of its cover. If yt-dlp cannot convert the picture, Selkie tries again without that, because the picture can be fine and only have the wrong name, such as a JPEG that is called `.png`. If it cannot be embedded either, there is no cover, and the log says so. A picture that shall be saved as a file is then saved as the website has it.
 - What has failed comes from the lines that yt-dlp prints about its steps: one that has begun and not ended is the reason. The error itself is often only "Conversion failed!", whatever ffmpeg was busy with.
-- If the parts of one video do not fit together or ffmpeg cannot join them, each of them is saved as a file. yt-dlp has finished all of them by then, so there is no second attempt. Only if the storage is full, the task fails, because the next attempt can join them. The parts of a song have a cover each when they are joined, so ffmpeg has to be told that these pictures are covers. In an `.opus` file it cannot write any. A single part that somebody has picked is not joined with anything, because yt-dlp would give it the name of the whole video.
+- If the parts of one video do not fit together or ffmpeg cannot join them, each of them is saved as a file. yt-dlp has finished all of them by then, so there is no second attempt. Only if the storage is full, the task waits for space, because the next attempt can join them. The parts of a song have a cover each when they are joined, so ffmpeg has to be told that these pictures are covers. In an `.opus` file it cannot write any. A single part that somebody has picked is not joined with anything, because yt-dlp would give it the name of the whole video.
 - Dolby sound (E-AC-3) in an `.m4a` file is saved as it is. For ffmpeg, such a file is one for the iPod, which has no place for this sound, so the tags cannot be written. Selkie then tries again and lets ffmpeg make an ordinary MP4 file with the same name. This only happens after a failure, because all other songs shall stay what players expect of an `.m4a` file, and yt-dlp decides about the codec. FLAC, Opus and MP3 in such files work in the same way. AC-3 always has.
 - A format that was picked by hand is passed on with its ID and with what it is like: height, codec, and for a sound the language. If the website is asked again when the download starts, the ID can be gone, and then yt-dlp takes one like it, first one that is not larger. The language always has to be the right one, also for the ID, because YouTube numbers the languages of a sound anew each time (`250-9`). If there is none, the format is not available, and that is what the task says. If a website does not name the language, the words in the ID have to be the same and only its numbers may differ. A picture without a height is only found by its ID.
 - With "Start right away", only yt-dlp knows that a stream is live. So the script that starts yt-dlp (`start_yt_dlp.py`) makes ffmpeg write the index for every fragment, and no longer the arguments. Those would have to say it for every link that nobody has looked at, and then ffmpeg cannot write the sound of many HLS lists. The first index waits for the first fragment, because ffmpeg refuses Dolby sound otherwise.
@@ -433,3 +433,50 @@ Technology
 - Whether there is a new version of Selkie is also asked over mobile data, because the answer is small. The download of it is up to the one who taps on it.
 - The vivid style of the color library counted the hue of the seed twice for its second and third color. `:color` differs from the original there.
 - Whatever somebody touches lights up, and Material cuts that light to a rectangle if nobody gives it a shape. No picture shows it, so the picture tests also move a mouse over everything that can be tapped and compare the corners.
+
+## Milestone 16: downloads that know when to wait
+
+Space
+
+- The sheet compares a download with the free space that Android's own page shows, because `getAllocatableBytes` leaves out up to 500 MB that apps may use. The size is often only an estimate, so Selkie warns and forbids nothing. For playlists it knows no sizes and says nothing.
+- Unfinished files need room on the phone even if they go to an SD card in the end, and a video needs twice its size for a moment while its parts are joined.
+- No download waits for space because of an estimate. Only after the phone was really full, downloads wait together, with one button and one notification for all of them, and a small one that fits may pass.
+- Whoever waits for a website takes no space away from the others.
+- "Delete unfinished files" also takes what stopped downloads have so far. They stay in the list and begin anew. A live stream that is not saved yet stays, also with "Remove all", because nobody can get it a second time.
+- A queue that cannot be read is put aside as `tasks.json.damaged` and read again at every start. Until that works, the start deletes no unfinished files, because all of them would look left over. They can still be deleted by hand.
+- If the phone is too full for the database, a message says so and the page stays as it is. Before, the app closed, and a command that somebody had typed was lost.
+
+Websites that ask for fewer requests
+
+- Everything that needs such a website waits together, for 1, 5, 15, 30 and 60 minutes. After each break one download goes first, and the others follow as soon as something arrives. One by one, a whole playlist would run into the limit and make it last longer.
+- The break stands once above the downloads that wait, because a hundred rows would only repeat it.
+- If the website refuses after the last break as well, only the download that went first has failed. The others are interrupted, because nothing is wrong with them, and "Resume all" brings them back.
+- Live streams and commands with links to several websites wait on their own: a stream would be over by then, and nobody knows which website has turned the command away.
+
+Networks and proxies
+
+- A Wi-Fi that Android takes for metered has words and a consent of its own, because whoever allows the Wi-Fi of a train has not meant their own mobile data. If only the VPN is metered, Selkie says so, because since Android 10 a VPN counts as metered as long as its app says nothing else.
+- The login page of a Wi-Fi counts as no connection. Android's check of the internet does not, because its servers cannot be reached from everywhere.
+- ffmpeg does not know SOCKS proxies and goes past one without a word. So `start_yt_dlp.py` opens an HTTP proxy for it on 127.0.0.1 that passes everything on, with a new password for each process, because every app on the phone can reach it. What cannot be led through a proxy ends with an error. Only the yt-dlp that gallery-dl starts does not have this.
+- yt-dlp and gallery-dl do not say that it is the proxy that does not answer. So after a problem with the network or an unknown one, Selkie connects to the proxy itself and sends nothing. The pauses stay, because the phone may only be in another network. A proxy that refuses ends the download at once.
+- The sheet looks again by itself once the connection is back, once each time and never while somebody is busy.
+
+What goes wrong
+
+- A link that ends on a login page belongs to a website that wants a login, not to one that is not supported. Only whole parts of the path count, because a title can have the same words.
+- A bare Python exception of yt-dlp means that a newer version is worth a try, because mostly a website has changed.
+- If joining or converting fails, the next attempt downloads the unfinished files anew, because yt-dlp takes what is there and a broken file stays broken. They stay if the reason is known, if ffmpeg is missing or was ended, and for recordings.
+- Every new try asks for the permission to save files first if it is missing. The settings only come when Android does not ask any more.
+- The download archive does not count for parts of a video, because it only knows whole ones.
+- For a clip, TTML subtitles become SRT. Those that nobody can cut are left out, and the log says so.
+
+What people see
+
+- Red is only for what is lost for good. Before a recording is deleted, the dialog says how long and how large it is. The length is only known while the app runs.
+- A picture whose file is gone loses its color until the file is back.
+- Percentages are rounded down, and 100 % means that nothing is missing.
+- While templates are selected, everything else turns pale and stays in its place, so that nothing moves away from under the finger.
+- The button on Home and the title of its sheet share one short name, because a wide button covers more of the list.
+- If Selkie does not speak the language of the phone, texts, numbers, dates and direction are English with the region of the phone. The clock keeps the habit of the phone.
+- What `rememberSaveable` keeps is found through the hash codes of all keys around it. So `key()` gets a text, a number or an enum, and never an object without a hash code of its own.
+- A text counts as Seal's export of links only if every line of it is a link.

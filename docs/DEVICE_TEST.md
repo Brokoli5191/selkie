@@ -146,7 +146,11 @@ This needs two releases, so it is for another day. A preview cannot be updated.
 - [ ] Go back from a few pages with a slow swipe from the edge. The page follows your finger to the right,
       and the one before comes out from under it. Let go halfway, throw it, and change your mind: it never
       jumps. The same from the right edge.
-- [ ] Choose "Audio" in the sheet and turn the phone sideways. "Audio" is still chosen.
+- [ ] Choose "Audio" in the sheet and turn the phone sideways. "Audio" is still chosen. Do the same far down
+      in the settings and in the list of all downloads: both stay where they were.
+- [ ] Connect to the hotspot of another phone and start a download. If it waits, it says that this Wi-Fi
+      counts as mobile data. After "Use it anyway" it goes on, and your own mobile data stay untouched.
+- [ ] Share a video that is larger than the free space. The sheet says how much is missing.
 - [ ] Choose "Start right away" under Settings > Downloads and share a link. Only a short message
       appears, and the download starts. Share `https://example.com` twice. Both fail, and only the first
       one makes a sound.

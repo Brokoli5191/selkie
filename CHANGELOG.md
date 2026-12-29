@@ -29,9 +29,18 @@ All notable changes to Selkie are documented here. The format is based on
   there, sorted by day, and filters appear if there are many. "Resume all" starts everything again that
   was canceled or interrupted.
 - In the list of all downloads, several can be shared or downloaded again at once. "Undo" brings back
-  what you have just removed.
+  what you have just removed, there and on Home.
 - Downloads wait when the connection is lost and go on by themselves when it is back. If they wait for
   Wi-Fi, one tap lets them use mobile data.
+- Selkie says when a Wi-Fi counts as mobile data, for example a hotspot. "Use it anyway" lets downloads go
+  on there without your own mobile data. If a Wi-Fi wants you to sign in first, they wait for that.
+- If a website asks for fewer requests, all downloads from there wait together, and Selkie says until when.
+  A long playlist no longer ends with a hundred failures.
+- Selkie says beforehand if a download does not fit on the phone. If the phone is full, downloads wait for
+  space, say how much is missing and go on by themselves instead of failing one after the other.
+- The page for when something does not work shows how much space stopped downloads take and frees it. Home
+  can remove all of them at once.
+- Selkie says if your proxy refuses it or cannot be reached, and if a video has not begun yet.
 - "Stop recording" saves what there is of a live stream. Until then, Selkie shows how long and how large
   the recording is. If the connection breaks in between, the stream goes on in another file. Internet
   radio can be recorded in the same way.
@@ -161,6 +170,17 @@ All notable changes to Selkie are documented here. The format is based on
 - The speed limit says that it does not apply to parts of videos and live streams.
 - A command that the download archive blocks can be downloaded anyway.
 - Commands with `--exec` work, and so do options that write a file with a relative name.
+- Parts of videos and live streams no longer go around a SOCKS proxy.
+- BiliBili has all its formats again while "Appear as the built-in browser" is on.
+- If a link leads to a login page, Selkie offers to sign in.
+- Selkie looks for a newer yt-dlp in more cases in which the old one stumbles over a changed website.
+- "Retry" downloads a video anew if one of its files was broken. Until now, it ended with the same error each
+  time.
+- Up to Android 10, "Retry" and "Resume all" ask for the permission to save files if it is missing.
+- Selkie no longer closes when your phone is too full to save a command.
+- A backup is saved even if Android has closed Selkie while you chose the place for it.
+- A turned phone no longer forgets where you were on a page and what you have typed there.
+- Unfinished downloads are kept when the list of downloads cannot be read.
 - A command with a playlist or several links says how many files are saved and how many videos failed.
 - A command that stops early, for example with `--max-downloads`, no longer counts as failed.
 
