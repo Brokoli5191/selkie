@@ -137,6 +137,17 @@ class DeviceFolderAccessTest {
         assertEquals(SdCardProblem.NotAllowed, access.problemOf(tree))
     }
 
+    // After moving to a new phone, both are true, and choosing the folder again would not help.
+    @Test
+    fun `the card has to be there before Selkie asks for permission`() {
+        val authority = "com.android.externalstorage.documents"
+        val tree = DocumentsContract.buildTreeDocumentUri(authority, "card:Selkie")
+        assertEquals(SdCardProblem.Missing, access.problemOf(tree))
+
+        assertEquals("card", insertCard().name)
+        assertEquals(SdCardProblem.NotAllowed, access.problemOf(tree))
+    }
+
     private companion object {
         const val ACCESS_TO_ALL_FILES = "android:manage_external_storage"
     }

@@ -136,6 +136,11 @@ class DeviceFolderAccess(private val context: Context) : FolderAccess {
         }
 
     override fun problemOf(sdCard: Uri): SdCardProblem? {
+        val volumes = volumes()
+        // Nobody can choose the folder again while the card is out. On a new phone, it is not
+        // there and was never allowed.
+        val isOut = folderOf(sdCard, volumes)?.let { volumes.of(it) == null } == true
+        if (isOut) return SdCardProblem.Missing
         val isAllowed =
             context.contentResolver.persistedUriPermissions.any {
                 it.uri == sdCard && it.isWritePermission
