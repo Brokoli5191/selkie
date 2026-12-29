@@ -48,6 +48,7 @@ import app.brokoli5191.selkie.settings.UpdateInterval
 import app.brokoli5191.selkie.settings.Updates
 import app.brokoli5191.selkie.ui.component.ActionRow
 import app.brokoli5191.selkie.ui.component.ButtonPair
+import app.brokoli5191.selkie.ui.component.ChangingText
 import app.brokoli5191.selkie.ui.component.ConnectedChoiceRow
 import app.brokoli5191.selkie.ui.component.Emblem
 import app.brokoli5191.selkie.ui.component.PairedAction
@@ -64,6 +65,7 @@ import app.brokoli5191.selkie.ui.component.experimental.Loading
 import app.brokoli5191.selkie.ui.component.group
 import app.brokoli5191.selkie.ui.component.heading
 import app.brokoli5191.selkie.ui.component.isNarrow
+import app.brokoli5191.selkie.ui.component.latest
 import app.brokoli5191.selkie.ui.details.MessageDialog
 import app.brokoli5191.selkie.ui.theme.CardGap
 import app.brokoli5191.selkie.ui.theme.SelkieShapes
@@ -212,12 +214,14 @@ private fun RowPlace.AppRow(app: AppUpdateState, onLook: () -> Unit) {
     val status = app.status
     // Has a card of its own.
     if (status is AppStatus.Outdated) return
+    // Looking again does not make it wrong, so only the line below changes.
+    val isCurrent = latest(status.takeIf { it != AppStatus.Checking }) == AppStatus.Current
     StatusRow(
         face = { Emblem(Modifier.size(FaceSize)) },
         title =
-            when (status) {
-                AppStatus.Current -> stringResource(R.string.app_update_none)
-                is AppStatus.CheckFailed -> stringResource(R.string.app_update_check_failed)
+            when {
+                isCurrent -> stringResource(R.string.app_update_none)
+                status is AppStatus.CheckFailed -> stringResource(R.string.app_update_check_failed)
                 else -> "$name ${app.version}"
             },
         text =
@@ -340,18 +344,18 @@ private fun RowPlace.ToolRow(
 ) {
     val text = status.text(name, server)
     val versionText = stringResource(R.string.version_number, version)
+    // Looking again does not make it wrong, so only the line below changes.
+    val result = latest(status.takeIf { !it.isBusy })
     // The button would only do what is going to happen anyway.
     val isWaiting = status == ToolStatus.Waiting
     StatusRow(
         face = face,
         title =
-            when (status) {
-                is ToolStatus.NotChecked,
-                ToolStatus.Checking,
-                ToolStatus.Updating -> "$name $version"
-                ToolStatus.Waiting -> stringResource(R.string.yt_dlp_waiting)
-                is ToolStatus.Failed -> stringResource(R.string.tool_not_updated)
-                else -> text
+            when {
+                status == ToolStatus.Waiting -> stringResource(R.string.yt_dlp_waiting)
+                status is ToolStatus.Failed -> stringResource(R.string.tool_not_updated)
+                result != null && result.isGood -> result.text(name, server)
+                else -> "$name $version"
             },
         text =
             when (status) {
@@ -416,6 +420,9 @@ private fun CardButton(@StringRes text: Int, @DrawableRes icon: Int, onClick: ()
 private val ToolStatus.isBusy: Boolean
     get() = this == ToolStatus.Checking || this == ToolStatus.Updating
 
+private val ToolStatus.isGood: Boolean
+    get() = this == ToolStatus.Current || this == ToolStatus.Installed || this == ToolStatus.Updated
+
 @Composable
 @ReadOnlyComposable
 private fun ToolStatus.text(name: String, server: String): String =
@@ -461,9 +468,9 @@ private fun RowPlace.StatusRow(
             ) {
                 if (!isNarrow) face()
                 Column(Modifier.weight(1f)) {
-                    Text(title, style = MaterialTheme.typography.titleLarge)
+                    ChangingText(title, style = MaterialTheme.typography.titleLarge)
                     if (text != null) {
-                        Text(
+                        ChangingText(
                             text = text,
                             modifier = Modifier.padding(top = 2.dp),
                             color = MaterialTheme.colorScheme.onSurfaceVariant,

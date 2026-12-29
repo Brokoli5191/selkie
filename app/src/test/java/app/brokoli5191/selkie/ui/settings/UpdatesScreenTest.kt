@@ -83,6 +83,22 @@ class UpdatesScreenTest {
     }
 
     @Test
+    fun `looking again and again only changes the line below the headline`() {
+        repeat(3) {
+            app = current.copy(status = AppStatus.Checking)
+            compose.waitForIdle()
+            row("Selkie is up to date").assertExists()
+            row("Checking for updates").assertExists()
+            compose.onNodeWithText("Version 1.0.0").assertDoesNotExist()
+
+            app = current
+            compose.waitForIdle()
+            row("Selkie is up to date").assertExists()
+            row("Version 1.0.0").assertExists()
+        }
+    }
+
+    @Test
     fun `a new Selkie is downloaded, stopped and repeated`() {
         app = outdated(notes = "- Folders\n---\nFiles")
         compose.waitForIdle()

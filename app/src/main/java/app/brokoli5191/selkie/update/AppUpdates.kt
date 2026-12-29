@@ -15,6 +15,7 @@ import app.brokoli5191.selkie.util.ProjectLinks
 import java.io.File
 import java.security.MessageDigest
 import kotlin.coroutines.cancellation.CancellationException
+import kotlin.time.Duration
 import kotlin.time.Duration.Companion.days
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CoroutineStart
@@ -76,13 +77,17 @@ class AppUpdates(
     // The page and the start of the app work in different threads.
     @Volatile private var loading: Job? = null
 
-    /** Looks for a new version. The answer is in [check] and [available]. */
-    suspend fun check() {
+    /**
+     * Looks for a new version. The answer is in [check] and [available].
+     *
+     * @param least how long it takes at least, see [lasting]
+     */
+    suspend fun check(least: Duration = Duration.ZERO) {
         val before = check.value
         if (before == Check.Running || !mutableCheck.compareAndSet(before, Check.Running)) return
         mutableCheck.value =
             try {
-                offer(newest())
+                offer(lasting(least) { newest() })
                 Check.Done
             } catch (e: CancellationException) {
                 mutableCheck.value = before

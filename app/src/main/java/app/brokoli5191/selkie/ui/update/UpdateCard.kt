@@ -16,7 +16,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
-import androidx.compose.material3.Text
 import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.ReadOnlyComposable
@@ -30,20 +29,23 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import app.brokoli5191.selkie.R
 import app.brokoli5191.selkie.ui.component.ButtonPair
+import app.brokoli5191.selkie.ui.component.ChangingText
 import app.brokoli5191.selkie.ui.component.DownloadProgress
 import app.brokoli5191.selkie.ui.component.Emblem
 import app.brokoli5191.selkie.ui.component.IconAction
 import app.brokoli5191.selkie.ui.component.PairedAction
+import app.brokoli5191.selkie.ui.component.RollingNumber
 import app.brokoli5191.selkie.ui.component.isNarrow
 import app.brokoli5191.selkie.ui.icon.LivelyIcon
 import app.brokoli5191.selkie.ui.text.percentText
 import app.brokoli5191.selkie.ui.text.sizeText
 import app.brokoli5191.selkie.ui.theme.CardGap
+import app.brokoli5191.selkie.ui.theme.LocalMotion
 import app.brokoli5191.selkie.ui.theme.SelkieShapes
-import app.brokoli5191.selkie.ui.theme.counting
 import app.brokoli5191.selkie.update.AppUpdates.Apk
 
 /** What somebody can do about a new version of Selkie. */
@@ -88,12 +90,13 @@ fun UpdateCard(
         Column {
             Head(title = title(offer, step), text = text(app, offer, step), onNews = onNews)
             val motion = MaterialTheme.motionScheme
+            val height = LocalMotion.current.rearranging<IntSize>()
             AnimatedContent(
                 targetState = step,
                 transitionSpec = {
                     fadeIn(motion.defaultEffectsSpec())
                         .togetherWith(fadeOut(motion.fastEffectsSpec()))
-                        .using(SizeTransform(clip = false) { _, _ -> motion.defaultSpatialSpec() })
+                        .using(SizeTransform(clip = false) { _, _ -> height })
                 },
                 contentKey = { it is Step.Loading },
             ) {
@@ -225,8 +228,8 @@ private fun Head(title: String, text: String, onNews: (() -> Unit)?) {
     ) {
         if (!isNarrow) Emblem(Modifier.size(52.dp))
         Column(Modifier.weight(1f)) {
-            Text(title, style = MaterialTheme.typography.titleLargeEmphasized)
-            Text(
+            ChangingText(title, style = MaterialTheme.typography.titleLargeEmphasized)
+            ChangingText(
                 text = text,
                 modifier = Modifier.padding(top = 2.dp),
                 style = MaterialTheme.typography.bodyMedium,
@@ -243,7 +246,7 @@ private fun LoadingApk(fraction: Float, isMain: Boolean, onCancel: () -> Unit) {
         else MaterialTheme.typography.headlineSmall
     Column(Modifier.padding(start = 20.dp, end = 20.dp, bottom = 20.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(percentText(fraction), Modifier.weight(1f), style = style.counting())
+            RollingNumber(percentText(fraction), Modifier.weight(1f), style = style)
             IconAction(
                 icon = R.drawable.ic_close,
                 label = stringResource(R.string.cancel),

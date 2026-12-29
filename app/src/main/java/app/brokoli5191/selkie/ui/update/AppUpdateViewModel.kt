@@ -16,6 +16,7 @@ import app.brokoli5191.selkie.ui.settings.installSettings
 import app.brokoli5191.selkie.update.AppUpdates
 import app.brokoli5191.selkie.update.AppVersion
 import app.brokoli5191.selkie.update.AvailableUpdate
+import app.brokoli5191.selkie.update.LookingTime
 import app.brokoli5191.selkie.update.UpdateProblem
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.SharingStarted
@@ -131,12 +132,12 @@ class AppUpdateViewModel(
     /** Looks because the user wants to know. That brings back a version that was skipped. */
     fun look() {
         updates.forgetSkipped()
-        viewModelScope.launch { updates.check() }
+        viewModelScope.launch { updates.check(LookingTime) }
     }
 
     fun offerPreReleases(isOn: Boolean) {
         settings[Updates.AppPreReleases] = isOn
-        viewModelScope.launch { updates.check() }
+        viewModelScope.launch { updates.check(LookingTime) }
     }
 
     fun download() = updates.download(appScope)

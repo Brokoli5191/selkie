@@ -14,7 +14,6 @@ import app.brokoli5191.selkie.update.AvailableUpdate
 import app.brokoli5191.selkie.update.FakeReleases
 import app.brokoli5191.selkie.update.GitHubRelease
 import app.brokoli5191.selkie.update.ReleaseAsset
-import app.brokoli5191.selkie.update.ReleaseClient
 import app.brokoli5191.selkie.update.UpdateProblem
 import java.io.File
 import kotlin.time.Duration.Companion.seconds
@@ -64,7 +63,7 @@ class AppUpdateViewModelTest {
                     AppUpdates(
                         context = context,
                         settings = settings,
-                        client = ReleaseClient(github.url),
+                        client = github.client(),
                         installed = AppVersion(1, 0, 0),
                     ),
                 settings = settings,

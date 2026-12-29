@@ -38,7 +38,6 @@ import app.brokoli5191.selkie.ui.update.AppUpdateViewModel
 import app.brokoli5191.selkie.update.AppUpdates
 import app.brokoli5191.selkie.update.AppVersion
 import app.brokoli5191.selkie.update.FakeReleases
-import app.brokoli5191.selkie.update.ReleaseClient
 import java.io.File
 import kotlinx.coroutines.runBlocking
 import org.junit.After
@@ -76,7 +75,7 @@ class HomePageTest {
         AppUpdates(
             context = app,
             settings = settings,
-            client = ReleaseClient(github.url),
+            client = github.client(),
             installed = AppVersion(1, 0, 0),
         )
     private val navigator = RecordingNavigator()

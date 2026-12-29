@@ -7,7 +7,6 @@ import app.brokoli5191.selkie.engine.Tool
 import app.brokoli5191.selkie.ui.fakeSettings
 import app.brokoli5191.selkie.update.AppUpdates
 import app.brokoli5191.selkie.update.FakeReleases
-import app.brokoli5191.selkie.update.ReleaseClient
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -31,7 +30,7 @@ class UpdateChecksTest {
         AppUpdates(
             context = ApplicationProvider.getApplicationContext<Application>(),
             settings = settings,
-            client = ReleaseClient(github.url),
+            client = github.client(),
         )
     }
     private val checks by lazy { UpdateChecks(scope, tools::getValue, app) }

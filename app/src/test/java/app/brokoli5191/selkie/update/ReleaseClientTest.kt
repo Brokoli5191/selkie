@@ -3,6 +3,8 @@ package app.brokoli5191.selkie.update
 import java.io.File
 import java.io.IOException
 import java.security.MessageDigest
+import kotlin.time.Duration.Companion.seconds
+import kotlin.time.TestTimeSource
 import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.runBlocking
 import okhttp3.mockwebserver.MockResponse
@@ -52,6 +54,37 @@ class ReleaseClientTest {
     @Test
     fun `an invisible repository is an empty list`() {
         server.enqueue(MockResponse().setResponseCode(404).setBody("""{"message":"Not Found"}"""))
+        assertEquals(emptyList<GitHubRelease>(), runBlocking { client.releases() })
+    }
+
+    @Test
+    fun `asks again after a minute, as GitHub wants it`() {
+        val time = TestTimeSource()
+        val patient = ReleaseClient(server.url("/releases").toString(), time = time)
+        fun ask() = runBlocking { patient.releases() }.map { it.version.toString() }
+        for (version in listOf("1.0.1", "1.0.2")) {
+            server.enqueue(MockResponse().setBody("""[{"tag_name":"v$version"}]"""))
+        }
+
+        val first = ask()
+        time += 50.seconds
+        val again = ask()
+        time += 10.seconds
+        val later = ask()
+
+        assertEquals(
+            listOf(listOf("1.0.1"), listOf("1.0.1"), listOf("1.0.2")),
+            listOf(first, again, later),
+        )
+        assertEquals(2, server.requestCount)
+    }
+
+    @Test
+    fun `whoever got no answer can ask again at once`() {
+        server.enqueue(MockResponse().setResponseCode(403))
+        server.enqueue(MockResponse().setBody("[]"))
+        assertThrows(IOException::class.java) { runBlocking { client.releases() } }
+
         assertEquals(emptyList<GitHubRelease>(), runBlocking { client.releases() })
     }
 

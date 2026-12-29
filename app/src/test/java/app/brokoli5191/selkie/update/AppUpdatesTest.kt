@@ -58,7 +58,7 @@ class AppUpdatesTest {
         AppUpdates(
             context = context,
             settings = settings,
-            client = ReleaseClient(github.url),
+            client = github.client(),
             installed = installed,
             now = { now },
         )

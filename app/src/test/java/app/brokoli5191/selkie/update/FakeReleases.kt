@@ -1,6 +1,7 @@
 package app.brokoli5191.selkie.update
 
 import java.security.MessageDigest
+import kotlin.time.Duration
 import okhttp3.mockwebserver.Dispatcher
 import okhttp3.mockwebserver.MockResponse
 import okhttp3.mockwebserver.MockWebServer
@@ -32,6 +33,9 @@ class FakeReleases : ExternalResource() {
 
     val url: String
         get() = server.url("/releases").toString()
+
+    /** It asks each time, because a test has no minute to wait for. */
+    fun client() = ReleaseClient(url, memory = Duration.ZERO)
 
     /** Puts the present [apk] on the page as the newest version. */
     fun publish(version: String) {

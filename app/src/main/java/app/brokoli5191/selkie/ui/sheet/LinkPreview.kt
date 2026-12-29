@@ -41,8 +41,10 @@ import app.brokoli5191.selkie.links.forDisplay
 import app.brokoli5191.selkie.links.host
 import app.brokoli5191.selkie.media.MediaType
 import app.brokoli5191.selkie.service.updateText
+import app.brokoli5191.selkie.ui.component.Exchange
 import app.brokoli5191.selkie.ui.component.LengthLabel
 import app.brokoli5191.selkie.ui.component.MediaPreview
+import app.brokoli5191.selkie.ui.component.Succession
 import app.brokoli5191.selkie.ui.component.announced
 import app.brokoli5191.selkie.ui.component.experimental.Loading
 import app.brokoli5191.selkie.ui.component.heightMotion
@@ -140,7 +142,9 @@ private fun BareLink(link: String, @StringRes work: Int? = null) {
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Box(Modifier.size(48.dp), contentAlignment = Alignment.Center) {
-            if (work != null) Loading() else Icon(painterResource(R.drawable.ic_link), null)
+            Exchange(work != null) { isWorking ->
+                if (isWorking) Loading() else Icon(painterResource(R.drawable.ic_link), null)
+            }
         }
         Column(Modifier.padding(start = 12.dp)) {
             Text(
@@ -150,14 +154,16 @@ private fun BareLink(link: String, @StringRes work: Int? = null) {
                 overflow = TextOverflow.Ellipsis,
                 style = MaterialTheme.typography.titleLarge,
             )
-            Text(
-                text = work?.let { stringResource(it) } ?: link.forDisplay,
-                modifier = Modifier.announced(work != null),
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                maxLines = if (work == null) 1 else 3,
-                overflow = TextOverflow.Ellipsis,
-                style = MaterialTheme.typography.bodyMedium,
-            )
+            Succession(work) {
+                Text(
+                    text = it?.let { stringResource(it) } ?: link.forDisplay,
+                    modifier = Modifier.announced(it != null),
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = if (it == null) 1 else 3,
+                    overflow = TextOverflow.Ellipsis,
+                    style = MaterialTheme.typography.bodyMedium,
+                )
+            }
         }
     }
 }

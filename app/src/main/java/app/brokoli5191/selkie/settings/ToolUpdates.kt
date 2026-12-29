@@ -6,7 +6,9 @@ import app.brokoli5191.selkie.download.ToolRepair
 import app.brokoli5191.selkie.engine.Tool
 import app.brokoli5191.selkie.errors.ErrorCategory
 import app.brokoli5191.selkie.net.NetworkState
+import app.brokoli5191.selkie.update.LookingTime
 import app.brokoli5191.selkie.update.UpdateProblem
+import app.brokoli5191.selkie.update.lasting
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.days
 import kotlinx.coroutines.CoroutineScope
@@ -121,7 +123,8 @@ class ToolUpdates(
         val wasThere = installed.value != null
         return try {
             prepare()
-            val isNew = installNewest()
+            val least = synchronized(lock) { if (isResultWanted) LookingTime else Duration.ZERO }
+            val isNew = lasting(least) { installNewest() }
             settings[Memory.lastUpdate(tool)] = now()
             Result.success(
                 when {

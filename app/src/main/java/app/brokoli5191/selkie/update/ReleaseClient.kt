@@ -4,18 +4,33 @@ import app.brokoli5191.selkie.net.RefusedException
 import app.brokoli5191.selkie.net.download
 import app.brokoli5191.selkie.net.send
 import java.io.File
+import kotlin.time.Duration
+import kotlin.time.Duration.Companion.minutes
+import kotlin.time.TimeMark
+import kotlin.time.TimeSource
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.channelFlow
 import kotlinx.serialization.json.Json
 import okhttp3.OkHttpClient
 import okhttp3.Request
 
-/** Talks to GitHub's REST API about the releases of one repository. */
+/**
+ * Talks to GitHub's REST API about the releases of one repository.
+ *
+ * @param memory how long an answer is still good. GitHub says a minute, and it only answers 60
+ *   times in an hour.
+ */
 class ReleaseClient(
     private val releasesUrl: String,
     private val client: OkHttpClient = OkHttpClient(),
+    private val memory: Duration = 1.minutes,
+    private val time: TimeSource = TimeSource.Monotonic,
 ) {
     private val json = Json { ignoreUnknownKeys = true }
+
+    @Volatile private var latest: Answer? = null
+
+    private class Answer(val releases: List<GitHubRelease>, val since: TimeMark)
 
     /**
      * Returns the published releases. A repository without releases answers with an empty list, a
@@ -23,6 +38,11 @@ class ReleaseClient(
      * something went wrong.
      */
     suspend fun releases(): List<GitHubRelease> {
+        latest?.let { if (it.since.elapsedNow() < memory) return it.releases }
+        return ask().also { latest = Answer(it, time.markNow()) }
+    }
+
+    private suspend fun ask(): List<GitHubRelease> {
         val request =
             Request.Builder()
                 .url(releasesUrl)
