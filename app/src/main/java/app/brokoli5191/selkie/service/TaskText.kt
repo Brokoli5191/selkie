@@ -1,7 +1,6 @@
 package app.brokoli5191.selkie.service
 
 import android.content.Context
-import android.text.format.DateUtils
 import android.text.format.Formatter
 import android.view.View
 import androidx.annotation.StringRes
@@ -115,7 +114,15 @@ fun Float.toPercent(): Int = (this * 100 + ALMOST_NOTHING).toInt().coerceIn(0, 1
 private const val ALMOST_NOTHING = 0.001f
 
 /** The length of a video as players write it, for example "1:12:40". */
-fun Int.toLengthText(): String = DateUtils.formatElapsedTime(toLong()).removePrefix("0")
+fun Int.toLengthText(context: Context): String {
+    val locale = context.resources.configuration.locales[0]
+    val minutes = this / 60 % 60
+    val seconds = this % 60
+    return if (this < ONE_HOUR) String.format(locale, "%d:%02d", minutes, seconds)
+    else String.format(locale, "%d:%02d:%02d", this / ONE_HOUR, minutes, seconds)
+}
+
+private const val ONE_HOUR = 60 * 60
 
 /** For example "12 MB". No line ends between the number and its unit. */
 fun Long.toSizeText(context: Context): String =

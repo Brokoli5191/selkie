@@ -1,6 +1,5 @@
 package app.brokoli5191.selkie.ui.details
 
-import android.text.format.DateUtils
 import androidx.annotation.DrawableRes
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -67,6 +66,7 @@ import app.brokoli5191.selkie.ui.text.advice
 import app.brokoli5191.selkie.ui.text.headline
 import app.brokoli5191.selkie.ui.text.joined
 import app.brokoli5191.selkie.ui.text.lengthText
+import app.brokoli5191.selkie.ui.text.momentText
 import app.brokoli5191.selkie.ui.text.sizeText
 import app.brokoli5191.selkie.ui.theme.sheet
 
@@ -126,9 +126,9 @@ fun EntryDetails(
         notice = { MissingFiles(entry.missing) },
         facts =
             factsOf(
-                R.string.date to entry.finishedAt?.let { timestampText(it) },
+                R.string.date to entry.finishedAt?.let { momentText(it) },
                 R.string.website to entry.websiteName,
-                R.string.duration to entry.duration?.let(::lengthText),
+                R.string.duration to entry.duration?.let { lengthText(it) },
                 R.string.size to entry.size?.let { sizeText(it) },
                 R.string.saved_as to places.joinToString("\n"),
             ),
@@ -182,7 +182,7 @@ fun TaskDetails(task: Task, actions: DetailsActions, sheet: SheetScope) {
         facts =
             factsOf(
                 R.string.website to websiteName(info.extractor, task.url),
-                R.string.duration to info.duration?.let(::lengthText),
+                R.string.duration to info.duration?.let { lengthText(it) },
                 R.string.format to info.streams.map { it.describe() }.joinToString("\n"),
                 R.string.size to task.size?.let { sizeText(it) },
             ),
@@ -237,15 +237,6 @@ private fun factsOf(vararg facts: Pair<Int, String?>): List<Pair<Int, String>> =
     facts.mapNotNull { (name, value) ->
         value?.ifEmpty { null }?.let { name to it }
     }
-
-@Composable
-@ReadOnlyComposable
-private fun timestampText(time: Long): String =
-    DateUtils.formatDateTime(
-        LocalContext.current,
-        time,
-        DateUtils.FORMAT_SHOW_DATE or DateUtils.FORMAT_SHOW_YEAR or DateUtils.FORMAT_SHOW_TIME,
-    )
 
 /** Nobody would notice otherwise that a post had more to offer. */
 @Composable

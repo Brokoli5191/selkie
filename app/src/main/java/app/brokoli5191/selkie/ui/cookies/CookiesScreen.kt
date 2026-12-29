@@ -1,6 +1,5 @@
 package app.brokoli5191.selkie.ui.cookies
 
-import android.text.format.DateUtils
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.text.KeyboardOptions
@@ -17,7 +16,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.ImeAction
@@ -44,6 +42,7 @@ import app.brokoli5191.selkie.ui.component.TextRow
 import app.brokoli5191.selkie.ui.component.animatedItem
 import app.brokoli5191.selkie.ui.component.group
 import app.brokoli5191.selkie.ui.component.heading
+import app.brokoli5191.selkie.ui.text.dateText
 
 interface CookiesActions {
     fun back()
@@ -224,17 +223,8 @@ private fun Website.summary(): String {
     if (cookieCount == 0) return stringResource(R.string.cookies_signed_out)
     val cookies = pluralStringResource(R.plurals.cookies_count, cookieCount, cookieCount)
     if (lastVisit == null) return cookies
-    return stringResource(R.string.cookies_last_visit, cookies, dateText(lastVisit))
+    return stringResource(R.string.cookies_last_visit, cookies, dateText(lastVisit, "yMMMd"))
 }
-
-/** For example "Dec 14, 2026". */
-@Composable
-private fun dateText(time: Long): String =
-    DateUtils.formatDateTime(
-        LocalContext.current,
-        time,
-        DateUtils.FORMAT_SHOW_DATE or DateUtils.FORMAT_SHOW_YEAR or DateUtils.FORMAT_ABBREV_MONTH,
-    )
 
 /**
  * Asks where to sign in.

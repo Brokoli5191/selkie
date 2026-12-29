@@ -1,7 +1,6 @@
 package app.brokoli5191.selkie
 
 import android.os.Bundle
-import androidx.appcompat.app.AppCompatActivity
 import app.brokoli5191.selkie.crash.showKeptReport
 import app.brokoli5191.selkie.service.DownloadNotifications
 import app.brokoli5191.selkie.service.QueueObserver
@@ -14,7 +13,7 @@ import app.brokoli5191.selkie.ui.theme.setSelkieContent
 import org.koin.android.ext.android.inject
 import org.koin.androidx.viewmodel.ext.android.viewModel
 
-class MainActivity : AppCompatActivity() {
+class MainActivity : SelkieActivity() {
     private val sheet: SheetViewModel by viewModel()
     private val settings: Settings by inject()
     private val queueObserver: QueueObserver by inject()

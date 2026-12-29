@@ -49,6 +49,7 @@ import app.brokoli5191.selkie.ui.component.heading
 import app.brokoli5191.selkie.ui.settings.explanation
 import app.brokoli5191.selkie.ui.settings.icon
 import app.brokoli5191.selkie.ui.settings.label
+import app.brokoli5191.selkie.ui.text.momentText
 import app.brokoli5191.selkie.ui.theme.CardGap
 import app.brokoli5191.selkie.ui.theme.RowGap
 

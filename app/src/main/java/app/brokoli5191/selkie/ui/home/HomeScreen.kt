@@ -1,6 +1,5 @@
 package app.brokoli5191.selkie.ui.home
 
-import android.text.format.DateUtils
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyItemScope
 import androidx.compose.material3.MaterialTheme
@@ -14,7 +13,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
@@ -37,6 +35,7 @@ import app.brokoli5191.selkie.ui.component.group
 import app.brokoli5191.selkie.ui.component.isLow
 import app.brokoli5191.selkie.ui.home.HomeSection.Kind
 import app.brokoli5191.selkie.ui.scene.Picture
+import app.brokoli5191.selkie.ui.text.dateText
 import app.brokoli5191.selkie.ui.text.label
 import app.brokoli5191.selkie.ui.theme.RowGap
 import app.brokoli5191.selkie.ui.theme.SelkieShapes
@@ -45,6 +44,7 @@ import app.brokoli5191.selkie.ui.update.AppStatus
 import app.brokoli5191.selkie.ui.update.AppUpdateActions
 import app.brokoli5191.selkie.ui.update.AppUpdateState
 import app.brokoli5191.selkie.ui.update.UpdateCard
+import java.util.Calendar
 import java.util.TimeZone
 import kotlin.time.Duration.Companion.days
 import kotlin.time.Duration.Companion.hours
@@ -312,13 +312,16 @@ fun dayText(day: Long?, now: () -> Long = System::currentTimeMillis): String {
         today - 1 -> stringResource(R.string.yesterday)
         else -> {
             val noon = (day.days + 12.hours).inWholeMilliseconds
-            DateUtils.formatDateTime(
-                LocalContext.current,
-                noon - TimeZone.getDefault().getOffset(noon),
-                DateUtils.FORMAT_SHOW_DATE or DateUtils.FORMAT_SHOW_WEEKDAY,
-            )
+            // Everybody knows which year it is, as long as it is this one.
+            val parts = if (yearOf(day) == yearOf(today)) "MMMMdEEEE" else "yMMMMdEEEE"
+            dateText(noon - TimeZone.getDefault().getOffset(noon), parts)
         }
     }
 }
+
+private fun yearOf(day: Long): Int =
+    Calendar.getInstance(TimeZone.getTimeZone("UTC"))
+        .apply { timeInMillis = day.days.inWholeMilliseconds }
+        .get(Calendar.YEAR)
 
 private const val WAITING_IN_VIEW = 4

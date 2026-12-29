@@ -1,10 +1,16 @@
 package app.brokoli5191.selkie.settings
 
 import android.app.Application
+import android.content.Context
+import android.content.pm.PackageManager
+import android.view.View
 import androidx.test.core.app.ActivityScenario
 import androidx.test.core.app.ApplicationProvider
 import app.brokoli5191.selkie.R
+import app.brokoli5191.selkie.SelkieActivity
 import app.brokoli5191.selkie.crash.CrashReportActivity
+import app.brokoli5191.selkie.service.toLengthText
+import app.brokoli5191.selkie.service.toSizeText
 import java.util.Locale
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
@@ -12,6 +18,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
 import org.xmlpull.v1.XmlPullParser
 
 @RunWith(RobolectricTestRunner::class)
@@ -65,6 +72,61 @@ class LanguagesTest {
         // They write it with a small letter, but not at the beginning of a line.
         assertEquals("Français", nameOf("fr"))
         assertEquals("Português (Brasil)", nameOf("pt-BR"))
+    }
+
+    // The texts are English for them. Android would write "84 Mo" in there, and "0 entry".
+    @Test
+    @Config(qualifiers = "fr-rFR")
+    fun `if Selkie does not speak a language, the numbers do not either`() {
+        val texts = app.inChosenLanguage()
+
+        assertEquals("84\u00A0MB", 84_000_000L.toSizeText(texts))
+        assertEquals("0 entries", texts.resources.getQuantityString(R.plurals.archive_count, 0, 0))
+        assertEquals("en-FR", texts.language)
+    }
+
+    @Test
+    @Config(qualifiers = "fa-rIR")
+    fun `a page only turns around together with its texts`() {
+        ActivityScenario.launch<CrashReportActivity>(CrashReportActivity.intent(app, "")).use {
+            it.onActivity { activity ->
+                assertEquals("en-IR", activity.language)
+                assertEquals(
+                    View.LAYOUT_DIRECTION_LTR,
+                    activity.resources.configuration.layoutDirection,
+                )
+                assertEquals("1:12:40", 4_360.toLengthText(activity))
+            }
+        }
+    }
+
+    @Test
+    @Config(qualifiers = "de-rAT")
+    fun `whoever speaks German keeps the habits of Austria`() {
+        assertEquals("de-AT", app.inChosenLanguage().language)
+    }
+
+    @Test
+    @Config(qualifiers = "ar-rXB")
+    fun `the languages for tests stay what they are`() {
+        assertEquals("ar-XB", app.inChosenLanguage().language)
+    }
+
+    private val Context.language: String
+        get() = resources.configuration.locales[0].toLanguageTag()
+
+    @Test
+    fun `every window has only one language`() {
+        val packages = app.packageManager
+        val windows =
+            packages.getPackageInfo(app.packageName, PackageManager.GET_ACTIVITIES).activities!!
+        val own = windows.filter { it.name.startsWith(SelkieActivity::class.java.packageName) }
+
+        assertTrue(own.isNotEmpty())
+        for (window in own) {
+            val type = Class.forName(window.targetActivity ?: window.name)
+            assertTrue(type.name, SelkieActivity::class.java.isAssignableFrom(type))
+        }
     }
 
     @Test

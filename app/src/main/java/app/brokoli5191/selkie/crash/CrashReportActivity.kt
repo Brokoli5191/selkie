@@ -4,8 +4,8 @@ import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.os.Bundle
-import androidx.appcompat.app.AppCompatActivity
 import app.brokoli5191.selkie.MainActivity
+import app.brokoli5191.selkie.SelkieActivity
 import app.brokoli5191.selkie.settings.SettingStore
 import app.brokoli5191.selkie.settings.Settings
 import app.brokoli5191.selkie.ui.crash.CrashReportScreen
@@ -15,7 +15,7 @@ import app.brokoli5191.selkie.ui.theme.setSelkieContent
  * Tells about a crash. It runs in a process of its own and uses nothing of the rest of the app, not
  * even the settings, because any of it could be the reason for the crash.
  */
-class CrashReportActivity : AppCompatActivity() {
+class CrashReportActivity : SelkieActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         val report = intent.getStringExtra(REPORT).orEmpty()

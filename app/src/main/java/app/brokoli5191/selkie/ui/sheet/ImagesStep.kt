@@ -203,7 +203,7 @@ private fun LazyGridScope.parts(answer: Answer.Images, actions: SheetActions) {
                         title = if (sounds.size == 1) stringResource(R.string.audio) else part.name,
                         checked = part in answer.chosen,
                         onCheckedChange = { actions.toggle(part) },
-                        text = part.duration?.let(::lengthText),
+                        text = part.duration?.let { lengthText(it) },
                     )
                 }
             }

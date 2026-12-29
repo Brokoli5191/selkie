@@ -15,7 +15,15 @@ import org.xmlpull.v1.XmlPullParser
 data class Language(val locale: Locale, val translated: Int) {
     val isComplete: Boolean
         get() = translated == 100
+
+    val tag: String
+        get() = locale.toLanguageTag()
 }
+
+/** On the page of Android somebody can choose German as it is in Austria. Selkie has only one. */
+fun List<Language>.closestTo(wanted: Locale): Language? =
+    find { it.tag == wanted.toLanguageTag() }
+        ?: find { LocaleListCompat.matchesLanguageAndScript(it.locale, wanted) }
 
 /** The language of the app. Android keeps it, or AppCompat before Android 13. */
 object Languages {
@@ -52,10 +60,33 @@ object Languages {
 fun Context.inChosenLanguage(): Context {
     // AppCompatDelegate cannot tell without a window either.
     val chosen = LocaleManagerCompat.getApplicationLocales(this)
-    if (chosen.isEmpty) return this
-    val configuration = Configuration(resources.configuration)
-    ConfigurationCompat.setLocales(configuration, chosen)
-    return createConfigurationContext(configuration)
+    return if (chosen.isEmpty) inSpokenLanguage() else speaking(chosen)
+}
+
+/**
+ * Has everything in the language that the texts are in. If Selkie does not speak that of the phone,
+ * its texts are English, but Android would still write the numbers and dates in them, choose the
+ * plurals and turn the page around as in the other one.
+ */
+fun Context.inSpokenLanguage(): Context {
+    val locales = ConfigurationCompat.getLocales(resources.configuration)
+    val phone = locales[0] ?: return this
+    if (phone.country in INVENTED || Languages.all(this).closestTo(phone) != null) return this
+    val english = Locale.Builder().setLanguage("en").setRegion(phone.country).build()
+    // Android does the same for whoever has English in the list as well. The rest of the list
+    // says how to draw the letters in the titles of videos.
+    val others = List(locales.size()) { locales[it]!! }
+    return speaking(LocaleListCompat.create(english, *others.toTypedArray()))
+}
+
+/** The countries of the languages that Android has for tests, see docs/TRANSLATING.md. */
+private val INVENTED = setOf("XA", "XB")
+
+private fun Context.speaking(locales: LocaleListCompat): Context {
+    // Android 7 would also take the usual size of letters from it.
+    val change = Configuration().apply { fontScale = 0f }
+    ConfigurationCompat.setLocales(change, locales)
+    return createConfigurationContext(change)
 }
 
 /** What speakers of a language call it. */

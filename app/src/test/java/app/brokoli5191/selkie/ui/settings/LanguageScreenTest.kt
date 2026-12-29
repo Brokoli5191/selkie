@@ -17,6 +17,7 @@ import androidx.compose.ui.test.performScrollToNode
 import androidx.test.core.app.ApplicationProvider
 import app.brokoli5191.selkie.settings.Language
 import app.brokoli5191.selkie.settings.Languages
+import app.brokoli5191.selkie.settings.closestTo
 import app.brokoli5191.selkie.ui.fakeSettings
 import app.brokoli5191.selkie.ui.theme.SelkieTheme
 import java.util.Locale

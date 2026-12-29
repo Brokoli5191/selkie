@@ -1,6 +1,5 @@
 package app.brokoli5191.selkie.ui.settings
 
-import android.text.format.DateUtils
 import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
 import androidx.compose.animation.AnimatedContent
@@ -31,7 +30,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.heading
@@ -70,6 +68,7 @@ import app.brokoli5191.selkie.ui.component.isNarrow
 import app.brokoli5191.selkie.ui.component.latest
 import app.brokoli5191.selkie.ui.details.MessageDialog
 import app.brokoli5191.selkie.ui.text.advice
+import app.brokoli5191.selkie.ui.text.dateText
 import app.brokoli5191.selkie.ui.theme.CardGap
 import app.brokoli5191.selkie.ui.theme.SelkieShapes
 import app.brokoli5191.selkie.ui.theme.curves
@@ -532,9 +531,7 @@ private fun lastCheckText(time: Long): String =
     if (time == 0L) {
         stringResource(R.string.update_never_checked)
     } else {
-        val flags = DateUtils.FORMAT_SHOW_DATE or DateUtils.FORMAT_SHOW_YEAR
-        val date = DateUtils.formatDateTime(LocalContext.current, time, flags)
-        stringResource(R.string.update_last_check, date)
+        stringResource(R.string.update_last_check, dateText(time))
     }
 
 @get:StringRes

@@ -265,7 +265,7 @@ private fun LineIcon(@DrawableRes icon: Int, style: TextStyle, tint: Color) {
 @Composable
 private fun Progress.numbers(secondsLeft: Int?): String =
     listOfNotNull(
-            secondsRecorded?.let(::lengthText),
+            secondsRecorded?.let { lengthText(it) },
             bytesRecorded?.let { sizeText(it) },
             fraction?.let { percentText(it) },
             bytesPerSecond?.let { stringResource(R.string.speed, sizeText(it)) },

@@ -9,6 +9,7 @@ import app.brokoli5191.selkie.download.MediaStream
 import app.brokoli5191.selkie.download.Task
 import app.brokoli5191.selkie.download.TaskState
 import app.brokoli5191.selkie.media.MediaType
+import app.brokoli5191.selkie.service.toLengthText
 import app.brokoli5191.selkie.service.toPercent
 import app.brokoli5191.selkie.ui.Samples
 import org.junit.Assert.assertEquals
@@ -19,6 +20,7 @@ import org.robolectric.annotation.Config
 
 @RunWith(RobolectricTestRunner::class)
 class TextsTest {
+    private val app = ApplicationProvider.getApplicationContext<Application>()
     private val task = Task("https://www.example.com/1", Task.Job.Media(DownloadPreferences()))
 
     private fun assertStatus(english: String, german: String, task: Task) =
@@ -40,7 +42,7 @@ class TextsTest {
                 36_000 to "10:00:00",
             )
 
-        assertEquals(lengths, lengths.mapValues { (seconds, _) -> lengthText(seconds) })
+        assertEquals(lengths, lengths.mapValues { (seconds, _) -> seconds.toLengthText(app) })
     }
 
     @Test
@@ -65,6 +67,11 @@ class TextsTest {
         assertSays("2 min left", "noch 2 Min.") { timeLeftText(90).orEmpty() }
         assertSays("23 hr, 59 min left", "noch 23 Std., 59 Min.") { timeLeftText(86_340).orEmpty() }
         assertSays("nothing", "nothing") { timeLeftText(86_400) ?: "nothing" }
+    }
+
+    @Test
+    fun `a date is written in the language of the text around it`() {
+        assertSays("December 27, 2026", "27. Dezember 2026") { dateText(1_798_360_860_000) }
     }
 
     @Test
@@ -153,8 +160,6 @@ class TextsTest {
     @Test
     @Config(qualifiers = "de-rAT")
     fun `TalkBack knows what a sheet and a switch are called in German`() {
-        val app = ApplicationProvider.getApplicationContext<Application>()
-
         assertEquals("Schließen", app.getString(LibraryR.string.close_sheet))
         assertEquals("Schalter", app.getString(LibraryR.string.switch_role))
     }

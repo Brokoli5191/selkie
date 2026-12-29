@@ -3,7 +3,6 @@ package app.brokoli5191.selkie.ui.settings
 import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.stringResource
 import app.brokoli5191.selkie.R
 import app.brokoli5191.selkie.download.Resolution
@@ -18,7 +17,6 @@ import app.brokoli5191.selkie.settings.Subtitles
 import app.brokoli5191.selkie.settings.ThemeMode
 import app.brokoli5191.selkie.settings.Updates
 import app.brokoli5191.selkie.settings.hasOwnSorting
-import app.brokoli5191.selkie.settings.ownName
 import app.brokoli5191.selkie.ui.component.ActionRow
 import app.brokoli5191.selkie.ui.component.RowGroupScope
 import app.brokoli5191.selkie.ui.component.Screen
@@ -98,7 +96,7 @@ fun SettingsScreen(settings: Settings, place: String, version: String, navigator
                 stringResource(settings[Appearance.Theme].summary)
             }
             page(Route.Language, R.string.language, R.drawable.ic_translate, Tint.Second) {
-                LocalConfiguration.current.locales[0].ownName
+                spokenLanguage()
             }
         }
         group {

@@ -2,10 +2,14 @@ package app.brokoli5191.selkie.ui.settings
 
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
-import androidx.core.os.LocaleListCompat
 import app.brokoli5191.selkie.R
 import app.brokoli5191.selkie.settings.Language
+import app.brokoli5191.selkie.settings.Languages
+import app.brokoli5191.selkie.settings.closestTo
 import app.brokoli5191.selkie.settings.ownName
 import app.brokoli5191.selkie.ui.component.ActionRow
 import app.brokoli5191.selkie.ui.component.ChoiceRow
@@ -66,9 +70,6 @@ fun LanguageScreen(
     }
 }
 
-private val Language.tag: String
-    get() = locale.toLanguageTag()
-
 @Composable
 private fun RowPlace.LanguageRow(
     language: Language,
@@ -83,7 +84,13 @@ private fun RowPlace.LanguageRow(
     )
 }
 
-/** On the page of Android somebody can choose German as it is in Austria. Selkie has only one. */
-internal fun List<Language>.closestTo(chosen: Locale): Language? =
-    find { it.tag == chosen.toLanguageTag() }
-        ?: find { LocaleListCompat.matchesLanguageAndScript(it.locale, chosen) }
+/** The language of the app by the name that it has on this page, wherever the phone is from. */
+@Composable
+internal fun spokenLanguage(): String {
+    val context = LocalContext.current
+    val locale = LocalConfiguration.current.locales[0]
+    return remember(context, locale) {
+        val language = Languages.all(context).closestTo(locale)
+        (language?.locale ?: locale).ownName
+    }
+}

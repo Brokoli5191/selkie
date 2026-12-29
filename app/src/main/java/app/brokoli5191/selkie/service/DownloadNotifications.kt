@@ -81,7 +81,7 @@ class DownloadNotifications(
         if (running.isNotEmpty()) {
             builder.setProgress(100, (fraction ?: 0f).toPercent(), fraction == null)
             val recorded = running.singleOrNull()?.let { progress[it.id]?.secondsRecorded }
-            (recorded?.toLengthText() ?: fraction?.toPercentText(texts))?.let(
+            (recorded?.toLengthText(texts) ?: fraction?.toPercentText(texts))?.let(
                 builder::setShortCriticalText,
             )
         }
@@ -149,7 +149,7 @@ class DownloadNotifications(
         }
         val numbers =
             listOfNotNull(
-                progress?.secondsRecorded?.toLengthText(),
+                progress?.secondsRecorded?.toLengthText(texts),
                 progress?.bytesRecorded?.toSizeText(texts),
                 progress?.fraction?.toPercentText(texts),
                 progress?.bytesPerSecond?.let {

@@ -5,7 +5,6 @@ import android.content.Intent
 import android.os.Bundle
 import android.widget.Toast
 import androidx.annotation.StringRes
-import androidx.appcompat.app.AppCompatActivity
 import androidx.lifecycle.lifecycleScope
 import app.brokoli5191.selkie.links.isFromRecentApps
 import app.brokoli5191.selkie.links.linksInClipboard
@@ -28,7 +27,7 @@ import org.koin.androidx.viewmodel.ext.android.viewModel
  * Shows only the sheet, on top of whatever app is open. The links are what that app has shared, or
  * what is in the clipboard if somebody has tapped the tile in the quick settings.
  */
-class QuickDownloadActivity : AppCompatActivity() {
+class QuickDownloadActivity : SelkieActivity() {
     private val sheet: SheetViewModel by viewModel()
     private val settings: Settings by inject()
     private val queueObserver: QueueObserver by inject()

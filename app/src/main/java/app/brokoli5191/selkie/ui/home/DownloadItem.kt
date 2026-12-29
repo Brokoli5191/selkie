@@ -412,7 +412,7 @@ private fun RunningStatus(task: Task, isLarge: Boolean, progress: () -> Progress
     val current = remember(task.state) { LastProgress() }.update(progress())
     val fraction = current?.fraction
     val stage = current?.text
-    val recorded = current?.secondsRecorded?.let(::lengthText)
+    val recorded = current?.secondsRecorded?.let { lengthText(it) }
     FlowRow(
         modifier = Modifier.fillMaxWidth().padding(top = 6.dp),
         horizontalArrangement = Arrangement.SpaceBetween,

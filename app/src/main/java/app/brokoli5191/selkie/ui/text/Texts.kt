@@ -1,8 +1,11 @@
 package app.brokoli5191.selkie.ui.text
 
+import android.icu.text.DateIntervalFormat
 import android.icu.text.MeasureFormat
+import android.icu.util.DateInterval
 import android.icu.util.Measure
 import android.icu.util.MeasureUnit
+import android.text.format.DateFormat
 import androidx.annotation.StringRes
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.ReadOnlyComposable
@@ -25,9 +28,9 @@ import app.brokoli5191.selkie.service.headline
 import app.brokoli5191.selkie.service.joined
 import app.brokoli5191.selkie.service.message
 import app.brokoli5191.selkie.service.toLengthText
+import app.brokoli5191.selkie.service.toPercentText
 import app.brokoli5191.selkie.service.toSizeText
 import app.brokoli5191.selkie.service.updateText
-import app.brokoli5191.selkie.service.toPercentText
 import java.util.Locale
 
 /** The language that the app speaks, which can be another one than that of the phone. */
@@ -76,7 +79,30 @@ fun percentText(fraction: Float): String = fraction.toPercentText(LocalContext.c
 fun sizeText(bytes: Long): String = bytes.toSizeText(LocalContext.current)
 
 /** The length of a video as players write it, for example "1:12:40". */
-fun lengthText(seconds: Int): String = seconds.toLengthText()
+@Composable
+@ReadOnlyComposable
+fun lengthText(seconds: Int): String = seconds.toLengthText(LocalContext.current)
+
+/**
+ * A day, for example "December 27, 2026". The language of the app decides about names and order.
+ * Android's DateUtils would take that of the phone.
+ *
+ * @param time in milliseconds since 1970
+ * @param parts what is written, see [DateIntervalFormat]
+ */
+@Composable
+@ReadOnlyComposable
+fun dateText(time: Long, parts: String = "yMMMMd"): String =
+    DateIntervalFormat.getInstance(parts, locale).format(DateInterval(time, time))
+
+/** For example "December 27, 2026, 9:14 PM". */
+@Composable
+@ReadOnlyComposable
+fun momentText(time: Long): String {
+    // The clock at the top of the screen is right above it, and that belongs to the phone.
+    val hours = if (DateFormat.is24HourFormat(LocalContext.current.applicationContext)) "H" else "h"
+    return dateText(time, "yMMMMd${hours}m")
+}
 
 /** For example "2 min" or "1 hr, 20 min". Nobody needs the seconds if there are minutes. */
 @Composable

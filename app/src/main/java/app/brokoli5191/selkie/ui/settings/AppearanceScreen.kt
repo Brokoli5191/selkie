@@ -5,7 +5,6 @@ import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import app.brokoli5191.selkie.R
@@ -15,7 +14,6 @@ import app.brokoli5191.selkie.settings.ColorStyle
 import app.brokoli5191.selkie.settings.ContrastLevel
 import app.brokoli5191.selkie.settings.Settings
 import app.brokoli5191.selkie.settings.ThemeMode
-import app.brokoli5191.selkie.settings.ownName
 import app.brokoli5191.selkie.ui.component.ActionRow
 import app.brokoli5191.selkie.ui.component.ConnectedChoiceRow
 import app.brokoli5191.selkie.ui.component.PickerRow
@@ -121,7 +119,7 @@ fun AppearanceScreen(settings: Settings, onBack: () -> Unit, onLanguage: () -> U
             row(key = "language") {
                 ActionRow(
                     title = stringResource(R.string.language),
-                    text = LocalConfiguration.current.locales[0].ownName,
+                    text = spokenLanguage(),
                     icon = R.drawable.ic_translate,
                     onClick = onLanguage,
                 )

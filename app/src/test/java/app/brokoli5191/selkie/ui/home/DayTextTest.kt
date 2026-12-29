@@ -9,6 +9,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.lifecycle.Lifecycle
+import java.time.LocalDate
+import java.time.ZoneId
 import kotlin.time.Duration.Companion.days
 import org.junit.Rule
 import org.junit.Test
@@ -31,6 +33,20 @@ class DayTextTest {
         compose.activityRule.scenario.moveToState(Lifecycle.State.RESUMED)
 
         compose.onNodeWithText("Yesterday").assertExists()
+    }
+
+    @Test
+    fun `the year is only written if it is another one`() {
+        val now = LocalDate.of(2026, 7, 2).atTime(12, 0).atZone(ZoneId.systemDefault())
+        val days = listOf(LocalDate.of(2026, 6, 25), LocalDate.of(2025, 7, 2))
+        compose.setContent {
+            Column {
+                days.forEach { Text(dayText(it.toEpochDay(), { now.toInstant().toEpochMilli() })) }
+            }
+        }
+
+        compose.onNodeWithText("Thursday, June 25").assertExists()
+        compose.onNodeWithText("Wednesday, July 2, 2025").assertExists()
     }
 
     @Test
