@@ -395,3 +395,16 @@ Technology
 - The queue is read in the background, because the first window had to wait for a long list of unfinished downloads. Whoever needs to know what is in there waits for it: the cleaning at the start, the service, the results in the notifications and Home. A button in a notification that is pressed before that does its work right after it.
 - If a file of Python is missing or damaged, every download fails, and youtubedl-android does not notice it, because it only looks whether its folders are there. So Selkie starts Python once after each unpacking. If it does not start, or if Android says later that it cannot load it, everything is unpacked again and the program gets a second try, at most once until the app is closed. If that does not help, the error says to install Selkie again, because its own files may be damaged as well. What damages them on some phones is not known.
 - youtubedl-android unpacks only once in each process. To make it do so again, Selkie resets the private field in which it remembers that, because there is no other way. `PythonRuntimeTest` fails if a newer version no longer has it. Selkie also deletes what the library has noted about its folders. Otherwise a folder would stay half empty for good if Android ends the app while everything is unpacked again.
+
+## Milestone 15: a search through the whole app
+
+- "Plays everywhere" no longer prefers a file in one piece. Seal did, and on YouTube the only such file is often the one with 360p. H.264 and MP4 still come first, then the resolution.
+- yt-dlp cuts a title to 160 bytes and only then replaces the characters that Android does not allow in a name, each by one with three bytes. So `start_yt_dlp.py` cuts what became longer a second time.
+- In a template for names, a limit without `B` counts characters, and one of them can have four bytes. So such a limit is good up to 40 for the title and up to 10 for the ID.
+- A pasted command loses the link at its end like the `yt-dlp` at its beginning, otherwise that video would come along with every download. A link that follows an option stays, because only yt-dlp knows which options take a value.
+- A backup without a password has the links without the names and passwords in them. When it is added to a phone that still has the history, both sides are compared without them, or everything would be there twice.
+- Restoring goes on when somebody leaves the page, because half a backup is worse than none.
+- Links without encryption are opened with it, and some pages load themselves again without it. So the second time counts as refused, unless somebody has tapped the link.
+- Home shows the latest 40 downloads, also if more were finished since the start of the app. The rest is on the page for all of them.
+- Whether there is a new version of Selkie is also asked over mobile data, because the answer is small. The download of it is up to the one who taps on it.
+- The vivid style of the color library counted the hue of the seed twice for its second and third color. `:color` differs from the original there.

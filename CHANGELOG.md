@@ -80,6 +80,9 @@ All notable changes to Selkie are documented here. The format is based on
   three more times.
 - Names of files are a little shorter, because yt-dlp adds something to them while it works.
 - A crash report no longer contains links or names of files.
+- A name and a password in a link stay out of the clipboard and of a backup without a password.
+- A command can be pasted as it stands in a guide, with `yt-dlp` in front, a `\` at the end of a line
+  and a link at the end.
 - Android's own backup no longer takes cookies and the data of the web view along.
 - The app is built for Android 17 (API 37) with Material 3 1.5.0. It still runs on Android 7.
 
@@ -87,6 +90,8 @@ All notable changes to Selkie are documented here. The format is based on
 
 - The phone stays awake while something is downloaded with the screen off.
 - "Best quality" takes the largest version of a video, even if a smaller one has the newer codec.
+- “Plays everywhere” no longer saves a video from YouTube in 360p only because the website has nothing
+  larger in a single file.
 - Restarting the app no longer loses the errors of failed downloads.
 - Videos and clips are no longer cut off where the connection has broken.
 - Clips of videos on X and of songs on SoundCloud no longer fail.
@@ -148,8 +153,9 @@ All notable changes to Selkie are documented here. The format is based on
   of Huawei.
 - Music players show the songs of a playlist as one album, and a single song no longer gets its
   title as the album.
-- Commands that leave the names of files to yt-dlp no longer fail with "File name too long". A template
-  of your own for names has to limit the ID as well.
+- Commands that leave the names of files to yt-dlp no longer fail with "File name too long", and neither
+  do videos with many question marks or quotation marks in their title. A template of your own for
+  names has to limit the ID as well.
 - The speed limit says that it does not apply to parts of videos and live streams.
 - A command that the download archive blocks can be downloaded anyway.
 - Commands with `--exec` work, and so do options that write a file with a relative name.
