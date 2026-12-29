@@ -2,6 +2,7 @@ package app.brokoli5191.selkie.gallery
 
 import app.brokoli5191.selkie.media.MediaType
 import app.brokoli5191.selkie.net.toHttpsUrl
+import kotlin.math.roundToInt
 import kotlinx.serialization.SerializationException
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
@@ -66,7 +67,7 @@ class PostReader(private val link: String) {
             parts =
                 files.map { file ->
                     val position = positions.merge(file.type, 1, Int::plus) ?: 1
-                    file.toPart(position, siblings.getValue(file.type))
+                    file.toPart(website, position, siblings.getValue(file.type))
                 },
             isCut = counters.values.any { it >= GalleryDlArguments.MAX_PARTS },
         )
@@ -116,7 +117,7 @@ class PostReader(private val link: String) {
         }
     }
 
-    private fun File.toPart(position: Int, siblings: Int): PostPart {
+    private fun File.toPart(website: String, position: Int, siblings: Int): PostPart {
         val url = data.text(ADDRESS).orEmpty()
         val preview =
             when (type) {
@@ -125,6 +126,8 @@ class PostReader(private val link: String) {
                     listOf("thumbnail", "preview", "thumbnail_url").firstNotNullOfOrNull(data::text)
                 MediaType.Audio -> null
             }
+        // All others count in seconds.
+        val second = if (website == "Pinterest") 1000 else 1
         return PostPart(
             type = type,
             page = page,
@@ -134,8 +137,11 @@ class PostReader(private val link: String) {
             previewUrl = preview?.takeIf(String::isWebAddress).toHttpsUrl(),
             width = data.number("width")?.toInt(),
             height = data.number("height")?.toInt(),
-            // Pinterest counts in milliseconds, but not always.
-            duration = data.number("duration")?.toInt()?.takeIf { it < SECONDS_PER_DAY },
+            duration =
+                data
+                    .number("duration")
+                    ?.let { (it / second).roundToInt() }
+                    ?.takeIf { it in 1 until SECONDS_PER_DAY },
             size = (data.number("size") ?: data.number("filesize"))?.toLong(),
         )
     }

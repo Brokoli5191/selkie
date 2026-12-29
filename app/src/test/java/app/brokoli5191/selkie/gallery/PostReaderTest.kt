@@ -175,6 +175,32 @@ class PostReaderTest {
         assertEquals(MediaType.Video, post.parts[1].type)
     }
 
+    // yt-dlp divides it by 1000 as well.
+    @Test
+    fun `only Pinterest counts in milliseconds`() {
+        fun duration(website: String, duration: String) =
+            post(
+                    """
+                    [
+                      [2, {"category": "$website", "id": "851", "title": "A story"}],
+                      [3, "https://example.invalid/a.mp4",
+                          {"extension": "mp4", "duration": $duration}]
+                    ]
+                    """,
+                )
+                .parts
+                .single()
+                .duration
+
+        assertEquals(43, duration("pinterest", "42883"))
+        assertEquals(3600, duration("pinterest", "3600000"))
+        assertNull(duration("pinterest", "42"))
+        assertEquals(42883, duration("twitter", "42883"))
+        assertEquals(43, duration("twitter", "42.883"))
+        assertNull(duration("twitter", "0"))
+        assertNull(duration("twitter", "null"))
+    }
+
     @Test
     fun `an album has the name of the album and not of its first picture`() {
         val post =
