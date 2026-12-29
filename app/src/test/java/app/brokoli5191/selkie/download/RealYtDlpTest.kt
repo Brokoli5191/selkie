@@ -1017,6 +1017,29 @@ class RealYtDlpTest {
         assertEquals(first, runTask(url("feed.xml"), template, target, again = true))
     }
 
+    // A link behind them at the end of a command is not theirs.
+    @Test
+    fun `knows options that take no value`() {
+        val script =
+            """
+            import sys
+            sys.path.insert(0, sys.argv[1])
+            from yt_dlp.options import create_parser
+            parser = create_parser()
+            for group in [parser, *parser.option_groups]:
+                for option in group.option_list:
+                    if option.takes_value():
+                        print(*option._short_opts, *option._long_opts, sep='\n')
+            """
+                .trimIndent()
+
+        val withValue =
+            start(listOf("python3", "-c", script, System.getProperty("ytDlp")!!)).lines()
+
+        assertTrue("--referer" in withValue)
+        assertEquals(emptyList<String>(), withValue.filter(CommandText.WithoutValue::matches))
+    }
+
     // The Python in the app looks for a shell that only Termux has.
     @Test
     fun `--exec runs its command with the shell of Android`() {

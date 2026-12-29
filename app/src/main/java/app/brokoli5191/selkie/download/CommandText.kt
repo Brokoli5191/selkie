@@ -56,15 +56,12 @@ internal class CommandText(private val text: String) {
         continuations.binarySearch(index) < 0
     }
 
-    /**
-     * Without the links at the end that are certainly no value of an option. After an option, only
-     * the list of all of them could tell, so such a link stays.
-     */
+    /** Without the links at the end that are certainly no value of an option. */
     fun withoutLinksAtTheEnd(): String {
         if (openQuote != null) return text
         var result = text
         for (index in words.indices.reversed()) {
-            if (!isLinkOfItsOwn(index)) break
+            if (!isLinkOfItsOwn(index) && wordAt(index) != ONLY_LINKS) break
             val word = words[index]
             var end = word.last + 1
             // What follows a `#` in a link is a comment for yt-dlp.
@@ -80,22 +77,36 @@ internal class CommandText(private val text: String) {
         if (!Link.containsMatchIn(wordAt(index))) return false
         if ((2..3).any { wordAt(index - it) in WithSeveralValues }) return false
         val before = wordAt(index - 1)
-        val isOption = before.startsWith('-') && !(before.startsWith("--") && '=' in before)
+        val canHaveValue = before.startsWith('-') && !WithoutValue.matches(before)
         // A header that somebody has forgotten to put into quotes, as in `Referer: https://…`
-        return !isOption && !before.endsWith(':')
+        return !canHaveValue && !before.endsWith(':')
     }
 
     /** As yt-dlp gets it, more or less. Empty if there is none. */
     private fun wordAt(index: Int): String =
         words.getOrNull(index)?.let { text.substring(it).filterNot(QUOTING::contains) }.orEmpty()
 
-    private companion object {
-        const val BETWEEN_WORDS = " \t\r\n#"
-        const val QUOTING = "\"'\\"
-        val Link = Regex("""^https?://""", RegexOption.IGNORE_CASE)
+    companion object {
+        private const val BETWEEN_WORDS = " \t\r\n#"
+        private const val QUOTING = "\"'\\"
+        private val Link = Regex("""^https?://""", RegexOption.IGNORE_CASE)
+
+        /**
+         * Whatever follows it is a link. At the end of a command, that would be Selkie's options.
+         */
+        private const val ONLY_LINKS = "--"
+
+        /**
+         * Options of yt-dlp that take no value or have theirs already. A few rare ones are missing.
+         */
+        val WithoutValue =
+            Regex(
+                "--|--.*=.*|-[46FUceghijknqsvwxCJ]+|--(extract-audio|add-metadata|continue)|" +
+                    "--(no|yes|embed|write|keep|list|force|ignore|split|restrict|live)-.*",
+            )
 
         /** The options of yt-dlp that take more than one value. */
-        val WithSeveralValues = setOf("--replace-in-metadata", "--print-to-file", "--alias")
+        private val WithSeveralValues = setOf("--replace-in-metadata", "--print-to-file", "--alias")
     }
 }
 

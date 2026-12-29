@@ -62,6 +62,9 @@ class CommandTextTest {
                 "-f best $link # any video" to "-f best  # any video",
                 "--referer $link $link" to "--referer $link",
                 "-f best $link $link" to "-f best",
+                "-x $link" to "-x",
+                "-ci --embed-thumbnail $link" to "-ci --embed-thumbnail",
+                "-f best -- $link" to "-f best",
             )
 
         for ((command, tidied) in commands) assertEquals(command, tidied, command.tidied())
@@ -74,7 +77,8 @@ class CommandTextTest {
                 "--referer $link",
                 "--proxy \"$link\"",
                 "\"--referer\" $link",
-                "-x $link",
+                "-xo $link",
+                "--add-headers $link",
                 "--add-headers Referer:$link",
                 "--add-headers Referer: $link",
                 "--replace-in-metadata title site $link",
