@@ -401,8 +401,9 @@ Technology
 - "Plays everywhere" no longer prefers a file in one piece. Seal did, and on YouTube the only such file is often the one with 360p. H.264 and MP4 still come first, then the resolution.
 - yt-dlp cuts a title to 160 bytes and only then replaces the characters that Android does not allow in a name, each by one with three bytes. So `start_yt_dlp.py` cuts what became longer a second time.
 - In a template for names, a limit without `B` counts characters, and one of them can have four bytes. So such a limit is good up to 40 for the title and up to 10 for the ID.
-- A pasted command loses the link at its end like the `yt-dlp` at its beginning, otherwise that video would come along with every download. A link that follows an option stays, because only yt-dlp knows which options take a value.
+- A pasted command loses the link at its end like the `yt-dlp` at its beginning, otherwise that video would come along with every download. A link that follows an option stays, unless Selkie knows that this option takes no value. `RealYtDlpTest` asks yt-dlp whether that is still true.
 - A backup without a password has the links without the names and passwords in them. When it is added to a phone that still has the history, both sides are compared without them, or everything would be there twice.
+- On a full phone, the file with the logins stays as it was. Only if it still holds one that somebody has signed out of, it goes away as a whole, because no login is better than one that should be gone.
 - Restoring goes on when somebody leaves the page, because half a backup is worse than none.
 - Links without encryption are opened with it, and some pages load themselves again without it. So the second time counts as refused, unless somebody has tapped the link.
 - Home shows the latest 40 downloads, also if more were finished since the start of the app. The rest is on the page for all of them.
