@@ -6,6 +6,7 @@ import app.brokoli5191.selkie.cookies.hostOf
 import app.brokoli5191.selkie.cookies.websiteOf
 import app.brokoli5191.selkie.database.objects.CommandTemplate
 import app.brokoli5191.selkie.database.objects.OptionShortcut
+import app.brokoli5191.selkie.download.tidied
 import app.brokoli5191.selkie.download.withoutSecrets
 import app.brokoli5191.selkie.history.HistoryEntry
 import app.brokoli5191.selkie.links.findLinks
@@ -145,16 +146,22 @@ data class SavedCommands(
 
     /**
      * The templates that are not among the [existing] ones, each of them once and without an ID.
+     * Those of Seal can be something that only works in a shell, so they become what Selkie would
+     * have saved.
      */
     fun newTemplates(existing: List<CommandTemplate>): List<CommandTemplate> {
-        val known = existing.mapTo(mutableSetOf()) { it.name to it.template }
-        return templates.filter { known.add(it.name to it.template) }.map { it.copy(id = 0) }
+        val known = existing.mapTo(mutableSetOf()) { it.name to it.template.tidied() }
+        return templates
+            .map { it.copy(id = 0, template = it.template.tidied()) }
+            .filter { it.template.isNotEmpty() && known.add(it.name to it.template) }
     }
 
     /** The same for shortcuts. */
     fun newShortcuts(existing: List<OptionShortcut>): List<OptionShortcut> {
-        val known = existing.mapTo(mutableSetOf(), OptionShortcut::option)
-        return shortcuts.filter { known.add(it.option) }.map { it.copy(id = 0) }
+        val known = existing.mapTo(mutableSetOf()) { it.option.trim() }
+        return shortcuts
+            .map { it.copy(id = 0, option = it.option.trim()) }
+            .filter { known.add(it.option) }
     }
 }
 

@@ -110,7 +110,10 @@ fun BackupScreen(
     val focus = remember { FocusRequester() }
     val scope = rememberCoroutineScope()
     val motion = LocalMotion.current
+    val canSave = !state.isSaving && chosen.isNotEmpty()
     fun save() {
+        // The keyboard has a button for that as well.
+        if (!canSave) return
         if (isLocked && password.problem != null) {
             showsProblem = true
             scope.launch {
@@ -137,7 +140,7 @@ fun BackupScreen(
                                 else R.string.backup_save,
                             ),
                         icon = R.drawable.ic_archive,
-                        isEnabled = !state.isSaving && chosen.isNotEmpty(),
+                        isEnabled = canSave,
                         onClick = ::save,
                     ),
                 isMain = true,

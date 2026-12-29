@@ -184,6 +184,24 @@ class SealBackupTest {
         )
     }
 
+    // Selkie would never store them like this, so nobody could change it back to what works.
+    @Test
+    fun `makes something that only works in a shell work here`() {
+        val text =
+            """
+            {"templates": [{"id": 1, "name": "WAV", "template": "yt-dlp -x \\\n--audio-format wav "},
+                           {"id": 2, "name": "Nothing", "template": "yt-dlp"}],
+             "shortcuts": [{"id": 1, "option": " --no-mtime "}, {"id": 2, "option": "--no-mtime"}]}
+            """
+
+        val commands = SealBackup.read(text)!!.commands!!
+
+        val wav = CommandTemplate(0, "WAV", "-x \n--audio-format wav")
+        assertEquals(listOf(wav), commands.newTemplates(emptyList()))
+        assertEquals(emptyList<CommandTemplate>(), commands.newTemplates(listOf(wav)))
+        assertEquals(listOf(OptionShortcut(0, "--no-mtime")), commands.newShortcuts(emptyList()))
+    }
+
     @Test
     fun `leaves out entries that say nothing`() {
         val text =

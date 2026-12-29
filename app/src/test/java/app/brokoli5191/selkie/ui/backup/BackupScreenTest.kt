@@ -15,6 +15,7 @@ import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performImeAction
 import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performTextInput
 import app.brokoli5191.selkie.backup.BackupSummary
@@ -177,6 +178,20 @@ class BackupScreenTest {
 
         row("Settings and folders").assertIsOn()
         compose.onNodeWithText(warning).assertDoesNotExist()
+    }
+
+    // The button on the keyboard does the same as the one below.
+    @Test
+    fun `without anything to save the keyboard does not save either`() {
+        show(BackupState(BackupSummary(archived = 1200)))
+        for (part in listOf("Settings and folders", "Download history")) row(part).performClick()
+        row("Protect with a password").performClick()
+        field("Password").performTextInput("correct horse")
+        field("Repeat the password").performTextInput("correct horse")
+
+        field("Repeat the password").performImeAction()
+
+        assertEquals(emptyList<String>(), calls)
     }
 
     @Test

@@ -5,6 +5,7 @@ import androidx.lifecycle.viewModelScope
 import app.brokoli5191.selkie.database.CommandDao
 import app.brokoli5191.selkie.database.objects.CommandTemplate
 import app.brokoli5191.selkie.database.objects.OptionShortcut
+import app.brokoli5191.selkie.download.tidied
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
