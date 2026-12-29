@@ -60,11 +60,10 @@
 </table>
 
 > [!NOTE]
-> Bisher gibt es nur eine Vorschau. Die automatischen Tests laufen durch, im Emulator hat die App
-> funktioniert, und auf einem Handy ist sie täglich in Verwendung. Die ganze
-> [Checkliste für ein echtes Handy](docs/DEVICE_TEST.md) (auf Englisch) hat aber noch niemand
-> abgearbeitet. Die Vorschau heißt „Selkie Preview“. Das fertige Selkie lässt sich später daneben
-> installieren.
+> Bisher gibt es nur eine Vorschau. Die automatischen Tests laufen durch, und im Emulator hat die App
+> funktioniert. Die ganze [Checkliste für ein echtes Handy](docs/DEVICE_TEST.md) (auf Englisch) hat aber
+> noch niemand abgearbeitet. Die Vorschau heißt „Selkie Preview“. Das fertige Selkie lässt sich später
+> daneben installieren.
 
 ## Was Selkie kann
 

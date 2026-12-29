@@ -35,7 +35,7 @@ if [[ ${2:-} == preview ]]; then
 This is a preview for testing, and [this list](https://github.com/Brokoli5191/selkie/blob/main/docs/DEVICE_TEST.md)
 says what to try. It is an app of its own, so it can be on a phone together with Selkie. Each preview
 has another key, and Android does not install one over the other. Uninstall the old one first. A backup
-takes your settings and history along.
+takes your settings and the list of your downloads along.
 
 TEXT
 fi
