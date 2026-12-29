@@ -33,6 +33,8 @@ class FileTaskStoreTest {
     @Test
     fun `brings back every kind of task`() {
         val command = Task.Job.Command(CommandTemplate(1, "Audio", "-x"))
+        val rest =
+            WebsiteBreak("example.org", until = 180_000, number = 3, network = 7, isOver = true)
         val picked = PlaylistItem("Süße Lieder 🎵", index = 3, isPicked = true)
         val tasks =
             listOf(
@@ -58,6 +60,8 @@ class FileTaskStoreTest {
                 task(10, TaskState.Completed(listOf("/b.mp4"))),
                 task(11, TaskState.WaitingForSpace(2_000, missing = 500, isOnCard = true)),
                 task(12).copy(ignoresSpace = true),
+                task(13).copy(websiteBreak = rest, isTrying = true, refusals = 2),
+                task(14, TaskState.Failed(REFUSAL.error)),
             )
 
         store.save(tasks)
@@ -100,12 +104,30 @@ class FileTaskStoreTest {
         assertEquals(listOf(task(1)), store.load())
     }
 
+    // Nobody knew anything about breaks for websites then.
     @Test
     fun `reads what an older version has written`() {
-        store.save(listOf(task(1)))
+        val types = "app.brokoli5191.selkie.download"
+        file.writeText(
+            """
+            [{
+              "url": "https://example.org/1",
+              "job": {"type": "$types.Task.Job.Media", "preferences": {}},
+              "state": {
+                "type": "$types.TaskState.Failed",
+                "error": {"category": "Network", "message": "HTTP Error 429", "step": "Download"}
+              },
+              "id": "1",
+              "createdAt": 1,
+              "pauses": 3
+            }]
+            """
+                .trimIndent(),
+        )
 
-        assertFalse("It is not in there", "ignoresSpace" in file.readText())
-        assertEquals(listOf(task(1)), store.load())
+        val error = TaskError(ErrorCategory.Network, "HTTP Error 429", TaskError.Step.Download)
+        assertEquals(listOf(task(1, TaskState.Failed(error)).copy(pauses = 3)), store.load())
+        assertFalse(error.asksForBreak)
     }
 
     // The value may come from a newer version, or a later one may have renamed it.

@@ -171,6 +171,22 @@ class SharedSpaceTest {
     }
 
     @Test
+    fun `whoever waits for a website leaves the room to the others`() {
+        val rest = WebsiteBreak("example.org", until = 1_000)
+        val tasks =
+            listOf(
+                film(1, WaitingForSpace(5_000 * MB)),
+                film(2).copy(websiteBreak = rest),
+                film(3),
+            )
+
+        assertEquals(
+            listOf(WaitingForSpace(5_000 * MB, missing = 3_000 * MB), Queued, Queued),
+            tasks.statesIn(space(2_000 * MB)),
+        )
+    }
+
+    @Test
     fun `somebody who wants to try it anyway may do that`() {
         val brave = film(2).copy(ignoresSpace = true)
         val stream = film(3, size = null).copy(recording = Task.Recording.Stopped)

@@ -11,6 +11,10 @@ data class Progress(
     val secondsRecorded: Int? = null,
     val bytesRecorded: Long? = null,
 ) {
+    /** Whether something has arrived. */
+    val hasBegun: Boolean
+        get() = stage == Stage.Processing || (fraction ?: 0f) > 0f || (bytesPerSecond ?: 0) > 0
+
     /** Whether nothing is left but to put together what has been downloaded. */
     val isFinishing: Boolean
         get() = stage == Stage.Processing && (fraction == null || fraction >= 1f)

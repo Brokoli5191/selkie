@@ -65,7 +65,7 @@ object UrlNormalizer {
     private val PAGE_IN_FRAGMENT = Regex("""^(?:[/!]|(?!t=)\w+=)""")
 
     /** Other names of the same website. */
-    private val SAME_HOSTS =
+    internal val SAME_HOSTS =
         X_MIRRORS.associateWith { "x.com" } +
             mapOf(
                 "twitter.com" to "x.com",

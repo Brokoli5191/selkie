@@ -77,7 +77,8 @@ internal fun List<Task>.sharing(space: Space): List<Task> {
     val states = filter {
         it.state is TaskState.WaitingForSpace || it.state == TaskState.Queued
     }
-        .filterNot { it.state == TaskState.Queued && it.beginsAnyway }
+    // Whoever waits for a website as well gets a share when that is over.
+    .filterNot { it.state == TaskState.Queued && (it.beginsAnyway || it.isHeldBack) }
         .sortedBy(Task::queuedAt)
         .associate { it.id to (room.giveTo(it) ?: TaskState.Queued) }
     return map { task -> states[task.id]?.let { task.copy(state = it) } ?: task }

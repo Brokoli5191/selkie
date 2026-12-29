@@ -40,6 +40,12 @@ data class Task(
     val pauses: Int = 0,
     /** Somebody wants to try it although there seems to be no room for it. */
     val ignoresSpace: Boolean = false,
+    /** The website has asked for fewer requests. The same for all tasks that need it. */
+    val websiteBreak: WebsiteBreak? = null,
+    /** It goes first and finds out whether the break is over. */
+    val isTrying: Boolean = false,
+    /** How often it went first and was turned away again. */
+    val refusals: Int = 0,
     val finishedAt: Long? = null,
 ) {
     /** Null for a command, which says everything itself. */
@@ -107,6 +113,10 @@ data class Task(
     /** Whether there is something of a live stream that has not been saved yet. */
     val hasUnsavedRecording: Boolean
         get() = recording != null && state !is TaskState.Completed
+
+    /** It could begin, but its website needs a break. */
+    val isHeldBack: Boolean
+        get() = state == TaskState.Queued && !isTrying && websiteBreak?.isOver == false
 
     fun allowing(consent: Consent): Task =
         when (consent) {
@@ -212,7 +222,10 @@ sealed interface TaskState {
         val isOnCard: Boolean = false,
     ) : TaskState
 
-    /** @param isInterrupted nobody canceled it, the app was closed */
+    /**
+     * @param isInterrupted nobody canceled it. The app was closed, or nothing has come from the
+     *   website for hours.
+     */
     @Serializable
     data class Canceled(val fraction: Float? = null, val isInterrupted: Boolean = false) : TaskState
 

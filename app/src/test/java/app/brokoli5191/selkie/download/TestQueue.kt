@@ -32,6 +32,17 @@ fun failure(category: ErrorCategory, tool: Tool = Tool.YtDlp) =
         TaskError.of(category, "It did not work", TaskError.Step.Download, tool),
     )
 
+/** The website gets too many requests and has said so. */
+val REFUSAL =
+    TaskRunner.Result.Failed(
+        TaskError.of(
+            ErrorCategory.Network,
+            "HTTP Error 429: Too Many Requests",
+            TaskError.Step.Download,
+            asksForBreak = true,
+        ),
+    )
+
 /** A higher [number] is a younger task. */
 fun task(number: Int, state: TaskState = TaskState.Queued) =
     Task(
@@ -144,6 +155,16 @@ class TestQueue(
     val mobileDataAllowed = MutableStateFlow(false)
     val isHeld = MutableStateFlow(false)
     val isSettingUp = MutableStateFlow(false)
+
+    /** What the clock of the phone shows. Somebody can change it. */
+    var now: Long
+        get() = clock + test.currentTime
+        set(value) {
+            clock = value - test.currentTime
+        }
+
+    private var clock = 1_000_000L
+
     val downloader =
         Downloader(
             scope = test.backgroundScope,
@@ -156,7 +177,7 @@ class TestQueue(
             isSettingUp = isSettingUp,
             spaceMeter = spaceMeter,
             dispatcher = StandardTestDispatcher(test.testScheduler),
-            now = { 1_000_000 + test.currentTime },
+            now = ::now,
         )
 
     init {

@@ -28,6 +28,7 @@ import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeout
 import kotlinx.coroutines.yield
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -49,14 +50,14 @@ class DownloaderStressTest {
             runner.timeToStop = random.nextInt(0, 1500).milliseconds
             val id = random.nextInt(0, step + 1)
             val run = runner.active.randomOrNull(random)
-            val action = random.nextInt(17)
+            val action = random.nextInt(19)
             actions += "$action($id, ${run?.task?.id})"
             when (action) {
-                0 -> queue.downloader.enqueue(task(step))
+                0 -> queue.downloader.enqueue(someTask(step))
                 1 -> {
                     val stream = MediaStream(size = random.nextLong(2_000_000_000))
                     val info = MediaInfo(streams = listOf(stream))
-                    queue.downloader.enqueue(task(step).copy(info = info))
+                    queue.downloader.enqueue(someTask(step).copy(info = info))
                 }
                 2 -> queue.downloader.cancel("$id")
                 3 -> queue.downloader.restart("$id")
@@ -78,6 +79,8 @@ class DownloaderStressTest {
                     queue.spaceMeter.timeToMeasure = random.nextInt(0, 1500).milliseconds
                 }
                 16 -> queue.downloader.tryNow("$id")
+                17,
+                18 -> run?.result?.complete(REFUSAL)
             }
             // Sometimes the next thing happens before the queue has noticed this one.
             if (random.nextBoolean()) advanceTimeBy(random.nextInt(0, 2000).milliseconds)
@@ -90,8 +93,9 @@ class DownloaderStressTest {
         queue.networks.value = WIFI
         queue.isHeld.value = false
         queue.spaceMeter.free = FreeSpace.Unknown
-        // Until then, everybody has had the next chance after a problem with the network.
-        advanceTimeBy(16.minutes)
+        // Until then, everybody has had the next chance after a problem with the network, and all
+        // websites have had their break.
+        advanceTimeBy(20.minutes)
         while (runner.active.isNotEmpty()) {
             runner.active.toList().forEach { it.result.complete(DONE) }
             advanceTimeBy(2.seconds)
@@ -101,6 +105,12 @@ class DownloaderStressTest {
         assertEquals("seed $seed: $actions", emptyList<Task>(), left)
         assertTrue(queue.downloader.progress.value.isEmpty())
     }
+
+    /** From one of two websites. */
+    private fun someTask(number: Int) =
+        task(number).run {
+            if (number % 3 == 0) copy(url = "https://example.com/$number") else this
+        }
 
     private fun TestQueue.check(message: String) {
         val active = runner.activeIds
@@ -120,12 +130,30 @@ class DownloaderStressTest {
             "$message: $running run but only $active do",
             (active + undecided).containsAll(running),
         )
+        checkBreaks(message)
         val cleaned = runner.events.filter { it.startsWith("clean up") }
         cleaned.forEach { event ->
             val id = event.substringAfterLast(' ')
             val last = runner.events.indexOfLast { it == "stop $id" || it == "run $id" }
             assertTrue("$message: $event", runner.events.indexOf(event) > last)
         }
+    }
+
+    private fun TestQueue.checkBreaks(message: String) {
+        val tasks = downloader.tasks.value
+        for ((website, breaks) in
+            tasks.mapNotNull(Task::websiteBreak).groupBy(WebsiteBreak::website)) {
+            assertEquals("$message: $website", 1, breaks.distinct().size)
+        }
+        // If a break is over, somebody has to find that out.
+        val isWaitingForNobody =
+            tasks
+                .filter { it.isHeldBack && now >= it.websiteBreak!!.until }
+                .any { held ->
+                    tasks.none { it.isTrying && it.websiteBreak == held.websiteBreak }
+                }
+        assertFalse("$message: nobody tries", isWaitingForNobody)
+        assertTrue(message, tasks.none { it.isTrying && it.websiteBreak?.isOver != false })
     }
 
     /** The app uses several threads, unlike all other tests. */

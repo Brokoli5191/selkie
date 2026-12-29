@@ -97,6 +97,7 @@ class Downloader(
         scope.launch(queue) { schedule() }
         scope.launch(queue) { watchSetup() }
         scope.launch(queue) { watchSpace() }
+        scope.launch(queue) { watchBreaks() }
         // Not in the queue, which shall not wait until a file is read or written.
         scope.launch(dispatcher) { save(read()) }
     }
@@ -156,16 +157,20 @@ class Downloader(
         }
 
     /**
-     * Ends the pause of a task that got no answer, or lets one begin although there seems to be no
-     * room for it. It keeps its place in the queue.
+     * Does not let a task wait any longer for its website, or lets one begin although there seems
+     * to be no room for it. It keeps its place in the queue.
      */
     fun tryNow(id: String) =
         change(id) {
+            val goesFirst = it.websiteBreak != null
             when {
-                it.state.isPausing -> it.copy(state = TaskState.Queued, pauses = 0)
-                it.state is TaskState.WaitingForSpace ->
-                    it.copy(state = TaskState.Queued, ignoresSpace = true)
+                it.state.isPausing ->
+                    it.copy(state = TaskState.Queued, pauses = 0, isTrying = goesFirst)
 
+                it.state is TaskState.WaitingForSpace ->
+                    it.copy(state = TaskState.Queued, ignoresSpace = true, isTrying = goesFirst)
+
+                it.isHeldBack -> it.copy(isTrying = true)
                 else -> it
             }
         }
@@ -175,13 +180,14 @@ class Downloader(
 
     private fun Task.startedAgain(): Task {
         (state as? TaskState.Failed)?.let { allowUnpackingFor(it.error) }
-        return copy(
-            state = TaskState.Queued,
-            queuedAt = now(),
-            wasRepaired = false,
-            pauses = 0,
-            ignoresSpace = false,
-        )
+        return withNewChances()
+            .copy(
+                state = TaskState.Queued,
+                queuedAt = now(),
+                wasRepaired = false,
+                pauses = 0,
+                ignoresSpace = false,
+            )
     }
 
     /** Otherwise, whoever tries again would only get the same error once more. */
@@ -299,6 +305,20 @@ class Downloader(
         lookForSpace()
     }
 
+    /** Lets a download go first as soon as a break is over. */
+    private suspend fun watchBreaks() =
+        tasks
+            .map { it.nextEndOfBreak(now()) }
+            .distinctUntilChanged()
+            .collectLatest { end ->
+                while (end != null && now() < end) {
+                    // Somebody can change the clock in the meantime.
+                    delay((end - now()).milliseconds.coerceAtMost(1.minutes))
+                    val network = network.value ?: continue
+                    mutableTasks.update { it.withBreaks(now(), network) }
+                }
+            }
+
     private suspend fun schedule() {
         val changes =
             combine(tasks, endedJobs, space) { tasks, ended, space -> Triple(tasks, ended, space) }
@@ -335,6 +355,7 @@ class Downloader(
                 .let { adapted -> space.value?.let { adapted.sharing(it) } ?: adapted }
                 // Whoever has room again may still have to wait for a network.
                 .map { it.adaptedTo(situation).waitingFor(isBusy) }
+                .withBreaks(now(), situation.network)
         }
 
         val tasks = mutableTasks.value
@@ -353,8 +374,8 @@ class Downloader(
         // none, and for a new yt-dlp that can take hours if a recording is running.
         val free = MAX_RUNNING - jobs.keys.count { it !in waiting }
         tasks
-            .filter { it.state == TaskState.Queued && it.id !in jobs }
-            .sortedBy(Task::queuedAt)
+            .filter { it.state == TaskState.Queued && !it.isHeldBack && it.id !in jobs }
+            .sortedWith(turns)
             .take(free.coerceAtLeast(0))
             .forEach(::start)
     }
@@ -424,6 +445,7 @@ class Downloader(
                 return@launchFor
             }
             space.value = null
+            if (giveBreak(task.id, result)) return@launchFor
             val isInterrupted = result.isNetworkProblem && hasLostNetwork(networkAtStart)
             // If the connection is gone, the task has to wait for it from now on.
             if (isInterrupted) network.value = latestNetwork
@@ -501,6 +523,20 @@ class Downloader(
                 else -> it.startedAgain().copy(wasRepaired = problem == null)
             }
         }
+    }
+
+    /**
+     * Gives a website the break that it has asked for. Everything that needs it waits.
+     *
+     * @return false if it has not asked for one, or if the task has to wait on its own
+     */
+    private fun giveBreak(id: String, result: TaskRunner.Result): Boolean {
+        val error = (result as? TaskRunner.Result.Failed)?.error?.takeIf { it.asksForBreak }
+        val task = tasks.value.firstOrNull { it.id == id }
+        if (error == null || task == null) return false
+        val website = task.websiteToSpare ?: return false
+        update { it.afterRefusal(id, website, error, now(), network.value?.id ?: 0) }
+        return true
     }
 
     /**
@@ -605,7 +641,14 @@ class Downloader(
                 }
             }
 
-        override fun progress(progress: Progress) = mutableProgress.update { it + (id to progress) }
+        @Volatile private var hasBegun = false
+
+        override fun progress(progress: Progress) {
+            mutableProgress.update { it + (id to progress) }
+            if (hasBegun || !progress.hasBegun) return
+            hasBegun = true
+            update { it.afterGettingThrough(id) }
+        }
 
         override suspend fun awaitStop() {
             tasks.first { all ->
@@ -649,13 +692,14 @@ class Downloader(
     /**
      * What was running or about to run does not start by itself: it may be the reason why the app
      * is not there any more, or the user has closed it on purpose. A task that waits for a network
-     * or for space is different, it was told to wait.
+     * or for space or for a website is different, it was told to wait.
      */
     private fun Task.afterRestart(): Task {
         val state = state
+        val isToldToWait = websiteBreak?.isOver == false
         return when {
             state is TaskState.Updating -> copy(state = TaskState.Failed(state.error))
-            state.isRunning || state == TaskState.Queued ->
+            state.isRunning || state == TaskState.Queued && !isToldToWait ->
                 copy(state = TaskState.Canceled(isInterrupted = true))
 
             // Somebody may have installed Selkie again since then, as the error says.
@@ -665,7 +709,8 @@ class Downloader(
                 copy(state = TaskState.Failed(error))
             }
 
-            else -> this
+            // Who goes first is decided anew.
+            else -> copy(isTrying = false)
         }
     }
 
