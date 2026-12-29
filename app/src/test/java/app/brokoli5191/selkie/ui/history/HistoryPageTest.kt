@@ -20,6 +20,8 @@ import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.longClick
+import androidx.compose.ui.test.onAllNodesWithContentDescription
+import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -211,6 +213,23 @@ class HistoryPageTest {
 
         button("Back").performClick()
         assertEquals(1, navigator.timesBack)
+    }
+
+    @Test
+    fun `tapping twice on the arrow ends only the search`() {
+        search("otters")
+        compose.mainClock.autoAdvance = false
+        button("Back").performClick()
+        compose.mainClock.advanceTimeBy(100)
+        assertTitle("All downloads")
+
+        // The field is still on its way back into the magnifier.
+        compose.onAllNodesWithContentDescription("Back").onFirst().performClick()
+        compose.mainClock.autoAdvance = true
+
+        assertTitle("All downloads")
+        compose.onNode(hasSetTextAction()).assertDoesNotExist()
+        assertEquals(0, navigator.timesBack)
     }
 
     @Test

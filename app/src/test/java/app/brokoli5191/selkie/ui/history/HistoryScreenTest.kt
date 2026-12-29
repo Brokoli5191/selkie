@@ -5,16 +5,22 @@ import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshots.Snapshot
+import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
+import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.assertIsNotFocused
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasScrollToIndexAction
 import androidx.compose.ui.test.hasSetTextAction
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performScrollToIndex
+import androidx.compose.ui.test.performTextInput
 import app.brokoli5191.selkie.history.HistoryEntry
 import app.brokoli5191.selkie.media.MediaType
 import app.brokoli5191.selkie.ui.Samples
@@ -118,6 +124,25 @@ class HistoryScreenTest {
 
         compose.onNodeWithText("All downloads").assertIsDisplayed()
         compose.onNodeWithText("Lesson 5000").assertIsDisplayed()
+    }
+
+    @Test
+    fun `the field keeps its words while it goes, but not the keyboard`() {
+        show(HistorySamples.state())
+        search = TextFieldState()
+        val field = compose.onNode(hasSetTextAction())
+        field.assertIsFocused().performTextInput("otters")
+
+        compose.mainClock.autoAdvance = false
+        search = null
+        repeat(5) {
+            Snapshot.sendApplyNotifications()
+            compose.mainClock.advanceTimeByFrame()
+        }
+        field.assert(hasText("otters")).assertIsNotFocused()
+
+        compose.mainClock.autoAdvance = true
+        field.assertDoesNotExist()
     }
 
     @Test

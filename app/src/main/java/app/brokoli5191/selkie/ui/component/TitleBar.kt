@@ -1,5 +1,6 @@
 package app.brokoli5191.selkie.ui.component
 
+import androidx.compose.animation.core.Animatable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
@@ -9,16 +10,20 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.GraphicsLayerScope
 import androidx.compose.ui.graphics.TransformOrigin
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.platform.LocalLayoutDirection
@@ -27,6 +32,7 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.isTraversalGroup
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextLayoutResult
+import androidx.compose.ui.text.drawText
 import androidx.compose.ui.text.style.TextMotion
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Constraints
@@ -43,6 +49,7 @@ import kotlin.math.roundToInt
  * edge of the list does not cut it off.
  *
  * @param way null if the title always stands in the bar
+ * @param alpha how much of a large title can be seen
  */
 @Composable
 internal fun TitleBar(
@@ -50,6 +57,7 @@ internal fun TitleBar(
     navigation: @Composable () -> Unit,
     actions: @Composable RowScope.() -> Unit,
     way: TitleWay? = null,
+    alpha: () -> Float = { 1f },
 ) {
     val background = MaterialTheme.colorScheme.screen
     val style =
@@ -59,6 +67,7 @@ internal fun TitleBar(
     val isLtr = LocalLayoutDirection.current == LayoutDirection.Ltr
     val margin = contentMargin() + 8.dp
     val lines = remember { TitleLines() }
+    val change = titleChange(title, lines)
     Layout(
         contents =
             listOf(
@@ -78,7 +87,7 @@ internal fun TitleBar(
                     if (way != null) {
                         Text(
                             text = title,
-                            modifier = Modifier.semantics { heading() },
+                            modifier = Modifier.semantics { heading() }.then(change),
                             autoSize = style.wholeWords,
                             onTextLayout = { lines.large = it },
                             style = style,
@@ -169,7 +178,8 @@ internal fun TitleBar(
             large.placeRelativeWithLayer(largeStart, largeTop) {
                 follow(center, large.height, size = 1f)
                 // A screen reader passes over what cannot be seen at all.
-                if (line != null) alpha = (2f - 3f * way.progress).coerceIn(0.001f, 1f)
+                val part = if (line == null) 1f else 2f - 3f * way.progress
+                this.alpha = alpha() * part.coerceIn(0.001f, 1f)
             }
             // The letters of the first line lie on top of each other, so nobody sees the change.
             line?.placeRelativeWithLayer(
@@ -177,15 +187,48 @@ internal fun TitleBar(
                 (largeTop + center - line.height / 2f).roundToInt(),
             ) {
                 follow(line.height / 2f, line.height, size = largeSize)
-                alpha = (3f * way.progress).coerceAtMost(1f)
+                this.alpha = (3f * way.progress).coerceAtMost(1f)
             }
         }
     }
 }
 
+/**
+ * Lets another large title take the place of this one softly. A number in it can change as often as
+ * it likes without that.
+ */
+@Composable
+private fun titleChange(title: String, lines: TitleLines): Modifier {
+    val motion = MaterialTheme.motionScheme
+    val color = LocalContentColor.current
+    val words = title.filterNot(Char::isDigit)
+    val before = remember(words) { lines.largeOrNull }
+    val arrival = remember(words) { Animatable(if (before == null) 1f else 0f) }
+    LaunchedEffect(arrival) { arrival.animateTo(1f, motion.defaultEffectsSpec()) }
+    if (before == null) return Modifier
+    return Modifier.drawBehind {
+            val end =
+                if (layoutDirection == LayoutDirection.Ltr) 0f else size.width - before.size.width
+            if (arrival.value < 1f) {
+                drawText(before, color, Offset(end, 0f), alpha = 1f - arrival.value)
+            }
+        }
+        .graphicsLayer {
+            alpha = arrival.value
+            compositingStrategy = CompositingStrategy.ModulateAlpha
+        }
+}
+
 /** What the title above a list has become. It is there as soon as the text has been measured. */
 private class TitleLines {
-    lateinit var large: TextLayoutResult
+    var largeOrNull: TextLayoutResult? = null
+        private set
+
+    var large: TextLayoutResult
+        get() = checkNotNull(largeOrNull)
+        set(value) {
+            largeOrNull = value
+        }
 }
 
 /** The space between a large title and what comes below it. */

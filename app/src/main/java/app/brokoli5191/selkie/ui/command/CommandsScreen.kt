@@ -30,6 +30,7 @@ import app.brokoli5191.selkie.ui.component.ActionRow
 import app.brokoli5191.selkie.ui.component.BackAction
 import app.brokoli5191.selkie.ui.component.CheckCircle
 import app.brokoli5191.selkie.ui.component.EndSelectionAction
+import app.brokoli5191.selkie.ui.component.Exchange
 import app.brokoli5191.selkie.ui.component.IconAction
 import app.brokoli5191.selkie.ui.component.LeavesSelkie
 import app.brokoli5191.selkie.ui.component.MainButton
@@ -105,13 +106,15 @@ fun CommandsScreen(
             else stringResource(R.string.commands),
         onBack = actions::back,
         actions = {
-            if (isSelecting) {
-                IconAction(
-                    icon = R.drawable.ic_select_all,
-                    label = stringResource(R.string.select_all),
-                    onClick = { actions.select(templates.ids()) },
-                    enabled = selected.size < templates.size,
-                )
+            Exchange(isSelecting) {
+                if (it) {
+                    IconAction(
+                        icon = R.drawable.ic_select_all,
+                        label = stringResource(R.string.select_all),
+                        onClick = { actions.select(templates.ids()) },
+                        enabled = selected.size < templates.size,
+                    )
+                }
             }
         },
         mainAction =
@@ -121,7 +124,9 @@ fun CommandsScreen(
             },
         snackbars = snackbars,
         navigation = {
-            if (isSelecting) EndSelectionAction(actions::back) else BackAction(actions::back)
+            Exchange(isSelecting) {
+                if (it) EndSelectionAction(actions::back) else BackAction(actions::back)
+            }
         },
         mainActionPosition = if (isSelecting) FabPosition.Center else FabPosition.End,
     ) {

@@ -1,5 +1,6 @@
 package app.brokoli5191.selkie.ui.component
 
+import androidx.compose.animation.AnimatedVisibilityScope
 import androidx.compose.animation.rememberSplineBasedDecay
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.FlingBehavior
@@ -79,7 +80,7 @@ fun Screen(
     listState: LazyListState = rememberLazyListState(),
     navigation: @Composable () -> Unit = { if (onBack != null) BackAction(onBack) },
     mainActionPosition: FabPosition = FabPosition.End,
-    bar: (@Composable () -> Unit)? = null,
+    bar: (@Composable AnimatedVisibilityScope.() -> Unit)? = null,
     content: LazyListScope.() -> Unit,
 ) {
     val isAtTop = onBack == null && bar == null
@@ -100,7 +101,9 @@ fun Screen(
             },
         snackbars = snackbars,
         mainActionPosition = mainActionPosition,
-        bar = bar ?: { TitleBar(title, navigation, actions, way) },
+        bar = {
+            BarOverTitle(bar) { alpha -> TitleBar(title, navigation, actions, way, alpha) }
+        },
     ) { padding ->
         // TalkBack scrolls a row to the edge of the list, whatever lies on top of it there. So the
         // list ends at the keyboard, and it begins below the bar if there is nothing to see behind.

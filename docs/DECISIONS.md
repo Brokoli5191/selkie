@@ -341,6 +341,7 @@ Technology
 - A download is only "Almost done" when all of its files are there. Nobody knows how many files a command of one's own will bring, so it is never said there.
 - The profile for the compiler of Android (`baseline-prof.txt`) is written by hand and names all of Selkie's own code. That is little compared with the libraries, which bring their own, and a recorded one would be out of date after a few changes.
 - What arrives while a sheet slides in is there at once, for example the notice that downloads wait for Wi-Fi. Material sets out anew for each new height, so the sheet stood still at the bottom for as long as something on it unfolded.
+- The field to search in grows out of the magnifier and goes back into it. The title comes back only when the list has made room for it, or both would lie on top of each other.
 
 ## Milestone 13: pages with care
 

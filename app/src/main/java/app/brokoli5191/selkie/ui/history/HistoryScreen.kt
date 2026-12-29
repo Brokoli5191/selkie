@@ -2,37 +2,19 @@ package app.brokoli5191.selkie.ui.history
 
 import androidx.activity.compose.BackHandler
 import androidx.annotation.StringRes
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.WindowInsetsSides
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.safeDrawing
-import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyItemScope
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.input.TextFieldState
-import androidx.compose.foundation.text.input.clearText
 import androidx.compose.material3.FabPosition
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SnackbarHostState
-import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.snapshotFlow
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.focus.FocusRequester
-import androidx.compose.ui.focus.focusRequester
-import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
 import app.brokoli5191.selkie.R
 import app.brokoli5191.selkie.history.HistoryEntry
@@ -40,22 +22,19 @@ import app.brokoli5191.selkie.media.MediaType
 import app.brokoli5191.selkie.ui.component.BackAction
 import app.brokoli5191.selkie.ui.component.EmptyState
 import app.brokoli5191.selkie.ui.component.EndSelectionAction
+import app.brokoli5191.selkie.ui.component.Exchange
 import app.brokoli5191.selkie.ui.component.FilterChips
 import app.brokoli5191.selkie.ui.component.FilterToggle
 import app.brokoli5191.selkie.ui.component.Heading
 import app.brokoli5191.selkie.ui.component.IconAction
 import app.brokoli5191.selkie.ui.component.Screen
 import app.brokoli5191.selkie.ui.component.SelectionToolbar
-import app.brokoli5191.selkie.ui.component.TextInput
 import app.brokoli5191.selkie.ui.component.animatedItem
-import app.brokoli5191.selkie.ui.component.contentMargin
 import app.brokoli5191.selkie.ui.home.dayText
 import app.brokoli5191.selkie.ui.scene.Picture
 import app.brokoli5191.selkie.ui.text.label
 import app.brokoli5191.selkie.ui.theme.RowGap
 import app.brokoli5191.selkie.ui.theme.SelkieShapes
-import app.brokoli5191.selkie.ui.theme.card
-import app.brokoli5191.selkie.ui.theme.screen
 
 interface HistoryActions {
     fun back()
@@ -125,7 +104,9 @@ fun HistoryScreen(
         snackbars = snackbars,
         listState = listState,
         navigation = {
-            if (isChoosing) EndSelectionAction(actions::chooseNone) else BackAction(actions::back)
+            Exchange(isChoosing) {
+                if (it) EndSelectionAction(actions::chooseNone) else BackAction(actions::back)
+            }
         },
         mainActionPosition = FabPosition.Center,
         bar =
@@ -141,15 +122,17 @@ fun HistoryScreen(
 /** What can be done with the whole list. */
 @Composable
 private fun ListActions(state: HistoryState, actions: HistoryActions) {
-    if (state.chosen.isNotEmpty()) {
-        IconAction(
-            icon = R.drawable.ic_select_all,
-            label = stringResource(R.string.select_all),
-            onClick = actions::chooseAll,
-            enabled = state.chosen.size < state.list.entries.size,
-        )
-    } else if (!state.list.isHistoryEmpty) {
-        IconAction(R.drawable.ic_search, stringResource(R.string.search), actions::openSearch)
+    Exchange(state.chosen.isNotEmpty()) { isChoosing ->
+        if (isChoosing) {
+            IconAction(
+                icon = R.drawable.ic_select_all,
+                label = stringResource(R.string.select_all),
+                onClick = actions::chooseAll,
+                enabled = state.chosen.size < state.list.entries.size,
+            )
+        } else if (!state.list.isHistoryEmpty) {
+            IconAction(R.drawable.ic_search, stringResource(R.string.search), actions::openSearch)
+        }
     }
 }
 
@@ -255,58 +238,6 @@ private fun LazyItemScope.Download(
         modifier =
             animatedItem().padding(bottom = if (row.index == row.count - 1) 20.dp else RowGap),
     )
-}
-
-/** A place to write instead of the title. The list below it follows every letter. */
-@Composable
-private fun SearchBar(words: TextFieldState, listState: LazyListState, onBack: () -> Unit) {
-    val focus = remember { FocusRequester() }
-    val keyboard = LocalSoftwareKeyboardController.current
-    val margin = contentMargin()
-    // The surface keeps taps away from the rows that lie behind it.
-    Surface(color = MaterialTheme.colorScheme.screen) {
-        Box(
-            modifier =
-                Modifier.fillMaxWidth()
-                    .windowInsetsPadding(
-                        WindowInsets.safeDrawing.only(
-                            WindowInsetsSides.Top + WindowInsetsSides.Horizontal,
-                        ),
-                    )
-                    .padding(top = 4.dp, bottom = 8.dp),
-            contentAlignment = Alignment.CenterStart,
-        ) {
-            Box(Modifier.padding(start = 4.dp)) { BackAction(onBack) }
-            TextInput(
-                state = words,
-                modifier =
-                    Modifier.padding(start = margin.coerceAtLeast(56.dp), end = margin)
-                        .focusRequester(focus),
-                placeholder = stringResource(R.string.search),
-                trailing =
-                    if (words.text.isEmpty()) null
-                    else {
-                        {
-                            IconAction(
-                                icon = R.drawable.ic_close,
-                                label = stringResource(R.string.history_clear_search),
-                                onClick = { words.clearText() },
-                            )
-                        }
-                    },
-                container = MaterialTheme.colorScheme.card,
-                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
-                onKeyboardAction = { keyboard?.hide() },
-            )
-        }
-    }
-    LaunchedEffect(focus) {
-        // It also comes back after a selection, and then somebody wants to see the list.
-        if (words.text.isEmpty()) focus.requestFocus()
-    }
-    LaunchedEffect(listState, keyboard) {
-        snapshotFlow { listState.isScrollInProgress }.collect { if (it) keyboard?.hide() }
-    }
 }
 
 /**
