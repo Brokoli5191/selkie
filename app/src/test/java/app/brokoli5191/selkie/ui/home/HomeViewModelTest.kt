@@ -1,6 +1,7 @@
 package app.brokoli5191.selkie.ui.home
 
 import android.app.Application
+import android.os.Looper
 import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
 import app.brokoli5191.selkie.crash.Reports
@@ -34,6 +35,7 @@ import org.junit.Test
 import org.junit.rules.TemporaryFolder
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.Shadows.shadowOf
 
 @RunWith(RobolectricTestRunner::class)
 class HomeViewModelTest {
@@ -109,6 +111,23 @@ class HomeViewModelTest {
         open()
 
         assertEquals(HomeState(isEmpty = true), model.state.value)
+    }
+
+    // Otherwise the picture for an empty list would show up for a moment.
+    @Test
+    fun `says nothing before the queue has been read`() {
+        startWith(video(state = TaskState.Canceled()))
+        val states = mutableListOf<HomeState>()
+        screen.launch { model.state.collect { it?.let(states::add) } }
+
+        repeat(50) {
+            shadowOf(Looper.getMainLooper()).idle()
+            Thread.sleep(10)
+        }
+        assertEquals(emptyList<HomeState>(), states)
+        awaitState { true }
+
+        assertEquals(1, states.first().items.size)
     }
 
     @Test

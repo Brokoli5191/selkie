@@ -31,6 +31,8 @@ class QueueObserver(
             }
         }
         scope.launch {
+            // What the last session has left is no news.
+            downloader.awaitTasks()
             var before = downloader.tasks.value
             downloader.tasks.collect { tasks ->
                 announceResults(before, tasks)

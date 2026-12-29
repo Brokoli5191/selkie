@@ -11,6 +11,7 @@ import androidx.core.content.getSystemService
 import androidx.test.core.app.ApplicationProvider
 import app.brokoli5191.selkie.download.Progress
 import app.brokoli5191.selkie.download.TaskError
+import app.brokoli5191.selkie.download.TaskState
 import app.brokoli5191.selkie.errors.ErrorCategory
 import app.brokoli5191.selkie.net.NetworkState
 import java.time.Duration
@@ -46,14 +47,12 @@ class DownloadServiceTest {
     @Before
     fun setUp() {
         ShadowPowerManager.clearWakeLocks()
-        startKoin {
-            modules(
-                module {
-                    single { queue.downloader }
-                    single { DownloadNotifications(context) { true } }
-                },
-            )
-        }
+        startKoin { modules(notificationsAnd(queue)) }
+    }
+
+    private fun notificationsAnd(queue: TestQueue) = module {
+        single { queue.downloader }
+        single { DownloadNotifications(context) { true } }
     }
 
     @After
@@ -81,6 +80,23 @@ class DownloadServiceTest {
             controller.get().foregroundServiceType,
         )
         assertFalse(service.isStoppedBySelf)
+    }
+
+    // Android delivers a start late if the app has died in between.
+    @Test
+    fun `does not end before it knows what there is to do`() {
+        val offline = TaskState.WaitingForNetwork(TaskState.Reason.Offline)
+        val task = video(state = offline)
+        val queue = TestQueue(listOf(task))
+        stopKoin()
+        startKoin { modules(notificationsAnd(queue)) }
+
+        controller.create().startCommand(0, 1)
+        queue.settle()
+
+        assertTrue(queue.isRunning(task))
+        assertFalse(service.isStoppedBySelf)
+        queue.close()
     }
 
     @Test

@@ -159,6 +159,8 @@ class DoubleTapTest(animations: AnimationLevel) {
     fun show() {
         // Android asks for that after the first download.
         settings[Memory.AskedForNotifications] = true
+        // Until then it would only take note of the downloads.
+        queue.settle()
         compose.setContent {
             SelkieTheme(settings) {
                 DoubleTapsCountOnce {

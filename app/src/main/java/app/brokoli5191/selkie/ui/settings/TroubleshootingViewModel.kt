@@ -44,7 +44,10 @@ class TroubleshootingViewModel(
     }
 
     /** @return the freed space in bytes */
-    suspend fun deleteUnfinished(): Long = free { library.deleteStagingAllBut(::taskIds) }
+    suspend fun deleteUnfinished(): Long {
+        downloader.awaitTasks()
+        return free { library.deleteStagingAllBut(::taskIds) }
+    }
 
     private suspend fun free(delete: () -> Long): Long {
         val freed = withContext(dispatcher) { delete() }
@@ -52,13 +55,15 @@ class TroubleshootingViewModel(
         return freed
     }
 
-    private suspend fun measured(): Leftovers =
-        withContext(dispatcher) {
+    private suspend fun measured(): Leftovers {
+        downloader.awaitTasks()
+        return withContext(dispatcher) {
             Leftovers(
                 cache = cache.size(),
                 unfinished = library.sizeOfStagingAllBut(::taskIds),
             )
         }
+    }
 
     fun versions(): String = reports.versions()
 

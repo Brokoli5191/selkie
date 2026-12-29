@@ -73,6 +73,8 @@ abstract class QuickDownloadTest {
     fun startApp() {
         // It turns its indicator until there is an answer, and Robolectric waits for the end.
         settings[Behavior.Preview] = false
+        // Until the queue has read its file, a download is only noted.
+        queue.settle()
         startKoin {
             modules(
                 module {

@@ -14,6 +14,8 @@ import app.brokoli5191.selkie.download.Task
 import app.brokoli5191.selkie.download.TaskState
 import app.brokoli5191.selkie.errors.ErrorCategory
 import app.brokoli5191.selkie.net.NetworkState
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.plus
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -61,7 +63,8 @@ class QueueObserverTest {
                 },
             )
         }
-        observer().start(queue.scope)
+        // On a phone, it can be there before the queue has read its file.
+        observer().start(queue.scope + Dispatchers.Unconfined)
         queue.settle()
     }
 

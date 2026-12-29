@@ -112,6 +112,7 @@ All notable changes to Selkie are documented here. The format is based on
   outdated, Selkie now updates it and tries again as well.
 - If a website or your router does not answer for a while, the download tries again by itself after 1, 5
   and 15 minutes before it counts as failed.
+- A long list of unfinished downloads no longer holds up the start of the app.
 - If a website only lets browsers in, Selkie says so and no longer updates yt-dlp for nothing. On TikTok,
   gallery-dl tries it then if it is installed.
 - If aria2c cannot download something, yt-dlp does it instead.

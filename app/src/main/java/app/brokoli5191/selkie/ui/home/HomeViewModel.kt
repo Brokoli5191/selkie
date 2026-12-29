@@ -23,6 +23,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.mapLatest
+import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.withContext
@@ -49,9 +50,9 @@ class HomeViewModel(
     private val filter = MutableStateFlow(HomeFilter())
     private val checks = MutableStateFlow(0)
 
-    /** Null until the history has been read. */
+    /** Null until the queue and the history have been read. */
     val state: StateFlow<HomeState?> =
-        combine(downloader.tasks, latestDownloads(), filter) { tasks, (entries, gone), filter ->
+        combine(downloadsInQueue(), latestDownloads(), filter) { tasks, (entries, gone), filter ->
                 val all = homeSections(tasks, entries)
                 HomeState(
                     sections =
@@ -68,6 +69,9 @@ class HomeViewModel(
 
     /** By the ID of the task. Changes several times a second. */
     val progress: StateFlow<Map<String, Progress>> = downloader.progress
+
+    private fun downloadsInQueue(): Flow<List<Task>> =
+        downloader.tasks.onStart { downloader.awaitTasks() }
 
     @OptIn(ExperimentalCoroutinesApi::class)
     private fun latestDownloads(): Flow<Pair<List<HistoryEntry>, Set<String>>> =

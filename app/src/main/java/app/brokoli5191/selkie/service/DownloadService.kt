@@ -42,7 +42,10 @@ class DownloadService : LifecycleService() {
         } else {
             if (!isObserving) observe()
             isObserving = true
-            if (!hasActiveTasks) finish()
+            lifecycleScope.launch {
+                downloader.awaitTasks()
+                if (!hasActiveTasks) finish()
+            }
         }
         // Without the queue there is nothing to do, and that one starts the service by itself.
         return START_NOT_STICKY
@@ -79,7 +82,10 @@ class DownloadService : LifecycleService() {
     }
 
     private fun observe() {
-        lifecycleScope.launch { downloader.tasks.collect { if (!hasActiveTasks) finish() } }
+        lifecycleScope.launch {
+            downloader.awaitTasks()
+            downloader.tasks.collect { if (!hasActiveTasks) finish() }
+        }
         lifecycleScope.launch {
             combine(downloader.tasks, downloader.progress) { _, _ -> }
                 .conflate()

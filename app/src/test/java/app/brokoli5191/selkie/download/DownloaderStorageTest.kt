@@ -18,6 +18,39 @@ import org.junit.rules.TemporaryFolder
 class DownloaderStorageTest {
     @get:Rule val folder = TemporaryFolder()
 
+    // The app creates the queue on the main thread, before there is any window.
+    @Test
+    fun `nobody has to wait until the file has been read`() = runTest {
+        val store = FakeTaskStore(listOf(task(1, TaskState.Canceled())))
+
+        val queue = TestQueue(this, store, isRead = false)
+        assertEquals(0, store.reads)
+        queue.downloader.awaitTasks()
+
+        assertEquals(1, store.reads)
+        assertEquals(TaskState.Canceled(), queue.stateOf(1))
+    }
+
+    @Test
+    fun `what somebody wants before that happens right after it`() = runTest {
+        val failed = TaskState.Failed(failure(ErrorCategory.Drm).error)
+        val waiting = TaskState.WaitingForNetwork(TaskState.Reason.Offline)
+        val store = FakeTaskStore(listOf(task(1, failed), task(2, waiting), task(3, failed)))
+        val queue = TestQueue(this, store, isRead = false)
+
+        queue.downloader.restart("1")
+        queue.downloader.cancel("2")
+        queue.downloader.remove("3")
+        queue.downloader.enqueue(task(4), task(5))
+        queue.downloader.cancel("5")
+        runCurrent()
+
+        val states = listOf(TaskState.LookingUp, TaskState.Canceled(), TaskState.LookingUp)
+        assertEquals(states + TaskState.Canceled(), listOf(1, 2, 4, 5).map(queue::stateOf))
+        advanceTimeBy(1.seconds)
+        assertEquals(listOf("1", "2", "4", "5"), store.writes.single().map { it.id })
+    }
+
     @Test
     fun `the cause of an error survives a restart of the app`() = runTest {
         val file = folder.root.resolve("tasks.json")

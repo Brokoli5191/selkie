@@ -3,7 +3,11 @@ package app.brokoli5191.selkie.ui.settings
 import android.app.Application
 import androidx.test.core.app.ApplicationProvider
 import app.brokoli5191.selkie.crash.Reports
+import app.brokoli5191.selkie.download.FakeTaskStore
+import app.brokoli5191.selkie.download.TaskState
+import app.brokoli5191.selkie.download.TaskStore
 import app.brokoli5191.selkie.download.TestQueue
+import app.brokoli5191.selkie.download.task
 import app.brokoli5191.selkie.engine.InstalledYtDlp
 import app.brokoli5191.selkie.gallery.InstalledGalleryDl
 import app.brokoli5191.selkie.storage.DeviceMediaLibrary
@@ -43,7 +47,11 @@ class TroubleshootingViewModelTest {
 
     @After fun tearDown() = Dispatchers.resetMain()
 
-    private fun runPageTest(test: suspend TestScope.() -> Unit) = runTest {
+    private fun runPageTest(
+        store: TaskStore = FakeTaskStore(),
+        isRead: Boolean = true,
+        test: suspend TestScope.() -> Unit,
+    ) = runTest {
         val dispatcher = StandardTestDispatcher(testScheduler)
         Dispatchers.setMain(dispatcher)
         val context = ApplicationProvider.getApplicationContext<Application>()
@@ -55,7 +63,7 @@ class TroubleshootingViewModelTest {
                 hidden = File(phone.root, ".Selkie"),
                 temporary = temporary,
             )
-        queue = TestQueue(this)
+        queue = TestQueue(this, store, isRead = isRead)
         viewModel =
             TroubleshootingViewModel(
                 library = DeviceMediaLibrary(context) { folders },
@@ -66,7 +74,7 @@ class TroubleshootingViewModelTest {
                         InstalledGalleryDl(File(phone.root, "gallery-dl")),
                     ),
                 cache = cache,
-                dispatcher = dispatcher,
+                dispatcher = Dispatchers.Unconfined,
             )
         test()
     }
@@ -114,6 +122,19 @@ class TroubleshootingViewModelTest {
         assertTrue(File(temporary, "1/media/running.mp4.part").exists())
         assertFalse(File(temporary, "gone").exists())
         assertEquals(Leftovers(cache = 50, unfinished = 0), viewModel.leftovers.value)
+    }
+
+    @Test
+    fun `nothing is gone before the list has been read`() {
+        val store = FakeTaskStore(listOf(task(1, TaskState.Canceled())))
+        runPageTest(store, isRead = false) {
+            temporary.add("1/media/stopped.mp4.part", 1_000)
+            temporary.add("gone/media/video.mp4.part", 300)
+
+            assertEquals(300L, viewModel.deleteUnfinished())
+
+            assertTrue(File(temporary, "1/media/stopped.mp4.part").exists())
+        }
     }
 
     @Test

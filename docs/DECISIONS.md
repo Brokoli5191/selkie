@@ -361,6 +361,7 @@ Technology
 - YouTube turns an outdated yt-dlp away in ways that can have other reasons as well: 403 for the video, no format that fits after some were left out, 400 "Precondition check failed", and "Please sign in" after such an answer. These errors keep their words and their button, but they too get an update and a second try. One update a day costs little if it was something else.
 - Some websites only let browsers in. yt-dlp can pass for one, but it needs curl_cffi for that, which the Python in the app does not have. If it says so and then gets a 403 or a page without a video, that is an error of its own. It has no button and causes no update, because neither would help. On TikTok, gallery-dl tries it then, because it reads that website in its own way.
 - If a website or the router does not answer although the phone is online, that is no longer an error at once. The task tries again by itself after 1, 5 and 15 minutes, or as soon as the phone changes the network. In the meantime others take its place, and the phone stays awake, because in its sleep no time goes by for Selkie.
+- The queue is read in the background, because the first window had to wait for a long list of unfinished downloads. Whoever needs to know what is in there waits for it: the cleaning at the start, the service, the results in the notifications and Home. A button in a notification that is pressed before that does its work right after it.
 
 
 ## Milestone 14: bugs that Seal still has

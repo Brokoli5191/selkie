@@ -80,10 +80,13 @@ class FakeTaskRunner : TaskRunner {
 }
 
 class FakeTaskStore(private val stored: List<Task> = emptyList()) : TaskStore {
+    var reads = 0
+        private set
+
     val writes = mutableListOf<List<Task>>()
     var isFull = false
 
-    override fun load() = stored
+    override fun load() = stored.also { reads++ }
 
     override fun save(tasks: List<Task>) {
         if (isFull) throw IOException("No space left on device")
@@ -91,12 +94,17 @@ class FakeTaskStore(private val stored: List<Task> = emptyList()) : TaskStore {
     }
 }
 
-/** A queue in virtual time together with everything around it. */
+/**
+ * A queue in virtual time together with everything around it.
+ *
+ * @param isRead whether the queue knows already what is in the [store]
+ */
 @OptIn(ExperimentalCoroutinesApi::class)
 class TestQueue(
     private val test: TestScope,
     store: TaskStore = FakeTaskStore(),
     network: NetworkState = WIFI,
+    isRead: Boolean = true,
 ) {
     val runner = FakeTaskRunner()
     val repair = FakeToolRepair()
@@ -118,7 +126,7 @@ class TestQueue(
         )
 
     init {
-        test.runCurrent()
+        if (isRead) test.runCurrent()
     }
 
     fun repairOf(tool: Tool): ToolRepair =

@@ -10,8 +10,10 @@ import app.brokoli5191.selkie.cookies.CookieStore
 import app.brokoli5191.selkie.crash.Reports
 import app.brokoli5191.selkie.download.Downloader
 import app.brokoli5191.selkie.download.MediaLookup
+import app.brokoli5191.selkie.download.Task
 import app.brokoli5191.selkie.download.TaskLogs
 import app.brokoli5191.selkie.download.TaskRunner
+import app.brokoli5191.selkie.download.TaskState
 import app.brokoli5191.selkie.download.TaskStore
 import app.brokoli5191.selkie.engine.EngineSetup
 import app.brokoli5191.selkie.engine.Tool
@@ -21,7 +23,7 @@ import app.brokoli5191.selkie.history.History
 import app.brokoli5191.selkie.service.DownloadNotifications
 import app.brokoli5191.selkie.service.DownloadService
 import app.brokoli5191.selkie.service.QueueObserver
-import app.brokoli5191.selkie.service.TestQueue
+import app.brokoli5191.selkie.service.video
 import app.brokoli5191.selkie.settings.DownloadSettings
 import app.brokoli5191.selkie.settings.Settings
 import app.brokoli5191.selkie.settings.ToolUpdates
@@ -40,12 +42,24 @@ import app.brokoli5191.selkie.ui.settings.TroubleshootingViewModel
 import app.brokoli5191.selkie.ui.sheet.SheetViewModel
 import app.brokoli5191.selkie.ui.update.AppUpdateViewModel
 import app.brokoli5191.selkie.update.AppUpdates
+import java.io.File
+import java.util.concurrent.CountDownLatch
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.runTest
+import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertSame
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
+import org.koin.core.Koin
+import org.koin.core.module.Module
 import org.koin.core.parameter.parametersOf
 import org.koin.core.qualifier.named
 import org.koin.dsl.koinApplication
@@ -59,19 +73,27 @@ import org.robolectric.util.ReflectionHelpers.ClassParameter
 class AppStartTest {
     private val application: Application = ApplicationProvider.getApplicationContext()
 
-    @Test
-    fun `everything in the module can be created`() {
+    private val scope = CoroutineScope(SupervisorJob())
+
+    private fun koinWith(others: Module = module {}): Koin {
         application.applicationInfo.nativeLibraryDir = "/data/app/selkie/lib"
-        val queue = TestQueue()
-        val koin = koinApplication {
+        return koinApplication {
             allowOverride(true)
             modules(
-                appModule(application, queue.scope),
+                appModule(application, scope),
                 // MMKV has no library for the JVM.
                 module { single<Settings> { fakeSettings() } },
+                others,
             )
         }
             .koin
+    }
+
+    @After fun tearDown() = scope.cancel()
+
+    @Test
+    fun `everything in the module can be created`() {
+        val koin = koinWith()
 
         koin.get<Downloader>()
         koin.get<TaskRunner>()
@@ -103,7 +125,39 @@ class AppStartTest {
         koin.get<ToolsViewModel>()
         koin.get<TroubleshootingViewModel>()
         koin.close()
-        queue.close()
+    }
+
+    // Until then, the files of every download would look as if they were left over.
+    @Test
+    fun `cleaning up at the start waits until the queue has been read`() = runBlocking {
+        val hasTime = CountDownLatch(1)
+        val store =
+            object : TaskStore {
+                override fun load(): List<Task> {
+                    hasTime.await()
+                    return listOf(video(state = TaskState.Canceled()).copy(id = "1"))
+                }
+
+                override fun save(tasks: List<Task>) = Unit
+            }
+        val koin =
+            koinWith(
+                module {
+                    single<TaskStore> { store }
+                    single { EngineSetup {} }
+                },
+            )
+        val logs = File(application.filesDir, "task-logs").apply { mkdirs() }
+        for (name in listOf("1.log", "gone.log")) File(logs, name).writeText("one")
+
+        val cleaning = scope.launch(Dispatchers.IO) { App().prepare(koin) }
+        delay(500)
+        assertEquals(2, logs.list()?.size)
+        hasTime.countDown()
+        cleaning.join()
+
+        assertEquals(listOf("1.log"), logs.list()?.asList())
+        koin.close()
     }
 
     @Test

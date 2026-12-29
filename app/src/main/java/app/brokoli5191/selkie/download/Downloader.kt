@@ -9,6 +9,7 @@ import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -65,11 +66,16 @@ class Downloader(
     private val networkChanges = MutableStateFlow(0)
     private val network = MutableStateFlow<NetworkState?>(null)
 
-    private val storedTasks = store.load()
-    private val mutableTasks = MutableStateFlow(storedTasks.map { it.afterRestart() })
+    private val mutableTasks = MutableStateFlow(emptyList<Task>())
     private val mutableProgress = MutableStateFlow(emptyMap<String, Progress>())
 
-    /** In the order in which they were added. */
+    private val hasRead = CompletableDeferred<Unit>()
+    private val earlyChanges = mutableListOf<(List<Task>) -> List<Task>>()
+
+    /**
+     * In the order in which they were added. Those of the last session are missing in the first
+     * moment, see [awaitTasks].
+     */
     val tasks: StateFlow<List<Task>> = mutableTasks.asStateFlow()
 
     /** By the ID of the task, only for those that are running. */
@@ -78,18 +84,24 @@ class Downloader(
     init {
         scope.launch(queue) { watchNetworks() }
         scope.launch(queue) { schedule() }
-        // Not in the queue, which shall not wait until a file is written.
-        scope.launch(dispatcher) { save() }
+        // Not in the queue, which shall not wait until a file is read or written.
+        scope.launch(dispatcher) { save(read()) }
     }
+
+    /**
+     * Waits until the tasks of the last session are among [tasks]. Before that, nobody can say that
+     * something is not in the queue.
+     */
+    suspend fun awaitTasks() = hasRead.await()
 
     fun enqueue(vararg tasks: Task) = enqueue(tasks.asList())
 
-    fun enqueue(tasks: List<Task>) = mutableTasks.update { it + tasks }
+    fun enqueue(tasks: List<Task>) = update { it + tasks }
 
     /** Stops a task and keeps what it has downloaded so far. Of a live stream, that gets saved. */
     fun cancel(id: String) = change(id) { it.canceled() }
 
-    fun cancelAll() = mutableTasks.update { tasks -> tasks.map { it.canceled() } }
+    fun cancelAll() = update { tasks -> tasks.map { it.canceled() } }
 
     private fun Task.canceled(): Task =
         when {
@@ -111,7 +123,7 @@ class Downloader(
     /** The same for several. Those that were added first begin. */
     fun restartAll(tasks: List<Task>) {
         val ids = tasks.mapTo(mutableSetOf(), Task::id)
-        mutableTasks.update { all ->
+        update { all ->
             all.map { if (it.id in ids && it.state.isStopped) it.startedAgain() else it }
         }
     }
@@ -145,22 +157,48 @@ class Downloader(
     fun allowMobileData(id: String) = change(id) { it.copy(allowMobileData = true) }
 
     /** The same for all that wait for Wi-Fi right now. Whatever comes later waits again. */
-    fun allowMobileDataForAll() = mutableTasks.update { tasks ->
+    fun allowMobileDataForAll() = update { tasks ->
         tasks.map { if (it.state.isWaitingForWifi) it.copy(allowMobileData = true) else it }
     }
 
     /** Takes a task out of the list. Finished files stay, unfinished ones are deleted. */
     fun remove(id: String) {
-        val task = tasks.value.firstOrNull { it.id == id } ?: return
-        mutableTasks.update { tasks -> tasks.filterNot { it.id == id } }
+        val task = tasks.value.firstOrNull { it.id == id }
+        update { tasks -> tasks.filterNot { it.id == id } }
+        // Before the list is there, nothing runs, and the start of the app deletes files without a
+        // task.
+        if (task == null) return
         scope.launch(queue) {
             jobs[id]?.cancelAndJoin()
             runCatching { runner.cleanUp(task) }
         }
     }
 
-    private fun change(id: String, transform: (Task) -> Task) = mutableTasks.update { tasks ->
+    private fun change(id: String, transform: (Task) -> Task) = update { tasks ->
         tasks.map { if (it.id == id) transform(it) else it }
+    }
+
+    /** What comes before the tasks of the last session are there happens right after that. */
+    private fun update(change: (List<Task>) -> List<Task>) {
+        synchronized(earlyChanges) {
+            if (!hasRead.isCompleted) {
+                earlyChanges += change
+                return
+            }
+        }
+        mutableTasks.update(change)
+    }
+
+    /** Returns what is in the file. */
+    private fun read(): List<Task> {
+        val stored = store.load()
+        synchronized(earlyChanges) {
+            val tasks = stored.map { it.afterRestart() }
+            mutableTasks.value = earlyChanges.fold(tasks) { all, change -> change(all) }
+            earlyChanges.clear()
+            hasRead.complete(Unit)
+        }
+        return stored
     }
 
     private suspend fun watchNetworks() = networks.collectLatest {
@@ -451,8 +489,8 @@ class Downloader(
     }
 
     @OptIn(FlowPreview::class)
-    private suspend fun save() {
-        var saved = storedTasks
+    private suspend fun save(stored: List<Task>) {
+        var saved = stored
         while (true) {
             tasks.first { it.unfinished() != saved }
             // Changes often come together. But if there is no end to them, it does not wait for it.

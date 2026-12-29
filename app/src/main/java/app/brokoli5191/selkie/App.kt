@@ -57,8 +57,11 @@ class App : Application(), SingletonImageLoader.Factory {
         ImageLoader.Builder(context).components { addDownloadPictures() }.crossfade(true).build()
 
     /** Work that takes a moment and that no screen has to wait for. */
-    private suspend fun prepare(koin: Koin) {
-        val tasks = { koin.get<Downloader>().tasks.value }
+    internal suspend fun prepare(koin: Koin) {
+        val downloader = koin.get<Downloader>()
+        // Until then, the files of all downloads would look as if they were left over.
+        downloader.awaitTasks()
+        val tasks = { downloader.tasks.value }
         val taskIds = { tasks().mapTo(mutableSetOf(), Task::id) }
         val activeIds = { tasks().filter { it.state.isActive }.mapTo(mutableSetOf(), Task::id) }
         attempt("notice a new phone") {
