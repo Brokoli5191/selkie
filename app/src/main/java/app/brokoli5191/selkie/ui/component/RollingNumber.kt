@@ -34,6 +34,8 @@ import java.text.BreakIterator
  * @param text the number as it is written, with everything that belongs to it, for example "42 %"
  * @param style says as well at which side the lines end if there are several of them
  * @param wraps whether it is a sentence that may go on in the next line, between two of its words
+ * @param value the number behind the [text]. With another unit, its digits do not say any more
+ *   whether it grows, for example from "1 min" to "59 sec"
  */
 @Composable
 internal fun RollingNumber(
@@ -42,6 +44,7 @@ internal fun RollingNumber(
     color: Color = Color.Unspecified,
     style: TextStyle,
     wraps: Boolean = false,
+    value: Long? = null,
 ) {
     val digits = style.counting()
     // Where one writes from right to left, the order of the signs is not that of the text.
@@ -51,8 +54,8 @@ internal fun RollingNumber(
         Text(text, modifier, color, style = digits)
         return
     }
-    val meter = remember { Meter(text) }
-    meter.show(text)
+    val meter = remember { Meter(text, value) }
+    meter.show(text, value)
     val asOneText = modifier.clearAndSetSemantics { this.text = AnnotatedString(text) }
     if (wraps) {
         // A row would leave out the signs that it has no space for.
@@ -116,22 +119,24 @@ private fun Modifier.inItsWindow() = drawWithContent {
 }
 
 /** Remembers the last number to tell where the digits have to go. */
-private class Meter(private var text: String) {
+internal class Meter(private var text: String, private var value: Long? = null) {
     var isGrowing = true
         private set
 
     var hasChanged = false
         private set
 
-    fun show(next: String) {
-        if (next == text) return
-        isGrowing = next.value() >= text.value()
-        hasChanged = true
-        text = next
+    fun show(next: String, nextValue: Long? = null) {
+        if (next != text) {
+            isGrowing = (nextValue ?: next.digits()) >= (value ?: text.digits())
+            hasChanged = true
+            text = next
+        }
+        value = nextValue
     }
 
     /** Enough to compare two of them that are written the same way. */
-    private fun String.value(): Long =
+    private fun String.digits(): Long =
         filter(Char::isDigit).take(18).fold(0L) { all, digit -> all * 10 + digit.digitToInt() }
 }
 

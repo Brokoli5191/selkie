@@ -13,6 +13,8 @@ import androidx.compose.ui.unit.dp
 import app.brokoli5191.selkie.ui.fakeSettings
 import app.brokoli5191.selkie.ui.theme.SelkieTheme
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -56,6 +58,19 @@ class RollingNumberTest {
     fun `only digits turn on their own`() {
         assertEquals(listOf("1", "2", ".", "4", "\u00A0MB/s"), "12.4\u00A0MB/s".signs())
         assertEquals(listOf("Noch ", "3", "3", " Sek."), "Noch 33 Sek.".signs())
+    }
+
+    @Test
+    fun `digits roll up only if there is more of something`() {
+        fun isGrowing(before: String, after: String, value: Pair<Long, Long>? = null) =
+            Meter(before, value?.first).apply { show(after, value?.second) }.isGrowing
+
+        assertTrue(isGrowing("9 %", "10 %"))
+        assertFalse(isGrowing("2 min left", "1 min left"))
+        // The unit changes as well.
+        assertFalse(isGrowing("1 min left", "59 sec left", 60L to 59L))
+        assertFalse(isGrowing("1 MB/s", "999 kB/s", 1_000_000L to 999_000L))
+        assertTrue(isGrowing("999 MB", "1 GB", 999_000_000L to 1_000_000_000L))
     }
 
     private fun LayoutInfo.liesIn(bounds: Rect): Boolean {

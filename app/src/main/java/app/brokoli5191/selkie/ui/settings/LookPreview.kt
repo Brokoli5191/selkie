@@ -77,6 +77,7 @@ internal fun LookPreview(modifier: Modifier = Modifier) {
                         modifier = Modifier.padding(bottom = 4.dp),
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         style = MaterialTheme.typography.bodyMedium,
+                        value = download.secondsLeft.toLong(),
                     )
                 }
                 SealProgress(share)

@@ -452,11 +452,10 @@ private fun RunningStatus(task: Task, isLarge: Boolean, progress: () -> Progress
             horizontalAlignment = Alignment.End,
         ) {
             if (recorded != null) Fact(task.status())
-            current?.bytesRecorded?.let { Fact(sizeText(it)) }
-            current?.bytesPerSecond?.let { Fact(stringResource(R.string.speed, sizeText(it))) }
-            countingDown(current?.secondsLeft, news = current)
-                ?.let { timeLeftText(it) }
-                ?.let { Fact(it) }
+            current?.bytesRecorded?.let { Fact(sizeText(it), it) }
+            current?.bytesPerSecond?.let { Fact(stringResource(R.string.speed, sizeText(it)), it) }
+            val secondsLeft = countingDown(current?.secondsLeft, news = current)
+            secondsLeft?.let { timeLeftText(it) }?.let { Fact(it, secondsLeft.toLong()) }
         }
     }
     val isFinishing = current?.isFinishing == true
@@ -497,12 +496,13 @@ private class LastProgress {
 }
 
 @Composable
-private fun Fact(text: String) =
+private fun Fact(text: String, value: Long? = null) =
     RollingNumber(
         text = text,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
         style = MaterialTheme.typography.bodyMedium.copy(textAlign = TextAlign.End),
         wraps = true,
+        value = value,
     )
 
 @Composable
