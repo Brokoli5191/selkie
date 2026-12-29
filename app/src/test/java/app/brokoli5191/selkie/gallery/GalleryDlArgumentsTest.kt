@@ -133,7 +133,7 @@ class GalleryDlArgumentsTest {
             assertTrue("--force-ipv4" in command)
             assertTrue("--verbose" in command)
         }
-        assertEquals("500k", download(connection).valueOf("--limit-rate"))
+        assertEquals("500000", download(connection).valueOf("--limit-rate"))
         assertFalse("--limit-rate" in download(ConnectionSettings(maxRate = 0)))
         assertFalse("--limit-rate" in download())
     }

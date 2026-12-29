@@ -157,7 +157,7 @@ class YtDlpArgumentsTest {
         val command =
             download(connection = ConnectionSettings(maxRate = 500, archive = File("/a.txt")))
 
-        assertEquals("500K", command.valueOf("--limit-rate"))
+        assertEquals("500000", command.valueOf("--limit-rate"))
         assertEquals("/a.txt", command.valueOf("--download-archive"))
     }
 
@@ -604,7 +604,7 @@ class YtDlpArgumentsTest {
         val (defaults, template) = config.trim().lines()
         assertTrue(defaults, "'--retry-sleep' 'http:linear=1:5'" in defaults)
         assertTrue(defaults, "'--concurrent-fragments' '8'" in defaults)
-        assertTrue(defaults, "'--limit-rate' '500K'" in defaults)
+        assertTrue(defaults, "'--limit-rate' '500000'" in defaults)
         assertEquals("What comes last counts", "--limit-rate 1M", template)
     }
 

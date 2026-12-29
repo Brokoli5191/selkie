@@ -149,7 +149,7 @@ class RealYtDlpTest {
         assertTrue("--ca-certificate=/etc/cert.pem" in received)
         // A summary would be several lines every second, and the log has room for 2000.
         assertTrue("--summary-interval=0" in received)
-        assertTrue(received.any { it == "--max-overall-download-limit=716800" || it == "716800" })
+        assertTrue(received.any { it == "--max-overall-download-limit=700000" || it == "700000" })
         assertTrue(result.progress.any { it.fraction == 0.4f && it.secondsLeft == 1 })
     }
 

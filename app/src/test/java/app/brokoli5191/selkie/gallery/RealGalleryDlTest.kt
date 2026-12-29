@@ -294,7 +294,7 @@ class RealGalleryDlTest {
         val seconds = (System.nanoTime() - begin) / 1e9
 
         assertTrue(website.requests.all { it.userAgent == "Garden/1.0" })
-        // 200 KiB at 40 KiB per second
+        // 200 KiB at 40 kB per second
         assertTrue("$seconds s", seconds > 3)
     }
 

@@ -20,12 +20,19 @@ data class ConnectionSettings(
     val forceIpv4: Boolean = false,
     val useAria2c: Boolean = false,
     val concurrentFragments: Int = 1,
-    /** In KiB per second, null for no limit. */
+    /** In kilobytes per second, null for no limit. */
     val maxRate: Int? = null,
     /** Remembers what was downloaded, so that yt-dlp skips it the next time. */
     val archive: File? = null,
     val verbose: Boolean = false,
-)
+) {
+    /**
+     * The programs count a "K" as 1024 bytes, and nobody expects that behind "kB". yt-dlp takes 0
+     * literally and would wait for ever.
+     */
+    val bytesPerSecond: Long?
+        get() = maxRate?.takeIf { it > 0 }?.let { it * 1000L }
+}
 
 /** Hands out the [ConnectionSettings] for one process at a time. */
 interface Connections {
@@ -278,8 +285,7 @@ class YtDlpArguments(private val certificates: String, private val decodesAv1: (
         if (connection.concurrentFragments > 1) {
             this += listOf("--concurrent-fragments", "${connection.concurrentFragments}")
         }
-        // yt-dlp takes 0 literally and would wait for ever.
-        connection.maxRate?.takeIf { it > 0 }?.let { this += listOf("--limit-rate", "${it}K") }
+        connection.bytesPerSecond?.let { this += listOf("--limit-rate", "$it") }
     }
 
     private fun MutableList<String>.addSorting(preferences: DownloadPreferences) {

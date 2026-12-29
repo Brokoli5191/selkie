@@ -60,8 +60,7 @@ class GalleryDlArguments(ffmpeg: String, private val cache: File) {
         this += listOf("--option", "skip=enumerate")
         // Files get the time of the download, so galleries show them as new.
         this += "--no-mtime"
-        // In KiB per second.
-        connection.maxRate?.takeIf { it > 0 }?.let { this += listOf("--limit-rate", "${it}k") }
+        connection.bytesPerSecond?.let { this += listOf("--limit-rate", "$it") }
         this += listOf("--option", "downloader.ytdl.raw-options=$ytDlpOptions")
         // After a second attempt in the same process, a fragment could be missing: yt-dlp counts
         // wrong when it goes on. PartDownloader repeats these videos instead.
