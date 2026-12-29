@@ -17,6 +17,7 @@ class ThisPhoneTest {
         val settings = fakeSettings()
         settings[Memory.WasWelcomed] = true
         settings[Memory.SavedLinks] = listOf("https://example.com/1")
+        settings[Memory.SkippedApp] = "1.1.0"
         settings[Appearance.Theme] = ThemeMode.Dark
         settings[Memory.AskedForNotifications] = true
         Tool.entries.forEach { settings[Memory.lastUpdate(it)] = 5 }
@@ -25,6 +26,7 @@ class ThisPhoneTest {
 
         assertTrue(settings[Memory.WasWelcomed])
         assertEquals(listOf("https://example.com/1"), settings[Memory.SavedLinks])
+        assertEquals("1.1.0", settings[Memory.SkippedApp])
         assertEquals(ThemeMode.Dark, settings[Appearance.Theme])
         assertEquals(false, settings[Memory.AskedForNotifications])
         Tool.entries.forEach { assertEquals(0L, settings[Memory.lastUpdate(it)]) }

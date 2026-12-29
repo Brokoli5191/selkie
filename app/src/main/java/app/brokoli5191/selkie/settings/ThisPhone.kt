@@ -10,6 +10,6 @@ import java.io.File
  */
 fun Settings.forgetOtherPhone(mark: File) {
     if (!mark.createNewFile()) return
-    val ofTheUser = setOf(Memory.LastType, Memory.WasWelcomed, Memory.SavedLinks)
+    val ofTheUser = setOf(Memory.LastType, Memory.WasWelcomed, Memory.SavedLinks, Memory.SkippedApp)
     replace(Memory.all - ofTheUser, texts = emptyMap())
 }
