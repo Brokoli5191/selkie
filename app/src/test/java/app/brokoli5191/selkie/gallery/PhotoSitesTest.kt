@@ -256,6 +256,23 @@ class PhotoSitesTest {
     }
 
     @Test
+    fun `knows a profile on TikTok from a post`() {
+        listOf(
+                "https://www.tiktok.com/@mira.garten",
+                "https://www.tiktok.com/@mira.garten/",
+                "https://tiktok.com/@mira.garten?_t=8abc&_r=1",
+            )
+            .forEach { assertTrue(it, PhotoSites.isProfileOnTikTok(it)) }
+        listOf(
+                "https://www.tiktok.com/@mira.garten/video/7240000000000000630",
+                "https://www.tiktok.com/@mira.garten/photo/7240000000000000630?lang=de",
+                "https://vm.tiktok.com/ZGdhVtER2/",
+                "https://www.youtube.com/@mira",
+            )
+            .forEach { assertFalse(it, PhotoSites.isProfileOnTikTok(it)) }
+    }
+
+    @Test
     fun `only on TikTok, music alone means that something is missing`() {
         assertTrue(PhotoSites.hasPicturesWithMusic("https://vm.tiktok.com/ZGdhVtER2/"))
         assertTrue(PhotoSites.hasPicturesWithMusic("https://www.tiktokv.com/share/video/72405/"))

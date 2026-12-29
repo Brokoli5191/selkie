@@ -70,6 +70,9 @@ object PhotoSites {
 
     fun isOnTikTok(url: String): Boolean = url.isOn(setOf("tiktok.com", "tiktokv.com"))
 
+    /** Everything that somebody has posted there: a playlist for yt-dlp, a post for gallery-dl. */
+    fun isProfileOnTikTok(url: String): Boolean = PROFILE_ON_TIKTOK.matches(url.forDisplay)
+
     /**
      * On this website, somebody who sees only the music of a post has missed its pictures. A song
      * from elsewhere is just a song.
@@ -122,6 +125,8 @@ object PhotoSites {
             """^[^/?#]+/[^?#]+\.(?:jpe?g|png|webp|gif|avif|heic|bmp)(?:[?#:].*)?$""",
             RegexOption.IGNORE_CASE,
         )
+
+    private val PROFILE_ON_TIKTOK = Regex("""tiktokv?\.com/@[^/?#]+/?(?:[?#].*)?""")
 
     private val POST_ON_X = Regex("""/status(?:es)?/(\d+)""")
 

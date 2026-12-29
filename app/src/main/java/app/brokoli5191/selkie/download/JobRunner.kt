@@ -165,6 +165,8 @@ class JobRunner(
             }
         val error = (result as? TaskRunner.Result.Failed)?.error ?: return result
         if (!task.mayHaveNoVideo(error) || !posts.mayKnowMore(task.ownUrl, error)) return result
+        // Nobody has chosen anything from the profile, and nobody shall get all of it by accident.
+        if (PhotoSites.isProfileOnTikTok(task.ownUrl)) return result
         return posts.run(task, updates, takesOver = true).orElse { result }
     }
 

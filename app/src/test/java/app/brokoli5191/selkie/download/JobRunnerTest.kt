@@ -309,6 +309,18 @@ class JobRunnerTest {
     }
 
     @Test
+    fun `nobody gets a whole profile on TikTok by accident`() {
+        galleryDlHas("mp4", "mp4")
+
+        for (category in listOf(ErrorCategory.BrowserOnly, ErrorCategory.ExtractorBroken)) {
+            media = { fails(category) }
+            val result = run(task("https://www.tiktok.com/@mira.garten?lang=de"))
+            assertEquals(category, result.error().category)
+        }
+        assertTrue(galleryDl.calls.isEmpty())
+    }
+
+    @Test
     fun `a link that nobody has looked at brings the pictures next to its video`() {
         mediaHasVideo()
         galleryDlHas("mp4", "jpg", "jpg")
