@@ -98,7 +98,7 @@ One line per decision, with its reason. The milestones are in the order in which
 - `LoadingIndicator`, bottom sheets and tooltips are still experimental in Material 3 1.5.0. Each has one wrapper in `ui/component/experimental`. `MaterialShapes` is not used.
 - New strings go into one file for each area, such as `strings_appearance.xml`.
 - Screenshot tests draw their sample pictures themselves, so no picture in the repository belongs to somebody else.
-- The picture at the top of the READMEs is drawn by `ReadmeScreenshots` as well, out of the icon and three of the screenshots below it. It never shows an old state of the app that way.
+- The picture at the top of the READMEs is drawn by `ReadmeScreenshots` as well, out of the icon and three other screenshots. It never shows an old state of the app that way.
 - The badges in the READMEs come from shields.io. Versions are read out of `gradle/libs.versions.toml` on `main`, so nobody has to remember them. The building instructions are in `CONTRIBUTING.md`, because whoever wants the app does not need them.
 
 ## Milestone 6: redesign
@@ -206,7 +206,7 @@ Technology
 ## Milestone 7: folders by type, errors in plain language, self-healing
 
 - An error offers one button, the one that helps. Everything else, also trying again, is a row below it. Without anything that helps there is no button. With copy protection there is no other try either, also not on the page with the log, because that ends the same way.
-- The patterns that recognize an error come from the sources of yt-dlp. If it reports several errors with different causes, the result is "unknown". Only a full storage or an unusable folder counts for the whole download.
+- The patterns that recognize an error come from the sources of yt-dlp. If it reports several errors with different causes, the result is "unknown". Only a full storage or an unusable folder counts for the whole download, and a connection problem does, because trying again gets at least a part of it.
 - Six categories are not in the list of the task: no access to the own network, a post without a video, a playlist, a program that does not start, and things that are on the phone or in the download archive already. Each of them would otherwise be unknown although Selkie knows better.
 - "Not available" does not say whether a video is private or deleted, because websites answer both with the same words.
 - Self-healing also works for looking up a link, not only for downloads. Otherwise somebody would see an error in the sheet that the download would have repaired by itself.
