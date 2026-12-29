@@ -173,7 +173,7 @@ class DeviceMediaLibrary(private val context: Context, private val folders: () -
     }
 
     private fun List<StagedFile>.copyTo(card: DocumentFolder): List<Uri> {
-        val names = freeNames(map { it.path }, card::contains)
+        val names = freeNames(card.possible(map { it.path }), card::contains)
         val copied = mutableListOf<Uri>()
         try {
             for ((staged, name) in zip(names)) copied += card.add(name, staged.file)

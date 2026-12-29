@@ -147,6 +147,7 @@ All notable changes to Selkie are documented here. The format is based on
 - Music can be split into its chapters in every format, and each song has its own title, number, album,
   cover and length.
 - Dolby sound (E-AC-3), FLAC and Opus in `.m4a` files no longer fail while their tags are written.
+- Names with emojis no longer fail on SD cards that do not take any. The files go there without them.
 - A format that you have picked is also found if the website has given it another ID until the
   download starts. A sound always comes in the language that you have picked: YouTube numbers its
   languages anew each time, and another one could arrive without a word.

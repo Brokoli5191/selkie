@@ -32,13 +32,28 @@ class DocumentFolder(context: Context, private val tree: Uri) {
         return folder != null && path.substringAfterLast('/').lowercase() in contentsOf(folder)
     }
 
+    /**
+     * What the files at [paths] can be called in here. Some cards refuse every name with an emoji,
+     * and nobody knows that before somebody tries.
+     */
+    fun possible(paths: List<String>): List<String> {
+        val plain = paths.map(String::withoutEmojis)
+        return if (plain == paths || takesEmojis()) paths else plain
+    }
+
+    private fun takesEmojis(): Boolean {
+        val test = runCatching { create(root, UNKNOWN_TYPE, UNFINISHED_COPY + "\uD83E\uDDAD") }
+        test.onSuccess(::delete)
+        return test.isSuccess
+    }
+
     /** Copies [file] to [path] and creates the folders on the way. */
     fun add(path: String, file: File): Uri {
         val folder = folderFor(path.substringBeforeLast('/', ""))
         val name = path.substringAfterLast('/')
         val type =
             MimeTypeMap.getSingleton().getMimeTypeFromExtension(file.extension.lowercase())
-                ?: "application/octet-stream"
+                ?: UNKNOWN_TYPE
         deleteLeftovers(folder)
         val copy = create(folder, type, "$UNFINISHED_COPY.${file.extension}")
         val canBeRenamed = canBeRenamed(copy)
@@ -131,4 +146,22 @@ class DocumentFolder(context: Context, private val tree: Uri) {
             }
             entries
         }
+
+    private companion object {
+        const val UNKNOWN_TYPE = "application/octet-stream"
+    }
 }
+
+/**
+ * The same path without the characters that need more than 16 bits, which are nearly all emojis.
+ * Other signs, such as hearts, are fine.
+ */
+internal fun String.withoutEmojis(): String =
+    split('/').joinToString("/") { name ->
+        val rest = name.replace(EMOJIS, "").trimStart()
+        // A name that begins with its extension would be a hidden file.
+        if (rest.isEmpty() || rest.startsWith('.') && !name.startsWith('.')) "_$rest" else rest
+    }
+
+/** What joins two emojis or gives one its color means nothing without them. */
+private val EMOJIS = Regex(""" *[\x{10000}-\x{10FFFF}][\x{10000}-\x{10FFFF}\x{200D}\x{FE0F}]*""")

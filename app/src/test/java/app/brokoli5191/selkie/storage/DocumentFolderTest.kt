@@ -201,6 +201,46 @@ class DocumentFolderTest {
         assertEquals(2, staging.media.list()!!.size)
     }
 
+    // They call it an invalid argument, and nobody says that it is because of the name.
+    @Test
+    fun `a card that refuses emojis gets names without them`() = runTest {
+        val refuse = { name: String -> check(name.none(Char::isSurrogate)) { "Failed to touch" } }
+        card.beforeCreate = refuse
+        card.beforeRename = refuse
+        stage("🎉 Party/Clip 🦭.mp4", "🎉 Party/Clip 🦭.en.vtt", "Plain.mp4")
+
+        publish()
+
+        assertEquals(
+            setOf("Party/Clip.mp4", "Party/Clip.en.vtt", "Plain.mp4"),
+            card.paths(),
+        )
+    }
+
+    @Test
+    fun `every other card keeps the emojis`() = runTest {
+        stage("🎉 Party/Clip 🦭.mp4")
+
+        publish()
+
+        assertEquals(setOf("🎉 Party/Clip 🦭.mp4"), card.paths())
+    }
+
+    @Test
+    fun `what is left of a name without emojis is still a name`() {
+        val names =
+            mapOf(
+                "🎉.mp4" to "_.mp4",
+                "🎉/🎊.en.vtt" to "_/_.en.vtt",
+                "🦭 One 🎉🎊 two.mp4" to "One two.mp4",
+                "I ❤ you 👩‍👩‍👧.mp4" to "I ❤ you.mp4",
+                "👍🏽 ok.mp4" to "ok.mp4",
+                ".hidden/日本語.mp4" to ".hidden/日本語.mp4",
+            )
+
+        for ((name, plain) in names) assertEquals(plain, name.withoutEmojis())
+    }
+
     @Test
     fun `hidden files do not go to the card`() = runTest {
         stage("Clip.mp4")
