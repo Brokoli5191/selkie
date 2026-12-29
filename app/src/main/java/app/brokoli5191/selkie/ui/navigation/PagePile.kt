@@ -60,7 +60,7 @@ internal fun <T : Any> PagePile(
     val spec by
         rememberUpdatedState<FiniteAnimationSpec<Float>>(
             when (motion) {
-                Motion.Full -> scheme.slowSpatialSpec()
+                Motion.Full -> scheme.defaultSpatialSpec()
                 Motion.Reduced -> scheme.defaultEffectsSpec()
                 Motion.None -> snap()
             },

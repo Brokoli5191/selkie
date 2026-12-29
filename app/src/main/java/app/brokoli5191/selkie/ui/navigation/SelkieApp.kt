@@ -52,7 +52,7 @@ fun SelkieApp(settings: Settings, sheet: SheetViewModel) {
             targetState = settings[Memory.WasWelcomed],
             transitionSpec = {
                 // The first page goes the same way as all the others.
-                val move = motion.slowSpatialSpec<IntOffset>()
+                val move = motion.defaultSpatialSpec<IntOffset>()
                 val fade = motion.defaultEffectsSpec<Float>()
                 slideIntoContainer(SlideDirection.Start, move) + fadeIn(fade) togetherWith
                     slideOutOfContainer(SlideDirection.Start, move) + fadeOut(fade)

@@ -52,7 +52,7 @@ class CurvesTest {
     @Test
     fun `what a finger has let go of goes on as fast as it was`() {
         for (speed in listOf(4f, 6f, 9f)) {
-            val way = Curves.slowSpatialSpec<Float>().way(from = 0.4f, to = 1f, speed)
+            val way = Curves.defaultSpatialSpec<Float>().way(from = 0.4f, to = 1f, speed)
 
             assertEquals("$way", speed / FRAMES_PER_SECOND, way[1] - way[0], 0.02f)
         }
@@ -60,7 +60,7 @@ class CurvesTest {
 
     @Test
     fun `what has to turn around brakes first and does not swing`() {
-        val way = Curves.slowSpatialSpec<Float>().way(from = 0.5f, to = 0f, speed = 3f)
+        val way = Curves.defaultSpatialSpec<Float>().way(from = 0.5f, to = 0f, speed = 3f)
 
         val turn = way.indexOf(way.max())
         assertTrue("$way", turn in 1..8 && way[turn] < 0.7f)

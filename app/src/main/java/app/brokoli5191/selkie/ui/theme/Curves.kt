@@ -22,11 +22,11 @@ internal object Curves : MotionScheme {
     /** Small things: the thumb of a switch, corners, digits. */
     override fun <T> fastSpatialSpec(): FiniteAnimationSpec<T> = SlowingDown(200)
 
-    /** Rows, cards and whatever unfolds. */
-    override fun <T> defaultSpatialSpec(): FiniteAnimationSpec<T> = SlowingDown(260)
+    /** Pages, rows, cards and whatever unfolds. */
+    override fun <T> defaultSpatialSpec(): FiniteAnimationSpec<T> = SlowingDown(250)
 
-    /** Pages and sheets. */
-    override fun <T> slowSpatialSpec(): FiniteAnimationSpec<T> = SlowingDown(PAGE_MILLIS)
+    /** Sheets, which have the longest way to go. */
+    override fun <T> slowSpatialSpec(): FiniteAnimationSpec<T> = SlowingDown(300)
 
     /** What fades out makes way for something else. */
     override fun <T> fastEffectsSpec(): FiniteAnimationSpec<T> = tween(110, easing = LinearEasing)
@@ -34,9 +34,6 @@ internal object Curves : MotionScheme {
     override fun <T> defaultEffectsSpec(): FiniteAnimationSpec<T> = tween(180, easing = EaseOut)
 
     override fun <T> slowEffectsSpec(): FiniteAnimationSpec<T> = tween(300, easing = EaseInOut)
-
-    /** For a whole window. What has less to go needs less time. */
-    const val PAGE_MILLIS = 350
 }
 
 /**
