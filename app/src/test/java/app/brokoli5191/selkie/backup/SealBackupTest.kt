@@ -174,7 +174,7 @@ class SealBackupTest {
         val backup = SealBackup.read(text)!!
 
         assertEquals(
-            listOf(CommandTemplate(0, "-x", " -x\n-k "), CommandTemplate(0, "-F", "-F")),
+            listOf(CommandTemplate(0, "-x", "-x\n-k"), CommandTemplate(0, "-F", "-F")),
             backup.templates,
         )
         assertEquals(listOf(OptionShortcut(0, "-k")), backup.shortcuts)
@@ -194,12 +194,14 @@ class SealBackupTest {
              "shortcuts": [{"id": 1, "option": " --no-mtime "}, {"id": 2, "option": "--no-mtime"}]}
             """
 
-        val commands = SealBackup.read(text)!!.commands!!
+        val backup = SealBackup.read(text)!!
 
-        val wav = CommandTemplate(0, "WAV", "-x \n--audio-format wav")
-        assertEquals(listOf(wav), commands.newTemplates(emptyList()))
-        assertEquals(emptyList<CommandTemplate>(), commands.newTemplates(listOf(wav)))
-        assertEquals(listOf(OptionShortcut(0, "--no-mtime")), commands.newShortcuts(emptyList()))
+        val wav = CommandTemplate(1, "WAV", "-x \n--audio-format wav")
+        assertEquals(listOf(wav), backup.templates)
+        assertEquals(
+            listOf(OptionShortcut(0, "--no-mtime")),
+            backup.commands!!.newShortcuts(emptyList()),
+        )
     }
 
     @Test

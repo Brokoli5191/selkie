@@ -50,7 +50,7 @@ import org.robolectric.annotation.Config
 class CommandsPageTest {
     @get:Rule val compose = createAndroidComposeRule<ComponentActivity>()
 
-    private val songs = CommandTemplate(1, "Songs", "\n-x --audio-format mp3\n--no-mtime")
+    private val songs = CommandTemplate(1, "Songs", "-x --audio-format mp3\n--no-mtime")
     private val covers = CommandTemplate(2, "Covers", "--write-thumbnail")
     private val settings = fakeSettings().also { it[Behavior.Commands] = true }
     private val navigator = RecordingNavigator()

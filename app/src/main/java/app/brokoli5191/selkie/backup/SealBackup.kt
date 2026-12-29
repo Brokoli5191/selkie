@@ -2,6 +2,7 @@ package app.brokoli5191.selkie.backup
 
 import app.brokoli5191.selkie.database.objects.CommandTemplate
 import app.brokoli5191.selkie.database.objects.OptionShortcut
+import app.brokoli5191.selkie.download.tidied
 import app.brokoli5191.selkie.history.HistoryEntry
 import app.brokoli5191.selkie.history.HistoryFile
 import app.brokoli5191.selkie.media.MediaType
@@ -116,20 +117,21 @@ private fun <T : Any> JsonArray.entries(read: (JsonObject) -> T?): List<T> = map
     (it as? JsonObject)?.let(read)
 }
 
+/** Seal also takes what only works in a shell, so it becomes what Selkie would have saved. */
 private fun JsonObject.toTemplate(): CommandTemplate? {
-    val template = text("template")
-    if (template.isBlank()) return null
+    val template = text("template").tidied()
+    if (template.isEmpty()) return null
     return CommandTemplate(
         id = value("id")?.intOrNull ?: 0,
         // Nobody could find it in a list without a name.
-        name = text("name").ifBlank { template.trim().lineSequence().first() },
+        name = text("name").ifBlank { template.lineSequence().first() },
         template = template,
     )
 }
 
 private fun JsonObject.toShortcut(): OptionShortcut? {
-    val option = text("option")
-    return if (option.isBlank()) null else OptionShortcut(value("id")?.longOrNull ?: 0, option)
+    val option = text("option").trim()
+    return if (option.isEmpty()) null else OptionShortcut(value("id")?.longOrNull ?: 0, option)
 }
 
 private fun JsonObject.toDownload(): SealDownload? {
