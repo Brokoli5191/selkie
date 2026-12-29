@@ -146,4 +146,63 @@ class CookieTest {
             assertTrue(deletions.all { ("Secure" in it.second) == isSecure })
         }
     }
+
+    @Test
+    fun `what was written can be read again`() {
+        val cookies =
+            listOf(
+                Cookie(".example.com", "id", "a=b%3B c", expiresAt = 4_102_444_800),
+                Cookie("www.example.com", "theme", "", path = "/a", isSecure = false),
+            )
+
+        assertEquals(cookies, cookiesIn(cookies.toNetscapeFile()))
+    }
+
+    // From the extension "Get cookies.txt LOCALLY", from curl, and from one that writes the numbers
+    // of Python.
+    @Test
+    fun `reads what others have written`() =
+        assertEquals(
+            listOf(
+                Cookie(".example.com", "id", "abc", expiresAt = 4_102_444_800),
+                Cookie(".example.com", "session", "def", isHttpOnly = true),
+                Cookie(".example.com", "theme", "dark", expiresAt = 4_102_444_800),
+            ),
+            cookiesIn(
+                """
+                # Netscape HTTP Cookie File
+                # https://curl.haxx.se/rfc/cookie_spec.html
+
+                .example.com	TRUE	/	TRUE	4102444800	id	abc
+                #HttpOnly_.example.com	TRUE	/	TRUE	-1	session	def
+                example.com	true	/	true	4102444800.5	theme	dark
+                """
+                    .trimIndent(),
+            ),
+        )
+
+    @Test
+    fun `leaves out what is not a cookie`() =
+        assertEquals(
+            emptyList<Cookie>(),
+            cookiesIn(
+                """
+                <!DOCTYPE html>
+                #.example.com	TRUE	/	TRUE	4102444800	id	abc
+                .example.com	TRUE	/	TRUE	4102444800	id
+                .example.com	TRUE	/	TRUE	4102444800		abc
+                	TRUE	/	TRUE	4102444800	id	abc
+                name	host	path	secure	expires	value	size
+                """
+                    .trimIndent(),
+            ),
+        )
+
+    @Test
+    fun `a cookie without an end is always valid`() {
+        val now = 1_800_000_000_000
+        assertTrue(Cookie("example.com", "id", "abc").isValid(now))
+        assertTrue(Cookie("example.com", "id", "abc", expiresAt = 1_800_000_001).isValid(now))
+        assertFalse(Cookie("example.com", "id", "abc", expiresAt = 1_800_000_000).isValid(now))
+    }
 }

@@ -2,6 +2,7 @@ package app.brokoli5191.selkie.cookies
 
 import android.content.ContentValues
 import android.content.Context
+import android.database.Cursor
 import android.database.sqlite.SQLiteDatabase
 import android.webkit.CookieManager
 import android.webkit.RoboCookieManager
@@ -11,6 +12,7 @@ import java.io.File
 import java.text.SimpleDateFormat
 import java.util.Locale
 import java.util.TimeZone
+import okhttp3.HttpUrl.Companion.toHttpUrl
 import okhttp3.OkHttp
 import org.robolectric.annotation.Implementation
 import org.robolectric.annotation.Implements
@@ -20,9 +22,12 @@ import org.robolectric.util.ReflectionHelpers
 /**
  * What WebView does with cookies. Robolectric keeps them in memory, but Selkie reads them from the
  * database of the browser, so this one changes the database.
+ *
+ * @param place where the database is
  */
-class FakeBrowser(context: Context) : RoboCookieManager() {
-    val database = File(context.dataDir, "app_webview/Default/Cookies")
+class FakeBrowser(context: Context, place: String = "app_webview/Default/Cookies") :
+    RoboCookieManager() {
+    val database = File(context.dataDir, place)
 
     /** The names of cookies that nobody can set or delete one by one. */
     var stubborn = emptySet<String>()
@@ -92,6 +97,44 @@ class FakeBrowser(context: Context) : RoboCookieManager() {
                     priority = listOf("Low", "Medium", "High").indexOf(attribute("Priority")),
                     sourceScheme = if (isEncrypted) 2 else 1,
                 )
+            }
+        }
+    }
+
+    /** Those with the longest path come first. */
+    override fun getCookie(url: String): String? {
+        val address = url.toHttpUrl()
+        val path = address.encodedPath
+        val found = mutableListOf<Pair<String, String>>()
+        read { row ->
+            val host = row.getString(0)
+            val folder = row.getString(1)
+            val isForHost =
+                address.host == host.removePrefix(".") ||
+                    host.startsWith('.') && address.host.endsWith(host)
+            val isForPath = path == folder || path.startsWith("${folder.removeSuffix("/")}/")
+            val isAllowed = address.isHttps || row.getInt(4) == 0
+            if (isForHost && isForPath && isAllowed) {
+                found += folder to "${row.getString(2)}=${row.getString(3)}"
+            }
+        }
+        return found
+            .sortedByDescending { it.first.length }
+            .joinToString("; ") { it.second }
+            .ifEmpty { null }
+    }
+
+    override fun hasCookies(): Boolean {
+        var count = 0
+        read { count++ }
+        return count > 0
+    }
+
+    private fun read(row: (Cursor) -> Unit) {
+        if (!database.exists()) return
+        change {
+            rawQuery("SELECT host_key, path, name, value, is_secure FROM cookies", null).use {
+                while (it.moveToNext()) row(it)
             }
         }
     }

@@ -2,6 +2,7 @@ package app.brokoli5191.selkie.cookies
 
 import android.app.Application
 import android.net.Uri
+import android.webkit.CookieManager
 import androidx.test.core.app.ApplicationProvider
 import app.brokoli5191.selkie.download.MediaLookup
 import app.brokoli5191.selkie.storage.FakeSdCard
@@ -260,7 +261,7 @@ class CookieStoreTest {
     fun `an unreadable database neither stops anything nor reveals a value`() = runTest {
         browser.createDatabase {
             add(".example.com", "id", "secret")
-            execSQL("ALTER TABLE cookies RENAME COLUMN is_secure TO secure")
+            execSQL("ALTER TABLE cookies RENAME COLUMN expires_utc TO expires")
         }
 
         assertEquals(emptyList<Cookie>(), store.export())
@@ -288,11 +289,105 @@ class CookieStoreTest {
     fun `the login stays if the database cannot be read any more`() = runTest {
         browser.createDatabase { add(".example.com", "id", "abc") }
         store.export()
-        browser.change { execSQL("ALTER TABLE cookies RENAME COLUMN is_secure TO secure") }
+        browser.change { execSQL("ALTER TABLE cookies RENAME COLUMN expires_utc TO expires") }
 
         store.export()
 
         assertTrue("\tid\tabc\n" in store.lend { it.readText() })
+    }
+
+    @Test
+    fun `finds the cookies of the browser on phones of Huawei`() = runTest {
+        val huawei = FakeBrowser(context, "app_hws_webview/Default/Cookies")
+        huawei.createDatabase { add(".example.com", "id", "abc") }
+
+        assertEquals(listOf(Cookie(".example.com", "id", "abc")), store.export())
+    }
+
+    @Test
+    fun `takes the browser that was used last`() = runTest {
+        browser.createDatabase { add(".example.com", "id", "old") }
+        val new = FakeBrowser(context, "app_webview/Default/Network/Cookies")
+        new.createDatabase { add(".example.com", "id", "new") }
+        database.setLastModified(1_000_000)
+        assertEquals(listOf("new"), store.export().map { it.value })
+
+        new.database.setLastModified(1_000_000)
+        database.setLastModified(2_000_000)
+        assertEquals(listOf("old"), store.export().map { it.value })
+    }
+
+    /** A browser that keeps its cookies where nobody would look for them. */
+    private fun hiddenBrowser() = FakeBrowser(context, "app_browser/cookies.db")
+
+    @Test
+    fun `asks the browser if nobody knows where its cookies are`() = runTest {
+        val hidden = hiddenBrowser()
+        hidden.createDatabase {
+            add(".example.com", "id", "abc")
+            add("www.example.com", "theme", "dark")
+            add("forum.example.org", "session", "def", path = "/board/", isSecure = false)
+            add(".example.net", "id", "ghi")
+        }
+        val visited =
+            listOf("https://www.example.com/login?a=b", "https://forum.example.org/board/login.php")
+
+        val cookies = store.export(visited)
+
+        val expected =
+            setOf(
+                Cookie(".example.com", "id", "abc"),
+                Cookie("www.example.com", "theme", "dark"),
+                Cookie("forum.example.org", "session", "def", path = "/board/"),
+            )
+        assertEquals(expected, cookies.toSet())
+        assertEquals("they stay known", expected, store.export().toSet())
+
+        hidden.change { delete("cookies", "name = 'id'", null) }
+        assertEquals(setOf("theme", "session"), store.export().map { it.name }.toSet())
+    }
+
+    @Test
+    fun `asks the browser for cookies that are encrypted in its database`() = runTest {
+        browser.createDatabase { add(".example.com", "id", "abc") }
+        browser.change { execSQL("UPDATE cookies SET encrypted_value = x'0102'") }
+
+        assertEquals(
+            listOf(Cookie(".example.com", "id", "abc")),
+            store.export(listOf("https://example.com/")),
+        )
+    }
+
+    @Test
+    fun `a website can be removed from a browser that has to be asked`() = runTest {
+        hiddenBrowser().createDatabase {
+            add(".example.com", "id", "abc")
+            add("www.example.com", "theme", "dark", path = "/a")
+            add(".example.org", "id", "def")
+        }
+        store.export(listOf("https://www.example.com/a/b", "https://example.org/"))
+
+        assertEquals(0, store.remove("example.com"))
+
+        assertEquals(listOf("def"), store.export().map { it.value })
+        assertFalse(CookieManager.getInstance().getCookie("https://www.example.com/a/b") != null)
+    }
+
+    @Test
+    fun `cookies from a backup are known to a browser that has to be asked`() = runTest {
+        Dispatchers.setMain(StandardTestDispatcher(testScheduler))
+        hiddenBrowser()
+        val cookies =
+            listOf(
+                Cookie(".example.com", "id", "abc", expiresAt = 4_102_444_800, isHttpOnly = true),
+                Cookie("www.example.com", "theme", "dark", path = "/a"),
+            )
+
+        assertEquals(emptyList<Cookie>(), store.replaceWith(cookies))
+
+        val lent = store.lend { it.readText() }
+        assertTrue(".example.com\tTRUE\t/\tTRUE\t4102444800\tid\tabc\n" in lent)
+        assertTrue("www.example.com\tFALSE\t/a\tTRUE\t0\ttheme\tdark\n" in lent)
     }
 
     // A video that is embedded in a blog has cookies that are valid in this blog only.

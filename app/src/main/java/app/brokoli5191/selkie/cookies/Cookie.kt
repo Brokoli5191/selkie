@@ -42,6 +42,9 @@ data class Cookie(
         High,
     }
 
+    /** @param now in milliseconds since 1970 */
+    fun isValid(now: Long): Boolean = expiresAt == null || expiresAt > now / 1000
+
     // The value is as good as a password, so it must not end up in a log by accident.
     override fun toString() = "Cookie($name for $host)"
 }
@@ -117,3 +120,30 @@ fun List<Cookie>.toNetscapeFile(): String = buildString {
 }
 
 private val SEPARATOR = Regex("[\\t\\r\\n]")
+
+/** The cookies in such a file, whoever has written it. Everything else in it is left out. */
+fun cookiesIn(file: String): List<Cookie> = file.lines().mapNotNull(::cookieIn)
+
+private fun cookieIn(line: String): Cookie? {
+    // The only comment that means something. yt-dlp knows it as well.
+    val isHttpOnly = line.startsWith(HTTP_ONLY)
+    val fields = line.removePrefix(HTTP_ONLY).split('\t')
+    if (fields.size != 7) return null
+    val (host, isForSubdomains, path, isSecure, expiresAt) = fields
+    val name = fields[5]
+    if (host.startsWith('#') || host.isEmpty() || name.isEmpty() || !path.startsWith('/')) {
+        return null
+    }
+    return Cookie(
+        host = if (isForSubdomains.toBoolean()) ".${host.removePrefix(".")}" else host,
+        name = name,
+        value = fields[6],
+        path = path,
+        isSecure = isSecure.toBoolean(),
+        // Some programs write fractions of a second, and some -1 for a cookie without an end.
+        expiresAt = expiresAt.substringBefore('.').toLongOrNull()?.takeIf { it > 0 },
+        isHttpOnly = isHttpOnly,
+    )
+}
+
+private const val HTTP_ONLY = "#HttpOnly_"

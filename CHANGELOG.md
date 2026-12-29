@@ -129,6 +129,8 @@ All notable changes to Selkie are documented here. The format is based on
   names of these three lists.
 - “Start right away” no longer downloads every video on a page that yt-dlp does not know, for
   example on a news page. You choose from them first.
+- Logins also work on phones that keep the cookies of their browser in another place, for example some
+  of Huawei.
 
 ### Removed
 

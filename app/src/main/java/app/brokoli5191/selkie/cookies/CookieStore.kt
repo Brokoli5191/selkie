@@ -29,8 +29,9 @@ class CookieStore(private val context: Context) {
     private val file = File(context.noBackupFilesDir, "cookies.txt")
     private val writing = Mutex()
 
-    /** Where WebView keeps everything. */
-    private val browserFolder = File(context.dataDir, "app_webview")
+    /** Where WebView keeps everything. On some phones of Huawei, it is `app_hws_webview`. */
+    private val browserFolders: List<File>
+        get() = context.dataDir.listFiles().orEmpty().filter { BROWSER_FOLDER.matches(it.name) }
 
     private val allCopies = File(context.cacheDir, "cookies")
 
@@ -44,12 +45,14 @@ class CookieStore(private val context: Context) {
      * Brings the file for the other programs up to date. If the cookies cannot be read, the file
      * stays as it is, so that nobody is logged out by that.
      *
+     * @param visited where somebody has just been in the browser. Without its database, this is the
+     *   only way to find new cookies.
      * @return the cookies, or an empty list if they cannot be read
      */
-    suspend fun export(): List<Cookie> =
+    suspend fun export(visited: Collection<String> = emptyList()): List<Cookie> =
         withContext(Dispatchers.IO) {
             writing.withLock {
-                val cookies = read()
+                val cookies = read() ?: ask(visited)
                 if (cookies != null || !file.exists()) write(cookies.orEmpty())
                 cookies.orEmpty()
             }
@@ -82,7 +85,7 @@ class CookieStore(private val context: Context) {
                 }
             }
         } else {
-            withContext(Dispatchers.IO) { browserFolder.deleteRecursively() }
+            withContext(Dispatchers.IO) { browserFolders.forEach(File::deleteRecursively) }
         }
         withContext(Dispatchers.IO) {
             writing.withLock { write(emptyList()) }
@@ -118,14 +121,21 @@ class CookieStore(private val context: Context) {
     suspend fun replaceWith(cookies: List<Cookie>): List<Cookie> {
         if (!hasBrowser()) return cookies
         clear()
-        return withContext(Dispatchers.IO) {
-            val manager = CookieManager.getInstance()
+        add(cookies)
+        val taken = export().mapTo(hashSetOf(), ::placeOf)
+        return cookies.filter { placeOf(it) !in taken }
+    }
+
+    /** Gives these [cookies] to the browser, as if their websites had sent them. */
+    suspend fun add(cookies: List<Cookie>) {
+        withContext(Dispatchers.IO) {
+            val manager = cookieManager() ?: return@withContext
             for (cookie in cookies) {
                 val (address, header) = cookie.origin()
                 manager.setCookie(address, header)
             }
-            val taken = export().mapTo(hashSetOf(), ::placeOf)
-            cookies.filter { placeOf(it) !in taken }
+            // Without its database, the browser is only asked about cookies that are known.
+            writing.withLock { write((cookies + known()).distinctBy(::placeOf)) }
         }
     }
 
@@ -183,11 +193,13 @@ class CookieStore(private val context: Context) {
 
     // CookieManager tells only names and values, so ask its database for the rest.
     private fun read(): List<Cookie>? {
-        val database = File(browserFolder, "Default/Cookies")
         return try {
             // Without a browser there is nothing new that it could write down.
-            cookieManager()?.flush()
-            if (!database.exists()) return emptyList()
+            val manager = cookieManager()
+            manager?.flush()
+            val database = findDatabase()
+            // If the browser has cookies all the same, they are somewhere else.
+            if (database == null) return if (manager?.hasCookies() == true) null else emptyList()
             // Without an own handler, Android deletes a database in which it finds a mistake.
             SQLiteDatabase.openDatabase(database.path, null, SQLiteDatabase.OPEN_READONLY) {}
                 .use { it.query("cookies", null, null, null, null, null, null).use(::readRows) }
@@ -198,6 +210,30 @@ class CookieStore(private val context: Context) {
         }
     }
 
+    /** The one that was used last, if the phone has got another WebView meanwhile. */
+    private fun findDatabase(): File? =
+        browserFolders
+            .flatMap { folder -> DATABASES.map { File(folder, it) } }
+            .filter(File::isFile)
+            .maxByOrNull(File::lastModified)
+
+    /**
+     * Asks the browser about the cookies from before and about those of the [visited] addresses.
+     */
+    private fun ask(visited: Collection<String>): List<Cookie>? {
+        val manager = cookieManager() ?: return null
+        val stillThere =
+            known().mapNotNull { cookie ->
+                val value = manager.cookiesAt(cookie.origin().first + cookie.path)[cookie.name]
+                value?.let { cookie.copy(value = it) }
+            }
+        return (stillThere + visited.flatMap(manager::cookiesFor)).distinctBy(::placeOf)
+    }
+
+    /** What the other programs have got the last time. */
+    private fun known(): List<Cookie> =
+        if (file.exists()) cookiesIn(file.readText()) else emptyList()
+
     /** Android has a different exception for each reason why there is no WebView. */
     private fun cookieManager(): CookieManager? =
         runCatching(CookieManager::getInstance).getOrNull()
@@ -206,6 +242,7 @@ class CookieStore(private val context: Context) {
         val host = rows.getColumnIndexOrThrow("host_key")
         val name = rows.getColumnIndexOrThrow("name")
         val value = rows.getColumnIndexOrThrow("value")
+        val encrypted = rows.getColumnIndex("encrypted_value")
         val path = rows.getColumnIndexOrThrow("path")
         val isSecure = rows.getColumnIndexOrThrow("is_secure")
         val expires = rows.getColumnIndexOrThrow("expires_utc")
@@ -220,6 +257,8 @@ class CookieStore(private val context: Context) {
             if (column >= 0) rows.getInt(column) else otherwise
         return buildList {
             while (rows.moveToNext()) {
+                val isEncrypted = encrypted >= 0 && rows.getBlob(encrypted)?.isNotEmpty() == true
+                check(!isEncrypted) { "This browser encrypts its cookies" }
                 val site = if (topFrame >= 0) rows.getString(topFrame) else ""
                 val cookie =
                     Cookie(
@@ -258,6 +297,12 @@ class CookieStore(private val context: Context) {
 
     private companion object {
         const val TAG = "CookieStore"
+
+        /** Android puts "app_" in front of the name that WebView has for its folder. */
+        val BROWSER_FOLDER = Regex("""app_(\w+_)?webview.*""")
+
+        /** Where the cookies can be in there. WebView has moved them before. */
+        val DATABASES = listOf("Default/Cookies", "Default/Network/Cookies", "Cookies")
         const val SECONDS_FROM_1601_TO_1970 = 11_644_473_600L
 
         /** What Chromium writes for a cookie from a page without encryption. */

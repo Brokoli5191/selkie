@@ -29,7 +29,7 @@ class Websites(private val store: CookieStore, private val profiles: CookieProfi
      * @return whether there are cookies of any of them
      */
     suspend fun remember(addresses: Collection<String>): Boolean = remembering.withLock {
-        val withCookies = store.export().mapTo(mutableSetOf()) { websiteOf(it.host) }
+        val withCookies = store.export(addresses).mapTo(mutableSetOf()) { websiteOf(it.host) }
         val signedIn = addresses.byWebsite().filterKeys { it in withCookies }
         val known = profiles.all().first().mapNotNullTo(mutableSetOf()) { it.website }
         for (address in (signedIn - known).values) {
@@ -82,8 +82,7 @@ fun describeWebsites(
     cookies: List<Cookie>,
     now: Long,
 ): List<Website> {
-    val valid = cookies.filter { it.expiresAt == null || it.expiresAt > now / 1000 }
-    val cookiesOf = valid.groupBy { websiteOf(it.host) }
+    val cookiesOf = cookies.filter { it.isValid(now) }.groupBy { websiteOf(it.host) }
     return profiles
         .map { it.url }
         .byWebsite()
