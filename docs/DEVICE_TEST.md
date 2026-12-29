@@ -1,6 +1,6 @@
 # Checklist for a real phone
 
-Selkie was built without a phone at hand. This list covers what tests on a computer cannot show. It is
+Selkie is built without a phone at hand, so this list covers what tests on a computer cannot show. It is
 written for a Galaxy S23 and takes about an hour. The most important items come first, so it is fine to
 stop somewhere in the middle.
 
@@ -84,7 +84,7 @@ check that items 2 and 3 work all the same.
 - [ ] Uninstall Selkie and install it again. Choose "Restore a backup" on its first page and pick the
       file.
 - [ ] Enter a wrong password first. It says "Wrong password", and you can try again.
-- [ ] Restore everything with the right one. Your settings and the history are back.
+- [ ] Restore everything with the right one. Your settings and the list of all downloads are back.
 - [ ] Tap an old download. Either its file opens, or Selkie explains why Android does not allow that.
 - [ ] Install gallery-dl again and share the Instagram post from item 5. Selkie does not ask you to
       sign in.
@@ -125,14 +125,18 @@ This needs two releases, so it is for another day. A preview cannot be updated.
       "Skip" and "Download", at the latest after a tap on "Check for updates".
 - [ ] Tap "Skip". The card is gone, and "Check for updates" brings it back.
 - [ ] Tap "Download", let Selkie install apps if it asks for that, and tap "Install".
-- [ ] The new version starts, and settings, history, logins and gallery-dl are still there.
+- [ ] The new version starts, and your settings, the list of all downloads, the logins and gallery-dl are
+      still there.
 
 ## If you still feel like it
 
 - [ ] Scroll slowly through the settings. The title moves past the arrow into the bar and becomes smaller
       on the way, and it is never cut off. Let go halfway: it goes on by itself.
 - [ ] Open Settings > Appearance and change the theme and the colors a few times, also quickly one after
-      the other. The old look fades into the new one, and nothing jumps or flashes.
+      the other. The old look fades into the new one, nothing jumps or flashes, and you can read everything
+      on the way.
+- [ ] Turn on "Colors from your wallpaper" there and choose another color palette in Android's settings.
+      Selkie has its colors as well.
 - [ ] Choose the theme that your phone does not have, close Selkie in the list of recent apps and open it
       again. It starts in the chosen theme, without a flash. The same with "Pure Black".
 - [ ] Tap a few buttons and switches and watch their icons. Only the part moves that would move on the
@@ -146,6 +150,9 @@ This needs two releases, so it is for another day. A preview cannot be updated.
 - [ ] Choose "Start right away" under Settings > Downloads and share a link. Only a short message
       appears, and the download starts. Share `https://example.com` twice. Both fail, and only the first
       one makes a sound.
+- [ ] Share a video with subtitles, tap the arrow next to "Download" and then "Pick the format by hand".
+      Choose a language, turn on "Download only a part" and take one out of the middle. The words fit what
+      is said.
 - [ ] Download a live stream, best a news channel. Turn on airplane mode for half a minute, let it go
       on for a while and tap "Stop recording". There are two videos, and both play to their end.
 - [ ] Share the page of a channel on YouTube, for example `https://www.youtube.com/@NASA`. You choose from
@@ -184,15 +191,17 @@ instead of websites:
 - Without a connection, two links went into the queue and were downloaded later without a tap.
 - Selkie cut a part out of a video, turned sound into MP3 and recorded a live stream until "Stop
   recording".
+- An internet radio that goes on for ever and does not say so was recorded until "Stop recording" as
+  well. The file has 1.9 MB and 120.8 seconds and plays from beginning to end.
 - "You already have this" came up for a video that was saved, but not for its sound.
-- A download in Incognito left nothing in the history. Another entry was deleted there together with its
-  file, and a third one came back with "Undo".
+- A download in Incognito left nothing in the list of all downloads. Another entry was deleted there
+  together with its file, and a third one came back with "Undo".
 - A command was written, chosen in the sheet and followed in its log. A video that had been saved
   before was still there after a command had made sound out of the same link.
 - Selkie was installed anew and got everything back from a backup with a password: the settings, the
-  language, the history, the commands and the cookies of five websites. They were the same as before,
-  and yt-dlp downloaded a video that this test server only gives to members. A script had made these
-  cookies, because the browser of this emulator crashes as soon as it draws a page.
+  language, the list of downloads, the commands and the cookies of five websites. They were the same as
+  before, and yt-dlp downloaded a video that this test server only gives to members. A script had made
+  these cookies, because the browser of this emulator crashes as soon as it draws a page.
 - A link that was shared while the sheet for the last one was closing got a sheet of its own.
 - Notifications were still in the language of Selkie after its last window was closed.
 - This emulator has no quick settings and nothing to pull down. So a script did what the tile and "Use
@@ -201,7 +210,7 @@ instead of websites:
   so nothing could be downloaded from it.
 - A double tap on buttons, rows, dialogs and "Back" counted once.
 - The language changed while the app was running, and most pages of the settings have been opened.
-- A newer build was installed over an older one, and the history was still there.
+- A newer build was installed over an older one, and the list of all downloads was still there.
 - "Back" closed a sheet or a dialog first and only then the page below it.
 - Android ended the app in the background. The page was still open afterwards, and a link that was only
   typed was still in the sheet.
@@ -221,5 +230,5 @@ a post with a picture and a quoted video from Bluesky, and a picture from Imgur.
 recordings from Twitch into videos. The unit tests and the screenshot tests run on a computer as well,
 and some of them start the real yt-dlp and the real gallery-dl.
 
-YouTube and Instagram refuse the data center in which Selkie was built, so nobody has downloaded
-anything from them with this app yet. Nothing has run on an ARM processor either.
+YouTube and Instagram refuse the data center in which Selkie is built, so nothing in this section came
+from them. None of it has run on an ARM processor either.
