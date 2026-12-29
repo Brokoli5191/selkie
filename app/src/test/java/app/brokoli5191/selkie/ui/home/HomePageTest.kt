@@ -1,6 +1,7 @@
 package app.brokoli5191.selkie.ui.home
 
 import android.app.Application
+import android.provider.Settings
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.LocalActivityResultRegistryOwner
 import androidx.compose.runtime.CompositionLocalProvider
@@ -31,6 +32,7 @@ import app.brokoli5191.selkie.net.NetworkState
 import app.brokoli5191.selkie.service.TestQueue
 import app.brokoli5191.selkie.service.video
 import app.brokoli5191.selkie.settings.Memory
+import app.brokoli5191.selkie.storage.FreeSpace
 import app.brokoli5191.selkie.storage.SavedFiles
 import app.brokoli5191.selkie.ui.FakeUser
 import app.brokoli5191.selkie.ui.fakeSettings
@@ -203,6 +205,34 @@ class HomePageTest {
 
         await("This Wi-Fi counts as mobile data").assertExists()
         tap("Use it anyway")
+
+        assertTrue(queue.isRunning(task))
+    }
+
+    @Test
+    fun `a full phone shows where somebody can make room`() {
+        val waiting = TaskState.WaitingForSpace(needed = 2_000_000_000, missing = 1_200_000_000)
+        queue.freeSpace = FreeSpace(800_000_000)
+        val tasks = List(2) { queue.add(video("Herons $it", waiting)) }
+        show()
+
+        tap("Free up space")
+
+        val page = shadowOf(app).nextStartedActivity
+        assertEquals(Settings.ACTION_INTERNAL_STORAGE_SETTINGS, page.action)
+        assertFalse(tasks.any(queue::isRunning))
+    }
+
+    @Test
+    fun `whoever knows better than Selkie does not have to wait for space`() {
+        queue.freeSpace = FreeSpace(0)
+        val task = queue.add(video("Herons", TaskState.WaitingForSpace(needed = 2_000_000_000)))
+        show()
+
+        await("Herons").press()
+        compose.onNodeWithText("Try now").press()
+        compose.waitForIdle()
+        queue.settle()
 
         assertTrue(queue.isRunning(task))
     }

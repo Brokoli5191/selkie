@@ -4,6 +4,7 @@ import androidx.activity.ComponentActivity
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import app.brokoli5191.selkie.download.Task
@@ -51,6 +52,34 @@ class DetailsTest {
         compose.onNodeWithText("Copy protection").assertExists()
         compose.onNodeWithText("Retry").assertDoesNotExist()
         compose.onNodeWithText("Show log").assertExists()
+    }
+
+    @Test
+    fun `a full phone is no reason to do anything but make room`() {
+        val waiting = TaskState.WaitingForSpace(needed = 2_000_000_000, missing = 1_200_000_000)
+        show(Samples.running.copy(state = waiting))
+
+        compose.onNodeWithText("Needs 1.2\u00A0GB more").assertExists()
+        compose.onNodeWithText("it goes on by itself", substring = true).assertExists()
+        for (action in listOf("Free up space", "Cancel download", "Try now")) {
+            compose.onNodeWithText(action).assertExists()
+        }
+
+        // The others need the space now, and that ends by itself.
+        task = task.copy(state = waiting.copy(missing = null))
+        compose.waitForIdle()
+        compose.onNodeWithText("Waiting for space").assertExists()
+    }
+
+    @Test
+    fun `what is left of a recording can be given up while it waits for space`() {
+        val waiting = TaskState.WaitingForSpace(needed = 2_000_000_000)
+        show(Samples.recording.copy(state = waiting))
+        compose.onNodeWithText("Stop recording").assertExists()
+
+        task = task.copy(recording = Task.Recording.Stopped)
+        compose.waitForIdle()
+        compose.onNodeWithText("Cancel download").assertIsEnabled()
     }
 
     @Test

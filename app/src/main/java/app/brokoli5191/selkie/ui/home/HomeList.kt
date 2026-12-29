@@ -48,6 +48,9 @@ data class HomeSection(val kind: Kind, val items: List<HomeItem>) {
 
         data object Waiting : Kind
 
+        /** The phone is full. Whoever makes room helps all of them at once. */
+        data object WaitingForSpace : Kind
+
         /** Failed or canceled. It goes on when somebody wants it to. */
         data object Stopped : Kind
 
@@ -114,10 +117,11 @@ fun homeSections(
             unfinished
                 .filter { it.state.isActive }
                 .partition { it.state.isRunning && !it.waitsForUpdate }
+        val (withoutSpace, next) =
+            waiting.sortedBy(Task::queuedAt).partition { it.state is TaskState.WaitingForSpace }
         add(HomeSection.Kind.Running to running.toItems())
-        add(
-            HomeSection.Kind.Waiting to waiting.sortedBy(Task::queuedAt).toItems(),
-        )
+        add(HomeSection.Kind.Waiting to next.toItems())
+        add(HomeSection.Kind.WaitingForSpace to withoutSpace.toItems())
         add(
             HomeSection.Kind.Stopped to
                 unfinished
@@ -147,7 +151,8 @@ private val HomeSection.Kind.filter: HomeFilter.StateFilter
     get() =
         when (this) {
             HomeSection.Kind.Running,
-            HomeSection.Kind.Waiting -> HomeFilter.StateFilter.Active
+            HomeSection.Kind.Waiting,
+            HomeSection.Kind.WaitingForSpace -> HomeFilter.StateFilter.Active
 
             HomeSection.Kind.Stopped -> HomeFilter.StateFilter.Stopped
             is HomeSection.Kind.Done -> HomeFilter.StateFilter.Done

@@ -99,6 +99,26 @@ class HomeListTest {
     }
 
     @Test
+    fun `whatever waits for space has a place of its own`() {
+        val full = TaskState.WaitingForSpace(needed = 2_000)
+        val tasks =
+            listOf(
+                task("canceled", TaskState.Canceled()),
+                task("series", full, queuedAt = 3),
+                task("song", TaskState.Queued, queuedAt = 2),
+                task("film", full, queuedAt = 1),
+            )
+        val active =
+            listOf(
+                Kind.Waiting to listOf("song"),
+                Kind.WaitingForSpace to listOf("film", "series"),
+            )
+
+        assertEquals(active + (Kind.Stopped to listOf("canceled")), sections(tasks))
+        assertEquals(active, sections(tasks, filter = HomeFilter(StateFilter.Active)))
+    }
+
+    @Test
     fun `a new day begins at midnight where the user is`() {
         val entries = listOf(entry(2, afterMidnight), entry(1, lateEvening), entry(0, null))
 

@@ -7,12 +7,15 @@ import app.brokoli5191.selkie.download.DownloadPreferences
 import app.brokoli5191.selkie.download.Downloader
 import app.brokoli5191.selkie.download.FakeToolRepair
 import app.brokoli5191.selkie.download.Progress
+import app.brokoli5191.selkie.download.Space
 import app.brokoli5191.selkie.download.Task
 import app.brokoli5191.selkie.download.TaskError
 import app.brokoli5191.selkie.download.TaskRunner
 import app.brokoli5191.selkie.download.TaskState
 import app.brokoli5191.selkie.download.TaskStore
+import app.brokoli5191.selkie.errors.ErrorCategory
 import app.brokoli5191.selkie.net.NetworkState
+import app.brokoli5191.selkie.storage.FreeSpace
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -25,7 +28,11 @@ import org.robolectric.Shadows.shadowOf
 
 /** A real queue with downloads that end when the test says so. */
 @OptIn(ExperimentalCoroutinesApi::class)
-class TestQueue(stored: List<Task> = emptyList()) {
+class TestQueue(
+    stored: List<Task> = emptyList(),
+    /** How much room there is on the phone. */
+    var freeSpace: FreeSpace = FreeSpace.Unknown,
+) {
     val scheduler = TestCoroutineScheduler()
     val scope = CoroutineScope(SupervisorJob() + StandardTestDispatcher(scheduler))
     val network = MutableStateFlow(NetworkState(isConnected = true))
@@ -42,6 +49,7 @@ class TestQueue(stored: List<Task> = emptyList()) {
             mobileDataAllowed = MutableStateFlow(false),
             isHeld = isHeld,
             repairOf = { repair },
+            spaceMeter = { _, _ -> Space(freeSpace) },
             dispatcher = StandardTestDispatcher(scheduler),
         )
 
@@ -103,6 +111,8 @@ class TestQueue(stored: List<Task> = emptyList()) {
 
     companion object {
         val ERROR = TaskError(message = "gone", step = TaskError.Step.Download)
+        val NO_SPACE =
+            TaskError.of(ErrorCategory.StorageFull, "No space left", TaskError.Step.Download)
     }
 }
 

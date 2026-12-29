@@ -6,6 +6,7 @@ import app.brokoli5191.selkie.errors.Remedy
 import app.brokoli5191.selkie.errors.isAboutPython
 import app.brokoli5191.selkie.gallery.PostPart
 import app.brokoli5191.selkie.net.NetworkState
+import app.brokoli5191.selkie.storage.FreeSpace
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.minutes
@@ -48,6 +49,7 @@ import kotlinx.coroutines.withTimeoutOrNull
  * @param isHeld while true, no new task is started
  * @param repairOf for tasks that fail because one of the programs is too old, or not there at all
  * @param isSettingUp whether the programs are being unpacked, so that nothing can begin
+ * @param spaceMeter for the time when the phone is full. Without one, tasks fail then.
  */
 class Downloader(
     private val scope: CoroutineScope,
@@ -58,6 +60,7 @@ class Downloader(
     private val isHeld: Flow<Boolean>,
     private val repairOf: (Tool) -> ToolRepair,
     private val isSettingUp: Flow<Boolean> = flowOf(false),
+    private val spaceMeter: SpaceMeter = SpaceMeter { _, _ -> Space(FreeSpace.Unknown) },
     dispatcher: CoroutineDispatcher = Dispatchers.Default,
     private val now: () -> Long = System::currentTimeMillis,
 ) {
@@ -69,6 +72,10 @@ class Downloader(
     private var latestNetwork = NetworkState.Offline
     private val networkChanges = MutableStateFlow(0)
     private val network = MutableStateFlow<NetworkState?>(null)
+
+    /** Null until somebody has looked, and again as soon as one of the tasks has changed it. */
+    private val space = MutableStateFlow<Space?>(null)
+    private val spaceQuestions = MutableStateFlow(0)
 
     private val mutableTasks = MutableStateFlow(emptyList<Task>())
     private val mutableProgress = MutableStateFlow(emptyMap<String, Progress>())
@@ -89,6 +96,7 @@ class Downloader(
         scope.launch(queue) { watchNetworks() }
         scope.launch(queue) { schedule() }
         scope.launch(queue) { watchSetup() }
+        scope.launch(queue) { watchSpace() }
         // Not in the queue, which shall not wait until a file is read or written.
         scope.launch(dispatcher) { save(read()) }
     }
@@ -110,8 +118,9 @@ class Downloader(
 
     private fun Task.canceled(): Task =
         when {
-            // What there is of a stopped recording is about to be saved.
-            !state.isActive || recording == Task.Recording.Stopped -> this
+            !state.isActive -> this
+            // What there is of a stopped recording is about to be saved, as long as there is room.
+            recording == Task.Recording.Stopped && state !is TaskState.WaitingForSpace -> this
             // The runner notices it. If there is none at the moment, it needs one.
             isRecording ->
                 copy(
@@ -146,9 +155,23 @@ class Downloader(
             it.startedAgain().copy(job = job)
         }
 
-    /** Ends the pause of a task that got no answer. It keeps its place in the queue. */
+    /**
+     * Ends the pause of a task that got no answer, or lets one begin although there seems to be no
+     * room for it. It keeps its place in the queue.
+     */
     fun tryNow(id: String) =
-        change(id) { if (it.state.isPausing) it.copy(state = TaskState.Queued, pauses = 0) else it }
+        change(id) {
+            when {
+                it.state.isPausing -> it.copy(state = TaskState.Queued, pauses = 0)
+                it.state is TaskState.WaitingForSpace ->
+                    it.copy(state = TaskState.Queued, ignoresSpace = true)
+
+                else -> it
+            }
+        }
+
+    /** Somebody may have made room, so tasks that wait for it do not have to wait any longer. */
+    fun lookForSpace() = spaceQuestions.update { it + 1 }
 
     private fun Task.startedAgain(): Task {
         (state as? TaskState.Failed)?.let { allowUnpackingFor(it.error) }
@@ -157,6 +180,7 @@ class Downloader(
             queuedAt = now(),
             wasRepaired = false,
             pauses = 0,
+            ignoresSpace = false,
         )
     }
 
@@ -194,6 +218,7 @@ class Downloader(
         scope.launch(queue) {
             jobs[id]?.cancelAndJoin()
             runCatching { runner.cleanUp(task) }
+            measureAgain()
         }
     }
 
@@ -243,8 +268,40 @@ class Downloader(
         }
     }
 
+    /**
+     * Nobody says when there is room again. So this looks from time to time, but only as long as
+     * somebody waits for it. And it looks whenever one more wants to have a share.
+     */
+    private suspend fun watchSpace() {
+        val sharers =
+            tasks
+                .map { all ->
+                    val active =
+                        if (all.needSpace) all.filter { it.state.isActive } else emptyList()
+                    active.map(Task::id)
+                }
+                .distinctUntilChanged()
+        combine(sharers, spaceQuestions) { ids, _ -> ids }
+            .collectLatest { ids ->
+                while (ids.isNotEmpty()) {
+                    space.value = measure(wanted = tasks.value.leastSpaceToGoOn())
+                    delay(SPACE_CHECK)
+                }
+            }
+    }
+
+    private suspend fun measure(wanted: Long = 0): Space =
+        spaceMeter.measure(tasks.value.filter { it.state.isActive }, wanted)
+
+    /** The files of a task have changed, and with them all numbers. */
+    private fun measureAgain() {
+        space.value = null
+        lookForSpace()
+    }
+
     private suspend fun schedule() {
-        val changes = combine(tasks, endedJobs) { tasks, ended -> tasks to ended }
+        val changes =
+            combine(tasks, endedJobs, space) { tasks, ended, space -> Triple(tasks, ended, space) }
         val processing =
             progress
                 .map { all -> all.filterValues { it.stage == Progress.Stage.Processing }.keys }
@@ -273,7 +330,11 @@ class Downloader(
     private fun arrange(situation: Situation) {
         mutableTasks.update { tasks ->
             val isBusy = tasks.any { it.state.usesYtDlp }
-            tasks.map { it.adaptedTo(situation).waitingFor(isBusy) }
+            tasks
+                .map { it.adaptedTo(situation) }
+                .let { adapted -> space.value?.let { adapted.sharing(it) } ?: adapted }
+                // Whoever has room again may still have to wait for a network.
+                .map { it.adaptedTo(situation).waitingFor(isBusy) }
         }
 
         val tasks = mutableTasks.value
@@ -287,7 +348,7 @@ class Downloader(
             launchFor(task) { if (task.state.isPausing) pause(task) else updateFor(task) }
         }
 
-        if (situation.isHeld) return
+        if (situation.isHeld || isLookingForSpace) return
         // A canceled job still counts, its programs may need a moment to end. One that waits has
         // none, and for a new yt-dlp that can take hours if a recording is running.
         val free = MAX_RUNNING - jobs.keys.count { it !in waiting }
@@ -298,9 +359,14 @@ class Downloader(
             .forEach(::start)
     }
 
+    /** The next one would only run into the same wall. It takes no more than a moment. */
+    private val isLookingForSpace: Boolean
+        get() = space.value == null && tasks.value.needSpace
+
     private fun Task.adaptedTo(situation: Situation): Task {
         // What there is of a live stream can be saved without any network.
         if (!state.isActive || recording == Task.Recording.Stopped) return this
+        if (state is TaskState.WaitingForSpace) return this
         val obstacle =
             situation.network.obstacle(
                 allowsMobileData = situation.mobileDataAllowed || allowMobileData,
@@ -357,9 +423,11 @@ class Downloader(
                 giveSecondChance(task.id, error, versionsAtStart.getValue(error.tool))
                 return@launchFor
             }
+            space.value = null
             val isInterrupted = result.isNetworkProblem && hasLostNetwork(networkAtStart)
             // If the connection is gone, the task has to wait for it from now on.
             if (isInterrupted) network.value = latestNetwork
+            val untilThereIsRoom = if (result.isFullStorage) afterFullStorage(task.id) else null
             change(task.id) {
                 val wasStoppedTooLate =
                     it.recording == Task.Recording.Stopped &&
@@ -373,6 +441,9 @@ class Downloader(
                     // The runner was done with it by then, so it has to save what there is.
                     wasStoppedTooLate -> it.copy(state = TaskState.Queued)
                     result.isNetworkProblem && it.pauses < PAUSES.size -> it.copy(state = PAUSE)
+                    untilThereIsRoom != null ->
+                        it.copy(state = untilThereIsRoom, ignoresSpace = false)
+
                     else -> it.after(result)
                 }
             }
@@ -388,6 +459,7 @@ class Downloader(
                 jobs -= task.id
                 mutableProgress.update { it - task.id }
                 endedJobs.update { it + 1 }
+                measureAgain()
             }
         }
     }
@@ -445,6 +517,25 @@ class Downloader(
             else it
         }
     }
+
+    /**
+     * What a task does that has run out of space: it waits, or it goes on right away if Android
+     * could make some. Null if there is enough, because then it is something else.
+     */
+    private suspend fun afterFullStorage(id: String): TaskState? {
+        val task = tasks.value.firstOrNull { it.id == id } ?: return null
+        val waiting = task.waitingAfterFullStorage(measure()) ?: return null
+        if (waiting.isOnCard) return waiting
+        val space = measure(wanted = waiting.needed)
+        return if (space.free.phone >= waiting.needed) TaskState.Queued else waiting
+    }
+
+    private val TaskRunner.Result.isFullStorage: Boolean
+        get() =
+            this is TaskRunner.Result.Failed &&
+                error.category == ErrorCategory.StorageFull &&
+                // A program that cannot be installed is needed by all, and the row says so.
+                error.step != TaskError.Step.Install
 
     private val TaskRunner.Result.isOutdated: Boolean
         get() = this is TaskRunner.Result.Failed && error.mayBeOutdated
@@ -558,7 +649,7 @@ class Downloader(
     /**
      * What was running or about to run does not start by itself: it may be the reason why the app
      * is not there any more, or the user has closed it on purpose. A task that waits for a network
-     * is different, it was told to wait.
+     * or for space is different, it was told to wait.
      */
     private fun Task.afterRestart(): Task {
         val state = state
@@ -585,6 +676,7 @@ class Downloader(
         private val SAVE_RETRY = 30.seconds
         private val INTERRUPTION = 3.seconds
         private val NOTICE = 1.seconds
+        private val SPACE_CHECK = 1.minutes
 
         /** How long a website that does not answer is left alone, every time that happens. */
         private val PAUSES = listOf(1.minutes, 5.minutes, 15.minutes)

@@ -10,6 +10,7 @@ import app.brokoli5191.selkie.crash.Reports
 import app.brokoli5191.selkie.database.AppDatabase
 import app.brokoli5191.selkie.download.CommandRunner
 import app.brokoli5191.selkie.download.Connections
+import app.brokoli5191.selkie.download.DeviceSpaceMeter
 import app.brokoli5191.selkie.download.DownloadArchive
 import app.brokoli5191.selkie.download.Downloader
 import app.brokoli5191.selkie.download.FileTaskStore
@@ -67,6 +68,7 @@ import app.brokoli5191.selkie.storage.DeviceMediaLibrary
 import app.brokoli5191.selkie.storage.FolderAccess
 import app.brokoli5191.selkie.storage.MediaLibrary
 import app.brokoli5191.selkie.storage.SavedFiles
+import app.brokoli5191.selkie.storage.StorageSpace
 import app.brokoli5191.selkie.ui.backup.BackupViewModel
 import app.brokoli5191.selkie.ui.backup.RestoreViewModel
 import app.brokoli5191.selkie.ui.command.CommandsViewModel
@@ -191,6 +193,7 @@ fun appModule(context: Context, scope: CoroutineScope): Module = module {
     // The queue
     single { YtDlpArguments(get<PythonRuntime>().certificates) { decodesAv1 } }
     single<MediaLibrary> { DeviceMediaLibrary(context) { get<DownloadSettings>().folders() } }
+    single { StorageSpace(context) { get<DownloadSettings>().folders() } }
     single { TaskLogs(File(context.filesDir, "task-logs")) }
     val isOnline = suspend { context.networkStates().first().isConnected }
     single { LookupRetries(isOnline) }
@@ -286,6 +289,7 @@ fun appModule(context: Context, scope: CoroutineScope): Module = module {
             isHeld = get<YtDlpUpdater>().holdsTasks,
             repairOf = { get<ToolUpdates>(named(it)) },
             isSettingUp = get<EngineSetup>().isSlow,
+            spaceMeter = DeviceSpaceMeter(space = get(), library = get()),
         )
     }
     single {

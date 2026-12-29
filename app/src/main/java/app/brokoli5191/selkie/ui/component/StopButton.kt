@@ -9,6 +9,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import app.brokoli5191.selkie.R
 import app.brokoli5191.selkie.download.Task
+import app.brokoli5191.selkie.download.TaskState
 
 /**
  * Ends a download. Of a live stream there is something by then, and it does not get lost. While
@@ -31,12 +32,16 @@ fun StopAction(task: Task, onClick: () -> Unit, modifier: Modifier = Modifier) {
     IconAction(task.stopIcon, stringResource(task.stopLabel), onClick, modifier, task.canBeStopped)
 }
 
+/** The live stream is over for us, and what there is of it waits until there is room. */
+private val Task.waitsToBeSaved: Boolean
+    get() = recording == Task.Recording.Stopped && state is TaskState.WaitingForSpace
+
 private val Task.isLive: Boolean
-    get() = recording != null
+    get() = recording != null && !waitsToBeSaved
 
 /** Not while the recording of a live stream is being saved. */
 internal val Task.canBeStopped: Boolean
-    get() = recording != Task.Recording.Stopped
+    get() = recording != Task.Recording.Stopped || waitsToBeSaved
 
 @get:DrawableRes
 internal val Task.stopIcon: Int

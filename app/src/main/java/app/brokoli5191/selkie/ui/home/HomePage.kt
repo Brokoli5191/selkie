@@ -170,6 +170,8 @@ private class Actions(
 
     override fun resumeAll(tasks: List<Task>) = viewModel.restartAll(tasks)
 
+    override fun freeSpace() = apps.openStorageSettings()
+
     override fun openHistory() = navigator.open(Route.History)
 
     override fun openSettings() = navigator.open(Route.Settings)
@@ -219,7 +221,7 @@ private class Actions(
             Remedy.ChooseVideos -> navigator.chooseAgain(task)
             Remedy.Retry -> restart(task)
             Remedy.AllowLocalNetwork -> onBlocked(task)
-            Remedy.FreeSpace -> apps.openStorageSettings()
+            Remedy.FreeSpace -> freeSpace()
             Remedy.ChooseFolder -> navigator.open(Route.Folders)
             Remedy.DownloadSelkie -> openPage(ProjectLinks.RELEASES)
             Remedy.DownloadAnyway -> viewModel.restartInSpiteOfArchive(task)

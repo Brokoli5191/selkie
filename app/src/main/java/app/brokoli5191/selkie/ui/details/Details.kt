@@ -66,6 +66,7 @@ import app.brokoli5191.selkie.ui.text.advice
 import app.brokoli5191.selkie.ui.text.headline
 import app.brokoli5191.selkie.ui.text.joined
 import app.brokoli5191.selkie.ui.text.lengthText
+import app.brokoli5191.selkie.ui.text.missingText
 import app.brokoli5191.selkie.ui.text.momentText
 import app.brokoli5191.selkie.ui.text.sizeText
 import app.brokoli5191.selkie.ui.theme.sheet
@@ -92,6 +93,9 @@ interface DetailsActions : EntryActions {
     fun cancel(task: Task)
 
     fun restart(task: Task)
+
+    /** Does not wait any longer until there is enough room. */
+    fun tryNow(task: Task)
 
     /** Does what helps against the error of [task]. */
     fun fix(task: Task, remedy: Remedy)
@@ -177,6 +181,14 @@ fun TaskDetails(task: Task, actions: DetailsActions, sheet: SheetScope) {
                     kind = state.error.kind,
                 )
             }
+            if (state is TaskState.WaitingForSpace) {
+                Notice(
+                    text = stringResource(R.string.goes_on_with_space),
+                    icon = R.drawable.ic_hard_drive,
+                    modifier = Modifier.padding(bottom = 16.dp),
+                    title = state.missingText() ?: stringResource(R.string.state_waiting_for_space),
+                )
+            }
             if (state is TaskState.Completed) MissingFiles(state.missing)
         },
         facts =
@@ -210,6 +222,16 @@ fun TaskDetails(task: Task, actions: DetailsActions, sheet: SheetScope) {
                         icon = R.drawable.ic_download,
                     )
 
+                state is TaskState.WaitingForSpace -> {
+                    StrongButton(
+                        text = stringResource(R.string.free_up_space),
+                        onClick = { sheet.close { actions.fix(task, Remedy.FreeSpace) } },
+                        modifier = wide,
+                        icon = Remedy.FreeSpace.icon,
+                    )
+                    StopButton(task, { sheet.close { actions.cancel(task) } }, modifier = wide)
+                }
+
                 else -> StopButton(task, { sheet.close { actions.cancel(task) } }, modifier = wide)
             }
         },
@@ -218,6 +240,9 @@ fun TaskDetails(task: Task, actions: DetailsActions, sheet: SheetScope) {
         val canRetry = state is TaskState.Failed && !state.error.category.isFinal
         if (canRetry && task.remedy != Remedy.Retry) {
             action(sheet, R.string.retry, R.drawable.ic_refresh) { actions.restart(task) }
+        }
+        if (state is TaskState.WaitingForSpace) {
+            action(sheet, R.string.try_now, R.drawable.ic_refresh) { actions.tryNow(task) }
         }
         if (task.remedy != Remedy.ShowDetails) {
             action(sheet, R.string.show_logs, R.drawable.ic_article) { actions.showLog(task) }

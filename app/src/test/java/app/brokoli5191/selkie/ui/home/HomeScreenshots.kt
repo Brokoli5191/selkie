@@ -130,6 +130,22 @@ class HomeScreenshots(look: Look) : ScreenshotTest(look) {
             },
         )
 
+    /** A film and a series do not fit any more, but a song does. */
+    @Test
+    fun waitingForSpace() {
+        val missing =
+            listOf<Pair<String, Long?>>(
+                "Night train to Trieste, part two" to 1_240_000_000,
+                "Lighthouse keepers" to 380_000_000,
+                "Tidal clocks" to null,
+            )
+        val waiting = missing.map { (title, missing) ->
+            val state = TaskState.WaitingForSpace(needed = 2_000_000_000, missing)
+            Samples.task(title, "Slow Windows", state)
+        }
+        home("waitingForSpace", listOf(Samples.running) + waiting, Samples.done)
+    }
+
     /** The app was closed in the middle of a playlist. */
     @Test
     fun interrupted() {
@@ -196,6 +212,12 @@ class HomeScreenshots(look: Look) : ScreenshotTest(look) {
     @Test fun failure() = details("failure", ErrorCategory.StorageFull)
 
     @Test fun drm() = details("drm", ErrorCategory.Drm)
+
+    @Test
+    fun fullPhone() {
+        val state = TaskState.WaitingForSpace(needed = 2_000_000_000, missing = 1_240_000_000)
+        details("fullPhone", Samples.running.copy(state = state))
+    }
 
     @Test fun live() = details("live", Samples.recording)
 

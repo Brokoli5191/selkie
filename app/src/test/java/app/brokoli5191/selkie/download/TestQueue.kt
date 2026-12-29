@@ -3,6 +3,7 @@ package app.brokoli5191.selkie.download
 import app.brokoli5191.selkie.engine.Tool
 import app.brokoli5191.selkie.errors.ErrorCategory
 import app.brokoli5191.selkie.net.NetworkState
+import app.brokoli5191.selkie.storage.FreeSpace
 import java.io.IOException
 import kotlin.time.Duration
 import kotlinx.coroutines.CompletableDeferred
@@ -98,6 +99,31 @@ class FakeTaskStore(private val stored: List<Task> = emptyList()) : TaskStore {
     }
 }
 
+/** A phone with as much room as a test wants, by default without any end. */
+class FakeSpaceMeter : SpaceMeter {
+    var free = FreeSpace.Unknown
+    val kept = mutableMapOf<String, Kept>()
+
+    /** What other apps have in their caches, and Android deletes if somebody asks for room. */
+    var caches = 0L
+
+    var timeToMeasure = Duration.ZERO
+
+    /** Whose files it has measured, in the order of the questions. */
+    val questions = mutableListOf<List<String>>()
+
+    override suspend fun measure(tasks: List<Task>, wanted: Long): Space {
+        questions += tasks.map(Task::id)
+        delay(timeToMeasure)
+        val missing = wanted - free.phone
+        if (missing in 1..caches) {
+            caches -= missing
+            free = free.copy(phone = wanted)
+        }
+        return Space(free, kept.toMap())
+    }
+}
+
 /**
  * A queue in virtual time together with everything around it.
  *
@@ -113,6 +139,7 @@ class TestQueue(
     val runner = FakeTaskRunner()
     val repair = FakeToolRepair()
     val galleryDlRepair = FakeToolRepair(Tool.GalleryDl)
+    val spaceMeter = FakeSpaceMeter()
     val networks = MutableStateFlow(network)
     val mobileDataAllowed = MutableStateFlow(false)
     val isHeld = MutableStateFlow(false)
@@ -127,6 +154,7 @@ class TestQueue(
             isHeld = isHeld,
             repairOf = ::repairOf,
             isSettingUp = isSettingUp,
+            spaceMeter = spaceMeter,
             dispatcher = StandardTestDispatcher(test.testScheduler),
             now = { 1_000_000 + test.currentTime },
         )

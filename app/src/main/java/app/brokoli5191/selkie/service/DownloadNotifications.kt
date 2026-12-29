@@ -14,9 +14,11 @@ import app.brokoli5191.selkie.download.Consent
 import app.brokoli5191.selkie.download.Progress
 import app.brokoli5191.selkie.download.Task
 import app.brokoli5191.selkie.download.TaskState
+import app.brokoli5191.selkie.download.needSpace
 import app.brokoli5191.selkie.errors.Remedy
 import app.brokoli5191.selkie.settings.inChosenLanguage
 import app.brokoli5191.selkie.storage.SavedFiles
+import app.brokoli5191.selkie.storage.storageSettings
 
 /**
  * What Selkie shows in the notification area: one notification for everything that is going on, and
@@ -69,7 +71,7 @@ class DownloadNotifications(
         val builder =
             NotificationCompat.Builder(context, RUNNING)
                 .setSmallIcon(R.drawable.ic_stat_selkie)
-                .setContentTitle(titleFor(running, reason, texts))
+                .setContentTitle(titleFor(active, reason, texts))
                 .setContentText(textFor(running, reason, progress, texts))
                 .setContentIntent(openApp())
                 .setOngoing(true)
@@ -86,6 +88,9 @@ class DownloadNotifications(
             )
         }
         reason?.consent?.let { builder.addAction(0, texts.getString(it.label), allow(it)) }
+        if (running.isEmpty() && active.needSpace) {
+            builder.addAction(0, texts.getString(R.string.free_up_space), openStorageSettings())
+        }
         // The one that stands in the title, or else the only one there is.
         (running.singleOrNull() ?: active.singleOrNull())
             ?.takeUnless { it.recording == Task.Recording.Stopped }
@@ -109,8 +114,9 @@ class DownloadNotifications(
     private val TaskState.Reason.isExplanation: Boolean
         get() = consent == Consent.MeteredWifi
 
-    private fun titleFor(running: List<Task>, reason: TaskState.Reason?, texts: Context): String =
-        when {
+    private fun titleFor(active: List<Task>, reason: TaskState.Reason?, texts: Context): String {
+        val running = active.filter { it.state.isRunning }
+        return when {
             running.size == 1 -> running.single().title
             running.isNotEmpty() ->
                 texts.resources.getQuantityString(
@@ -119,9 +125,11 @@ class DownloadNotifications(
                     running.size,
                 )
 
+            reason == null && active.needSpace -> texts.getString(R.string.state_waiting_for_space)
             reason == null || reason.isExplanation -> texts.getString(R.string.status_enqueued)
             else -> texts.getString(reason.message)
         }
+    }
 
     private fun textFor(
         running: List<Task>,
@@ -239,6 +247,25 @@ class DownloadNotifications(
             .setDefaults(NotificationCompat.DEFAULT_SOUND)
             .build()
 
+    /**
+     * One for all downloads that wait for space, however many there are. Nobody has to look for it
+     * on Home, and nothing goes on before somebody does something.
+     */
+    fun showFullStorage() {
+        if (!areResultsWanted()) return
+        val texts = texts
+        val notification =
+            result(FAILED, texts.getString(R.string.problem_storage))
+                .setContentText(texts.getString(R.string.goes_on_with_space))
+                .setContentIntent(openApp())
+                .setDefaults(NotificationCompat.DEFAULT_SOUND)
+                .addAction(0, texts.getString(R.string.free_up_space), openStorageSettings())
+                .build()
+        show(FULL_STORAGE_ID, null, notification)
+    }
+
+    fun hideFullStorage() = manager.cancel(FULL_STORAGE_ID)
+
     /** Android gives every app 50 places and ignores what comes after that. */
     private fun makeRoomForResult() {
         val results = manager.activeNotifications.filter { it.id == RESULT_ID }
@@ -267,6 +294,8 @@ class DownloadNotifications(
 
     private fun openApp(): PendingIntent =
         activity(Intent(context, MainActivity::class.java).setAction(Intent.ACTION_MAIN))
+
+    private fun openStorageSettings(): PendingIntent = activity(storageSettings())
 
     private fun openFile(path: String): PendingIntent? =
         SavedFiles(context).viewIntent(path)?.let(::activity)
@@ -303,6 +332,7 @@ class DownloadNotifications(
         const val ONGOING_ID = 1
         private const val RESULT_ID = 2
         private const val FAILURES_ID = 3
+        private const val FULL_STORAGE_ID = 4
         private const val MAX_RESULTS = 20
         private const val RUNNING = "running"
         private const val FINISHED = "finished"

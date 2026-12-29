@@ -12,8 +12,10 @@ import androidx.core.net.toUri
 import androidx.test.core.app.ApplicationProvider
 import app.brokoli5191.selkie.download.Task
 import app.brokoli5191.selkie.download.TaskState
+import app.brokoli5191.selkie.download.needSpace
 import app.brokoli5191.selkie.errors.ErrorCategory
 import app.brokoli5191.selkie.net.NetworkState
+import app.brokoli5191.selkie.storage.FreeSpace
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.plus
 import org.junit.After
@@ -53,8 +55,11 @@ class QueueObserverTest {
     }
 
     /** What happens in the application when the process starts. */
-    private fun startApp(stored: List<Task> = emptyList()) {
-        queue = TestQueue(stored)
+    private fun startApp(
+        stored: List<Task> = emptyList(),
+        freeSpace: FreeSpace = FreeSpace.Unknown,
+    ) {
+        queue = TestQueue(stored, freeSpace)
         startKoin {
             modules(
                 module {
@@ -372,6 +377,46 @@ class QueueObserverTest {
         observer.onAppVisible()
 
         assertTrue(wasServiceStarted())
+    }
+
+    @Test
+    fun `a full phone is announced once for all downloads`() {
+        startApp(freeSpace = FreeSpace(0))
+        val tasks = List(3) { queue.add(video("Otters $it")) }
+
+        tasks.forEach { queue.fail(it, TestQueue.NO_SPACE) }
+
+        assertTrue(queue.downloader.tasks.value.needSpace)
+        val notification = manager.allNotifications.single()
+        assertEquals("No space left", notification.title)
+        assertEquals("As soon as there is space again, it goes on by itself.", notification.text)
+        assertEquals("Free up space", notification.actions.single().title)
+    }
+
+    @Test
+    fun `whoever comes back and has made room does not have to wait`() {
+        startApp(freeSpace = FreeSpace(0))
+        val task = queue.add(video("Otters"))
+        queue.fail(task, TestQueue.NO_SPACE)
+        assertFalse(queue.isRunning(task))
+
+        queue.freeSpace = FreeSpace(5_000_000_000)
+        observer().onAppVisible()
+        queue.settle()
+
+        assertTrue(queue.isRunning(task))
+        assertEquals("There is nothing to do any more", 0, manager.size())
+    }
+
+    @Test
+    fun `a phone that was full before is no news`() {
+        val waiting = TaskState.WaitingForSpace(needed = 2_000_000_000)
+
+        startApp(listOf(video(state = waiting)), freeSpace = FreeSpace(0))
+
+        assertTrue(queue.downloader.tasks.value.needSpace)
+        assertEquals(0, manager.size())
+        assertTrue("It says so as long as something waits", wasServiceStarted())
     }
 
     @Test

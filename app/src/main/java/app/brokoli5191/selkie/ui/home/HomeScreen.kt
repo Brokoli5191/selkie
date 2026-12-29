@@ -58,6 +58,9 @@ interface HomeActions : DownloadActions, AppUpdateActions {
 
     fun resumeAll(tasks: List<Task>)
 
+    /** Shows what takes up the space on the phone. */
+    fun freeSpace()
+
     fun openHistory()
 
     fun openSettings()
@@ -83,7 +86,7 @@ fun HomeScreen(
     snackbars: SnackbarHostState,
     modifier: Modifier = Modifier,
 ) {
-    var showsAllWaiting by rememberSaveable { mutableStateOf(false) }
+    var openSections by rememberSaveable { mutableStateOf(emptySet<String>()) }
     Screen(
         title = stringResource(R.string.selkie),
         modifier = modifier,
@@ -142,15 +145,11 @@ fun HomeScreen(
             }
         }
         val rows =
-            state.sections.toRows(
-                maxWaiting =
-                    if (showsAllWaiting || state.filter.state != null) Int.MAX_VALUE
-                    else WAITING_IN_VIEW,
-            )
+            state.sections.toRows { state.filter.state != null || it.toString() in openSections }
         items(count = rows.size, key = { rows[it].key }) { index ->
             when (val row = rows[index]) {
-                is HomeRow.Head -> Head(row, actions)
-                is HomeRow.MoreWaiting -> MoreWaiting(row) { showsAllWaiting = true }
+                is HomeRow.Head -> Head(row.section, actions)
+                is HomeRow.More -> More(row) { openSections += row.kind.toString() }
                 is HomeRow.Item ->
                     Download(
                         row = row,
@@ -199,44 +198,68 @@ private fun Filters(filter: HomeFilter, actions: HomeActions, modifier: Modifier
 private sealed interface HomeRow {
     val key: String
 
-    data class Head(val kind: Kind, val resumable: List<Task>) : HomeRow {
-        override val key = "head $kind"
+    data class Head(val section: HomeSection) : HomeRow {
+        override val key = "head ${section.kind}"
     }
 
     data class Item(val item: HomeItem, val kind: Kind, val index: Int, val count: Int) : HomeRow {
         override val key = item.key
     }
 
-    /** Stands for those at the end of a long queue. */
-    data class MoreWaiting(val hidden: Int, val index: Int) : HomeRow {
-        override val key = "more waiting"
+    /** Stands for those at the end of a long section. */
+    data class More(val kind: Kind, val hidden: Int, val index: Int) : HomeRow {
+        override val key = "more $kind"
     }
 }
 
-private fun List<HomeSection>.toRows(maxWaiting: Int): List<HomeRow> = flatMap { section ->
-    val (kind, items) = section
-    val shown = if (kind == Kind.Waiting) items.take(maxWaiting) else items
-    val hidden = items.size - shown.size
-    val count = shown.size + if (hidden > 0) 1 else 0
-    buildList {
-        if (kind != Kind.Running) add(HomeRow.Head(kind, section.resumable))
-        shown.forEachIndexed { index, item -> add(HomeRow.Item(item, kind, index, count)) }
-        if (hidden > 0) add(HomeRow.MoreWaiting(hidden, index = shown.size))
+/** How many downloads are in view as long as nobody wants to see all of them. */
+private val Kind.inView: Int
+    get() =
+        when (this) {
+            Kind.Waiting,
+            Kind.WaitingForSpace -> 4
+            Kind.Running,
+            Kind.Stopped,
+            is Kind.Done -> Int.MAX_VALUE
+        }
+
+/** @param isOpen whether all downloads in a section are in view, however many there are */
+private fun List<HomeSection>.toRows(isOpen: (Kind) -> Boolean): List<HomeRow> =
+    flatMap { section ->
+        val (kind, items) = section
+        val shown = if (isOpen(kind)) items else items.take(kind.inView)
+        val hidden = items.size - shown.size
+        val count = shown.size + if (hidden > 0) 1 else 0
+        buildList {
+            if (kind != Kind.Running) add(HomeRow.Head(section))
+            shown.forEachIndexed { index, item -> add(HomeRow.Item(item, kind, index, count)) }
+            if (hidden > 0) add(HomeRow.More(kind, hidden, index = shown.size))
+        }
     }
-}
 
 @Composable
-private fun LazyItemScope.Head(row: HomeRow.Head, actions: HomeActions) {
-    // A single download has a button of its own.
-    if (row.resumable.size < 2) {
-        Heading(row.kind.title, animatedItem())
-    } else {
-        Heading(
-            text = row.kind.title,
-            action = stringResource(R.string.resume_all),
-            onAction = { actions.resumeAll(row.resumable) },
-            modifier = animatedItem(),
-        )
+private fun LazyItemScope.Head(section: HomeSection, actions: HomeActions) {
+    val title = section.kind.title
+    val resumable = section.resumable
+    when {
+        section.kind == Kind.WaitingForSpace ->
+            Heading(
+                text = title,
+                action = stringResource(R.string.free_up_space),
+                onAction = actions::freeSpace,
+                modifier = animatedItem(),
+            )
+
+        // A single download has a button of its own.
+        resumable.size > 1 ->
+            Heading(
+                text = title,
+                action = stringResource(R.string.resume_all),
+                onAction = { actions.resumeAll(resumable) },
+                modifier = animatedItem(),
+            )
+
+        else -> Heading(title, animatedItem())
     }
 }
 
@@ -272,7 +295,7 @@ private fun LazyItemScope.Download(
 }
 
 @Composable
-private fun LazyItemScope.MoreWaiting(row: HomeRow.MoreWaiting, onClick: () -> Unit) {
+private fun LazyItemScope.More(row: HomeRow.More, onClick: () -> Unit) {
     val place =
         RowPlace(
             shapes = SelkieShapes.row(row.index, count = row.index + 1),
@@ -292,6 +315,7 @@ private val Kind.title: String
         when (this) {
             Kind.Running -> stringResource(R.string.filter_active)
             Kind.Waiting -> stringResource(R.string.waiting_downloads)
+            Kind.WaitingForSpace -> stringResource(R.string.state_waiting_for_space)
             Kind.Stopped -> stringResource(R.string.filter_stopped)
             is Kind.Done -> dayText(day)
         }
@@ -323,5 +347,3 @@ private fun yearOf(day: Long): Int =
     Calendar.getInstance(TimeZone.getTimeZone("UTC"))
         .apply { timeInMillis = day.days.inWholeMilliseconds }
         .get(Calendar.YEAR)
-
-private const val WAITING_IN_VIEW = 4

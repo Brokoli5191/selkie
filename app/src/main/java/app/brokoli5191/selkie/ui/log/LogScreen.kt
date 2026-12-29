@@ -210,6 +210,7 @@ private fun Task.statusText(): String =
     when (state) {
         // Here is no heading that says it.
         TaskState.Queued -> stringResource(R.string.status_enqueued)
+        is TaskState.WaitingForSpace -> stringResource(R.string.state_waiting_for_space)
         is TaskState.Completed -> stringResource(R.string.status_completed)
         else -> status()
     }

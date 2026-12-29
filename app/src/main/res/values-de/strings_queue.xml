@@ -13,6 +13,10 @@
     <string name="state_metered_wifi">Dieses WLAN zählt als mobile Daten</string>
     <string name="state_metered_vpn">Dein VPN zählt als mobile Daten</string>
     <string name="state_no_answer">Keine Antwort, neuer Versuch in Kürze</string>
+    <string name="state_waiting_for_space">Wartet auf Platz</string>
+    <string name="space_missing">Es fehlen noch %s</string>
+    <string name="space_missing_on_card">Auf der SD-Karte fehlen noch %s</string>
+    <string name="goes_on_with_space">Sobald wieder Platz ist, geht es von selbst weiter.</string>
     <string name="state_waiting_for_stream">Wartet auf den Stream</string>
     <string name="state_recording">Aufnahme läuft</string>
     <string name="state_almost_done">Fast fertig</string>

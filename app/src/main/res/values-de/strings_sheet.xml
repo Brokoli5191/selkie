@@ -36,6 +36,8 @@
     <string name="downloads_wait_for_wifi_login">Downloads warten, bis du dich im WLAN angemeldet hast.</string>
     <string name="downloads_wait_in_metered_wifi">Downloads warten, weil dieses WLAN als mobile Daten zählt.</string>
     <string name="downloads_wait_behind_metered_vpn">Downloads warten, weil dein VPN als mobile Daten zählt.</string>
+    <string name="too_little_space">Bis es fertig ist, braucht das etwa %1$s. Frei sind nur %2$s.</string>
+    <string name="too_little_space_on_card">Auf der SD-Karte braucht das etwa %1$s. Frei sind dort nur %2$s.</string>
     <string name="offline">Du bist offline</string>
     <string name="offline_desc">Der Download startet, sobald du wieder Internet hast.</string>
     <string name="storage_permission_missing">Selkie darf keine Dateien speichern.</string>

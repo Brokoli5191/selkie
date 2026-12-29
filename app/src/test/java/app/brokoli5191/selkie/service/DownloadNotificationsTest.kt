@@ -9,6 +9,7 @@ import android.content.Intent
 import android.content.pm.PackageManager
 import android.os.Environment
 import android.os.LocaleList
+import android.provider.Settings
 import androidx.core.content.getSystemService
 import androidx.test.core.app.ApplicationProvider
 import app.brokoli5191.selkie.MainActivity
@@ -189,6 +190,10 @@ class DownloadNotificationsTest {
         )
         val login = TaskState.WaitingForNetwork(TaskState.Reason.WifiLogin)
         assertEquals("Sign in to the Wi-Fi first", ongoing(video(state = login)).title)
+        assertEquals(
+            "Waiting for space",
+            ongoing(video(state = TaskState.WaitingForSpace(2_000)), video()).title,
+        )
         // The button for mobile data belongs to this one.
         val both = ongoing(video(state = noAnswer), video(state = mobile))
         assertEquals("Waiting for Wi-Fi", both.title)
@@ -358,6 +363,7 @@ class DownloadNotificationsTest {
 
         notifications.showResult(failed)
         notifications.showResult(video("Puffins", TaskState.Completed(emptyList())))
+        notifications.showFullStorage()
         assertEquals(0, manager.size())
 
         notifications.showOngoing(listOf(downloading), emptyMap())
@@ -417,6 +423,28 @@ class DownloadNotificationsTest {
         assertEquals(listOf("Cancel"), ongoing(video(state = login)).buttons())
         val hotspot = TaskState.WaitingForNetwork(TaskState.Reason.MeteredWifi)
         assertEquals(listOf("Use it anyway", "Cancel"), ongoing(video(state = hotspot)).buttons())
+    }
+
+    @Test
+    fun `shows where somebody can make room as long as nothing can go on without it`() {
+        val waiting = video(state = TaskState.WaitingForSpace(2_000))
+
+        assertEquals(listOf("Free up space", "Cancel"), ongoing(waiting).buttons())
+        assertEquals(listOf("Cancel", "Cancel all"), ongoing(waiting, downloading).buttons())
+
+        notifications.showFullStorage()
+        val message = manager.allNotifications.single()
+        for (notification in listOf(ongoing(waiting), message)) {
+            val button = notification.actions.first { it.title == "Free up space" }
+            assertEquals(
+                Settings.ACTION_INTERNAL_STORAGE_SETTINGS,
+                shadowOf(button.actionIntent).savedIntent.action,
+            )
+        }
+        assertEquals(
+            MainActivity::class.java.name,
+            shadowOf(message.contentIntent).savedIntent.component?.className,
+        )
     }
 
     @Test

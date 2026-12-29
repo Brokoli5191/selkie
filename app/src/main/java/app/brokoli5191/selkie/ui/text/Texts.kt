@@ -16,6 +16,7 @@ import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.LayoutDirection
 import app.brokoli5191.selkie.R
+import app.brokoli5191.selkie.download.Shortage
 import app.brokoli5191.selkie.download.Task
 import app.brokoli5191.selkie.download.TaskError
 import app.brokoli5191.selkie.download.TaskState
@@ -152,6 +153,7 @@ fun Task.status(): String =
     when (val state = state) {
         // The heading above them says already that they wait.
         TaskState.Queued -> info.uploader.ifEmpty { url.host }
+        is TaskState.WaitingForSpace -> state.missingText() ?: info.uploader.ifEmpty { url.host }
         TaskState.LookingUp -> stringResource(R.string.status_fetching_video_info)
         TaskState.Downloading -> stringResource(downloadingText)
         is TaskState.Updating -> stringResource(updateText(state.error, state.isWaiting))
@@ -160,6 +162,22 @@ fun Task.status(): String =
         is TaskState.Failed -> state.error.headline()
         is TaskState.Completed -> summary(types, size, state.missing)
     }
+
+/** For example "Needs 1.2 GB more", or null if nobody knows how much it is. */
+@Composable
+@ReadOnlyComposable
+fun TaskState.WaitingForSpace.missingText(): String? {
+    val text = if (isOnCard) R.string.space_missing_on_card else R.string.space_missing
+    return missing?.let { stringResource(text, sizeText(it)) }
+}
+
+/** For example "This needs about 8.4 GB until it is done. Only 1.1 GB are free." */
+@Composable
+@ReadOnlyComposable
+fun Shortage.text(): String {
+    val text = if (isOnCard) R.string.too_little_space_on_card else R.string.too_little_space
+    return stringResource(text, sizeText(needed), sizeText(free))
+}
 
 @Composable
 @ReadOnlyComposable

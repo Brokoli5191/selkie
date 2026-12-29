@@ -3,6 +3,7 @@ package app.brokoli5191.selkie.download
 import app.brokoli5191.selkie.database.objects.CommandTemplate
 import app.brokoli5191.selkie.errors.ErrorCategory
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Rule
@@ -55,6 +56,8 @@ class FileTaskStoreTest {
                 task(8, TaskState.Downloading).copy(recording = Task.Recording.Stopped),
                 task(9, TaskState.Completed(listOf("/a.mp4"), missing = 1, size = 84)),
                 task(10, TaskState.Completed(listOf("/b.mp4"))),
+                task(11, TaskState.WaitingForSpace(2_000, missing = 500, isOnCard = true)),
+                task(12).copy(ignoresSpace = true),
             )
 
         store.save(tasks)
@@ -94,6 +97,14 @@ class FileTaskStoreTest {
         store.save(listOf(task(1)))
         edit("\"url\":", "\"priority\":{\"level\":3},\"url\":")
 
+        assertEquals(listOf(task(1)), store.load())
+    }
+
+    @Test
+    fun `reads what an older version has written`() {
+        store.save(listOf(task(1)))
+
+        assertFalse("It is not in there", "ignoresSpace" in file.readText())
         assertEquals(listOf(task(1)), store.load())
     }
 

@@ -15,6 +15,13 @@
     <string name="state_metered_wifi">This Wi-Fi counts as mobile data</string>
     <string name="state_metered_vpn">Your VPN counts as mobile data</string>
     <string name="state_no_answer">Connection problem, trying again soon</string>
+    <!-- The phone or the SD card is full. Also stands above the downloads that wait because of it. -->
+    <string name="state_waiting_for_space">Waiting for space</string>
+    <!-- Below the title of such a download. %s is a size, for example "1.2 GB" -->
+    <string name="space_missing">Needs %s more</string>
+    <string name="space_missing_on_card">Needs %s more on the SD card</string>
+    <!-- Below "Waiting for space", "Needs 1.2 GB more" or "No space left" -->
+    <string name="goes_on_with_space">As soon as there is space again, it goes on by itself.</string>
     <string name="state_waiting_for_stream">Waiting for the stream</string>
     <string name="state_recording">Recording</string>
     <string name="state_almost_done">Almost done</string>

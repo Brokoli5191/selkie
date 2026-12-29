@@ -6,6 +6,7 @@ import androidx.test.core.app.ApplicationProvider
 import app.brokoli5191.selkie.download.DownloadPreferences
 import app.brokoli5191.selkie.download.MediaInfo
 import app.brokoli5191.selkie.download.MediaStream
+import app.brokoli5191.selkie.download.Shortage
 import app.brokoli5191.selkie.download.Task
 import app.brokoli5191.selkie.download.TaskState
 import app.brokoli5191.selkie.media.MediaType
@@ -138,6 +139,38 @@ class TextsTest {
             "Keine Antwort, neuer Versuch in Kürze",
             TaskState.WaitingForNetwork(TaskState.Reason.NoAnswer),
         )
+    }
+
+    @Test
+    fun `a task that waits for space says how much is missing`() {
+        val waiting = TaskState.WaitingForSpace(needed = 2_000_000_000, missing = 1_200_000_000)
+
+        assertStatus("Needs 1.2 GB more", "Es fehlen noch 1,2 GB", waiting)
+        assertStatus(
+            "Needs 1.2 GB more on the SD card",
+            "Auf der SD-Karte fehlen noch 1,2 GB",
+            waiting.copy(isOnCard = true),
+        )
+        // Nobody knows it, or the downloads that are running only have to be done first.
+        assertStatus("example.com", "example.com", waiting.copy(missing = null))
+    }
+
+    @Test
+    fun `what does not fit names both numbers`() {
+        val shortage = Shortage(needed = 3_400_000_000, free = 1_200_000_000)
+
+        assertSays(
+            "This needs about 3.4 GB until it is done. Only 1.2 GB are free.",
+            "Bis es fertig ist, braucht das etwa 3,4 GB. Frei sind nur 1,2 GB.",
+        ) {
+            shortage.text()
+        }
+        assertSays(
+            "This needs about 3.4 GB on the SD card. Only 1.2 GB are free there.",
+            "Auf der SD-Karte braucht das etwa 3,4 GB. Frei sind dort nur 1,2 GB.",
+        ) {
+            shortage.copy(isOnCard = true).text()
+        }
     }
 
     @Test

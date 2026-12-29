@@ -1,6 +1,7 @@
 package app.brokoli5191.selkie.download
 
 import app.brokoli5191.selkie.errors.ErrorCategory
+import app.brokoli5191.selkie.storage.FreeSpace
 import java.io.IOException
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.ConcurrentLinkedQueue
@@ -48,11 +49,15 @@ class DownloaderStressTest {
             runner.timeToStop = random.nextInt(0, 1500).milliseconds
             val id = random.nextInt(0, step + 1)
             val run = runner.active.randomOrNull(random)
-            val action = random.nextInt(14)
+            val action = random.nextInt(17)
             actions += "$action($id, ${run?.task?.id})"
             when (action) {
-                0,
-                1 -> queue.downloader.enqueue(task(step))
+                0 -> queue.downloader.enqueue(task(step))
+                1 -> {
+                    val stream = MediaStream(size = random.nextLong(2_000_000_000))
+                    val info = MediaInfo(streams = listOf(stream))
+                    queue.downloader.enqueue(task(step).copy(info = info))
+                }
                 2 -> queue.downloader.cancel("$id")
                 3 -> queue.downloader.restart("$id")
                 4 -> queue.downloader.remove("$id")
@@ -67,6 +72,12 @@ class DownloaderStressTest {
                 11 -> run?.result?.completeExceptionally(IOException("Broken pipe"))
                 12 -> run?.updates?.found(MediaInfo())
                 13 -> run?.updates?.progress(Progress(Progress.Stage.entries.random(random)))
+                14 -> run?.result?.complete(failure(ErrorCategory.StorageFull))
+                15 -> {
+                    queue.spaceMeter.free = FreeSpace(phone = random.nextLong(3_000_000_000))
+                    queue.spaceMeter.timeToMeasure = random.nextInt(0, 1500).milliseconds
+                }
+                16 -> queue.downloader.tryNow("$id")
             }
             // Sometimes the next thing happens before the queue has noticed this one.
             if (random.nextBoolean()) advanceTimeBy(random.nextInt(0, 2000).milliseconds)
@@ -78,6 +89,7 @@ class DownloaderStressTest {
 
         queue.networks.value = WIFI
         queue.isHeld.value = false
+        queue.spaceMeter.free = FreeSpace.Unknown
         // Until then, everybody has had the next chance after a problem with the network.
         advanceTimeBy(16.minutes)
         while (runner.active.isNotEmpty()) {
@@ -95,12 +107,14 @@ class DownloaderStressTest {
         assertTrue(message, active.size <= 3)
         assertEquals(message, active.distinct(), active)
         val running = downloader.tasks.value.filter { it.state.isRunning }.map { it.id }
-        // After a problem with the network the queue waits a moment for a message from Android.
+        // After a problem with the network the queue waits a moment for a message from Android, and
+        // after one with the storage it has to look how much is free.
+        val problems = listOf(ErrorCategory.Network, ErrorCategory.StorageFull).map(::failure)
         val undecided =
             runner.runs
                 .filter { it.result.isCompleted && it !in runner.active }
                 .filter { it.result.getCompletionExceptionOrNull() == null }
-                .filter { it.result.getCompleted() == failure(ErrorCategory.Network) }
+                .filter { it.result.getCompleted() in problems }
                 .map { it.task.id }
         assertTrue(
             "$message: $running run but only $active do",

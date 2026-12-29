@@ -38,6 +38,8 @@ data class Task(
     val recording: Recording? = null,
     /** How many pauses it has had because of a website that did not answer. */
     val pauses: Int = 0,
+    /** Somebody wants to try it although there seems to be no room for it. */
+    val ignoresSpace: Boolean = false,
     val finishedAt: Long? = null,
 ) {
     /** Null for a command, which says everything itself. */
@@ -196,6 +198,20 @@ sealed interface TaskState {
     @Serializable
     data class WaitingForNetwork(val reason: Reason, val update: TaskError? = null) : TaskState
 
+    /**
+     * The phone or its SD card is full. It goes on by itself as soon as there is room.
+     *
+     * @param needed so much has to be free before that, in bytes
+     * @param missing how much of it is not. Null if nobody knows, or if the downloads that are
+     *   running only have to be done first.
+     */
+    @Serializable
+    data class WaitingForSpace(
+        val needed: Long,
+        val missing: Long? = null,
+        val isOnCard: Boolean = false,
+    ) : TaskState
+
     /** @param isInterrupted nobody canceled it, the app was closed */
     @Serializable
     data class Canceled(val fraction: Float? = null, val isInterrupted: Boolean = false) : TaskState
@@ -247,7 +263,7 @@ sealed interface TaskState {
 
     /** It is running or will be without any help. */
     val isActive: Boolean
-        get() = isRunning || this == Queued || this is WaitingForNetwork
+        get() = isRunning || this == Queued || this is WaitingForNetwork || this is WaitingForSpace
 
     /** It could begin right away if somebody allowed the network that is there. */
     val isWaitingForWifi: Boolean
@@ -258,11 +274,11 @@ sealed interface TaskState {
         get() = this is WaitingForNetwork && reason == Reason.NoAnswer
 
     /**
-     * It cannot go on while the phone sleeps, and neither does a pause. Waiting for a network can
-     * take days.
+     * It cannot go on while the phone sleeps, and neither does a pause. Waiting for a network or
+     * for space can take days.
      */
     val keepsAwake: Boolean
-        get() = isActive && (this !is WaitingForNetwork || isPausing)
+        get() = isRunning || this == Queued || isPausing
 
     /** It can be started again. */
     val isStopped: Boolean
