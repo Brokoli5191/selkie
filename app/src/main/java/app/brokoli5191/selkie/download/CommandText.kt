@@ -101,8 +101,13 @@ internal class CommandText(private val text: String) {
          */
         val WithoutValue =
             Regex(
-                "--|--.*=.*|-[46FUceghijknqsvwxCJ]+|--(extract-audio|add-metadata|continue)|" +
-                    "--(no|yes|embed|write|keep|list|force|ignore|split|restrict|live)-.*",
+                "--|--.*=.*|-[46FUceghijknqsvwxCJ]+|--xattrs?|--(audio|video)-multistreams|" +
+                    "--(add-chapters|add-metadata|continue|extract-audio|flat-playlist)|" +
+                    "--(geo-bypass|mark-watched|mtime|netrc|newline|part|progress|quiet)|" +
+                    "--(simulate|skip-download|verbose|windows-filenames)|" +
+                    "--(playlist-(random|reverse)|break-(on-.*|per-input))|" +
+                    "--(no|yes|embed|write|keep|list|force|ignore|split|restrict|live)-.*|" +
+                    "--(abort|all|allow|check|dump|get|hls|prefer|youtube)-.*",
             )
 
         /** The options of yt-dlp that take more than one value. */

@@ -65,7 +65,17 @@ class CommandTextTest {
                 "-x $link" to "-x",
                 "-ci --embed-thumbnail $link" to "-ci --embed-thumbnail",
                 "-f best -- $link" to "-f best",
-            )
+            ) +
+                listOf(
+                        "--all-subs",
+                        "--audio-multistreams",
+                        "--geo-bypass",
+                        "--no-mtime --quiet",
+                        "--playlist-reverse",
+                        "--prefer-free-formats",
+                        "--xattrs",
+                    )
+                    .associateBy { "$it $link" }
 
         for ((command, tidied) in commands) assertEquals(command, tidied, command.tidied())
     }
@@ -79,6 +89,7 @@ class CommandTextTest {
                 "\"--referer\" $link",
                 "-xo $link",
                 "--add-headers $link",
+                "--geo-verification-proxy $link",
                 "--add-headers Referer:$link",
                 "--add-headers Referer: $link",
                 "--replace-in-metadata title site $link",
