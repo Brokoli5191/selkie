@@ -108,7 +108,10 @@ fun momentText(time: Long): String {
 /** For example "2 min" or "1 hr, 20 min". Nobody needs the seconds if there are minutes. */
 @Composable
 @ReadOnlyComposable
-fun timeText(seconds: Int): String {
+fun timeText(
+    seconds: Int,
+    width: MeasureFormat.FormatWidth = MeasureFormat.FormatWidth.SHORT,
+): String {
     val minutes = (seconds + 30) / 60
     val parts =
         when {
@@ -121,7 +124,7 @@ fun timeText(seconds: Int): String {
                     Measure(minutes % 60, MeasureUnit.MINUTE),
                 )
         }
-    return MeasureFormat.getInstance(locale, MeasureFormat.FormatWidth.SHORT)
+    return MeasureFormat.getInstance(locale, width)
         .formatMeasures(*parts.toTypedArray())
         .replace(BEFORE_UNIT, "\u00A0")
 }

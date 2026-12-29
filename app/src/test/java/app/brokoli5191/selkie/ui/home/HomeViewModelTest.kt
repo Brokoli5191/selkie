@@ -6,7 +6,9 @@ import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
 import app.brokoli5191.selkie.crash.Reports
 import app.brokoli5191.selkie.database.AppDatabase
+import app.brokoli5191.selkie.download.FakeMediaLibrary
 import app.brokoli5191.selkie.download.MediaInfo
+import app.brokoli5191.selkie.download.Progress
 import app.brokoli5191.selkie.download.Task
 import app.brokoli5191.selkie.download.TaskLogs
 import app.brokoli5191.selkie.download.TaskState
@@ -17,6 +19,7 @@ import app.brokoli5191.selkie.media.MediaType
 import app.brokoli5191.selkie.service.TestQueue
 import app.brokoli5191.selkie.service.video
 import app.brokoli5191.selkie.storage.SavedFiles
+import app.brokoli5191.selkie.ui.details.Recorded
 import app.brokoli5191.selkie.ui.home.HomeFilter.StateFilter
 import app.brokoli5191.selkie.ui.home.HomeSection.Kind
 import java.io.File
@@ -46,6 +49,7 @@ class HomeViewModelTest {
     private val savedFiles = SavedFiles(app)
     private val history = History(database.history(), savedFiles)
     private val logs by lazy { TaskLogs(File(folder.root, "logs")) }
+    private val library by lazy { FakeMediaLibrary(File(folder.root, "staging"), folder.root) }
     private val screen = CoroutineScope(Dispatchers.Main)
     private var queue = TestQueue()
     private val model by lazy {
@@ -60,6 +64,7 @@ class HomeViewModelTest {
                     InstalledYtDlp(File(folder.root, "yt-dlp")),
                     InstalledGalleryDl(File(folder.root, "gallery-dl")),
                 ),
+            library = library,
         )
     }
 
@@ -223,6 +228,38 @@ class HomeViewModelTest {
 
         assertEquals(setOf("b.mp4"), awaitState { it.items.size == 1 }.items.keys)
         assertTrue(file.exists())
+    }
+
+    @Test
+    fun `what was only taken off the list can come back`() {
+        download("a.mp4")
+        open()
+        val item = awaitState { it.items.size == 1 }.item("a.mp4") as HomeItem.InHistory
+
+        val removal = model.remove(item, withFiles = false)
+        awaitState { it.isEmpty }
+        model.restore(item.entry, removal)
+
+        assertEquals(item, awaitState { !it.isEmpty }.item("a.mp4"))
+    }
+
+    // It is asked for in the last moment before the stream is gone.
+    @Test
+    fun `knows how much of a stream there is, even when it is not running any more`() {
+        open()
+        val task = queue.add(video("Puffins"))
+        assertEquals(Recorded(seconds = null, bytes = null), runBlocking { model.recordedBy(task) })
+
+        val staging = library.staging(task.id, hidden = false).apply { create() }
+        File(staging.parts, "Puffins.mp4.part").writeBytes(ByteArray(1_200))
+        queue.report(task, Progress(secondsRecorded = 5_025))
+        queue.report(task, Progress(Progress.Stage.Waiting))
+        queue.fail(task)
+
+        assertEquals(
+            Recorded(seconds = 5_025, bytes = 1_200),
+            runBlocking { model.recordedBy(task) },
+        )
     }
 
     @Test

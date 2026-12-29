@@ -1,5 +1,7 @@
 package app.brokoli5191.selkie.ui.details
 
+import android.content.res.Resources
+import android.icu.text.MeasureFormat
 import androidx.annotation.DrawableRes
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -15,6 +17,9 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.SnackbarDuration
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.ReadOnlyComposable
@@ -46,6 +51,7 @@ import app.brokoli5191.selkie.storage.SavedFiles
 import app.brokoli5191.selkie.ui.component.ActionRow
 import app.brokoli5191.selkie.ui.component.CardDialog
 import app.brokoli5191.selkie.ui.component.DialogCheck
+import app.brokoli5191.selkie.ui.component.DividingText
 import app.brokoli5191.selkie.ui.component.MediaPreview
 import app.brokoli5191.selkie.ui.component.Notice
 import app.brokoli5191.selkie.ui.component.PairedAction
@@ -69,6 +75,7 @@ import app.brokoli5191.selkie.ui.text.lengthText
 import app.brokoli5191.selkie.ui.text.missingText
 import app.brokoli5191.selkie.ui.text.momentText
 import app.brokoli5191.selkie.ui.text.sizeText
+import app.brokoli5191.selkie.ui.text.timeText
 import app.brokoli5191.selkie.ui.theme.sheet
 
 /** What can be done with something in the history, wherever it is shown. */
@@ -449,12 +456,17 @@ private fun MediaStream.describe(): String =
         .distinctBy { it.lowercase() }
         .joined()
 
+/** How much there is of a live stream, as far as anybody knows. */
+data class Recorded(val seconds: Int?, val bytes: Long?)
+
 /**
  * Asks before something leaves the list.
  *
  * @param fileCount how many finished files belong to it and are still there
  * @param count how many downloads leave the list
+ * @param canUndo whether they can come back as long as their files are there, see [sayRemoved]
  * @param losesRecording whether a live stream has not been saved yet and will be gone as well
+ * @param recorded how much of the stream that is
  */
 @Composable
 fun RemoveDialog(
@@ -463,7 +475,9 @@ fun RemoveDialog(
     onConfirm: (withFiles: Boolean) -> Unit,
     onDismiss: () -> Unit,
     count: Int = 1,
+    canUndo: Boolean = false,
     losesRecording: Boolean = false,
+    recorded: Recorded? = null,
 ) {
     var withFiles by rememberSaveable { mutableStateOf(false) }
     CardDialog(
@@ -484,10 +498,11 @@ fun RemoveDialog(
                     onDismiss()
                     onConfirm(withFiles)
                 },
-                isDestructive = true,
+                isDestructive = !canUndo || withFiles || losesRecording,
             ),
     ) {
         Column(Modifier.verticalScroll(rememberScrollState())) {
+            recorded?.text()?.let { DividingText(it) }
             if (fileCount > 0) {
                 DialogCheck(
                     text =
@@ -499,5 +514,37 @@ fun RemoveDialog(
                 )
             }
         }
+    }
+}
+
+/** Says that some downloads have left the list. For a while, this is the way to get them back. */
+internal suspend fun SnackbarHostState.sayRemoved(
+    count: Int,
+    resources: Resources,
+    onUndo: () -> Unit,
+) {
+    // Whoever removes one after the other can always take back the last one.
+    currentSnackbarData?.dismiss()
+    val answer =
+        showSnackbar(
+            message = resources.getQuantityString(R.plurals.history_removed, count, count),
+            actionLabel = resources.getString(R.string.undo),
+            duration = SnackbarDuration.Long,
+        )
+    if (answer == SnackbarResult.ActionPerformed) onUndo()
+}
+
+/** For example "It is 1 hour, 24 minutes long and 1.2 GB in size." */
+@Composable
+@ReadOnlyComposable
+internal fun Recorded.text(): String? {
+    val length = seconds?.let { timeText(it, MeasureFormat.FormatWidth.WIDE) }
+    val size = bytes?.let { sizeText(it) }
+    return when {
+        length != null && size != null ->
+            stringResource(R.string.recording_length_and_size, length, size)
+        length != null -> stringResource(R.string.recording_length, length)
+        size != null -> stringResource(R.string.recording_size, size)
+        else -> null
     }
 }

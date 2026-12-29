@@ -39,6 +39,9 @@
     <string name="size">Größe</string>
     <string name="remove_download">Aus der Liste entfernen?</string>
     <string name="delete_recording">Aufnahme löschen?</string>
+    <string name="recording_length_and_size">Sie ist %1$s lang und %2$s groß.</string>
+    <string name="recording_length">Sie ist %s lang.</string>
+    <string name="recording_size">Sie ist %s groß.</string>
     <plurals name="remove_downloads">
         <item quantity="one">%d Download aus der Liste entfernen?</item>
         <item quantity="other">%d Downloads aus der Liste entfernen?</item>

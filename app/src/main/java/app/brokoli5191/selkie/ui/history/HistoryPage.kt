@@ -5,9 +5,7 @@ import androidx.annotation.StringRes
 import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.foundation.text.input.clearText
 import androidx.compose.foundation.text.input.rememberTextFieldState
-import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHostState
-import androidx.compose.material3.SnackbarResult
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -30,6 +28,7 @@ import app.brokoli5191.selkie.ui.component.rememberOtherApps
 import app.brokoli5191.selkie.ui.details.EntryActions
 import app.brokoli5191.selkie.ui.details.EntryDetails
 import app.brokoli5191.selkie.ui.details.RemoveDialog
+import app.brokoli5191.selkie.ui.details.sayRemoved
 import app.brokoli5191.selkie.ui.navigation.Navigator
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
@@ -113,6 +112,7 @@ internal fun RemoveEntries(
         size = withFiles.sumOf { it.size ?: 0 }.takeIf { it > 0 },
         onConfirm = onConfirm,
         onDismiss = onDismiss,
+        canUndo = true,
     )
 }
 
@@ -127,17 +127,7 @@ private class Messages(
     }
 
     fun sayRemoved(count: Int, onUndo: () -> Unit) {
-        // Whoever removes one after the other can always take back the last one.
-        snackbars.currentSnackbarData?.dismiss()
-        scope.launch {
-            val answer =
-                snackbars.showSnackbar(
-                    message = resources.getQuantityString(R.plurals.history_removed, count, count),
-                    actionLabel = resources.getString(R.string.undo),
-                    duration = SnackbarDuration.Long,
-                )
-            if (answer == SnackbarResult.ActionPerformed) onUndo()
-        }
+        scope.launch { snackbars.sayRemoved(count, resources, onUndo) }
     }
 }
 

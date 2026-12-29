@@ -17,6 +17,7 @@ import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
 import app.brokoli5191.selkie.crash.Reports
 import app.brokoli5191.selkie.database.AppDatabase
+import app.brokoli5191.selkie.download.FakeMediaLibrary
 import app.brokoli5191.selkie.download.MediaInfo
 import app.brokoli5191.selkie.download.MediaStream
 import app.brokoli5191.selkie.download.Task
@@ -87,14 +88,16 @@ class HomePageTest {
             installed = AppVersion(1, 0, 0),
         )
     private val navigator = RecordingNavigator()
+    private val savedFiles = SavedFiles(app)
+    private val history = History(database.history(), savedFiles)
+    private val library by lazy { FakeMediaLibrary(File(folder.root, "staging"), folder.root) }
 
     private fun show() {
-        val savedFiles = SavedFiles(app)
         val viewModel =
             HomeViewModel(
                 appScope = queue.scope,
                 downloader = queue.downloader,
-                history = History(database.history(), savedFiles),
+                history = history,
                 savedFiles = savedFiles,
                 logs = TaskLogs(File(folder.root, "logs")),
                 reports =
@@ -102,6 +105,7 @@ class HomePageTest {
                         InstalledYtDlp(File(folder.root, "yt-dlp")),
                         InstalledGalleryDl(File(folder.root, "gallery-dl")),
                     ),
+                library = library,
             )
         val appUpdate = AppUpdateViewModel(updates, settings, queue.scope, queue.downloader)
         compose.setContent {
@@ -277,16 +281,39 @@ class HomePageTest {
 
     @Test
     fun `a recording that is not saved says that it will be deleted`() {
+        val staging = library.staging(stream.id, hidden = false).apply { create() }
+        File(staging.parts, "Puffins.mp4.part").writeBytes(ByteArray(1_200))
         show()
 
         await("Puffins").press()
         compose.onNodeWithText("Remove").press()
-        compose.waitForIdle()
-        compose.onNodeWithText("Delete the recording?").assertExists()
+        await("Delete the recording?").assertExists()
+        compose.onNodeWithText("It is 1.2\u00A0kB in size.").assertExists()
 
         compose.onNodeWithText("Delete").press()
         queue.settle()
         assertEquals(setOf(blocked, secret), queue.downloader.tasks.value.toSet())
+    }
+
+    @Test
+    fun `what was only taken off the list can come back`() {
+        val file = folder.newFile("Otters.mp4")
+        runBlocking {
+            history.add(MediaInfo(title = "Rain"), listOf(file.path), "https://example.com", "1")
+        }
+        show()
+
+        await("Rain")
+        compose.onNodeWithContentDescription("More about Rain").press()
+        compose.onNodeWithText("Remove").press()
+        compose.waitForIdle()
+        compose.onNodeWithText("Remove").press()
+        await("1 download removed").assertExists()
+        compose.onNodeWithText("Rain").assertDoesNotExist()
+        assertTrue(file.exists())
+
+        tap("Undo")
+        await("Rain").assertExists()
     }
 
     @Test

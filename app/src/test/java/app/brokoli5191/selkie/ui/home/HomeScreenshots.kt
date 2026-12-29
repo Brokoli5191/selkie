@@ -11,6 +11,7 @@ import app.brokoli5191.selkie.ui.Samples
 import app.brokoli5191.selkie.ui.ScreenshotTest
 import app.brokoli5191.selkie.ui.component.experimental.Sheet
 import app.brokoli5191.selkie.ui.details.EntryDetails
+import app.brokoli5191.selkie.ui.details.Recorded
 import app.brokoli5191.selkie.ui.details.RemoveDialog
 import app.brokoli5191.selkie.ui.details.TaskDetails
 import app.brokoli5191.selkie.ui.nobody
@@ -241,6 +242,7 @@ class HomeScreenshots(look: Look) : ScreenshotTest(look) {
                 onConfirm = {},
                 onDismiss = {},
                 losesRecording = true,
+                recorded = Recorded(seconds = 5_025, bytes = 1_200_000_000),
             )
         }
 }

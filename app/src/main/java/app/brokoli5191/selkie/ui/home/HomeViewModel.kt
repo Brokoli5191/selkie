@@ -11,7 +11,9 @@ import app.brokoli5191.selkie.download.TaskLogs
 import app.brokoli5191.selkie.history.History
 import app.brokoli5191.selkie.history.HistoryEntry
 import app.brokoli5191.selkie.media.MediaType
+import app.brokoli5191.selkie.storage.MediaLibrary
 import app.brokoli5191.selkie.storage.SavedFiles
+import app.brokoli5191.selkie.ui.details.Recorded
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.Dispatchers
@@ -27,6 +29,7 @@ import kotlinx.coroutines.flow.mapLatest
 import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 data class HomeState(
@@ -55,6 +58,7 @@ class HomeViewModel(
     private val savedFiles: SavedFiles,
     private val logs: TaskLogs,
     private val reports: Reports,
+    private val library: MediaLibrary,
 ) : ViewModel() {
     private val filter = MutableStateFlow(HomeFilter())
     private val checks = MutableStateFlow(0)
@@ -78,6 +82,17 @@ class HomeViewModel(
 
     /** By the ID of the task. Changes several times a second. */
     val progress: StateFlow<Map<String, Progress>> = downloader.progress
+
+    /** Of recordings, in seconds. The queue forgets it when one waits, has failed or gets saved. */
+    private val lengths = mutableMapOf<String, Int>()
+
+    init {
+        viewModelScope.launch {
+            progress.collect { all ->
+                all.forEach { (id, progress) -> progress.secondsRecorded?.let { lengths[id] = it } }
+            }
+        }
+    }
 
     private fun downloadsInQueue(): Flow<List<Task>> =
         downloader.tasks.onStart { downloader.awaitTasks() }
@@ -136,6 +151,25 @@ class HomeViewModel(
                 appScope.async { history.remove(listOf(item.entry), withFiles) }
             }
         }
+
+    /**
+     * Brings back what [remove] has taken out of the history without its files.
+     *
+     * @param removal what [remove] has returned
+     */
+    fun restore(entry: HistoryEntry, removal: Deferred<Boolean>) {
+        appScope.launch {
+            removal.join()
+            history.restore(listOf(entry))
+        }
+    }
+
+    /** How much of a live stream goes away with a [task] that has not been saved yet. */
+    suspend fun recordedBy(task: Task): Recorded {
+        val isHidden = task.preferences?.hiddenFolder == true
+        val size = withContext(Dispatchers.IO) { library.staging(task.id, isHidden).size }
+        return Recorded(lengths[task.id], size.takeIf { it > 0 })
+    }
 
     /** Everything that somebody needs to find out why a download has failed. */
     suspend fun reportAbout(task: Task): String =

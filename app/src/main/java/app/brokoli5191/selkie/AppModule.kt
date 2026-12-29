@@ -339,7 +339,7 @@ fun appModule(context: Context, scope: CoroutineScope): Module = module {
     }
     single { Reports(ytDlp = get(), galleryDl = get()) }
 
-    viewModel { HomeViewModel(get(), get(), get(), get(), get(), get()) }
+    viewModel { HomeViewModel(get(), get(), get(), get(), get(), get(), get()) }
     viewModel {
         SheetViewModel(
             get(),

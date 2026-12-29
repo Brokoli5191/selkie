@@ -47,6 +47,10 @@
     <string name="remove_download">Remove from the list?</string>
     <!-- Instead of that, for a live stream that has not been saved yet -->
     <string name="delete_recording">Delete the recording?</string>
+    <!-- Below that. 1: a time such as "1 hour, 24 minutes", 2: a size such as "1.2 GB" -->
+    <string name="recording_length_and_size">It is %1$s long and %2$s in size.</string>
+    <string name="recording_length">It is %s long.</string>
+    <string name="recording_size">It is %s in size.</string>
     <!-- For more than one. "one" is only for languages in which 21 needs it. -->
     <plurals name="remove_downloads">
         <item quantity="one">Remove %d download from the list?</item>

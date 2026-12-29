@@ -36,11 +36,12 @@ import app.brokoli5191.selkie.ui.theme.Motion
 import app.brokoli5191.selkie.ui.theme.RowGap
 import app.brokoli5191.selkie.ui.theme.SelkieShapes
 import app.brokoli5191.selkie.ui.theme.card
+import app.brokoli5191.selkie.ui.theme.fadingColor
 
 /**
  * One of the two buttons in a [ButtonPair].
  *
- * @param isDestructive whether something is lost by it
+ * @param isDestructive whether something is lost by it for good. Then it is red
  */
 class PairedAction(
     val text: String,
@@ -75,12 +76,14 @@ fun ButtonPair(
     val style = MaterialTheme.typography.titleMedium
     val colors = MaterialTheme.colorScheme
     val quietColors = buttonColors(quietColor, colors.onSurface)
+    val isRed = strong.isDestructive
+    val color = if (isMain) colors.primary else colors.secondary
+    val onColor = if (isMain) colors.onPrimary else colors.onSecondary
     val strongColors =
-        when {
-            strong.isDestructive -> buttonColors(colors.error, colors.onError)
-            isMain -> buttonColors(colors.primary, colors.onPrimary)
-            else -> buttonColors(colors.secondary, colors.onSecondary)
-        }
+        buttonColors(
+            container = fadingColor(isRed, on = colors.error, off = color),
+            content = fadingColor(isRed, on = colors.onError, off = onColor),
+        )
     val shapes = if (isInCard) SelkieShapes.PairInCard else SelkieShapes.Pair
     val height = if (isInCard) PairHeight else MainHeight
     val haptics = LocalHapticFeedback.current

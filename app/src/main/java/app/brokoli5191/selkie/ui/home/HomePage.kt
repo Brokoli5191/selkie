@@ -7,6 +7,7 @@ import androidx.compose.material3.SnackbarResult
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -28,8 +29,10 @@ import app.brokoli5191.selkie.ui.component.experimental.Sheet
 import app.brokoli5191.selkie.ui.component.rememberOtherApps
 import app.brokoli5191.selkie.ui.details.DetailsActions
 import app.brokoli5191.selkie.ui.details.EntryDetails
+import app.brokoli5191.selkie.ui.details.Recorded
 import app.brokoli5191.selkie.ui.details.RemoveDialog
 import app.brokoli5191.selkie.ui.details.TaskDetails
+import app.brokoli5191.selkie.ui.details.sayRemoved
 import app.brokoli5191.selkie.ui.navigation.Navigator
 import app.brokoli5191.selkie.ui.navigation.Route
 import app.brokoli5191.selkie.ui.settings.canInstallApps
@@ -92,6 +95,9 @@ fun HomePage(
                     blockedTask = it.id
                     askForLocalNetwork()
                 },
+                onRemoved = { onUndo ->
+                    scope.launch { snackbars.sayRemoved(1, context.resources, onUndo) }
+                },
                 offer = offer,
             )
         }
@@ -120,13 +126,23 @@ fun HomePage(
     }
     state?.items?.get(keyToRemove)?.let { item ->
         val isGone = item.key in state?.withoutFiles.orEmpty()
-        RemoveDialog(
-            fileCount = if (isGone) 0 else item.files.size,
-            size = item.size,
-            onConfirm = { withFiles -> actions.remove(item, withFiles) },
-            onDismiss = { keyToRemove = null },
-            losesRecording = (item as? HomeItem.InQueue)?.task?.hasUnsavedRecording == true,
-        )
+        val recording = (item as? HomeItem.InQueue)?.task?.takeIf { it.hasUnsavedRecording }
+        val recorded by
+            produceState<Recorded?>(null, recording?.id) {
+                value = recording?.let { viewModel.recordedBy(it) }
+            }
+        // The dialog comes when it has something to say, so that nothing in it moves later.
+        if (recording == null || recorded != null) {
+            RemoveDialog(
+                fileCount = if (isGone) 0 else item.files.size,
+                size = item.size,
+                onConfirm = { withFiles -> actions.remove(item, withFiles) },
+                onDismiss = { keyToRemove = null },
+                canUndo = item is HomeItem.InHistory,
+                losesRecording = recording != null,
+                recorded = recorded,
+            )
+        }
     }
 }
 
@@ -160,6 +176,7 @@ private class Actions(
     private val onDetails: (HomeItem) -> Unit,
     private val onRemove: (key: String) -> Unit,
     private val onBlocked: (Task) -> Unit,
+    private val onRemoved: (onUndo: () -> Unit) -> Unit,
     offer: AppUpdateActions,
 ) : HomeActions, DetailsActions, AppUpdateActions by offer {
     override fun addLink() = navigator.download()
@@ -235,9 +252,14 @@ private class Actions(
         scope.launch { apps.copy(viewModel.reportAbout(task), R.string.error_copied) }
     }
 
+    /** What was in the history can come back as long as its files are still there. */
     fun remove(item: HomeItem, withFiles: Boolean) {
-        val isDone = viewModel.remove(item, withFiles)
-        scope.launch { if (!isDone.await()) apps.sayNotDeleted() }
+        val removal = viewModel.remove(item, withFiles)
+        if (item is HomeItem.InHistory && !withFiles) {
+            onRemoved { viewModel.restore(item.entry, removal) }
+        } else {
+            scope.launch { if (!removal.await()) apps.sayNotDeleted() }
+        }
     }
 
     override fun remove(task: Task) = onRemove(task.id)
