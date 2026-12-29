@@ -101,12 +101,12 @@ private fun AppPages(sheet: SheetViewModel, backup: String?, onBackupOpened: () 
     }
 }
 
-private class AppNavigator(
+internal class AppNavigator(
     controller: NavHostController,
     page: NavBackStackEntry,
     private val sheet: SheetViewModel,
 ) : PageNavigator(controller, page) {
-    override fun download(links: List<String>) = sheet.open(links)
+    override fun download(links: List<String>) = ifShown { sheet.open(links) }
 
-    override fun chooseAgain(task: Task) = sheet.chooseAgain(task)
+    override fun chooseAgain(task: Task) = ifShown { sheet.chooseAgain(task) }
 }

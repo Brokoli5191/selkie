@@ -22,7 +22,7 @@ internal abstract class PageNavigator(
 
     override fun home() = ifShown { controller.popBackStack<Route.Home>(inclusive = false) }
 
-    private fun ifShown(action: () -> Unit) {
+    protected fun ifShown(action: () -> Unit) {
         if (controller.currentBackStackEntry?.id == page.id) action()
     }
 }
