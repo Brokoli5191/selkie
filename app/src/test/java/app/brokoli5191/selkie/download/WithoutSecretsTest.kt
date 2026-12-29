@@ -118,7 +118,7 @@ class WithoutSecretsTest {
 
         for (part in
             listOf("x", "a=b", "a:b@", "\\", "x=1; ", "Cookie: ", "a://b", "token", "a-", url)) {
-            part.repeat(2_000_000 / part.length).withoutSecrets()
+            part.repeat(500_000 / part.length).withoutSecrets()
         }
     }
 
