@@ -3,7 +3,6 @@ package app.brokoli5191.selkie.ui.navigation
 import androidx.activity.compose.PredictiveBackHandler
 import androidx.compose.animation.core.FiniteAnimationSpec
 import androidx.compose.animation.core.snap
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.MaterialTheme
@@ -16,6 +15,10 @@ import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
@@ -105,7 +108,7 @@ private fun <T : Any> Sliding(
                 }
             }
             .then(if (item.isLeaving) Modifier.outOfReach() else Modifier)
-            .background(colors.screen),
+            .fill(colors.screen, ahead),
     ) {
         Box(
             Modifier.fillMaxSize().graphicsLayer {
@@ -126,8 +129,12 @@ private fun <T : Any> Sliding(
             val shade = if (colors.isDark) 0.5f else 0.2f
             Box(
                 Modifier.matchParentSize()
-                    .graphicsLayer { alpha = state.coverOf(item) * shade }
-                    .background(colors.scrim),
+                    .graphicsLayer {
+                        alpha = state.coverOf(item) * shade
+                        // Otherwise it ends where the page does.
+                        compositingStrategy = CompositingStrategy.ModulateAlpha
+                    }
+                    .fill(colors.scrim, ahead),
             )
         }
     }
@@ -135,6 +142,19 @@ private fun <T : Any> Sliding(
 
 /** How far a page moves aside for the one that covers it, as a part of its width. */
 private const val SHIFT = 0.25f
+
+/**
+ * Also fills the place that a page leaves when it moves aside. It can be seen next to the round
+ * corners of the one that covers it, and behind it is nothing but the window in colors of its own.
+ */
+private fun Modifier.fill(color: Color, ahead: Int): Modifier = drawBehind {
+    val gap = size.width * SHIFT
+    drawRect(
+        color = color,
+        topLeft = Offset(if (ahead < 0) -gap else 0f, 0f),
+        size = size.copy(width = size.width + gap),
+    )
+}
 
 /** For a page that is on its way out. Nobody means it any more who touches the screen. */
 private fun Modifier.outOfReach(): Modifier = clearAndSetSemantics {}

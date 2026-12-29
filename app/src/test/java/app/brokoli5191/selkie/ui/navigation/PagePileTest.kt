@@ -2,7 +2,9 @@ package app.brokoli5191.selkie.ui.navigation
 
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.Text
@@ -14,14 +16,18 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.onPlaced
 import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.junit4.StateRestorationTester
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.lifecycle.Lifecycle
@@ -175,6 +181,31 @@ class PagePileTest {
         assertTrue("$way", way.last() < -0.9f)
         assertOnly("Settings")
     }
+
+    /**
+     * The corners of a page are round while it moves, and the page below is not at its place yet.
+     */
+    private fun assertHasNoHoles(direction: LayoutDirection) {
+        val behind = Color.Magenta
+        compose.setContent { Box(Modifier.background(behind)) { Window(direction = direction) } }
+        open(Route.Network)
+        compose.waitForIdle()
+        compose.mainClock.autoAdvance = false
+
+        back()
+        val holes = watch {
+            val picture = compose.onRoot().captureToImage().toPixelMap()
+            (0 until picture.width).count { picture[it, 0] == behind }
+        }
+
+        assertEquals("$holes", 0, holes.max())
+    }
+
+    @Test fun `nobody sees what is behind the pages`() = assertHasNoHoles(LayoutDirection.Ltr)
+
+    @Test
+    fun `nobody sees what is behind the pages on the other side either`() =
+        assertHasNoHoles(LayoutDirection.Rtl)
 
     @Test
     fun `a page follows the finger`() {
