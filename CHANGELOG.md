@@ -86,7 +86,7 @@ All notable changes to Selkie are documented here. The format is based on
 - Subtitles also come in the language of the phone, unless you choose others.
 - Videos and songs keep a picture when the website has deleted its own.
 - Your own commands wait and run in the same list as all other downloads. Canceling stops ffmpeg and
-  aria2c as well.
+  aria2c as well. If you correct a command, "Retry" runs the new one.
 - An update of yt-dlp waits until no download is using it, and the new version has to start before it
   replaces the old one.
 - The updater looks at Selkie's own releases, picks the file for the device's processor and

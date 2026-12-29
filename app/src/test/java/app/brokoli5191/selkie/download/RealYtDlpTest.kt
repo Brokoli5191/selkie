@@ -1495,6 +1495,7 @@ class RealYtDlpTest {
                 FakeMediaLibrary(folder, folder),
                 TaskLogs(File(folder, "logs")),
                 File(folder, "commands"),
+                savedCommand = { null },
             )
         val updates =
             object : TaskRunner.Updates {

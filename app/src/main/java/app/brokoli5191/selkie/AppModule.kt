@@ -9,6 +9,7 @@ import app.brokoli5191.selkie.cookies.CookieStore
 import app.brokoli5191.selkie.cookies.Websites
 import app.brokoli5191.selkie.crash.Reports
 import app.brokoli5191.selkie.database.AppDatabase
+import app.brokoli5191.selkie.database.CommandDao
 import app.brokoli5191.selkie.database.DatabaseWrites
 import app.brokoli5191.selkie.download.CommandRunner
 import app.brokoli5191.selkie.download.Connections
@@ -288,6 +289,7 @@ fun appModule(context: Context, scope: CoroutineScope): Module = module {
             library = get(),
             logs = get(),
             temporary = File(context.cacheDir, "commands"),
+            savedCommand = get<CommandDao>()::template,
         )
     }
     single<TaskStore> { FileTaskStore(FileTaskStore.fileIn(context)) }

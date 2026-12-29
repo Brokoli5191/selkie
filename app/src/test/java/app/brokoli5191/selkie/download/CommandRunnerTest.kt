@@ -53,7 +53,11 @@ class CommandRunnerTest {
             library,
             logs,
             commands,
+            savedCommand = { savedCommand },
         )
+
+    /** What somebody finds now on the page with the commands. */
+    private var savedCommand: CommandTemplate? = null
 
     private fun task(url: String = "https://odd.test/x1") =
         Task(url, Task.Job.Command(CommandTemplate(1, "Song", "-x --audio-format mp3")), id = "1")
@@ -154,6 +158,31 @@ class CommandRunnerTest {
         assertEquals(listOf(File("/sdcard/a.mp3")), library.announced)
     }
 
+    @Test
+    fun `whoever starts a command again gets it as it is saved now`() = runTest {
+        val formats = mutableListOf<String>()
+        val runner = runner { arguments, _ ->
+            val config = File(arguments.after("--config-locations")).readText()
+            formats += config.trim().substringAfterLast(' ')
+            ProcessOutput(0)
+        }
+        val again = task().let { it.copy(queuedAt = it.createdAt + 1) }
+        val corrected = CommandTemplate(1, "Song", "-x --audio-format m4a")
+
+        savedCommand = corrected
+        runner.run(task(), updates)
+        assertEquals("It waits as somebody has added it", listOf("mp3"), formats)
+
+        runner.run(again, updates)
+        assertEquals("m4a", formats.last())
+
+        for (other in listOf(null, corrected.copy(name = "After a backup was restored"))) {
+            savedCommand = other
+            runner.run(again, updates)
+            assertEquals("mp3", formats.last())
+        }
+    }
+
     // A command can name a file without its folder, for example with --download-archive.
     @Test
     fun `runs where the files of commands go`() = runTest {
@@ -169,6 +198,7 @@ class CommandRunnerTest {
                 library,
                 logs,
                 commands,
+                savedCommand = { null },
             )
 
         runner.run(task(), updates)
@@ -203,6 +233,7 @@ class CommandRunnerTest {
                 library,
                 logs,
                 commands,
+                savedCommand = { null },
             )
 
         runner.run(task(), updates)

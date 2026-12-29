@@ -1,5 +1,6 @@
 package app.brokoli5191.selkie.download
 
+import app.brokoli5191.selkie.database.objects.CommandTemplate
 import app.brokoli5191.selkie.engine.ProcessOutput
 import app.brokoli5191.selkie.engine.YtDlp
 import app.brokoli5191.selkie.errors.ErrorCategory
@@ -9,7 +10,11 @@ import java.io.File
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.withContext
 
-/** Runs yt-dlp with a command that the user wrote. */
+/**
+ * Runs yt-dlp with a command that the user wrote.
+ *
+ * @param savedCommand finds a command by its ID, or null if somebody has deleted it
+ */
 class CommandRunner(
     private val ytDlp: YtDlp,
     private val arguments: YtDlpArguments,
@@ -19,6 +24,7 @@ class CommandRunner(
     private val library: MediaLibrary,
     private val logs: TaskLogs,
     private val temporary: File,
+    private val savedCommand: suspend (id: Int) -> CommandTemplate?,
 ) : TaskRunner {
 
     override suspend fun run(task: Task, updates: TaskRunner.Updates): TaskRunner.Result {
@@ -92,7 +98,7 @@ class CommandRunner(
     private fun workingDirectory(own: File): File =
         folder()?.takeIf { it.isDirectory || it.mkdirs() } ?: own
 
-    private fun configFor(
+    private suspend fun configFor(
         task: Task,
         urls: List<String>,
         connection: ConnectionSettings,
@@ -100,12 +106,23 @@ class CommandRunner(
         val job = task.job as Task.Job.Command
         return arguments.commandConfig(
             urls = urls,
-            template = job.template.template,
+            template = textOf(job.template, task),
             // The setting can have changed since then.
             connection = if (job.incognito) connection.copy(archive = null) else connection,
             folder = folder(),
             restrictFilenames = restrictFilenames(),
         )
+    }
+
+    /**
+     * Whoever starts a command again may have corrected it before that, so it runs the way it is
+     * saved now. The name has to be the same, because after a backup was restored, the ID can
+     * belong to another one.
+     */
+    private suspend fun textOf(template: CommandTemplate, task: Task): String {
+        val wasStartedAgain = task.queuedAt != task.createdAt
+        val saved = if (wasStartedAgain) savedCommand(template.id) else null
+        return (saved?.takeIf { it.name == template.name } ?: template).template
     }
 
     private suspend fun run(

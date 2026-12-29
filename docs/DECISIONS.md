@@ -487,6 +487,7 @@ What goes wrong
 - The download archive does not count for parts of a video, because it only knows whole ones.
 - For a clip, TTML subtitles become SRT. Those that nobody can cut are left out, and the log says so.
 - What is there already or stands in the download archive is no failure. Its notification makes no sound and is not among those that have failed.
+- A command that is started again runs as it is saved now, because whoever has read the log corrects it there. The name has to be the same: after a backup was restored, the ID can belong to another command.
 
 What people see
 
