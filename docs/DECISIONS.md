@@ -500,3 +500,4 @@ What people see
 - If Selkie does not speak the language of the phone, texts, numbers, dates and direction are English with the region of the phone. The clock keeps the habit of the phone.
 - What `rememberSaveable` keeps is found through the hash codes of all keys around it. So `key()` gets a text, a number or an enum, and never an object without a hash code of its own.
 - A text counts as Seal's export of links only if every line of it is a link.
+- An option that is added while the cursor is in a comment gets the next line, because yt-dlp would not see it there. A text from the clipboard stays where the cursor is, because it can be a note.

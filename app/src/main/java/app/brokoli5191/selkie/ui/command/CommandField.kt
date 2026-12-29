@@ -18,13 +18,20 @@ internal fun TextFieldState.insert(text: String) {
 
 /** The same for an option. It gets a space on both sides unless it becomes part of a text. */
 internal fun TextFieldState.insertOption(option: String) {
+    val command = CommandText(text.substring(0, selection.min))
+    if (command.openQuote != null) return insert(option)
+    if (command.endsInComment) return addLine(option)
     val before = text.subSequence(0, selection.min)
     val after = text.subSequence(selection.max, text.length)
-    if (CommandText(before.toString()).openQuote != null) {
-        insert(option)
-        return
-    }
     val start = if (before.isEmpty() || before.last().isWhitespace()) "" else " "
     val end = if (after.isNotEmpty() && after.first().isWhitespace()) "" else " "
     insert(start + option + end)
+}
+
+/** In a comment, [text] would do nothing. So it comes below the line where the cursor is. */
+private fun TextFieldState.addLine(text: String) = edit {
+    val rest = asCharSequence().indexOf('\n', startIndex = selection.min)
+    val end = if (rest < 0) length else rest
+    replace(end, end, "\n$text")
+    placeCursorBeforeCharAt(end + 1 + text.length)
 }

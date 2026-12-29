@@ -8,6 +8,9 @@ internal class CommandText(private val text: String) {
     /** Where the quote stands that nothing closes, or null. */
     val openQuote: Int?
 
+    /** Whether whatever comes next would only be a part of a comment. */
+    val endsInComment: Boolean
+
     /** Every `\` that a shell would need to go on in the next line. */
     private val continuations: List<Int>
 
@@ -19,6 +22,7 @@ internal class CommandText(private val text: String) {
         val lineEnds = mutableListOf<Int>()
         val found = mutableListOf<IntRange>()
         var wordStart: Int? = null
+        var isInComment = false
         var i = 0
         while (i < text.length) {
             val char = text[i]
@@ -38,7 +42,10 @@ internal class CommandText(private val text: String) {
                         '\\' -> if (text[quote] == '"') i++
                     }
                 char == '"' || char == '\'' -> quote = i
-                char == '#' -> while (i < text.length && text[i] != '\n') i++
+                char == '#' -> {
+                    while (i < text.length && text[i] != '\n') i++
+                    isInComment = i == text.length
+                }
                 char == '\\' -> {
                     if (i == text.lastIndex || text[i + 1] == '\n') lineEnds += i
                     i++
@@ -48,6 +55,7 @@ internal class CommandText(private val text: String) {
         }
         wordStart?.let { found += it until text.length }
         openQuote = quote
+        endsInComment = isInComment
         continuations = lineEnds
         words = found
     }

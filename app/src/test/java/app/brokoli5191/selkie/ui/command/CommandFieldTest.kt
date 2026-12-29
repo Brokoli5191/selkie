@@ -59,6 +59,14 @@ class CommandFieldTest {
         assertOption("""-o "a" |-x""", """-o "a" -k |-x""")
     }
 
+    // yt-dlp would never see it there.
+    @Test
+    fun `below a comment it gets a line of its own`() {
+        assertOption("-x # best|", "-x # best\n-k|")
+        assertOption("-x # b|es|t\n--no-mtime", "-x # best\n-k|\n--no-mtime")
+        assertOption("-x # best\n|", "-x # best\n-k |")
+    }
+
     @Test
     fun `a text from the clipboard stays as it is`() {
         val state = field("-o |a|b")
