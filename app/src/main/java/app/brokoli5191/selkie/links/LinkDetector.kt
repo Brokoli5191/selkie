@@ -19,8 +19,8 @@ fun findLinks(text: String): List<String> =
 private val Scheme = Regex("https?://", RegexOption.IGNORE_CASE)
 
 // What ends a sentence, or a part of one, in Greek, Armenian, Arabic, Urdu, Syriac, N'Ko, Hindi,
-// Tibetan, Burmese, Amharic, Khmer and Mongolian. At the end are the signs that are two in one, such
-// as ‼, which most people know as emojis.
+// Tibetan, Burmese, Amharic, Khmer and Mongolian. The last ones are two signs in one, such as ‼, and
+// most people know them as emojis.
 private const val SENTENCE_ENDS =
     """\u037E\u0589\u060C\u061B\u061F\u06D4\u0700-\u070A\u07F8\u07F9\u0964\u0965""" +
         """\u0F0D-\u0F11\u104A\u104B\u1361-\u1368\u17D4-\u17D6\u1802\u1803\u1808\u1809""" +

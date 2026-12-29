@@ -69,7 +69,8 @@ class BackupFileTest {
     fun `a list of links is one for later`() {
         val links = listOf("https://example.com/watch?v=2", "http://example.com/a_(b)")
 
-        for (text in listOf(links.joinToString("\n"), links.joinToString("\r\n\r\n", "\n", " \n"))) {
+        for (text in
+            listOf(links.joinToString("\n"), links.joinToString("\r\n\r\n", "\n", " \n"))) {
             assertEquals(Backup(links = links), read(text.toByteArray()).backup)
         }
         // Seal has downloaded this one twice.

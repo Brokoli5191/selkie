@@ -113,7 +113,8 @@ internal fun LinksStep(
                         row("all") {
                             val count = savedLinks.size
                             ActionRow(
-                                title = pluralStringResource(R.plurals.download_links, count, count),
+                                title =
+                                    pluralStringResource(R.plurals.download_links, count, count),
                                 onClick = { actions.take(savedLinks) },
                                 text = pluralStringResource(R.plurals.more_links, hidden, hidden),
                                 icon = R.drawable.ic_download,

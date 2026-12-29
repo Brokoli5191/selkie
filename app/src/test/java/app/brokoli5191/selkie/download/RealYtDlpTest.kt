@@ -697,8 +697,7 @@ class RealYtDlpTest {
         assertTrue(result.output.stderr, result.output.succeeded)
         assertEquals(setOf("Clip [4-6].mp4", "Clip [4-6].en.srt"), result.media.toSet())
         assertEquals(
-            "1\n00:00:00,000 --> 00:00:01,000\nfive\n\n" +
-                "2\n00:00:01,000 --> 00:00:02,000\nsix",
+            "1\n00:00:00,000 --> 00:00:01,000\nfive\n\n" + "2\n00:00:01,000 --> 00:00:02,000\nsix",
             staging.media.text("Clip [4-6].en.srt").trim(),
         )
     }

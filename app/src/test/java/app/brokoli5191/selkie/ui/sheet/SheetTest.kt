@@ -139,7 +139,10 @@ class SheetTest {
         compose.onNodeWithText("example.com/saved/19").assertExists()
         compose.onNodeWithText("example.com/saved/20").assertDoesNotExist()
 
-        compose.onNodeWithText("Download 25 links").performScrollTo().assert(hasText("5 more links"))
+        compose
+            .onNodeWithText("Download 25 links")
+            .performScrollTo()
+            .assert(hasText("5 more links"))
         press("Download 25 links")
 
         assertEquals(listOf(links), taken)
