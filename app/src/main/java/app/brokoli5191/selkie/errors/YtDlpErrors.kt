@@ -68,6 +68,9 @@ object YtDlpErrors {
                     FORMAT.containsMatchIn(e) ||
                     BAD_REQUEST.containsMatchIn(e)
 
+            // The website may have changed all the same. Nobody can tell the two apart.
+            ErrorCategory.BrowserOnly -> BROKEN.containsMatchIn(e)
+
             // Then it asks for a login as well.
             ErrorCategory.LoginRequired ->
                 PLEASE_SIGN_IN.containsMatchIn(e) && log.warnings.any(BAD_REQUEST::containsMatchIn)

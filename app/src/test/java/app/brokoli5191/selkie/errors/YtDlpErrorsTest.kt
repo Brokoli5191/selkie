@@ -374,6 +374,11 @@ class YtDlpErrorsTest {
                 refusal + "WARNING: $badRequest\n" + pleaseSignIn,
                 // This one leaves no doubt.
                 "ERROR: [youtube] abc: nsig extraction failed: Some formats may be missing",
+                // The website has changed, or it shows another page to what is no browser.
+                noBrowser +
+                    "ERROR: [TikTok] 72: Unexpected response from webpage request; please report " +
+                    "this issue on  https://github.com/yt-dlp/yt-dlp/issues?q= ",
+                noBrowser + "ERROR: [tiktok:user] mira: Unable to extract secondary user ID.",
                 // The website has let yt-dlp in, only the file is refused.
                 noBrowser + forbidden,
                 // This is about the subtitles, on YouTube every time.
@@ -399,6 +404,10 @@ class YtDlpErrorsTest {
                 "ERROR: unable to download video data: HTTP Error 404: Not Found",
                 "ERROR: unable to download video data: The read operation timed out",
                 "$forbidden\nERROR: [youtube] b: Video unavailable",
+                noBrowser +
+                    "ERROR: [XHamster] a: Unable to download webpage: HTTP Error 403: Forbidden",
+                "ERROR: [Bandcamp] 1: The extractor is attempting impersonation, but no " +
+                    "impersonate target is available. See  https://github.com/yt-dlp",
                 "ImportError: dlopen failed: library \"libssl.so.3\" not found: needed by _ssl.so",
             )
 
