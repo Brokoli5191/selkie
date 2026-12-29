@@ -22,6 +22,7 @@ import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -56,9 +57,13 @@ sealed interface RestoreState {
     data class Done(val mode: RestoreMode, val looseEnds: LooseEnds) : RestoreState
 }
 
-/** @param foldersIn tries the folders in the settings of a backup */
+/**
+ * @param appScope for work that has to be finished even if the user is gone already
+ * @param foldersIn tries the folders in the settings of a backup
+ */
 class RestoreViewModel(
     file: Uri,
+    private val appScope: CoroutineScope,
     private val backups: Backups,
     private val documents: BackupDocuments,
     private val foldersIn: (Settings, CoroutineScope) -> FolderChoices,
@@ -113,7 +118,8 @@ class RestoreViewModel(
         folders =
             backup.settings?.let { saved ->
                 settingTexts = SettingTexts(saved.texts)
-                foldersIn(Settings(settingTexts), viewModelScope)
+                // Restoring waits for them, also when the page is gone.
+                foldersIn(Settings(settingTexts), appScope)
             }
         val isNew = backups.create(backup.parts).isEmpty
         val modes =
@@ -140,10 +146,11 @@ class RestoreViewModel(
         val backup = backup ?: return
         if (ready.isRestoring) return
         mutableState.value = ready.copy(isRestoring = true, hasFailed = false)
+        val restoring = appScope.async { restore(backup, ready.mode) }
         viewModelScope.launch {
             mutableState.value =
                 try {
-                    RestoreState.Done(ready.mode, restore(backup, ready.mode))
+                    RestoreState.Done(ready.mode, restoring.await())
                 } catch (e: CancellationException) {
                     throw e
                 } catch (e: Exception) {

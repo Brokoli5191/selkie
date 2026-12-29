@@ -366,6 +366,7 @@ fun appModule(context: Context, scope: CoroutineScope): Module = module {
     viewModel { (file: Uri) ->
         RestoreViewModel(
             file = file,
+            appScope = get(),
             backups = get(),
             documents = get(),
             foldersIn = { settings, scope ->

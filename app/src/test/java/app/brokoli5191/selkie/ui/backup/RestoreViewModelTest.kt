@@ -1,6 +1,7 @@
 package app.brokoli5191.selkie.ui.backup
 
 import android.net.Uri
+import androidx.lifecycle.ViewModelStore
 import app.brokoli5191.selkie.backup.Backup
 import app.brokoli5191.selkie.backup.BackupContent
 import app.brokoli5191.selkie.backup.BackupDocuments
@@ -22,8 +23,13 @@ import app.brokoli5191.selkie.storage.ShadowDocumentsProvider
 import app.brokoli5191.selkie.ui.settings.FolderChoices
 import app.brokoli5191.selkie.ui.settings.sampleDownloadSettings
 import java.io.File
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.job
+import kotlinx.coroutines.joinAll
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
@@ -38,9 +44,12 @@ class RestoreViewModelTest : BackupTest() {
     private val access = FakeFolderAccess()
     private val place by lazy { FakeSdCard.insert(folder.newFolder("place")) }
 
+    private val appScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+
     private fun open(content: ByteArray) =
         RestoreViewModel(
             file = place.newDocument("a.selkie", content),
+            appScope = appScope,
             backups = backups,
             documents = BackupDocuments(context.contentResolver, format),
             foldersIn = { settings, scope ->
@@ -169,6 +178,20 @@ class RestoreViewModelTest : BackupTest() {
 
         viewModel.await<RestoreState.Done>()
         assertEquals("/storage/emulated/0/Movies/New", settings[Storage.VideoFolder])
+    }
+
+    @Test
+    fun `restores although somebody leaves the page while the folders are tried`() = runTest {
+        access.problems[old] = FolderProblem.NotAllowed
+        val viewModel = open(withFolders)
+        viewModel.await<RestoreState.Ready>()
+
+        viewModel.restore()
+        ViewModelStore().apply { put("restore", viewModel) }.clear()
+        appScope.coroutineContext.job.children.toList().joinAll()
+
+        assertEquals("/storage/emulated/0/Music/Songs", settings[Storage.AudioFolder])
+        assertEquals("", settings[Storage.VideoFolder])
     }
 
     @Test
