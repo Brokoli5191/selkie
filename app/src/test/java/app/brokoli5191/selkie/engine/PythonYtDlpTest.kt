@@ -271,6 +271,38 @@ class PythonYtDlpTest {
         assertEquals(others.size, processes.commands.size)
     }
 
+    // Otherwise, the first link after an update of the app would have to wait for it.
+    @Test
+    fun `is compiled before somebody needs it, but not at every start of the app`() = runTest {
+        ytDlp.compile()
+        assertEquals("yt-dlp", File(processes.commands.single()[2]).name)
+        assertEquals("--version", processes.commands.single().last())
+        assertEquals(environment, processes.environments.single())
+
+        compiled.newFolder("cb0d0d0a-3080686-1")
+        ytDlp.compile()
+        assertEquals(1, processes.commands.size)
+    }
+
+    @Test
+    fun `nothing is repaired while nobody needs yt-dlp`() = runTest {
+        answer = { notLoaded }
+        repair = { error("This unpacks 130 MB") }
+
+        ytDlp.compile()
+
+        assertEquals(1, processes.commands.size)
+    }
+
+    @Test
+    fun `a yt-dlp that hangs while it is compiled does not hold back updates`() = runTest {
+        answer = { awaitCancellation() }
+
+        ytDlp.compile()
+
+        assertEquals("replaced", gate.replace { "replaced" })
+    }
+
     @Test
     fun `another file can be checked while a download is running`() = runTest {
         answer = { command ->

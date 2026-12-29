@@ -1,6 +1,8 @@
 package app.brokoli5191.selkie.engine
 
 import java.io.File
+import kotlin.time.Duration.Companion.minutes
+import kotlinx.coroutines.withTimeoutOrNull
 
 /** yt-dlp for the rest of the app. Everything that runs it goes through here. */
 interface YtDlp {
@@ -40,6 +42,18 @@ class PythonYtDlp(
         val command = start(runtime.ytDlp) + helpers() + arguments
         return gate.runPython(repair) {
             processes.run(command, environment, directory = directory, onLine = onLine)
+        }
+    }
+
+    /**
+     * Starts yt-dlp for a moment if Python has not compiled it yet, for example after an update of
+     * the app. Otherwise, the first download would have to wait for that.
+     */
+    suspend fun compile() {
+        prepare()
+        if (compiled.list().isNullOrEmpty()) {
+            // Nobody needs it yet, so a Python that does not start is nothing to repair here.
+            gate.use { withTimeoutOrNull(1.minutes) { tryOut(runtime.ytDlp) } }
         }
     }
 

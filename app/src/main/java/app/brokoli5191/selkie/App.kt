@@ -12,6 +12,7 @@ import app.brokoli5191.selkie.download.Downloader
 import app.brokoli5191.selkie.download.Task
 import app.brokoli5191.selkie.download.TaskLogs
 import app.brokoli5191.selkie.engine.EngineSetup
+import app.brokoli5191.selkie.engine.PythonYtDlp
 import app.brokoli5191.selkie.gallery.InstalledGalleryDl
 import app.brokoli5191.selkie.service.DownloadNotifications
 import app.brokoli5191.selkie.service.QueueObserver
@@ -84,7 +85,10 @@ class App : Application(), SingletonImageLoader.Factory {
         attempt("export the cookies") { koin.get<CookieStore>().export() }
         attempt("delete an old APK") { koin.get<AppUpdates>().deleteOutdatedApk() }
         // If this fails, the first download tries again and tells the user.
-        attempt("unpack the programs") { koin.get<EngineSetup>().ensureReady() }
+        attempt("unpack the programs") {
+            koin.get<EngineSetup>().ensureReady()
+            koin.get<PythonYtDlp>().compile()
+        }
     }
 
     /** A phone without any free space, for example, is no reason not to start. */
