@@ -12,6 +12,7 @@ import app.brokoli5191.selkie.errors.remedy
 import java.util.Locale
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotEquals
+import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -88,6 +89,16 @@ class ErrorTextsTest {
         )
         val without = error(ErrorCategory.Unavailable)
         assertEquals(context.getString(without.title), without.headline(context))
+    }
+
+    // The number of files stands where the reason would be.
+    @Test
+    fun `every error with a part of a playlist still says why`() {
+        for (category in ErrorCategory.entries) {
+            val error = error(category).copy(partial = TaskError.Partial(3, failed = 1))
+
+            assertNotNull("$category", error.advice(false, context))
+        }
     }
 
     @Test

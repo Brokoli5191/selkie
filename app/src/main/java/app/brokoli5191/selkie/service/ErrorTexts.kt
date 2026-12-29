@@ -68,7 +68,8 @@ fun TaskError.advice(isNewest: Boolean, texts: Context): String? {
     val quote = if (category == ErrorCategory.Unknown) lastSentenceOf(message) else null
     return if (quote != null)
         texts.getString(R.string.problem_quoted, texts.getString(tool.label), quote)
-    else advice(isNewest)?.let(texts::getString)
+    // Without its title, which the number of files has replaced, nothing would say why.
+    else (advice(isNewest) ?: title.takeIf { partial != null })?.let(texts::getString)
 }
 
 @get:StringRes
