@@ -10,6 +10,8 @@ import app.brokoli5191.selkie.R
 import app.brokoli5191.selkie.ui.component.OtherApps
 import app.brokoli5191.selkie.ui.component.rememberOtherApps
 import app.brokoli5191.selkie.ui.navigation.Navigator
+import app.brokoli5191.selkie.ui.sheet.StorageAccess
+import app.brokoli5191.selkie.ui.sheet.rememberStorageAccess
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -28,10 +30,11 @@ fun LogPage(
     val text by viewModel.text.collectAsStateWithLifecycle()
     val snackbars = remember { SnackbarHostState() }
     val apps = rememberOtherApps(snackbars)
+    val storage = rememberStorageAccess(apps)
     val scope = rememberCoroutineScope()
     val actions =
-        remember(viewModel, navigator, apps, scope) {
-            PageActions(viewModel, navigator, apps, scope)
+        remember(viewModel, navigator, apps, storage, scope) {
+            PageActions(viewModel, navigator, apps, storage, scope)
         }
     LogScreen(
         task = task,
@@ -46,6 +49,7 @@ private class PageActions(
     private val viewModel: LogViewModel,
     private val navigator: Navigator,
     private val apps: OtherApps,
+    private val storage: StorageAccess,
     private val scope: CoroutineScope,
 ) : LogActions {
     override fun back() = navigator.back()
@@ -56,7 +60,7 @@ private class PageActions(
 
     override fun cancel() = viewModel.cancel()
 
-    override fun restart() = viewModel.restart()
+    override fun restart() = storage.use(viewModel::restart)
 
     private fun with(log: LogText, max: Int, action: (String) -> Unit) {
         scope.launch { action(withContext(Dispatchers.Default) { log.lines.toText(max) }) }

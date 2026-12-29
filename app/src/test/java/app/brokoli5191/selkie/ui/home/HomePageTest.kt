@@ -1,6 +1,8 @@
 package app.brokoli5191.selkie.ui.home
 
+import android.Manifest.permission.WRITE_EXTERNAL_STORAGE
 import android.app.Application
+import android.os.Build
 import android.provider.Settings
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.LocalActivityResultRegistryOwner
@@ -58,6 +60,7 @@ import org.junit.rules.TemporaryFolder
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows.shadowOf
+import org.robolectric.util.ReflectionHelpers
 
 @RunWith(RobolectricTestRunner::class)
 class HomePageTest {
@@ -122,8 +125,15 @@ class HomePageTest {
         }
     }
 
+    private val version = Build.VERSION.SDK_INT
+
+    // There is only one Android in the tests, so this one pretends to be older.
+    private fun pretendToBe(version: Int) =
+        ReflectionHelpers.setStaticField(Build.VERSION::class.java, "SDK_INT", version)
+
     @After
     fun close() {
+        pretendToBe(version)
         queue.close()
         database.close()
     }
@@ -251,6 +261,32 @@ class HomePageTest {
 
         assertTrue(tasks.all(queue::isRunning))
         assertFalse(queue.isRunning(blocked))
+    }
+
+    @Test
+    fun `asks for the permission to save files before anything goes on without it`() {
+        pretendToBe(Build.VERSION_CODES.Q)
+        shadowOf(app.packageManager)
+            .setShouldShowRequestPermissionRationale(WRITE_EXTERNAL_STORAGE, true)
+        val tasks = List(2) { queue.add(video("Herons $it")) }
+        queue.downloader.cancelAll()
+        user.saysYes = false
+        show()
+
+        tap("Resume all")
+        assertEquals(listOf<Any?>(WRITE_EXTERNAL_STORAGE), user.questions)
+        assertFalse(tasks.any(queue::isRunning))
+        await("Selkie is not allowed to save files.").assertExists()
+
+        user.saysYes = true
+        compose.onNodeWithContentDescription("Retry").performClick()
+        queue.settle()
+        assertEquals(List<Any?>(2) { WRITE_EXTERNAL_STORAGE }, user.questions)
+        assertTrue(queue.isRunning(stream))
+
+        tap("Resume all")
+        assertEquals(2, user.questions.size)
+        assertTrue(tasks.all(queue::isRunning))
     }
 
     @Test

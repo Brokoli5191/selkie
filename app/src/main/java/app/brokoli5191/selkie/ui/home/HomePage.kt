@@ -39,7 +39,9 @@ import app.brokoli5191.selkie.ui.navigation.Navigator
 import app.brokoli5191.selkie.ui.navigation.Route
 import app.brokoli5191.selkie.ui.settings.canInstallApps
 import app.brokoli5191.selkie.ui.settings.rememberOnResume
+import app.brokoli5191.selkie.ui.sheet.StorageAccess
 import app.brokoli5191.selkie.ui.sheet.rememberLocalNetworkQuestion
+import app.brokoli5191.selkie.ui.sheet.rememberStorageAccess
 import app.brokoli5191.selkie.ui.update.AppUpdateActions
 import app.brokoli5191.selkie.ui.update.AppUpdateViewModel
 import app.brokoli5191.selkie.ui.update.OfferActions
@@ -70,6 +72,7 @@ fun HomePage(
     var isRemovingAll by rememberSaveable { mutableStateOf(false) }
     val snackbars = remember { SnackbarHostState() }
     val apps = rememberOtherApps(snackbars)
+    val storage = rememberStorageAccess(apps)
     val scope = rememberCoroutineScope()
     val context = LocalContext.current
     val canInstall = rememberOnResume(context::canInstallApps)
@@ -82,7 +85,7 @@ fun HomePage(
             onAllowed = { blockedTask?.let(viewModel::restart) },
         )
     val actions =
-        remember(viewModel, appUpdate, navigator, apps, scope, context) {
+        remember(viewModel, appUpdate, navigator, apps, storage, scope, context) {
             val offer =
                 OfferActions(appUpdate, apps, context) { version ->
                     scope.launch { snackbars.saySkipped(version, context, appUpdate::undoSkip) }
@@ -91,6 +94,7 @@ fun HomePage(
                 viewModel = viewModel,
                 navigator = navigator,
                 apps = apps,
+                storage = storage,
                 scope = scope,
                 onDetails = { openKey = it.key },
                 onRemove = { keyToRemove = it },
@@ -203,6 +207,7 @@ private class Actions(
     private val viewModel: HomeViewModel,
     private val navigator: Navigator,
     private val apps: OtherApps,
+    private val storage: StorageAccess,
     private val scope: CoroutineScope,
     private val onDetails: (HomeItem) -> Unit,
     private val onRemove: (key: String) -> Unit,
@@ -217,7 +222,7 @@ private class Actions(
 
     override fun toggle(type: MediaType) = viewModel.toggle(type)
 
-    override fun resumeAll(tasks: List<Task>) = viewModel.restartAll(tasks)
+    override fun resumeAll(tasks: List<Task>) = storage.use { viewModel.restartAll(tasks) }
 
     override fun removeAll() = onRemoveAll()
 
@@ -256,7 +261,7 @@ private class Actions(
 
     override fun cancel(task: Task) = viewModel.cancel(task)
 
-    override fun restart(task: Task) = viewModel.restart(task.id)
+    override fun restart(task: Task) = storage.use { viewModel.restart(task.id) }
 
     override fun allow(task: Task, consent: Consent) = viewModel.allow(task, consent)
 
@@ -266,7 +271,7 @@ private class Actions(
         when (remedy) {
             Remedy.SignIn -> navigator.open(Route.SignIn(loginPageOf(task.pageUrl), task.id))
             Remedy.UpdateAndRetry,
-            Remedy.InstallComponent -> viewModel.updateAndRestart(task)
+            Remedy.InstallComponent -> storage.use { viewModel.updateAndRestart(task) }
 
             Remedy.ChooseFormat,
             Remedy.ChooseVideos -> navigator.chooseAgain(task)
@@ -275,7 +280,7 @@ private class Actions(
             Remedy.FreeSpace -> freeSpace()
             Remedy.ChooseFolder -> navigator.open(Route.Folders)
             Remedy.DownloadSelkie -> openPage(ProjectLinks.RELEASES)
-            Remedy.DownloadAnyway -> viewModel.restartInSpiteOfArchive(task)
+            Remedy.DownloadAnyway -> storage.use { viewModel.restartInSpiteOfArchive(task) }
             Remedy.ShowDetails -> navigator.open(Route.Log(task.id))
         }
     }

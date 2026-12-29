@@ -15,7 +15,6 @@ import androidx.core.net.toUri
 import androidx.lifecycle.compose.LifecycleStartEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavGraphBuilder
-import app.brokoli5191.selkie.R
 import app.brokoli5191.selkie.backup.BackupDocuments
 import app.brokoli5191.selkie.backup.BackupFile
 import app.brokoli5191.selkie.backup.BackupPart
@@ -141,11 +140,7 @@ private class BrokenFolders(
 @Composable
 private fun rememberBrokenFolders(choices: FolderChoices, apps: OtherApps): BrokenFolders {
     val state by choices.state.collectAsStateWithLifecycle()
-    // Android can say no without a question, and there is no notice about it on this page.
-    val storage = rememberStorageAccess { isGranted ->
-        if (!isGranted) apps.say(R.string.storage_permission_missing)
-    }
-    val fixes = rememberFolderFixes(choices, storage, apps)
+    val fixes = rememberFolderFixes(choices, rememberStorageAccess(apps), apps)
     state.refused?.let { refused ->
         val name = refused.folder?.let { nameOf(it, state.volumes) }
         RefusedFolderDialog(refused, name, fixes)

@@ -30,6 +30,7 @@ import app.brokoli5191.selkie.net.LocalNetwork
 import app.brokoli5191.selkie.settings.Behavior
 import app.brokoli5191.selkie.settings.Memory
 import app.brokoli5191.selkie.settings.Settings
+import app.brokoli5191.selkie.ui.component.OtherApps
 import app.brokoli5191.selkie.ui.component.openAppSettings
 
 /** Whether files can be saved. Up to version 10, Android asks the user about that. */
@@ -127,6 +128,16 @@ internal fun rememberStorageAccess(
     }
     return access
 }
+
+/**
+ * The same for a page that has no notice about it. Android can say no without a question, and then
+ * nobody would know why nothing happens.
+ */
+@Composable
+internal fun rememberStorageAccess(apps: OtherApps): StorageAccess =
+    rememberStorageAccess { isGranted ->
+        if (!isGranted) apps.say(R.string.storage_permission_missing)
+    }
 
 /** What helps after a no: another question, or the settings of Android. */
 @Composable
