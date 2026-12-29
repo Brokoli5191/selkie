@@ -6,6 +6,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsOn
+import androidx.compose.ui.test.assertTextContains
 import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.hasScrollToNodeAction
 import androidx.compose.ui.test.hasText
@@ -95,6 +96,24 @@ class UpdatesScreenTest {
             compose.waitForIdle()
             row("Selkie is up to date").assertExists()
             row("Version 1.0.0").assertExists()
+        }
+    }
+
+    @Test
+    fun `trying again and again without a connection does not touch the headline either`() {
+        repeat(3) {
+            app = current.copy(status = AppStatus.CheckFailed(UpdateProblem.Offline))
+            ytDlp = ytDlp.copy(status = ToolStatus.Failed(UpdateProblem.Offline))
+            compose.waitForIdle()
+            row("Could not check for updates").assertExists()
+            row("The update failed").assertExists()
+
+            app = current.copy(status = AppStatus.Checking)
+            ytDlp = ytDlp.copy(status = ToolStatus.Checking)
+            compose.waitForIdle()
+            row("Could not check for updates")
+                .assertTextContains("Checking for updates\nVersion 1.0.0")
+            row("The update failed").assertTextContains("Checking for updates\nVersion 2026.12.12")
         }
     }
 

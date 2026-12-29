@@ -69,6 +69,7 @@ import app.brokoli5191.selkie.ui.component.latest
 import app.brokoli5191.selkie.ui.details.MessageDialog
 import app.brokoli5191.selkie.ui.theme.CardGap
 import app.brokoli5191.selkie.ui.theme.SelkieShapes
+import app.brokoli5191.selkie.ui.theme.curves
 import app.brokoli5191.selkie.ui.theme.inset
 import app.brokoli5191.selkie.ui.update.AppStatus
 import app.brokoli5191.selkie.ui.update.AppUpdateActions
@@ -215,19 +216,21 @@ private fun RowPlace.AppRow(app: AppUpdateState, onLook: () -> Unit) {
     // Has a card of its own.
     if (status is AppStatus.Outdated) return
     // Looking again does not make it wrong, so only the line below changes.
-    val isCurrent = latest(status.takeIf { it != AppStatus.Checking }) == AppStatus.Current
+    val last = latest(status.takeIf { it != AppStatus.Checking })
     StatusRow(
         face = { Emblem(Modifier.size(FaceSize)) },
         title =
             when {
-                isCurrent -> stringResource(R.string.app_update_none)
-                status is AppStatus.CheckFailed -> stringResource(R.string.app_update_check_failed)
+                last == AppStatus.Current -> stringResource(R.string.app_update_none)
+                last is AppStatus.CheckFailed -> stringResource(R.string.app_update_check_failed)
                 else -> "$name ${app.version}"
             },
         text =
             when (status) {
                 is AppStatus.NotChecked -> lastCheckText(status.lastCheck)
-                AppStatus.Checking -> stringResource(R.string.update_looking)
+                AppStatus.Checking ->
+                    stringResource(R.string.update_looking)
+                        .withVersion(version, last is AppStatus.CheckFailed)
                 is AppStatus.CheckFailed -> "${status.problem.text(GITHUB)}\n$version"
                 is AppStatus.Skipped ->
                     stringResource(R.string.app_update_skipped, status.version.toString())
@@ -280,12 +283,12 @@ private fun RowPlace.YtDlpRow(ytDlp: ToolState, onUpdate: () -> Unit) {
     if (ytDlp.version != null) {
         ToolRow(face, name, ytDlp.version, status, GITHUB, onUpdate)
     } else {
+        val hasFailed = latest(status.takeIf { !it.isBusy }) is ToolStatus.Failed
         StatusRow(
             face = face,
             title =
                 stringResource(
-                    if (status is ToolStatus.Failed) R.string.tool_not_updated
-                    else R.string.yt_dlp_not_unpacked,
+                    if (hasFailed) R.string.tool_not_updated else R.string.yt_dlp_not_unpacked,
                 ),
             // Before that there is nothing that could have been checked.
             text = if (status is ToolStatus.NotChecked) null else status.text(name, GITHUB),
@@ -345,7 +348,7 @@ private fun RowPlace.ToolRow(
     val text = status.text(name, server)
     val versionText = stringResource(R.string.version_number, version)
     // Looking again does not make it wrong, so only the line below changes.
-    val result = latest(status.takeIf { !it.isBusy })
+    val last = latest(status.takeIf { !it.isBusy })
     // The button would only do what is going to happen anyway.
     val isWaiting = status == ToolStatus.Waiting
     StatusRow(
@@ -353,15 +356,15 @@ private fun RowPlace.ToolRow(
         title =
             when {
                 status == ToolStatus.Waiting -> stringResource(R.string.yt_dlp_waiting)
-                status is ToolStatus.Failed -> stringResource(R.string.tool_not_updated)
-                result != null && result.isGood -> result.text(name, server)
+                last is ToolStatus.Failed -> stringResource(R.string.tool_not_updated)
+                last != null && last.isGood -> last.text(name, server)
                 else -> "$name $version"
             },
         text =
             when (status) {
-                is ToolStatus.NotChecked,
+                is ToolStatus.NotChecked -> text
                 ToolStatus.Checking,
-                ToolStatus.Updating -> text
+                ToolStatus.Updating -> text.withVersion(versionText, last is ToolStatus.Failed)
                 ToolStatus.Waiting,
                 is ToolStatus.Failed -> "$text\n$versionText"
                 else -> versionText
@@ -422,6 +425,10 @@ private val ToolStatus.isBusy: Boolean
 
 private val ToolStatus.isGood: Boolean
     get() = this == ToolStatus.Current || this == ToolStatus.Installed || this == ToolStatus.Updated
+
+/** The version stands below what has gone wrong, and it stays there while Selkie tries again. */
+private fun String.withVersion(version: String, hasFailed: Boolean): String =
+    if (hasFailed) "$this\n$version" else this
 
 @Composable
 @ReadOnlyComposable
@@ -487,7 +494,7 @@ private fun RowPlace.StatusRow(
 /** Nothing below it jumps when the button gives way to the sign that something is on its way. */
 @Composable
 private fun ButtonOrWait(isBusy: Boolean, button: @Composable () -> Unit) {
-    val motion = MaterialTheme.motionScheme
+    val motion = curves
     AnimatedContent(
         targetState = isBusy,
         transitionSpec = {
