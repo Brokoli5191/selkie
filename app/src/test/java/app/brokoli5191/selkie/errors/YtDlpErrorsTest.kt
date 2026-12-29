@@ -21,6 +21,7 @@ class YtDlpErrorsTest {
     @Serializable
     private data class Sample(
         val category: ErrorCategory,
+        val asksForBreak: Boolean = false,
         val text: String,
         val stdout: String = "",
         val source: String,
@@ -35,13 +36,17 @@ class YtDlpErrorsTest {
             .filter(String::isNotBlank)
             .map(Json::decodeFromString)
 
-    /** Fails with a list of all samples that get another category once they are [changed]. */
+    /** Fails with a list of all samples that mean something else once they are [changed]. */
     private fun assertAllRecognized(changed: (String) -> String = { it }) {
         val deviations = samples.mapIndexedNotNull { i, sample ->
-            val actual = YtDlpErrors.categoryOf(changed(sample.text), changed(sample.stdout))
-            if (actual == sample.category) null
+            val text = changed(sample.text)
+            val expected = sample.category to sample.asksForBreak
+            val actual =
+                YtDlpErrors.categoryOf(text, changed(sample.stdout)) to
+                    YtDlpErrors.asksForBreak(text)
+            if (actual == expected) null
             else
-                "line ${i + 1}: expected ${sample.category}, got $actual (${sample.note})\n" +
+                "line ${i + 1}: expected $expected, got $actual (${sample.note})\n" +
                     "    ${sample.text.trim().takeLast(300)}"
         }
         assertEquals(deviations.joinToString("\n"), 0, deviations.size)

@@ -287,6 +287,17 @@ class CommandRunnerTest {
     }
 
     @Test
+    fun `a website can ask a command for fewer requests`() = runTest {
+        val runner = runner { _, _ ->
+            ProcessOutput(1, stderr = "ERROR: [odd] 1: HTTP Error 429: Too Many Requests")
+        }
+
+        val result = runner.run(task(), updates) as TaskRunner.Result.Failed
+
+        assertTrue(result.error.asksForBreak)
+    }
+
+    @Test
     fun `takes several links and the template`() = runTest {
         var config = ""
         val ytDlp = FakeYtDlp { arguments, _ ->

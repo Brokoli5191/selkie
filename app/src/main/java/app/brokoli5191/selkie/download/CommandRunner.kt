@@ -59,6 +59,7 @@ class CommandRunner(
                 output.errorMessage(),
                 TaskError.Step.Download,
                 mayBeOutdated = YtDlpErrors.mayBeOutdated(output.stderr, output.stdout),
+                asksForBreak = YtDlpErrors.asksForBreak(output.stderr),
             )
         // One video can have several errors, and one that is there can have some as well, for
         // example from --exec. So no more have failed than are missing. Several formats of one

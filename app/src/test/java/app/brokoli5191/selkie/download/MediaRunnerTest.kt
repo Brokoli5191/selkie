@@ -747,6 +747,24 @@ class MediaRunnerTest {
     }
 
     @Test
+    fun `a website can ask for fewer requests`() = runTest {
+        val refusal = "HTTP Error 429: Too Many Requests"
+        val page = runner { fail("ERROR: [odd] 1: Unable to download webpage: $refusal") }
+        val file = runner {
+            announce(video())
+            // aria2c has less to say about it, so yt-dlp asks for the file itself.
+            if ("--downloader" in arguments) fail("ERROR: aria2c exited with code 22")
+            else fail("ERROR: unable to download video data: $refusal")
+        }
+        val down = runner { fail("ERROR: [odd] 1: Unable to download webpage: HTTP Error 502") }
+
+        assertEquals(
+            listOf(true, true, false),
+            listOf(page, file, down).map { it.run().error().asksForBreak },
+        )
+    }
+
+    @Test
     fun `stops the program as soon as a part of the video is missing`() = runTest {
         val gap = "[hls @ 0x561601f7b740] Segment 7 of playlist 0 failed too many times, skipping"
         val runner = runner {

@@ -56,13 +56,27 @@ class PartDownloader(
         }
         val error =
             if (attempt.hasFailed()) {
-                failed(attempt.category.orFullStorage(staging), attempt.message)
+                failed(
+                    attempt.category.orFullStorage(staging),
+                    attempt.message,
+                    attempt.asksForBreak,
+                )
             } else null
         return Result(attempt.missing, error)
     }
 
-    private fun failed(category: ErrorCategory, message: String) =
-        TaskError.of(category, message, TaskError.Step.Download, Tool.GalleryDl)
+    private fun failed(
+        category: ErrorCategory,
+        message: String,
+        asksForBreak: Boolean = false,
+    ) =
+        TaskError.of(
+            category,
+            message,
+            TaskError.Step.Download,
+            Tool.GalleryDl,
+            asksForBreak = asksForBreak,
+        )
 
     private inner class Attempt(
         private val parts: List<PostPart>,
@@ -87,6 +101,9 @@ class PartDownloader(
         var message = ""
             private set
 
+        var asksForBreak = false
+            private set
+
         val missing: Int
             get() = parts.size - finished.size
 
@@ -104,15 +121,18 @@ class PartDownloader(
         }
 
         /**
-         * @return whether another attempt can help. gallery-dl has made several of its own for each
-         *   file, except for those that it leaves to yt-dlp.
+         * @return whether another attempt can help right now. gallery-dl has made several of its
+         *   own for each file, except for those that it leaves to yt-dlp.
          */
         private suspend fun attempt(page: String, group: List<PostPart>): Boolean {
             val output = download(page, group.sortedBy(PostPart::number))
             if (finished.containsAll(group)) return false
             category = GalleryDlErrors.categoryOf(output.stderr, output.exitCode)
             message = GalleryDlErrors.messageOf(output.stderr)
-            return category == ErrorCategory.Network && GalleryDlErrors.areOfYtDlp(output.stderr)
+            asksForBreak = GalleryDlErrors.asksForBreak(output.stderr, output.exitCode)
+            return category == ErrorCategory.Network &&
+                !asksForBreak &&
+                GalleryDlErrors.areOfYtDlp(output.stderr)
         }
 
         private suspend fun download(page: String, group: List<PostPart>): ProcessOutput {
@@ -199,9 +219,11 @@ class PartDownloader(
 
                 ErrorCategory.Network -> {
                     // One dead server among several is no reason to give up, and neither is one
-                    // that did not answer the second time either.
+                    // that did not answer the second time either. But if a website only needs a
+                    // break, the rest of the post is there after that.
                     val isGettingFurther = finished.size > finishedBefore
-                    !hasEndedWell && isGettingFurther || !isOnline()
+                    val isWorthIt = isGettingFurther || asksForBreak && !areExtras
+                    !hasEndedWell && isWorthIt || !isOnline()
                 }
 
                 // The rest is there as soon as the user has signed in or gallery-dl is newer.

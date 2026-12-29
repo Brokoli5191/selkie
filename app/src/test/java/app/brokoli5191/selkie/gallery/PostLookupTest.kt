@@ -73,12 +73,12 @@ class PostLookupTest {
 
     @Test
     fun `an error has the same reason as in a download`() {
-        fun reason(exception: String, message: String) = lookUp {
+        fun error(exception: String, message: String) = lookUp {
             answer("""[[-1, {"error": "$exception", "message": "$message"}]]""")
             end()
         }
             .error()
-            .category
+        fun reason(exception: String, message: String) = error(exception, message).category
 
         assertEquals(ErrorCategory.ExtractorBroken, reason("KeyError", "'itemInfo'"))
         assertEquals(
@@ -86,6 +86,7 @@ class PostLookupTest {
             reason("JSONDecodeError", "Expecting value: line 1 column 1 (char 0)"),
         )
         assertEquals(ErrorCategory.Network, reason("AbortExtraction", "Rate limit exceeded"))
+        assertTrue(error("AbortExtraction", "Rate limit exceeded").asksForBreak)
         assertEquals(ErrorCategory.Unavailable, reason("AbortExtraction", "'Unavailable'"))
         assertEquals(
             ErrorCategory.Unavailable,

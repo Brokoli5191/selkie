@@ -479,6 +479,54 @@ class PostRunnerTest {
         assertEquals(2, saved().size)
     }
 
+    private val refusal = "'429 Too Many Requests' for 'https://cdn.test/3.mp3'"
+
+    // Saving without it would also tell the queue that the website hands out something again.
+    @Test
+    fun `waits for the rest if the website asks for fewer requests`() {
+        val first = run {
+            succeed("jpg")
+            succeed("jpg")
+            fail(refusal)
+            end(4)
+        }
+        val second = run {
+            fail(refusal)
+            end(4)
+        }
+        assertTrue(first.error().asksForBreak)
+        assertTrue(second.error().asksForBreak)
+        assertTrue(saved().isEmpty())
+
+        val third = run {
+            assertEquals("3", valueOf("--range"))
+            succeed("mp3")
+            end()
+        }
+        assertEquals(3, third.completed().files.size)
+    }
+
+    @Test
+    fun `does not ask again at once if the website asks for fewer requests`() {
+        var attempts = 0
+        val result =
+            run(task(parts(MediaType.Video))) {
+                attempts++
+                begin()
+                print(
+                    "[downloader.ytdl][error] [generic] x: Unable to download webpage: " +
+                        "HTTP Error 429: Too Many Requests (caused by <HTTPError 429: Too Many " +
+                        "Requests>) (1/1)",
+                )
+                print("[download][error] Failed to download 001_x.mp4")
+                print("@selkie@ failed")
+                end(4)
+            }
+
+        assertEquals(1, attempts)
+        assertTrue(result.error().asksForBreak)
+    }
+
     @Test
     fun `a full phone stops everything and nothing is lost`() {
         val pages = mutableListOf<String>()

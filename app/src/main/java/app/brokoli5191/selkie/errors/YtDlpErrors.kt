@@ -6,8 +6,8 @@ package app.brokoli5191.selkie.errors
  * The rules come from the messages in yt-dlp's source and from real runs, and their order matters:
  * many messages contain words that belong to another category. Every rule looks at `ERROR:` blocks
  * only. Warnings decide in a few places, see [formatMissing], [transferFailed], [noPlayerResponse],
- * [Log.wantsBrowser] and [mayBeOutdated]. If two explanations are possible, the answer is
- * [ErrorCategory.Unknown].
+ * [Log.wantsBrowser], [mayBeOutdated] and [asksForBreak]. If two explanations are possible, the
+ * answer is [ErrorCategory.Unknown].
  *
  * Android compiles regular expressions with ICU, which is stricter than the JVM: literal braces
  * have to be escaped, and a lookbehind needs a limited length.
@@ -48,6 +48,25 @@ object YtDlpErrors {
         categoryOf(stderr) == ErrorCategory.Network &&
             !HTTP_ANY.containsMatchIn(stderr) &&
             !RATE_LIMIT.containsMatchIn(stderr)
+
+    /**
+     * Whether the website has asked for fewer requests. That is something else than a server that
+     * is down or a router that does not answer, because every further request makes it last longer.
+     */
+    fun asksForBreak(stderr: String): Boolean {
+        if (categoryOf(stderr) != ErrorCategory.Network) return false
+        val log = parse(normalize(stderr), stdout = "")
+        return log.errors
+            // SponsorBlock has servers of its own.
+            .filterNot { FOLLOW_UP.containsMatchIn(it) || POSTPROCESSING.containsMatchIn(it) }
+            .any {
+                TOO_MANY_REQUESTS.containsMatchIn(it) ||
+                    RATE_LIMIT.containsMatchIn(it) ||
+                    // It does not say why, but the warnings before it do.
+                    NO_PLAYER_RESPONSE.containsMatchIn(it) &&
+                        log.warnings.any(API_REFUSES::containsMatchIn)
+            }
+    }
 
     /**
      * Whether a newer yt-dlp may get further. [ErrorCategory.ExtractorBroken] says so for sure, but
@@ -316,6 +335,10 @@ object YtDlpErrors {
             "Tunnel connection failed",
         )
     private val HTTP_BUSY = Regex("HTTP Error (?:429|5\\d\\d)\\b")
+
+    // Amazon's servers say "503 Slow Down", for example.
+    private val TOO_MANY_REQUESTS =
+        rx("HTTP Error 429\\b", "HTTP Error 5\\d\\d: [^\\n]*(?:slow down|too many|rate limit)")
     private val HTTP_GONE =
         Regex("Unable to download (?:webpage|JSON metadata|API page): HTTP Error (?:404|410)\\b")
     private val HTTP_ANY = Regex("HTTP Error \\d{3}\\b")
@@ -564,6 +587,7 @@ object YtDlpErrors {
             "^\\[BiliBili\\S*\\] \\S+: Unable to download [^\\n]*: HTTP Error 412\\b",
         )
     private val API_BUSY = Regex("Unable to download API page: HTTP Error (?:429|5\\d\\d)")
+    private val API_REFUSES = Regex("Unable to download API page: HTTP Error 429\\b")
     private val NO_PLAYER_RESPONSE = rx("Failed to extract any player response")
     private val SITE_REASON = rx("\\b(?:said|says):? ")
     private val BROKEN =

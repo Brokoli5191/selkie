@@ -373,6 +373,7 @@ class MediaRunner(
                     message,
                     step,
                     mayBeOutdated = mayBeOutdated,
+                    asksForBreak = YtDlpErrors.asksForBreak(output.stderr),
                 ),
             )
         }

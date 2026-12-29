@@ -17,7 +17,9 @@
     <string name="problem_unsupported">Link wird nicht unterstützt</string>
     <string name="problem_unsupported_msg">Schau nach, ob der Link direkt zum Video oder Beitrag führt.</string>
     <string name="problem_network">Verbindungsproblem</string>
-    <string name="problem_network_msg">Die Website ist nicht erreichbar oder bekommt gerade zu viele Anfragen. Probier es später wieder.</string>
+    <string name="problem_not_reachable_msg">Die Website ist gerade nicht erreichbar. Probier es später wieder.</string>
+    <string name="problem_too_many_requests">Zu viele Anfragen</string>
+    <string name="problem_too_many_requests_msg">Später klappt es meistens wieder, oder in einem anderen Netz.</string>
     <string name="problem_local_network">Kein Zugriff auf dein Netzwerk</string>
     <string name="problem_local_network_msg">Dafür braucht Selkie die Berechtigung „Geräte in der Nähe“.</string>
     <string name="problem_storage">Kein Platz mehr</string>

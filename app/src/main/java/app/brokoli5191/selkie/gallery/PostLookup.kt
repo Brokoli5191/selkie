@@ -53,6 +53,7 @@ class PostLookup(
                             GalleryDlErrors.categoryOf(log, output.exitCode).ofLookup,
                             GalleryDlErrors.messageOf(log),
                             log,
+                            GalleryDlErrors.asksForBreak(log, output.exitCode),
                         )
                 }
             } catch (e: GalleryDlMissingException) {
@@ -63,9 +64,20 @@ class PostLookup(
             }
         }
 
-    private fun failed(category: ErrorCategory, message: String, log: String = "") =
+    private fun failed(
+        category: ErrorCategory,
+        message: String,
+        log: String = "",
+        asksForBreak: Boolean = false,
+    ) =
         Result.Failed(
-            TaskError.of(category, message, TaskError.Step.LookUp, Tool.GalleryDl),
+            TaskError.of(
+                category,
+                message,
+                TaskError.Step.LookUp,
+                Tool.GalleryDl,
+                asksForBreak = asksForBreak,
+            ),
             log.asLog(),
         )
 

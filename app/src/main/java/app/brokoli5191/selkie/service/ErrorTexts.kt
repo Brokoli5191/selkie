@@ -16,8 +16,11 @@ val TaskError.title: Int
     get() {
         // Then it is there, and this says more than that.
         val doesNotStart = category == ErrorCategory.DoesNotStart || category.isAboutPython
-        return if (step == TaskError.Step.Install && !doesNotStart) R.string.problem_not_installed
-        else category.title(step)
+        return when {
+            step == TaskError.Step.Install && !doesNotStart -> R.string.problem_not_installed
+            asksForBreak -> R.string.problem_too_many_requests
+            else -> category.title(step)
+        }
     }
 
 /** The [title], or how much is there if a part of it has worked. */
@@ -98,8 +101,11 @@ private fun TaskError.advice(isNewest: Boolean): Int? =
         ErrorCategory.FormatUnavailable -> null
         ErrorCategory.UnsupportedSite -> R.string.problem_unsupported_msg
         ErrorCategory.Network ->
-            if (step == TaskError.Step.Install) R.string.problem_not_installed_msg
-            else R.string.problem_network_msg
+            when {
+                step == TaskError.Step.Install -> R.string.problem_not_installed_msg
+                asksForBreak -> R.string.problem_too_many_requests_msg
+                else -> R.string.problem_not_reachable_msg
+            }
 
         ErrorCategory.LocalNetwork -> R.string.problem_local_network_msg
         ErrorCategory.StorageFull -> R.string.problem_storage_msg

@@ -12,14 +12,13 @@ object GalleryDlErrors {
     const val STALLED = 124
     private const val UNSUPPORTED_URL = 64
     private const val YT_DLP = "downloader.ytdl"
+    private const val SELKIE = "selkie"
 
     fun categoryOf(stderr: String, exitCode: Int): ErrorCategory {
         PythonErrors.categoryOf(stderr)?.let {
             return it
         }
-        val blocks = parse(stderr)
-        val causes = blocks.indices.filter { blocks[it].isError }.map { causeOf(it, blocks) }
-        val categories = causes.map(::classify).toSet()
+        val categories = causesIn(parse(stderr)).map(::classify).toSet()
         return when {
             // One of these is true for the whole post, or trying again helps a part of it.
             ErrorCategory.StorageFull in categories -> ErrorCategory.StorageFull
@@ -30,6 +29,17 @@ object GalleryDlErrors {
             exitCode == STALLED -> ErrorCategory.Network
             else -> ErrorCategory.Unknown
         }
+    }
+
+    /** Whether the website has asked for fewer requests, see [YtDlpErrors.asksForBreak]. */
+    fun asksForBreak(stderr: String, exitCode: Int): Boolean {
+        if (categoryOf(stderr, exitCode) != ErrorCategory.Network) return false
+        val blocks = parse(stderr)
+        val causes = causesIn(blocks)
+        if (causes.isNotEmpty()) return causes.any(::asksForBreak)
+        // It was about to wait for longer than Selkie does.
+        val lastWords = blocks.lastOrNull { it.source != SELKIE }?.text.orEmpty()
+        return WAITS_FOR_LIMIT.containsMatchIn(lastWords)
     }
 
     /** Whether something went wrong. The rest of the log only says what gallery-dl does. */
@@ -75,6 +85,9 @@ object GalleryDlErrors {
         return blocks
     }
 
+    private fun causesIn(blocks: List<Block>): List<Block> =
+        blocks.indices.filter { blocks[it].isError }.map { causeOf(it, blocks) }
+
     /**
      * That a file has failed is an error, the reason for it is a warning in front of that. The
      * error itself contains nothing but the name of the file, which can sound like a reason.
@@ -110,6 +123,13 @@ object GalleryDlErrors {
         return RULES.firstOrNull { (rule, _) -> rule.containsMatchIn(text) }?.second
             ?: ErrorCategory.Unknown
     }
+
+    private fun asksForBreak(cause: Block): Boolean =
+        when {
+            cause.source == YT_DLP -> YtDlpErrors.asksForBreak("ERROR: ${cause.text}")
+            STATUS.containsMatchIn(cause.text) -> TOO_MANY_REQUESTS.containsMatchIn(cause.text)
+            else -> LIMIT.containsMatchIn(cause.text) || HIDDEN_LIMIT.containsMatchIn(cause.text)
+        }
 
     private fun byErrno(number: Int): ErrorCategory =
         when (number) {
@@ -159,6 +179,31 @@ object GalleryDlErrors {
     private val ERRNO = Regex("""\[Errno (\d+)]""")
     private val STATUS = Regex("""'(\d{3}) [^']*' for '""")
 
+    /** In [STATUS]. Amazon's servers say "503 Slow Down", for example. */
+    private val TOO_MANY_REQUESTS =
+        Regex(
+            "'(?:429 |5\\d\\d [^']*(?:slow down|too many|rate limit))",
+            RegexOption.IGNORE_CASE,
+        )
+
+    private val LIMIT =
+        rx(
+            "^Rate limit (?:exceeded|reached)",
+            "\\bRate limit will reset at\\b",
+            "\\b429 Too Many Requests\\b",
+            "temporarily blocked from",
+        )
+
+    /** Flickr has answered "429 Too Many Requests", and gallery-dl trips over that. */
+    private val HIDDEN_LIMIT = rx("""can only concatenate str \(not "bytes"\) to str""")
+
+    /** DeviantArt has a page of its own that turns people away for a while. */
+    private val WAITS_FOR_LIMIT =
+        rx(
+            "^Waiting for .*\\((?:rate limit|429 Too Many Requests|CloudFront block)\\)$",
+            "\\b429 Too Many Requests\\. Using \\d+s delay\\b",
+        )
+
     private val RULES =
         listOf(
             // This page wants to know whether a person is asking, and only Instagram has it.
@@ -167,13 +212,8 @@ object GalleryDlErrors {
             // It needs a key that no website shows to its visitors.
             rx("gallery-dl oauth:") to ErrorCategory.UnsupportedSite,
             rx("Region locked") to ErrorCategory.GeoBlocked,
-            rx(
-                "^Rate limit exceeded",
-                "\\bRate limit will reset at\\b",
-                "\\b429 Too Many Requests\\b",
-                "temporarily blocked from",
-                "'InternalServerError",
-            ) to ErrorCategory.Network,
+            LIMIT to ErrorCategory.Network,
+            rx("'InternalServerError") to ErrorCategory.Network,
             // This one belongs to the post and not to an account, so signing in does not help.
             rx("^AuthRequired: password needed", "^AuthorizationError: Password required") to
                 ErrorCategory.Unknown,
@@ -198,8 +238,7 @@ object GalleryDlErrors {
             ) to ErrorCategory.Unavailable,
             rx("^Unsupported URL ", "URLs are not supported/enabled$") to
                 ErrorCategory.UnsupportedSite,
-            // Flickr has answered "429 Too Many Requests", and gallery-dl trips over that.
-            rx("""can only concatenate str \(not "bytes"\) to str""") to ErrorCategory.Network,
+            HIDDEN_LIMIT to ErrorCategory.Network,
             rx(
                 "^An unexpected error occurred: ",
                 "\\bFailed to extract .*\\((?:Attribute|Index|Key|Type|Value)Error: ",

@@ -11,6 +11,7 @@ class GalleryDlErrorsTest {
     @Serializable
     private data class Sample(
         val category: ErrorCategory,
+        val asksForBreak: Boolean = false,
         val exitCode: Int,
         val text: String,
         val source: String,
@@ -27,10 +28,14 @@ class GalleryDlErrorsTest {
 
     private fun assertAllRecognized(changed: (String) -> String = { it }) {
         val deviations = samples.mapIndexedNotNull { i, sample ->
-            val actual = GalleryDlErrors.categoryOf(changed(sample.text), sample.exitCode)
-            if (actual == sample.category) null
+            val text = changed(sample.text)
+            val expected = sample.category to sample.asksForBreak
+            val actual =
+                GalleryDlErrors.categoryOf(text, sample.exitCode) to
+                    GalleryDlErrors.asksForBreak(text, sample.exitCode)
+            if (actual == expected) null
             else
-                "line ${i + 1}: expected ${sample.category}, got $actual (${sample.note})\n" +
+                "line ${i + 1}: expected $expected, got $actual (${sample.note})\n" +
                     "    ${sample.text.trim().takeLast(300)}"
         }
         assertEquals(deviations.joinToString("\n"), 0, deviations.size)

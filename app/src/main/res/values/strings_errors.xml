@@ -18,7 +18,10 @@
     <string name="problem_unsupported">Link not supported</string>
     <string name="problem_unsupported_msg">Check that the link leads straight to the video or post.</string>
     <string name="problem_network">Connection problem</string>
-    <string name="problem_network_msg">The website cannot be reached or is getting too many requests. Try again later.</string>
+    <string name="problem_not_reachable_msg">The website cannot be reached right now. Try again later.</string>
+    <!-- The website has asked for a break, and even that has not helped -->
+    <string name="problem_too_many_requests">Too many requests</string>
+    <string name="problem_too_many_requests_msg">It usually works again later, or in another network.</string>
     <string name="problem_local_network">No access to your network</string>
     <string name="problem_local_network_msg">Selkie needs the permission “Nearby devices” for that.</string>
     <string name="problem_storage">No space left</string>

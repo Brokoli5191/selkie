@@ -357,6 +357,15 @@ class MediaLookupTest {
     }
 
     @Test
+    fun `an error says that the website gets too many requests`() = runTest {
+        val refused =
+            "ERROR: [odd] 1: Unable to download webpage: HTTP Error 429: Too Many Requests"
+        val lookup = lookup(ytDlp = FakeYtDlp { _, _ -> ProcessOutput(1, stderr = refused) })
+
+        assertTrue(lookup.lookUp(url, preferences).error().asksForBreak)
+    }
+
+    @Test
     fun `nobody has chosen anything yet that could be wrong`() = runTest {
         val errors =
             listOf(

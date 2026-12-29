@@ -25,6 +25,9 @@ class ErrorTextsTest {
     private fun error(category: ErrorCategory, step: TaskError.Step = TaskError.Step.Download) =
         TaskError(category, "message", step)
 
+    private val refusal = error(ErrorCategory.Network).copy(asksForBreak = true)
+    private val errors = ErrorCategory.entries.map { error(it) } + refusal
+
     private fun textsIn(locale: Locale): Context {
         val configuration = Configuration(context.resources.configuration)
         configuration.setLocale(locale)
@@ -125,8 +128,8 @@ class ErrorTextsTest {
     fun `every error has its own words in both languages`() {
         for (locale in listOf(Locale.ENGLISH, Locale.GERMAN)) {
             val texts = textsIn(locale)
-            val titles = ErrorCategory.entries.map { texts.getString(error(it).title) }
-            val advice = ErrorCategory.entries.mapNotNull { error(it).advice(false, texts) }
+            val titles = errors.map { texts.getString(it.title) }
+            val advice = errors.mapNotNull { it.advice(false, texts) }
 
             assertEquals(titles.size, titles.toSet().size)
             assertEquals(advice.size, advice.toSet().size)
@@ -148,14 +151,30 @@ class ErrorTextsTest {
     fun `the German texts are really in German`() {
         val (english, german) = listOf(Locale.ENGLISH, Locale.GERMAN).map(::textsIn)
 
-        for (category in ErrorCategory.entries) {
-            val error = error(category)
+        for (error in errors) {
             assertNotEquals(english.getString(error.title), german.getString(error.title))
             for (isNewest in listOf(false, true)) {
                 val advice = error.advice(isNewest, english) ?: continue
                 assertNotEquals(advice, error.advice(isNewest, german))
             }
         }
+    }
+
+    // Nothing is wrong with the connection then, and nobody has to look for a mistake.
+    @Test
+    fun `a website that gets too many requests is no connection problem`() {
+        val texts = textsIn(Locale.ENGLISH)
+
+        assertEquals("Too many requests", texts.getString(refusal.title))
+        assertEquals(
+            "It usually works again later, or in another network.",
+            refusal.advice(false, texts),
+        )
+        // That is pypi.org, and it has words of its own.
+        val installing = refusal.copy(step = TaskError.Step.Install)
+        val offline = error(ErrorCategory.Network, TaskError.Step.Install)
+        assertEquals(offline.title, installing.title)
+        assertEquals(offline.advice(false, texts), installing.advice(false, texts))
     }
 
     @Test

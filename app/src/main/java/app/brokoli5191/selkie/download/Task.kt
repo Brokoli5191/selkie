@@ -332,6 +332,8 @@ data class TaskError(
     val partial: Partial? = null,
     /** Whether a newer version of the program may get further, whatever else the reason can be. */
     val mayBeOutdated: Boolean = category == ErrorCategory.ExtractorBroken,
+    /** Whether the website gets too many requests and has said so. One that is down does not. */
+    val asksForBreak: Boolean = false,
 ) {
     /**
      * @param saved how many files the command has saved
@@ -375,6 +377,7 @@ data class TaskError(
             step: Step,
             tool: Tool = Tool.YtDlp,
             mayBeOutdated: Boolean = category == ErrorCategory.ExtractorBroken,
+            asksForBreak: Boolean = false,
         ) =
             TaskError(
                 category,
@@ -382,6 +385,8 @@ data class TaskError(
                 step,
                 tool,
                 mayBeOutdated = mayBeOutdated,
+                // If the phone is full as well, that counts.
+                asksForBreak = asksForBreak && category == ErrorCategory.Network,
             )
 
         /** For a link or a proxy in the network at home. */
