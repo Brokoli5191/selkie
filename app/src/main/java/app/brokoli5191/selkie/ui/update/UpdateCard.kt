@@ -46,6 +46,7 @@ import app.brokoli5191.selkie.ui.text.sizeText
 import app.brokoli5191.selkie.ui.theme.CardGap
 import app.brokoli5191.selkie.ui.theme.LocalMotion
 import app.brokoli5191.selkie.ui.theme.SelkieShapes
+import app.brokoli5191.selkie.ui.theme.curves
 import app.brokoli5191.selkie.update.AppUpdates.Apk
 
 /** What somebody can do about a new version of Selkie. */
@@ -89,7 +90,7 @@ fun UpdateCard(
     ) {
         Column {
             Head(title = title(offer, step), text = text(app, offer, step), onNews = onNews)
-            val motion = MaterialTheme.motionScheme
+            val motion = curves
             val height = LocalMotion.current.rearranging<IntSize>()
             AnimatedContent(
                 targetState = step,

@@ -8,6 +8,8 @@ import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.material3.MotionScheme
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.MotionDurationScale
 import app.brokoli5191.selkie.settings.AnimationLevel
@@ -40,6 +42,13 @@ enum class Motion(internal val scheme: MotionScheme) {
 
 /** For the few places where a component needs another form without motion. */
 val LocalMotion = staticCompositionLocalOf { Motion.Full }
+
+/**
+ * For whatever Selkie moves by itself. The theme has the same ones for Material, but there all that
+ * fades is over at once while the colors change.
+ */
+internal val curves: MotionScheme
+    @Composable @ReadOnlyComposable get() = LocalMotion.current.scheme
 
 private object FadeOnly : MotionScheme {
     private val standard = MotionScheme.standard()

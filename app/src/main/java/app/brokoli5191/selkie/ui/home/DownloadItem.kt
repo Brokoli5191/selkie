@@ -85,6 +85,7 @@ import app.brokoli5191.selkie.ui.theme.LocalMotion
 import app.brokoli5191.selkie.ui.theme.SelkieShape
 import app.brokoli5191.selkie.ui.theme.SelkieShapes
 import app.brokoli5191.selkie.ui.theme.card
+import app.brokoli5191.selkie.ui.theme.curves
 import kotlinx.coroutines.delay
 
 /** What a tap on a download in the list does. */
@@ -133,7 +134,7 @@ internal fun DownloadItem(
     val interactions = remember { MutableInteractionSource() }
     val isPressed by interactions.collectIsPressedAsState()
     val isNews = hasJustEnded(item)
-    val motion = MaterialTheme.motionScheme
+    val motion = curves
     val height = LocalMotion.current.rearranging<IntSize>()
     Surface(
         modifier = modifier.springy(interactions).fillMaxWidth(),

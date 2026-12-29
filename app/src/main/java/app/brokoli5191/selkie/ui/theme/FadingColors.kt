@@ -83,36 +83,43 @@ private class TogetherWithTheRest(private val scheme: MotionScheme) : MotionSche
         if (isChanging) snap() else scheme.slowEffectsSpec()
 }
 
-/** @param share how much there is of the [other] one in it, from 0 to 1 */
+/**
+ * From light to dark, letters and what lies behind them would have the same gray halfway. So the
+ * letters turn over in the short time in which that is neither light nor dark.
+ *
+ * @param share how much there is of the [other] one in it, from 0 to 1
+ */
 internal fun ColorScheme.mixedWith(other: ColorScheme, share: Float): ColorScheme {
+    val ofSigns = if (isDark == other.isDark) share else turnedOver(share)
     fun mix(mine: Color, others: Color) = lerp(mine, others, share)
+    fun mixSigns(mine: Color, others: Color) = lerp(mine, others, ofSigns)
     return copy(
         primary = mix(primary, other.primary),
-        onPrimary = mix(onPrimary, other.onPrimary),
+        onPrimary = mixSigns(onPrimary, other.onPrimary),
         primaryContainer = mix(primaryContainer, other.primaryContainer),
-        onPrimaryContainer = mix(onPrimaryContainer, other.onPrimaryContainer),
+        onPrimaryContainer = mixSigns(onPrimaryContainer, other.onPrimaryContainer),
         inversePrimary = mix(inversePrimary, other.inversePrimary),
         secondary = mix(secondary, other.secondary),
-        onSecondary = mix(onSecondary, other.onSecondary),
+        onSecondary = mixSigns(onSecondary, other.onSecondary),
         secondaryContainer = mix(secondaryContainer, other.secondaryContainer),
-        onSecondaryContainer = mix(onSecondaryContainer, other.onSecondaryContainer),
+        onSecondaryContainer = mixSigns(onSecondaryContainer, other.onSecondaryContainer),
         tertiary = mix(tertiary, other.tertiary),
-        onTertiary = mix(onTertiary, other.onTertiary),
+        onTertiary = mixSigns(onTertiary, other.onTertiary),
         tertiaryContainer = mix(tertiaryContainer, other.tertiaryContainer),
-        onTertiaryContainer = mix(onTertiaryContainer, other.onTertiaryContainer),
+        onTertiaryContainer = mixSigns(onTertiaryContainer, other.onTertiaryContainer),
         background = mix(background, other.background),
-        onBackground = mix(onBackground, other.onBackground),
+        onBackground = mixSigns(onBackground, other.onBackground),
         surface = mix(surface, other.surface),
-        onSurface = mix(onSurface, other.onSurface),
+        onSurface = mixSigns(onSurface, other.onSurface),
         surfaceVariant = mix(surfaceVariant, other.surfaceVariant),
-        onSurfaceVariant = mix(onSurfaceVariant, other.onSurfaceVariant),
+        onSurfaceVariant = mixSigns(onSurfaceVariant, other.onSurfaceVariant),
         surfaceTint = mix(surfaceTint, other.surfaceTint),
         inverseSurface = mix(inverseSurface, other.inverseSurface),
-        inverseOnSurface = mix(inverseOnSurface, other.inverseOnSurface),
+        inverseOnSurface = mixSigns(inverseOnSurface, other.inverseOnSurface),
         error = mix(error, other.error),
-        onError = mix(onError, other.onError),
+        onError = mixSigns(onError, other.onError),
         errorContainer = mix(errorContainer, other.errorContainer),
-        onErrorContainer = mix(onErrorContainer, other.onErrorContainer),
+        onErrorContainer = mixSigns(onErrorContainer, other.onErrorContainer),
         outline = mix(outline, other.outline),
         outlineVariant = mix(outlineVariant, other.outlineVariant),
         scrim = mix(scrim, other.scrim),
@@ -125,18 +132,23 @@ internal fun ColorScheme.mixedWith(other: ColorScheme, share: Float): ColorSchem
         surfaceContainerLowest = mix(surfaceContainerLowest, other.surfaceContainerLowest),
         primaryFixed = mix(primaryFixed, other.primaryFixed),
         primaryFixedDim = mix(primaryFixedDim, other.primaryFixedDim),
-        onPrimaryFixed = mix(onPrimaryFixed, other.onPrimaryFixed),
-        onPrimaryFixedVariant = mix(onPrimaryFixedVariant, other.onPrimaryFixedVariant),
+        onPrimaryFixed = mixSigns(onPrimaryFixed, other.onPrimaryFixed),
+        onPrimaryFixedVariant = mixSigns(onPrimaryFixedVariant, other.onPrimaryFixedVariant),
         secondaryFixed = mix(secondaryFixed, other.secondaryFixed),
         secondaryFixedDim = mix(secondaryFixedDim, other.secondaryFixedDim),
-        onSecondaryFixed = mix(onSecondaryFixed, other.onSecondaryFixed),
-        onSecondaryFixedVariant = mix(onSecondaryFixedVariant, other.onSecondaryFixedVariant),
+        onSecondaryFixed = mixSigns(onSecondaryFixed, other.onSecondaryFixed),
+        onSecondaryFixedVariant = mixSigns(onSecondaryFixedVariant, other.onSecondaryFixedVariant),
         tertiaryFixed = mix(tertiaryFixed, other.tertiaryFixed),
         tertiaryFixedDim = mix(tertiaryFixedDim, other.tertiaryFixedDim),
-        onTertiaryFixed = mix(onTertiaryFixed, other.onTertiaryFixed),
-        onTertiaryFixedVariant = mix(onTertiaryFixedVariant, other.onTertiaryFixedVariant),
+        onTertiaryFixed = mixSigns(onTertiaryFixed, other.onTertiaryFixed),
+        onTertiaryFixedVariant = mixSigns(onTertiaryFixedVariant, other.onTertiaryFixedVariant),
     )
 }
+
+private fun turnedOver(share: Float): Float = ((share - 0.5f) / TURN + 0.5f).coerceIn(0f, 1f)
+
+/** Which part of the whole time it takes. */
+private const val TURN = 0.3f
 
 /**
  * The colors that the theme has, or that it is about to have. It is for whatever makes others from
@@ -180,9 +192,7 @@ internal fun <T> turnedInto(
  */
 @Composable
 internal fun fadingColor(isOn: Boolean, on: Color, off: Color): Color {
-    // Not the scheme of the theme, which lets things change at once while the colors do.
-    val spec = LocalMotion.current.scheme.defaultEffectsSpec<Float>()
-    val share by animateFloatAsState(if (isOn) 1f else 0f, spec)
+    val share by animateFloatAsState(if (isOn) 1f else 0f, curves.defaultEffectsSpec())
     return between(off, on, share)
 }
 

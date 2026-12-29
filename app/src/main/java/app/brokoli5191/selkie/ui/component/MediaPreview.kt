@@ -38,6 +38,7 @@ import app.brokoli5191.selkie.ui.text.lengthText
 import app.brokoli5191.selkie.ui.theme.LocalMotion
 import app.brokoli5191.selkie.ui.theme.SelkieShapes
 import app.brokoli5191.selkie.ui.theme.counting
+import app.brokoli5191.selkie.ui.theme.curves
 import app.brokoli5191.selkie.ui.theme.inset
 import coil3.compose.AsyncImage
 import kotlin.math.roundToInt
@@ -107,7 +108,7 @@ fun PictureScope.LengthLabel(seconds: Int?) {
  */
 @Composable
 fun PictureScope.DoneMark(isHere: Boolean) {
-    val motion = MaterialTheme.motionScheme
+    val motion = curves
     AnimatedVisibility(
         visible = isHere,
         modifier = Modifier.align(Alignment.Center),

@@ -53,6 +53,7 @@ import app.brokoli5191.selkie.ui.theme.LocalMotion
 import app.brokoli5191.selkie.ui.theme.Motion
 import app.brokoli5191.selkie.ui.theme.SelkieShapes
 import app.brokoli5191.selkie.ui.theme.card
+import app.brokoli5191.selkie.ui.theme.curves
 import app.brokoli5191.selkie.ui.theme.inset
 
 /**
@@ -280,7 +281,7 @@ private fun DialogButtons(leave: PairedAction, confirm: PairedAction?) {
 private fun Modifier.landing(): Modifier {
     if (LocalMotion.current != Motion.Full) return this
     val size = remember { Animatable(0.88f) }
-    val motion = MaterialTheme.motionScheme
+    val motion = curves
     LaunchedEffect(size) { size.animateTo(1f, motion.defaultSpatialSpec()) }
     return graphicsLayer {
         scaleX = size.value

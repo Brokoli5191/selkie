@@ -11,21 +11,21 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.layout.Box
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
+import app.brokoli5191.selkie.ui.theme.curves
 
 /** For what makes room for itself bit by bit when it comes in, so nothing around it jumps. */
 @Composable
 internal fun unfold(): EnterTransition =
-    expandVertically(heightMotion()) + fadeIn(MaterialTheme.motionScheme.defaultEffectsSpec())
+    expandVertically(heightMotion()) + fadeIn(curves.defaultEffectsSpec())
 
 /** The same for what goes away. */
 @Composable
 internal fun foldUp(): ExitTransition =
-    shrinkVertically(heightMotion()) + fadeOut(MaterialTheme.motionScheme.fastEffectsSpec())
+    shrinkVertically(heightMotion()) + fadeOut(curves.fastEffectsSpec())
 
 /**
  * Something that is only there sometimes. It unfolds when it comes, and when it goes, it folds up
@@ -60,7 +60,7 @@ private class Coming(isHere: Boolean) {
 /** For everything on a sheet that gets higher or lower. */
 @Composable
 internal fun <T> heightMotion(): FiniteAnimationSpec<T> =
-    if (LocalIsSliding.current()) snap() else MaterialTheme.motionScheme.defaultSpatialSpec()
+    if (LocalIsSliding.current()) snap() else curves.defaultSpatialSpec()
 
 /**
  * Whether the sheet around this is on its way. Material lets a sheet set out anew whenever its

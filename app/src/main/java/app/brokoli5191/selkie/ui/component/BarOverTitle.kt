@@ -6,9 +6,9 @@ import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.updateTransition
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.layout.Layout
+import app.brokoli5191.selkie.ui.theme.curves
 
 /**
  * Lets another bar come in over the one with the title. That is only there while somebody can see
@@ -23,7 +23,7 @@ internal fun BarOverTitle(
     bar: (@Composable AnimatedVisibilityScope.() -> Unit)?,
     titleBar: @Composable (alpha: () -> Float) -> Unit,
 ) {
-    val motion = MaterialTheme.motionScheme
+    val motion = curves
     val transition = updateTransition(bar != null)
     val alpha =
         transition.animateFloat({

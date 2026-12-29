@@ -9,7 +9,6 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -49,6 +48,7 @@ import app.brokoli5191.selkie.ui.format.FormatScreen
 import app.brokoli5191.selkie.ui.navigation.OverlayPages
 import app.brokoli5191.selkie.ui.playlist.PlaylistScreen
 import app.brokoli5191.selkie.ui.sheet.SheetState.Step
+import app.brokoli5191.selkie.ui.theme.curves
 
 /**
  * The way from links to downloads: a sheet, pages for those who want to choose more exactly, and
@@ -243,7 +243,7 @@ internal fun SheetSteps(
     obstacle: TaskState.Reason? = null,
     isSettingUp: Boolean = false,
 ) {
-    val motion = MaterialTheme.motionScheme
+    val motion = curves
     val height = heightMotion<IntSize>()
     AnimatedContent(
         // What disappears keeps what it has shown until then.

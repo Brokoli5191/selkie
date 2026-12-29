@@ -11,12 +11,12 @@ import androidx.compose.animation.scaleOut
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.animation.togetherWith
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.MotionScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import app.brokoli5191.selkie.ui.theme.LocalMotion
+import app.brokoli5191.selkie.ui.theme.curves
 
 /**
  * One small thing takes the place of another one: the old one shrinks, and the new one jumps in.
@@ -27,7 +27,7 @@ internal fun <T> Exchange(
     modifier: Modifier = Modifier,
     content: @Composable (T) -> Unit,
 ) {
-    val motion = MaterialTheme.motionScheme
+    val motion = curves
     val jump = LocalMotion.current.jumping<Float>()
     AnimatedContent(
         targetState = shown,

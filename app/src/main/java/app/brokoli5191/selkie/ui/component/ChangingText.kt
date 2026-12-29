@@ -14,7 +14,6 @@ import androidx.compose.animation.slideOutVertically
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.layout.Box
 import androidx.compose.material3.LocalTextStyle
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
@@ -26,6 +25,7 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.IntSize
 import app.brokoli5191.selkie.ui.theme.LocalMotion
 import app.brokoli5191.selkie.ui.theme.Motion
+import app.brokoli5191.selkie.ui.theme.curves
 
 /**
  * A [text] that says something else now and then, for example how something went. See [Succession].
@@ -64,7 +64,7 @@ internal fun <T> Succession(
     change.hasBegun = true
     // A frame later, because until then nobody has measured how large the old one is.
     LaunchedEffect(shown) { change.state.targetState = shown }
-    val scheme = MaterialTheme.motionScheme
+    val scheme = curves
     val size = if (LocalIsSliding.current()) snap() else motion.rearranging<IntSize>()
     rememberTransition(change.state).AnimatedContent(
         modifier = modifier,

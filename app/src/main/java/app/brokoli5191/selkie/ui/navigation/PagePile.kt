@@ -34,6 +34,7 @@ import androidx.navigationevent.compose.rememberNavigationEventDispatcherOwner
 import app.brokoli5191.selkie.ui.theme.LocalMotion
 import app.brokoli5191.selkie.ui.theme.Motion
 import app.brokoli5191.selkie.ui.theme.SelkieShapes
+import app.brokoli5191.selkie.ui.theme.curves
 import app.brokoli5191.selkie.ui.theme.isDark
 import app.brokoli5191.selkie.ui.theme.screen
 
@@ -55,7 +56,7 @@ internal fun <T : Any> PagePile(
     content: @Composable (T) -> Unit,
 ) {
     val motion = LocalMotion.current
-    val scheme = MaterialTheme.motionScheme
+    val scheme = curves
     val spec by
         rememberUpdatedState<FiniteAnimationSpec<Float>>(
             when (motion) {

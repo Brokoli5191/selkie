@@ -52,6 +52,7 @@ import app.brokoli5191.selkie.ui.component.isLow
 import app.brokoli5191.selkie.ui.component.isNarrow
 import app.brokoli5191.selkie.ui.details.ErrorNotice
 import app.brokoli5191.selkie.ui.text.joined
+import app.brokoli5191.selkie.ui.theme.curves
 import app.brokoli5191.selkie.ui.theme.hasLargeText
 import kotlin.math.roundToInt
 
@@ -71,7 +72,7 @@ internal fun LinkPreview(
     isOffline: Boolean = false,
     isSettingUp: Boolean = false,
 ) {
-    val motion = MaterialTheme.motionScheme
+    val motion = curves
     val height = heightMotion<IntSize>()
     val change = updateTransition(answer)
     val hasArrived = change.currentState == answer

@@ -49,6 +49,7 @@ import app.brokoli5191.selkie.ui.component.IconAction
 import app.brokoli5191.selkie.ui.component.Notice
 import app.brokoli5191.selkie.ui.component.NoticeKind
 import app.brokoli5191.selkie.ui.component.contentMargin
+import app.brokoli5191.selkie.ui.theme.curves
 import app.brokoli5191.selkie.ui.theme.screen
 
 interface SignInActions {
@@ -184,7 +185,7 @@ private val PageConnection.label: Int
 /** Always takes its room, so that the page does not jump. */
 @Composable
 private fun LoadingLine(progress: Float?) {
-    val motion = MaterialTheme.motionScheme
+    val motion = curves
     Box(Modifier.fillMaxWidth().height(3.dp)) {
         AnimatedVisibility(
             visible = progress != null,

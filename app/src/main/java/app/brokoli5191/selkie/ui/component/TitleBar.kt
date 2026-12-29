@@ -38,6 +38,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
+import app.brokoli5191.selkie.ui.theme.curves
 import app.brokoli5191.selkie.ui.theme.hasLargeText
 import app.brokoli5191.selkie.ui.theme.screen
 import kotlin.math.max
@@ -199,7 +200,7 @@ internal fun TitleBar(
  */
 @Composable
 private fun titleChange(title: String, lines: TitleLines): Modifier {
-    val motion = MaterialTheme.motionScheme
+    val motion = curves
     val color = LocalContentColor.current
     val words = title.filterNot(Char::isDigit)
     val before = remember(words) { lines.largeOrNull }

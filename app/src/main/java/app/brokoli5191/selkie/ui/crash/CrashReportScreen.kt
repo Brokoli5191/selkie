@@ -39,6 +39,7 @@ import app.brokoli5191.selkie.ui.component.unfold
 import app.brokoli5191.selkie.ui.theme.SelkieShapes
 import app.brokoli5191.selkie.ui.theme.card
 import app.brokoli5191.selkie.ui.theme.codeBlock
+import app.brokoli5191.selkie.ui.theme.curves
 
 /** Shown after a crash. Most people only want to go on, the others can do something about it. */
 @Composable
@@ -104,7 +105,7 @@ private fun FoldArrow(isOpen: Boolean) {
         animateFloatAsState(
             targetValue = if (isOpen) 180f else 0f,
             // As fast as the report unfolds.
-            animationSpec = MaterialTheme.motionScheme.defaultSpatialSpec(),
+            animationSpec = curves.defaultSpatialSpec(),
         )
     Icon(
         painterResource(R.drawable.ic_keyboard_arrow_down),

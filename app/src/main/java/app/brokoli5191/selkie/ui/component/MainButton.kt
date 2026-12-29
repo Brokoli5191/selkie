@@ -46,6 +46,7 @@ import app.brokoli5191.selkie.ui.component.experimental.Loading
 import app.brokoli5191.selkie.ui.icon.LivelyIcon
 import app.brokoli5191.selkie.ui.theme.LocalMotion
 import app.brokoli5191.selkie.ui.theme.SelkieShapes
+import app.brokoli5191.selkie.ui.theme.curves
 import app.brokoli5191.selkie.ui.theme.inset
 import kotlin.math.roundToInt
 
@@ -148,7 +149,7 @@ private fun MoreButton(isOpen: Boolean, onOpenChange: (Boolean) -> Unit, label: 
         val turn by
             animateFloatAsState(
                 targetValue = if (isOpen) 180f else 0f,
-                animationSpec = MaterialTheme.motionScheme.fastSpatialSpec(),
+                animationSpec = curves.fastSpatialSpec(),
             )
         Icon(
             painterResource(R.drawable.ic_keyboard_arrow_down),

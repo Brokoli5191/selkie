@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.size
+import androidx.compose.material3.ColorScheme
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -66,6 +67,44 @@ class FadingColorsTest {
         assertEquals(brightness.sortedDescending(), brightness)
         val between = seen.distinct() - setOf(light.screen, dark.screen)
         assertTrue("Only ${between.size} colors between them", between.size > 5)
+    }
+
+    /** Halfway from light to dark, the page is as gray as the letters would be. */
+    @Test
+    fun `letters can be read almost all the time`() {
+        val pairs =
+            listOf<(ColorScheme) -> Pair<Color, Color>>(
+                { it.onSurface to it.screen },
+                { it.onSurfaceVariant to it.card },
+                { it.onPrimary to it.primary },
+                { it.onSecondaryContainer to it.secondaryContainer },
+            )
+        var shown = light
+        compose.setContent { FadingColors(wanted, Motion.Full) { colors, _ -> shown = colors } }
+        compose.waitForIdle()
+        compose.mainClock.autoAdvance = false
+
+        for (next in listOf(dark, light)) {
+            wanted = next
+            val seen =
+                List(30) {
+                    compose.mainClock.advanceTimeByFrame()
+                    compose.runOnIdle { shown }
+                }
+
+            for (pair in pairs) {
+                val contrasts = seen.map { pair(it).contrast() }
+                val unreadable = contrasts.count { it < 2 }
+                assertTrue("$unreadable frames: $contrasts", unreadable <= 2)
+            }
+            assertEquals(next, seen.last())
+        }
+    }
+
+    /** As the guidelines for accessible websites count it, from 1 to 21. */
+    private fun Pair<Color, Color>.contrast(): Float {
+        val (one, other) = first.luminance() to second.luminance()
+        return (maxOf(one, other) + 0.05f) / (minOf(one, other) + 0.05f)
     }
 
     @Test

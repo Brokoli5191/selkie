@@ -35,6 +35,7 @@ import app.brokoli5191.selkie.ui.text.numberText
 import app.brokoli5191.selkie.ui.theme.LocalMotion
 import app.brokoli5191.selkie.ui.theme.Motion
 import app.brokoli5191.selkie.ui.theme.counting
+import app.brokoli5191.selkie.ui.theme.curves
 
 /**
  * What can be done with the chosen things of a list. It comes up with the first one and leaves with
@@ -78,7 +79,7 @@ fun SelectionToolbar(
 @Composable
 private fun ChosenCount(count: Int) {
     val description = stringResource(R.string.selected_item_count, count)
-    val motion = MaterialTheme.motionScheme
+    val motion = curves
     AnimatedContent(
         targetState = count,
         modifier =
@@ -103,7 +104,7 @@ private fun ChosenCount(count: Int) {
 /** Its place grows with it, so a message above it moves along. */
 @Composable
 private fun comeUp(): EnterTransition {
-    val motion = MaterialTheme.motionScheme
+    val motion = curves
     val fade = fadeIn(motion.defaultEffectsSpec())
     return if (LocalMotion.current != Motion.Full) fade
     else fade + expandVertically(motion.defaultSpatialSpec(), Alignment.Top, clip = false)
@@ -111,7 +112,7 @@ private fun comeUp(): EnterTransition {
 
 @Composable
 private fun goDown(): ExitTransition {
-    val motion = MaterialTheme.motionScheme
+    val motion = curves
     val fade = fadeOut(motion.fastEffectsSpec())
     return if (LocalMotion.current != Motion.Full) fade
     else fade + shrinkVertically(motion.fastSpatialSpec(), Alignment.Top, clip = false)

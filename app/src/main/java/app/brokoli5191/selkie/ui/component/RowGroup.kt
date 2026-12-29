@@ -28,6 +28,7 @@ import app.brokoli5191.selkie.ui.theme.RowGap
 import app.brokoli5191.selkie.ui.theme.RowShapes
 import app.brokoli5191.selkie.ui.theme.SelkieShapes
 import app.brokoli5191.selkie.ui.theme.card
+import app.brokoli5191.selkie.ui.theme.curves
 import app.brokoli5191.selkie.ui.theme.hasLargeText
 import app.brokoli5191.selkie.ui.theme.inset
 
@@ -183,7 +184,7 @@ fun Heading(text: String, action: String, onAction: () -> Unit, modifier: Modifi
 /** Fades in and out, and moves aside when others come or go. */
 @Composable
 fun LazyItemScope.animatedItem(): Modifier {
-    val motion = MaterialTheme.motionScheme
+    val motion = curves
     val rearranging = LocalMotion.current.rearranging<IntOffset>()
     val step = with(LocalDensity.current) { LargestStep.roundToPx() }
     return Modifier.animateItem(

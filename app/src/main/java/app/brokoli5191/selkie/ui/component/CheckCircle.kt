@@ -16,6 +16,7 @@ import androidx.compose.ui.state.ToggleableState
 import androidx.compose.ui.unit.dp
 import app.brokoli5191.selkie.ui.theme.LocalMotion
 import app.brokoli5191.selkie.ui.theme.card
+import app.brokoli5191.selkie.ui.theme.curves
 
 /**
  * Whether something is chosen. The circle fills from its middle, and then the check mark is written
@@ -29,7 +30,7 @@ fun CheckCircle(isChecked: Boolean, modifier: Modifier = Modifier, enabled: Bool
 @Composable
 fun CheckCircle(state: ToggleableState, modifier: Modifier = Modifier, enabled: Boolean = true) {
     val colors = MaterialTheme.colorScheme
-    val motion = MaterialTheme.motionScheme
+    val motion = curves
     val isEmpty = state == ToggleableState.Off
     val filled by animateFloatAsState(if (isEmpty) 0f else 1f, LocalMotion.current.jumping())
     val written by animateFloatAsState(if (isEmpty) 0f else 1f, motion.slowSpatialSpec())

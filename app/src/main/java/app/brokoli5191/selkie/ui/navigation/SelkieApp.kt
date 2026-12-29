@@ -38,6 +38,7 @@ import app.brokoli5191.selkie.ui.settings.behaviorPages
 import app.brokoli5191.selkie.ui.settings.settingsPages
 import app.brokoli5191.selkie.ui.sheet.DownloadFlow
 import app.brokoli5191.selkie.ui.sheet.SheetViewModel
+import app.brokoli5191.selkie.ui.theme.curves
 import app.brokoli5191.selkie.ui.theme.screen
 
 /** Everything in the main window. */
@@ -46,7 +47,7 @@ fun SelkieApp(settings: Settings, sheet: SheetViewModel) {
     // Whoever comes from another phone can begin with a backup.
     var backup by rememberSaveable { mutableStateOf<String?>(null) }
     Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.screen)) {
-        val motion = MaterialTheme.motionScheme
+        val motion = curves
         AnimatedContent(
             targetState = settings[Memory.WasWelcomed],
             transitionSpec = {

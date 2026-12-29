@@ -2,7 +2,6 @@ package app.brokoli5191.selkie.ui.component
 
 import androidx.compose.animation.core.Animatable
 import androidx.compose.foundation.shape.CornerBasedShape
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -15,12 +14,13 @@ import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.LayoutDirection
 import app.brokoli5191.selkie.ui.theme.SelkieShape
+import app.brokoli5191.selkie.ui.theme.curves
 
 /** A shape that turns into [target] whenever that is another one. */
 @Composable
 fun animatedShape(target: SelkieShape): Shape {
     val shape = remember { ShapeInMotion(target) }
-    val motion = MaterialTheme.motionScheme
+    val motion = curves
     LaunchedEffect(shape, target) {
         shape.turnInto(target) { it.animateTo(1f, motion.fastSpatialSpec()) }
     }

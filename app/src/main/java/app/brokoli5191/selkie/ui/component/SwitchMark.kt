@@ -4,7 +4,6 @@ import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.LocalContentColor
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SwitchDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -13,6 +12,7 @@ import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.lerp
 import androidx.compose.ui.graphics.StrokeCap
+import app.brokoli5191.selkie.ui.theme.curves
 
 /**
  * On the thumb of a switch: a cross that turns into a check mark and back. Both of them are two
@@ -24,7 +24,7 @@ internal fun SwitchMark(isOn: Boolean) {
     val way by
         animateFloatAsState(
             targetValue = if (isOn) 1f else 0f,
-            animationSpec = MaterialTheme.motionScheme.fastSpatialSpec(),
+            animationSpec = curves.fastSpatialSpec(),
         )
     Spacer(
         Modifier.size(SwitchDefaults.IconSize).drawBehind {

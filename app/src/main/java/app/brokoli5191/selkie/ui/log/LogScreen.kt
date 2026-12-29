@@ -84,6 +84,7 @@ import app.brokoli5191.selkie.ui.theme.CardGap
 import app.brokoli5191.selkie.ui.theme.SelkieShapes
 import app.brokoli5191.selkie.ui.theme.card
 import app.brokoli5191.selkie.ui.theme.codeBlock
+import app.brokoli5191.selkie.ui.theme.curves
 
 interface LogActions {
     fun back()
@@ -386,7 +387,7 @@ private const val LogRowType = "row"
 @Composable
 private fun ToEnd(end: FollowedEnd, onClick: () -> Unit, modifier: Modifier = Modifier) {
     val isVisible by remember(end) { derivedStateOf { end.isAway } }
-    val motion = MaterialTheme.motionScheme
+    val motion = curves
     AnimatedVisibility(
         visible = isVisible,
         modifier = modifier,

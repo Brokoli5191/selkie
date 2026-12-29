@@ -71,6 +71,7 @@ import app.brokoli5191.selkie.ui.theme.LocalMotion
 import app.brokoli5191.selkie.ui.theme.RowGap
 import app.brokoli5191.selkie.ui.theme.SelkieShapes
 import app.brokoli5191.selkie.ui.theme.becomeCookie
+import app.brokoli5191.selkie.ui.theme.curves
 import app.brokoli5191.selkie.ui.theme.fadingColor
 import app.brokoli5191.selkie.ui.theme.inset
 import app.brokoli5191.selkie.ui.theme.isDark
@@ -164,7 +165,7 @@ internal fun RowPlace.ColorStyleRow(
 /** What can be chosen here, and at the end of the line what is. */
 @Composable
 private fun ColorTitle(@StringRes title: Int, @StringRes chosen: Int?) {
-    val motion = MaterialTheme.motionScheme
+    val motion = curves
     FlowRow(
         modifier =
             Modifier.fillMaxWidth().padding(start = 20.dp, top = 6.dp, end = 20.dp, bottom = 12.dp),
@@ -257,7 +258,7 @@ private fun ColorTile(
 /** The three colors of a theme. The disc of the chosen one becomes a cookie with a check mark. */
 @Composable
 private fun ColorDisc(colors: ColorScheme, isChosen: Boolean, modifier: Modifier = Modifier) {
-    val motion = MaterialTheme.motionScheme
+    val motion = curves
     val sample by turnedInto(remember(colors) { DiscColors(colors) }, mix = DiscColors::mixedWith)
     val waves by animateFloatAsState(if (isChosen) 1f else 0f, motion.slowSpatialSpec())
     val outline = remember { Path() }

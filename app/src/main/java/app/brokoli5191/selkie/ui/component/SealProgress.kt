@@ -6,7 +6,6 @@ import androidx.compose.animation.core.withInfiniteAnimationFrameMillis
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.FloatState
 import androidx.compose.runtime.LaunchedEffect
@@ -28,6 +27,7 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import app.brokoli5191.selkie.ui.theme.LocalMotion
 import app.brokoli5191.selkie.ui.theme.Motion
+import app.brokoli5191.selkie.ui.theme.curves
 import app.brokoli5191.selkie.ui.theme.nextColors
 import app.brokoli5191.selkie.ui.theme.turnedInto
 
@@ -46,7 +46,7 @@ fun SealProgress(fraction: Float?, modifier: Modifier = Modifier, isFinishing: B
     val search by
         animateFloatAsState(
             targetValue = if (isUnknown && moves) 1f else 0f,
-            animationSpec = MaterialTheme.motionScheme.slowEffectsSpec(),
+            animationSpec = curves.slowEffectsSpec(),
         )
     // It comes up once, and not again whenever somebody scrolls back to it.
     var hasEmerged by rememberSaveable { mutableStateOf(false) }

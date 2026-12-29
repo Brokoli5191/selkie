@@ -9,7 +9,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -25,6 +24,7 @@ import app.brokoli5191.selkie.ui.component.Succession
 import app.brokoli5191.selkie.ui.component.Unfolding
 import app.brokoli5191.selkie.ui.component.experimental.Loading
 import app.brokoli5191.selkie.ui.details.ErrorNotice
+import app.brokoli5191.selkie.ui.theme.curves
 
 /**
  * A page that needs an [answer] before there is anything to show.
@@ -39,7 +39,7 @@ internal fun AnswerPage(
     onBack: () -> Unit,
     content: @Composable (Answer) -> Unit,
 ) {
-    val motion = MaterialTheme.motionScheme
+    val motion = curves
     AnimatedContent(
         targetState = answer,
         transitionSpec = {

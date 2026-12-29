@@ -23,8 +23,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.dp
-import app.brokoli5191.selkie.ui.theme.LocalMotion
 import app.brokoli5191.selkie.ui.theme.between
+import app.brokoli5191.selkie.ui.theme.curves
 import app.brokoli5191.selkie.ui.theme.nextColors
 import app.brokoli5191.selkie.ui.theme.off
 
@@ -210,8 +210,7 @@ private fun RowPlace.colorsOfRow(enabled: Boolean, isChosen: Boolean): RowColors
 
 @Composable
 private fun shareOf(isOn: Boolean): State<Float> =
-    // Not the scheme of the theme, which lets things change at once while the colors do.
-    animateFloatAsState(if (isOn) 1f else 0f, LocalMotion.current.scheme.defaultEffectsSpec())
+    animateFloatAsState(if (isOn) 1f else 0f, curves.defaultEffectsSpec())
 
 /** Material draws nothing but the light below a finger. */
 @Composable
