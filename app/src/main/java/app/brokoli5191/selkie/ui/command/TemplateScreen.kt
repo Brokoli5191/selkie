@@ -1,6 +1,7 @@
 package app.brokoli5191.selkie.ui.command
 
 import androidx.annotation.DrawableRes
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.WindowInsets
@@ -18,7 +19,6 @@ import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AssistChip
 import androidx.compose.material3.AssistChipDefaults
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
@@ -28,7 +28,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.platform.LocalLayoutDirection
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.input.ImeAction
@@ -45,6 +44,7 @@ import app.brokoli5191.selkie.ui.component.RowPlace
 import app.brokoli5191.selkie.ui.component.ScreenFrame
 import app.brokoli5191.selkie.ui.component.TextInput
 import app.brokoli5191.selkie.ui.component.contentMargin
+import app.brokoli5191.selkie.ui.icon.LivelyIcon
 import app.brokoli5191.selkie.ui.theme.SelkieShapes
 import app.brokoli5191.selkie.ui.theme.card
 import app.brokoli5191.selkie.ui.theme.code
@@ -182,6 +182,7 @@ private fun InsertChip(
     @DrawableRes icon: Int? = null,
     style: TextStyle = MaterialTheme.typography.labelLarge,
 ) {
+    val interactions = remember { MutableInteractionSource() }
     AssistChip(
         onClick = onClick,
         label = {
@@ -195,13 +196,7 @@ private fun InsertChip(
         },
         leadingIcon =
             icon?.let {
-                {
-                    Icon(
-                        painterResource(it),
-                        contentDescription = null,
-                        modifier = Modifier.size(AssistChipDefaults.IconSize),
-                    )
-                }
+                { LivelyIcon(it, interactions, Modifier.size(AssistChipDefaults.IconSize)) }
             },
         shape = SelkieShapes.Pill,
         colors =
@@ -211,6 +206,7 @@ private fun InsertChip(
                 leadingIconContentColor = MaterialTheme.colorScheme.onSurfaceVariant,
             ),
         border = null,
+        interactionSource = interactions,
     )
 }
 
