@@ -347,6 +347,22 @@ class YtDlpArgumentsTest {
     }
 
     @Test
+    fun `subtitles stay as they are if something with them has failed`() {
+        val subtitles = SubtitlePreferences("en", embed = true, conversion = SubtitleConversion.Srt)
+        val video = DownloadPreferences(subtitles = subtitles)
+
+        val asTheyAre = download(video, without = setOf(OptionalStep.ConvertSubtitles))
+        val nextToIt = download(video, without = setOf(OptionalStep.EmbedSubtitles))
+
+        assertFalse("--convert-subs" in asTheyAre)
+        assertTrue("--embed-subs" in asTheyAre)
+        assertTrue("--convert-subs" in nextToIt)
+        assertFalse("--embed-subs" in nextToIt)
+        assertFalse("They have to stay", "no-keep-subs" in nextToIt)
+        assertTrue("--write-subs" in nextToIt)
+    }
+
+    @Test
     fun `sound that does not fit on an iPod goes into an ordinary MP4`() {
         val song = DownloadPreferences(type = MediaType.Audio)
         val asMp4 = "-f mp4"

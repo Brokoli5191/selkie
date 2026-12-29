@@ -57,14 +57,22 @@ class RealMediaRunnerTest {
     private fun url(name: String) = "http://127.0.0.1:${server.port}/$name"
 
     /** What an earlier lookup has found. */
-    private fun known(file: String, cover: String): File {
+    private fun known(
+        file: String,
+        cover: String = "cover.jpg",
+        subtitles: List<String> = emptyList(),
+    ): File {
         val video = if (file.endsWith(".mp4")) "avc1" else "none"
+        val texts = subtitles.joinToString {
+            val language = it.substringBefore('.')
+            """"$language":[{"ext":"${it.substringAfter('.')}","url":"${url(it)}"}]"""
+        }
         return temporary.newFile().apply {
             writeText(
                 """
                 {"id":"abc","title":"Clip","extractor":"odd","extractor_key":"Odd","duration":2,
                 "webpage_url":"${url("page")}","original_url":"${url("page")}",
-                "thumbnails":[{"id":"0","url":"${url(cover)}"}],
+                "thumbnails":[{"id":"0","url":"${url(cover)}"}],"subtitles":{$texts},
                 "chapters":[{"start_time":0,"end_time":1,"title":"One"},
                             {"start_time":1,"end_time":2,"title":"Two"}],
                 "formats":[{"format_id":"1","url":"${url(file)}","protocol":"http",
@@ -164,6 +172,67 @@ class RealMediaRunnerTest {
 
         assertEquals(listOf("mpeg4", "aac"), codecs(video.single()))
         assertEquals("It is there already", 1, requests.count { it == "video.mp4" })
+    }
+
+    private fun saveWith(subtitles: SubtitlePreferences, vararg files: String): List<String> {
+        requests.clear()
+        val known = known("video.mp4", subtitles = files.asList())
+        saved = save(known, DownloadPreferences(subtitles = subtitles))
+        return saved.map(File::getName).sorted().map { it.removePrefix("Clip [abc].") }
+    }
+
+    private var saved = emptyList<File>()
+
+    private fun languages() =
+        probe(
+            saved.single { it.name.endsWith(".mp4") },
+            "stream_tags=language",
+            "-select_streams",
+            "s",
+        )
+
+    @Test
+    fun `a video is saved although nobody can convert its subtitles`() {
+        val all = SubtitlePreferences(languages = "all", conversion = SubtitleConversion.Vtt)
+
+        assertEquals(listOf("en.vtt", "fr.srt", "mp4"), saveWith(all, "en.vtt", "fr.srt"))
+
+        assertEquals("It is there already", 1, requests.count { it == "video.mp4" })
+    }
+
+    @Test
+    fun `a video is saved next to subtitles that cannot be put into it`() {
+        val all = SubtitlePreferences(languages = "all", embed = true)
+
+        assertEquals(listOf("fr.srt", "mp4"), saveWith(all, "fr.srt"))
+
+        assertEquals("It is there already", 1, requests.count { it == "video.mp4" })
+    }
+
+    // BiliBili has what people write into a video in an XML file, and TV stations have TTML.
+    @Test
+    fun `subtitles that ffmpeg cannot read do not keep the others out of the video`() {
+        val all = SubtitlePreferences(languages = "all", embed = true)
+        val asSrt = SubtitlePreferences("all", conversion = SubtitleConversion.Srt)
+
+        assertEquals(
+            listOf("de.ttml", "mp4", "zh.xml"),
+            saveWith(all, "de.ttml", "en.vtt", "zh.xml"),
+        )
+        assertEquals(listOf("eng"), languages())
+        assertEquals(listOf("en.srt", "mp4", "zh.xml"), saveWith(asSrt, "en.vtt", "zh.xml"))
+    }
+
+    // yt-dlp forgets to move them out of the folder for unfinished files.
+    @Test
+    fun `the subtitles of a TV station can be converted`() {
+        for (conversion in listOf(SubtitleConversion.Srt, SubtitleConversion.Vtt)) {
+            val german = SubtitlePreferences("de", conversion = conversion)
+
+            assertEquals(listOf("de.${conversion.format}", "mp4"), saveWith(german, "de.ttml"))
+
+            assertTrue("Servus" in saved.single { !it.name.endsWith(".mp4") }.readText())
+        }
     }
 
     // For ffmpeg, an .m4a file is one for the iPod, and that has no place for this sound.
@@ -309,6 +378,15 @@ class SelkieShowIE(InfoExtractor):
             generate("cover.jpg", picture + listOf("-frames:v", "1"))
             File(files.root, "cover.jpg").copyTo(File(files.root, "jpeg.png"))
             File(files.root, "page.jpg").writeText("<html><body>Not found</body></html>")
+            File(files.root, "en.vtt").writeText("WEBVTT\n\n00:00.000 --> 00:01.000\nHello\n")
+            File(files.root, "fr.srt").writeText("<html><body>Not found</body></html>")
+            File(files.root, "zh.xml").writeText("""<i><d p="1,1,25,0">Hello</d></i>""")
+            File(files.root, "de.ttml")
+                .writeText(
+                    """<tt xmlns="http://www.w3.org/ns/ttml"><body><div>""" +
+                        """<p begin="00:00:00.000" end="00:00:01.000">Servus</p>""" +
+                        "</div></body></tt>",
+                )
             File(files.root, "news.html")
                 .writeText(
                     "<html><head><title>News</title></head><body>" +

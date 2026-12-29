@@ -422,6 +422,8 @@ Technology
 - A tap on "Retry" only counts for Python if the error was about Python, and it is forgotten as soon as Python has started. So nobody waits for an unpacking that nothing called for. If Selkie cannot unpack its files because the phone is full, the error is about the space. Any other reason counts as "does not start", because the file of the app may be damaged.
 - youtubedl-android unpacks only once in each process. To make it do so again, Selkie resets the private field in which it remembers that, because there is no other way. `PythonRuntimeTest` fails if a newer version no longer has it. Selkie also deletes what the library has noted about its folders. Otherwise a folder would stay half empty for good if Android ends the app while everything is unpacked again.
 - Some SD cards take no emojis in names, and then a download that was done failed while it was copied. No card says so beforehand, so Selkie tries it with an empty file that has a seal in its name. Only if the card refuses that, names lose their emojis there.
+- Subtitles that ffmpeg cannot read stay next to the video, such as the comments of BiliBili and the TTML of TV stations, and all others still get into it. yt-dlp would give up at the first of them. If something else goes wrong with subtitles, for example because a website has sent a page instead of them, the next attempt leaves out that step: a video is worth more than its subtitles in another format. A website that refuses them is still an error, as decided above.
+- yt-dlp makes SRT of TTML and then forgets the new file, so it never reached the folder. `start_yt_dlp.py` puts it on the list.
 
 ## Milestone 15: a search through the whole app
 

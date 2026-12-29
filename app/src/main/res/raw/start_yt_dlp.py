@@ -32,6 +32,11 @@ ffmpeg copies the length of a whole FLAC file into its parts. So this encodes th
 If a command wants the sound of a video that is saved already, yt-dlp takes it out of that file. Then
 it deletes the video, as if it had downloaded that only for the sound. So this keeps the video.
 
+ffmpeg gives up if it gets subtitles that only one website or a TV station understands, and then
+there is no video either. So those stay next to the video, and the others are put into it. If yt-dlp
+makes an SRT file of such subtitles, it forgets to move it out of the folder for unfinished files. So
+this reminds it.
+
 If a command names no files, yt-dlp does, and that can be too long for Android. So its names get the
 limits that Selkie's own have. With a name from Selkie, yt-dlp would ignore --id, for example.
 
@@ -91,6 +96,12 @@ WHOLE = '.selkie-whole'
 
 # What yt-dlp does with a finished file and with the times in the video.
 USE_TIMES = ('EmbedSubtitle', 'ModifyChapters', 'Metadata', 'SplitChapters', 'MoveFilesAfterDownload')
+
+# The subtitles that can be cut here, all that ffmpeg can read, and those that yt-dlp turns into SRT
+# by itself.
+SIMPLE = ('ass', 'lrc', 'srt', 'ssa', 'vtt')
+READABLE = (*SIMPLE, 'sami', 'scc', 'smi', 'stl', 'sub')
+FOR_TV = ('dfxp', 'tt', 'ttml')
 
 # For example 01:02:03.456, 1:02:03.45 or 02:03,456.
 TIME = r'(?:(\d+):)?(\d?\d):(\d\d)([.,])(\d\d\d?)'
@@ -359,10 +370,10 @@ def cut_subtitles(text, begin, end):
 
 def read_subtitles(file, ending):
     """Returns subtitles that can be cut and their ending, or nothing if nobody can cut them."""
-    if ending in ('ass', 'lrc', 'srt', 'ssa', 'vtt'):
+    if ending in SIMPLE:
         with open(file, encoding='utf-8', errors='surrogateescape') as source:
             return source.read(), ending
-    if ending in ('dfxp', 'tt', 'ttml'):
+    if ending in FOR_TV:
         with suppress(Exception), open(file, 'rb') as source:
             from yt_dlp.utils import dfxp2srt
 
@@ -422,6 +433,43 @@ def move_into_clips(ydl, ffmpeg):
 
     ydl._write_subtitles = _write_subtitles
     ydl.run_pp = run_pp
+
+
+def leave_out_unreadable(step, readable):
+    run = step.run
+
+    def run_with_readable(self, info):
+        every = info.get('requested_subtitles') or {}
+        some = {
+            language: subtitle for language, subtitle in every.items()
+            if subtitle['ext'] in readable}
+        if len(some) == len(every):
+            return run(self, info)
+        for language in every.keys() - some.keys():
+            ending = every[language]['ext']
+            self.to_screen(f'Leaving out {language}: ffmpeg cannot read {ending} files')
+        files, _ = run(self, {**info, 'requested_subtitles': some})
+        # What has been converted.
+        every.update(some)
+        return files, info
+
+    step.run = run_with_readable
+
+
+def move_converted(converter):
+    run = converter.run
+
+    def run_and_note(self, info):
+        subtitles, targets = info.get('requested_subtitles') or {}, info.get('__files_to_move') or {}
+        before = {language: subtitle.get('filepath') for language, subtitle in subtitles.items()}
+        result = run(self, info)
+        for language, subtitle in subtitles.items():
+            old, new = before[language], subtitle.get('filepath')
+            if new not in targets and targets.get(old):
+                targets[new] = f'{os.path.splitext(targets[old])[0]}.{subtitle["ext"]}'
+        return result
+
+    converter.run = run_and_note
 
 
 def options_of_part(whole, title, number, count):
@@ -840,6 +888,12 @@ if __name__ == '__main__':
         from yt_dlp.postprocessor.ffmpeg import FFmpegPostProcessor
 
         move_into_clips(yt_dlp.YoutubeDL, FFmpegPostProcessor)
+    with suppress(ImportError, AttributeError):
+        from yt_dlp.postprocessor.ffmpeg import FFmpegEmbedSubtitlePP, FFmpegSubtitlesConvertorPP
+
+        leave_out_unreadable(FFmpegEmbedSubtitlePP, READABLE)
+        leave_out_unreadable(FFmpegSubtitlesConvertorPP, READABLE + FOR_TV)
+        move_converted(FFmpegSubtitlesConvertorPP)
     with suppress(ImportError, AttributeError):
         from yt_dlp.postprocessor.ffmpeg import FFmpegSplitChaptersPP
 

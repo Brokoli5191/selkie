@@ -62,6 +62,10 @@ enum class OptionalStep(val failure: String, vararg val names: String) {
     ConvertCover("Converting the cover has failed", "ThumbnailsConvertor"),
     EmbedCover("Embedding the cover has failed", "EmbedThumbnail"),
 
+    /** Not everything that a website calls subtitles is something that ffmpeg can read. */
+    ConvertSubtitles("Converting the subtitles has failed", "SubtitlesConvertor"),
+    EmbedSubtitles("Embedding the subtitles has failed", "EmbedSubtitle"),
+
     /**
      * For ffmpeg, an .m4a file is one for the iPod, and that has no place for Dolby sound. Without
      * this, it becomes an ordinary MP4 file.
@@ -190,7 +194,7 @@ class YtDlpArguments(private val certificates: String, private val decodesAv1: (
         if (preferences.type == MediaType.Audio) addAudio(preferences, item, hasChapters, without)
         else addVideo(preferences, hasChapters, without)
         // yt-dlp begins with them, and the chat of a live stream does not end before the stream.
-        if (!isLive) addSubtitles(preferences)
+        if (!isLive) addSubtitles(preferences, without)
         if (preferences.saveThumbnail) {
             this += "--write-thumbnail"
             // The cover of a song is a JPEG already, and there is only one file for both.
@@ -361,14 +365,18 @@ class YtDlpArguments(private val certificates: String, private val decodesAv1: (
         }
     }
 
-    private fun MutableList<String>.addSubtitles(preferences: DownloadPreferences) {
+    private fun MutableList<String>.addSubtitles(
+        preferences: DownloadPreferences,
+        without: Set<OptionalStep>,
+    ) {
         val subtitles = preferences.subtitles ?: return
         // Without this, yt-dlp would embed the automatic ones only.
         this += "--write-subs"
         if (subtitles.automatic) this += "--write-auto-subs"
         // Too many requests in a row are refused, and there would be no video either.
         this += listOf("--sleep-subtitles", "1")
-        if (subtitles.embed && preferences.type != MediaType.Audio) {
+        val embeds = subtitles.embed && preferences.type != MediaType.Audio
+        if (embeds && OptionalStep.EmbedSubtitles !in without) {
             this += "--embed-subs"
             if (!subtitles.keepFiles) this += listOf("--compat-options", "no-keep-subs")
         }
@@ -378,7 +386,9 @@ class YtDlpArguments(private val certificates: String, private val decodesAv1: (
         if ("live_chat" !in subtitles.languages) {
             this += listOf("--compat-options", "no-live-chat")
         }
-        subtitles.conversion.format?.let { this += listOf("--convert-subs", it) }
+        if (OptionalStep.ConvertSubtitles !in without) {
+            subtitles.conversion.format?.let { this += listOf("--convert-subs", it) }
+        }
     }
 
     private fun MutableList<String>.skipTranslatedSubtitles() {
