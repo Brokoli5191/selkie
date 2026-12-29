@@ -14,23 +14,25 @@ All notable changes to Selkie are documented here. The format is based on
 - QuickJS, which yt-dlp needs for YouTube's JavaScript challenges, and yt-dlp 2026.12.12.
 - Errors in plain language, most of them with the one button that helps: sign in, update, choose
   another format or folder, make room. What yt-dlp has written stays behind "Details".
-- If a website has changed, Selkie updates yt-dlp by itself and tries the download once more.
+- If a website has changed or turns yt-dlp away because it is outdated, Selkie updates yt-dlp by itself
+  and tries the download once more.
 - Several links at once: paste or share any text, and Selkie finds the links in it.
 - Selkie says if you already have something, and opens it or downloads it again. In a playlist, one tap
   leaves out what you have.
 - A quick settings tile that downloads the link in the clipboard. Android 13 and later can add it
   from the settings.
-- Backups: settings, folders, commands, saved links, the history and logins in one file. Logins are
-  left out unless you choose them, and then the backup needs a password. A history that Seal has saved
-  to a file can be restored as well.
-- Home shows running, waiting, stopped and finished downloads in one list, with filters. "Resume all"
-  starts everything again that was canceled or interrupted.
+- Backups: settings, folders, commands, saved links, the list of downloads and logins in one file.
+  Logins are left out unless you choose them, and then the backup needs a password. A history that Seal
+  has saved to a file can be restored as well.
+- Home shows running, waiting, stopped and finished downloads in one list, and offers filters if there
+  are many of them. "Resume all" starts everything again that was canceled or interrupted.
 - A page for all downloads with search, filters and a selection, which can be shared, downloaded
   again or removed. Removed entries can be brought back.
 - Downloads wait when the connection is lost and go on by themselves when it is back. If they wait for
   Wi-Fi, one tap lets them use mobile data.
 - "Stop recording" saves what there is of a live stream. Until then, Selkie shows how long and how large
-  the recording is. If the connection breaks in between, the stream goes on in another file.
+  the recording is. If the connection breaks in between, the stream goes on in another file. Internet
+  radio can be recorded in the same way.
 - On Android 17, Selkie asks for access to your own network if a link or your proxy leads there.
 - Setting "Prefer original audio", on by default. Dubbed versions no longer win because of their
   codec or resolution.
@@ -71,12 +73,13 @@ All notable changes to Selkie are documented here. The format is based on
 - Videos and songs keep a picture when the website has deleted its own.
 - Videos, songs and posts appear in the download folders only when they are complete. Commands still
   write straight into their folder.
-- One download engine for everything, including custom commands. Canceling stops ffmpeg and aria2c
-  as well.
-- yt-dlp is only replaced while no download is using it, and a new version is checked before it is
-  used.
+- Your own commands wait and run in the same list as all other downloads. Canceling stops ffmpeg and
+  aria2c as well.
+- An update of yt-dlp waits until no download is using it, and the new version has to start before it
+  replaces the old one.
 - The updater looks at Selkie's own releases, picks the file for the device's processor and
   checks its SHA-256.
+- yt-dlp starts faster, so you see sooner what is behind a link.
 - Looking up a link waits 15 seconds for an answer. If the connection breaks, Selkie tries up to
   three more times.
 - Names of files are a little shorter, because yt-dlp adds something to them while it works.
@@ -93,11 +96,13 @@ All notable changes to Selkie are documented here. The format is based on
 - On some Samsung phones, apps stay blue although another color palette is chosen. Selkie has the right
   colors there.
 - "Best quality" takes the largest version of a video, even if a smaller one has the newer codec.
-- “Plays everywhere” no longer saves a video from YouTube in 360p only because the website has nothing
+- "Plays everywhere" no longer saves a video from YouTube in 360p only because the website has nothing
   larger in a single file.
 - Restarting the app no longer loses the errors of failed downloads.
 - Videos and clips are no longer cut off where the connection has broken.
 - Clips of videos on X and of songs on SoundCloud no longer fail.
+- In a part of a video, the subtitles fit what is said, and SponsorBlock only cuts out the advertisements
+  in that part. Until now, both went by the times of the whole video.
 - Failed downloads say whether looking up the link or downloading it went wrong. The two texts were
   swapped.
 - Playlists: the button in the sheet downloads the type that is selected, not the one that was
@@ -106,18 +111,15 @@ All notable changes to Selkie are documented here. The format is based on
 - Links without a space between them are recognized, and two links to the same video appear only
   once.
 - Turning the phone right after "Download" no longer opens the sheet again.
-- The list of tasks is no longer written again with every step of the progress.
 - Cookies that belong to a website inside of another one no longer replace its own.
 - Importing command templates adds them. The import compared the wrong list, so it never added
   anything. Shortcuts that are there already are not added twice.
 - Subtitles that are chosen for a single video are embedded and converted as the settings say.
 - A command that turns a saved video into something else, for example into sound, no longer deletes
   the video.
-- If a download does not get into the history, Selkie tries it once more. If that fails as well, the log
-  of the download says so.
+- If a finished download cannot be put into the list of all downloads, Selkie tries that once more. If
+  it fails again, the log of the download says so.
 - Selkie no longer leaves empty folders in "Download" when your files go somewhere else.
-- When YouTube refuses a video, hands out none of the formats or asks for a login because yt-dlp is
-  outdated, Selkie now updates it and tries again as well.
 - If a website or your router does not answer for a while, the download tries again by itself after 1, 5
   and 15 minutes before it counts as failed. "Try now" does it at once.
 - A long list of unfinished downloads no longer holds up the start of the app.
@@ -130,8 +132,8 @@ All notable changes to Selkie are documented here. The format is based on
 - Playlists and channels on YouTube no longer fail while "Appear as the built-in browser" is on.
 - Subtitles in several languages are loaded with a pause between them, so that websites refuse them
   less often.
-- A song or video is saved without its cover if something is wrong with the picture. Until now it was
-  downloaded and then lost.
+- A song, a video or the recording of a live stream is saved without its cover if something is wrong
+  with the picture. Until now it was downloaded and then lost.
 - Dolby sound (E-AC-3), FLAC and Opus in `.m4a` files no longer fail while their tags are written.
 - A format that you have picked is also found if the website has given it another ID until the
   download starts. A sound always comes in the language that you have picked: YouTube numbers its
@@ -139,18 +141,13 @@ All notable changes to Selkie are documented here. The format is based on
 - If a website has a video in several parts that cannot be joined, each part is saved as a file. Until
   now nothing was saved, and neither was the sound of such a video if it has a cover. A part that is
   picked by itself has its own name, not the one of the whole video.
-- Internet radio and other streams that no website calls live can be stopped and saved as well. If the
-  connection breaks, the recording goes on in another file and no longer begins anew in the same one.
-- With aria2c turned on, a live stream no longer begins anew in the same file if the connection breaks.
-- Live streams that are downloaded at once, without a look at the link, can always be played. With
-  some websites, nothing was left of them.
-- The recording of a live stream is saved even if something goes wrong after it, for example with the
-  cover. Until now, only the last seconds that the website still had were saved.
-- Links with characters such as “汉” or “ä” in them no longer fail on BiliBili and other websites.
+- If the connection breaks, internet radio no longer begins anew in the same file, and neither does a
+  live stream with aria2c turned on. Until now, everything before that was lost.
+- Links with characters such as "汉" or "ä" in them no longer fail on BiliBili and other websites.
 - Links to a mix from the YouTube app open the mix. Until now, yt-dlp could not find it.
 - A link to a channel on YouTube shows its videos, live streams and Shorts, and no longer only the
   names of these three lists.
-- “Start right away” no longer downloads every video on a page that yt-dlp does not know, for
+- "Start right away" no longer downloads every video on a page that yt-dlp does not know, for
   example on a news page. You choose from them first.
 - Logins also work on phones that keep the cookies of their browser in another place, for example some
   of Huawei.
