@@ -14,6 +14,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
+import androidx.compose.ui.test.assertIsNotDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.hasScrollToNodeAction
 import androidx.compose.ui.test.hasSetTextAction
@@ -24,6 +25,7 @@ import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performScrollToIndex
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTextReplacement
@@ -333,6 +335,24 @@ class SheetTest {
         compose.onNodeWithContentDescription("More options").assertIsEnabled().press()
         compose.waitForIdle()
         compose.onNodeWithText("Save for later").assertIsEnabled()
+    }
+
+    @Test
+    @Config(qualifiers = "w360dp-h400dp")
+    fun `whoever turns the phone stays at the same place`() {
+        show(SheetState(Step.Options, listOf(link)))
+        val top = compose.onNodeWithText("example.com/1")
+        compose.onNodeWithContentDescription("More options").press()
+        compose.waitForIdle()
+        compose.onNodeWithText("Save for later").assertIsDisplayed()
+        top.assertIsNotDisplayed()
+        top.performScrollTo()
+
+        restoration.emulateSavedInstanceStateRestore()
+        compose.waitForIdle()
+
+        compose.onNodeWithText("Save for later").assertExists()
+        top.assertIsDisplayed()
     }
 
     @Test

@@ -10,11 +10,11 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
@@ -53,9 +53,11 @@ import app.brokoli5191.selkie.ui.component.isLow
 import app.brokoli5191.selkie.ui.component.unfold
 import app.brokoli5191.selkie.ui.details.ErrorNotice
 import app.brokoli5191.selkie.ui.details.icon
+import app.brokoli5191.selkie.ui.format.length
 import app.brokoli5191.selkie.ui.text.addImagesText
 import app.brokoli5191.selkie.ui.text.audioFormatText
 import app.brokoli5191.selkie.ui.text.videoFormatText
+import app.brokoli5191.selkie.ui.theme.curves
 import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.withTimeoutOrNull
 
@@ -80,10 +82,12 @@ internal fun OptionsStep(
     isSettingUp: Boolean = false,
 ) {
     var showsMore by rememberSaveable { mutableStateOf(false) }
+    // It is not saved, because whoever turns the phone wants to stay where they are.
+    var follows by remember { mutableStateOf(false) }
     val scroll = rememberScrollState()
-    LaunchedEffect(showsMore) {
+    LaunchedEffect(follows) {
         // The rows unfold at the end, so follow them until they are all there.
-        if (showsMore) {
+        if (follows) {
             withTimeoutOrNull(1.seconds) {
                 snapshotFlow { scroll.maxValue }.collect { scroll.scrollTo(it) }
             }
@@ -103,7 +107,10 @@ internal fun OptionsStep(
                 failure = failure,
                 hasTemplate = templates.isNotEmpty(),
                 showsMore = showsMore,
-                onShowMore = { showsMore = it },
+                onShowMore = {
+                    showsMore = it
+                    follows = it
+                },
                 actions = actions,
             )
         },
@@ -111,7 +118,7 @@ internal fun OptionsStep(
         scroll = scroll,
         notices = { StartNotice(isStorageClosed, obstacle, actions) },
     ) {
-        val motion = MaterialTheme.motionScheme
+        val motion = curves
         val height = heightMotion<IntSize>()
         AnimatedContent(
             targetState = state,
@@ -238,9 +245,11 @@ private fun RowGroupScope.moreRows(state: SheetState, settings: Settings, action
     val isCommand = state.kind == DownloadKind.Command
     if (!isCommand && state.links.size == 1 && state.answer !is Answer.Playlist) {
         row(key = "format") {
+            val canBeCut = ((state.answer as? Answer.Media)?.info?.length ?: 0) > 1
             ActionRow(
                 title = stringResource(R.string.choose_format),
                 onClick = actions::showFormats,
+                text = if (canBeCut) stringResource(R.string.choose_format_or_part) else null,
                 icon = R.drawable.ic_tune,
             )
         }

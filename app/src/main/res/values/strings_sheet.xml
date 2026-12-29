@@ -28,6 +28,7 @@
     <string name="choose_from_playlist">Choose from the playlist</string>
     <string name="more_options">More options</string>
     <string name="choose_format">Pick the format by hand</string>
+    <string name="choose_format_or_part">Or download only a part</string>
     <string name="save_link">Save for later</string>
     <string name="link_saved">Saved for later</string>
     <string name="download_started">Download started</string>

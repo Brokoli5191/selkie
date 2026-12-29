@@ -62,13 +62,17 @@ import app.brokoli5191.selkie.ui.component.MainSplitButton
 import app.brokoli5191.selkie.ui.component.MediaPreview
 import app.brokoli5191.selkie.ui.component.RowGroup
 import app.brokoli5191.selkie.ui.component.goToEnd
+import app.brokoli5191.selkie.ui.component.hiddenEnds
 import app.brokoli5191.selkie.ui.component.inCornerOf
 import app.brokoli5191.selkie.ui.component.isLow
+import app.brokoli5191.selkie.ui.component.roundEnds
 import app.brokoli5191.selkie.ui.component.springy
 import app.brokoli5191.selkie.ui.icon.LivelyIcon
 import app.brokoli5191.selkie.ui.text.lengthText
 import app.brokoli5191.selkie.ui.theme.LocalMotion
 import app.brokoli5191.selkie.ui.theme.SelkieShapes
+import app.brokoli5191.selkie.ui.theme.curves
+import app.brokoli5191.selkie.ui.theme.sheet
 import coil3.network.NetworkHeaders
 import coil3.network.httpHeaders
 import coil3.request.ImageRequest
@@ -89,9 +93,11 @@ internal fun ImagesStep(
     obstacle: TaskState.Reason? = null,
 ) {
     var showsMore by rememberSaveable { mutableStateOf(false) }
+    // It is not saved, because whoever turns the phone wants to stay where they are.
+    var follows by remember { mutableStateOf(false) }
     val grid = rememberLazyGridState()
     val motion = LocalMotion.current
-    LaunchedEffect(showsMore) { if (showsMore) grid.goToEnd(motion) }
+    LaunchedEffect(follows) { if (follows) grid.goToEnd(motion) }
     // Above the images the notices could move them away from the finger that chooses them. But
     // beside them there is no place for anything where there is little height.
     val areNoticesAbove = isLow
@@ -112,7 +118,10 @@ internal fun ImagesStep(
                     answer = answer,
                     isSaved = savedFile != null,
                     showsMore = showsMore,
-                    onShowMore = { showsMore = it },
+                    onShowMore = {
+                        showsMore = it
+                        follows = it
+                    },
                     actions = actions,
                 )
             }
@@ -122,7 +131,7 @@ internal fun ImagesStep(
     ) { place ->
         LazyVerticalGrid(
             columns = GridCells.Adaptive(minSize = 100.dp),
-            modifier = place,
+            modifier = place.roundEnds(grid.hiddenEnds, MaterialTheme.colorScheme.sheet),
             state = grid,
             horizontalArrangement = Arrangement.spacedBy(TileGap),
             verticalArrangement = Arrangement.spacedBy(TileGap),
@@ -228,7 +237,7 @@ private fun PartTile(part: PostPart, isChosen: Boolean, onToggle: () -> Unit) {
     val strength by
         animateFloatAsState(
             targetValue = if (isChosen) 1f else 0.35f,
-            animationSpec = MaterialTheme.motionScheme.defaultEffectsSpec(),
+            animationSpec = curves.defaultEffectsSpec(),
         )
     val interactions = remember { MutableInteractionSource() }
     Box(
@@ -256,7 +265,7 @@ private fun PartTile(part: PostPart, isChosen: Boolean, onToggle: () -> Unit) {
                 LengthLabel(part.duration)
             }
         }
-        val motion = MaterialTheme.motionScheme
+        val motion = curves
         AnimatedVisibility(
             visible = isChosen,
             modifier = Modifier.align(Alignment.TopEnd).inCornerOf(SelkieShapes.Media),

@@ -28,6 +28,7 @@
     <string name="choose_from_playlist">Aus der Playlist auswählen</string>
     <string name="more_options">Mehr Optionen</string>
     <string name="choose_format">Format selbst aussuchen</string>
+    <string name="choose_format_or_part">Oder nur einen Ausschnitt herunterladen</string>
     <string name="save_link">Für später merken</string>
     <string name="link_saved">Für später gemerkt</string>
     <string name="download_started">Download gestartet</string>
