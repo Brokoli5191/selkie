@@ -105,22 +105,24 @@ class BackupsTest : BackupTest() {
 
     // A backup without a password has the links without their logins.
     @Test
-    fun `what is here with a login is not added again without it`() = runTest {
+    fun `what is here is not added again, no matter which of both has a login`() = runTest {
         val link = "https://name:password@example.com/video"
         val plain = "https://example.com/video"
-        val entry = HistoryEntry(title = "Kestrel", url = link)
-        settings[Memory.SavedLinks] = listOf(link)
-        history.addAll(listOf(entry))
-        val backup =
-            Backup(
-                links = listOf(plain),
-                history = SavedHistory(listOf(entry.copy(url = plain))),
-            )
+        for ((here, saved) in listOf(link to plain, plain to link)) {
+            val entry = HistoryEntry(title = "Kestrel", url = here)
+            settings[Memory.SavedLinks] = listOf(here)
+            history.replaceWith(listOf(entry))
+            val backup =
+                Backup(
+                    links = listOf(saved),
+                    history = SavedHistory(listOf(entry.copy(url = saved))),
+                )
 
-        backups.restore(backup, RestoreMode.Add)
+            backups.restore(backup, RestoreMode.Add)
 
-        assertEquals(listOf(link), settings[Memory.SavedLinks])
-        assertEquals(listOf(link), history.entries.first().map { it.url })
+            assertEquals(listOf(here), settings[Memory.SavedLinks])
+            assertEquals(listOf(here), history.entries.first().map { it.url })
+        }
     }
 
     @Test

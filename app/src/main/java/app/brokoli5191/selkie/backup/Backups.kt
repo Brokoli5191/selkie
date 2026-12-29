@@ -138,7 +138,8 @@ class Backups(
             val own = settings[Memory.SavedLinks]
             // A backup without a password has them without their logins.
             val known = own.mapTo(hashSetOf(), String::withoutLogin)
-            settings[Memory.SavedLinks] = (own + links.filterNot(known::contains)).distinct()
+            val new = links.filterNot { it.withoutLogin() in known }
+            settings[Memory.SavedLinks] = (own + new).distinct()
         }
         backup.history?.let {
             history.addAll(it.entries.newTo(before.history?.entries.orEmpty()))
