@@ -64,7 +64,8 @@ class HomeScreenshots(look: Look) : ScreenshotTest(look) {
                 Samples.task(it, "Coast and Tide", TaskState.Downloading)
             }
         val waiting = (1..7).map { Samples.task("Lesson $it of twelve", "Dutch for sailors") }
-        home("busy", tasks = running + waiting)
+        // The longer the time is, the less space there is for it beside the number.
+        home("busy", running + waiting, progress = progress.copy(secondsLeft = 4_800))
     }
 
     @Test fun `there is a new version`() = home("update", history = Samples.done, app = outdated())

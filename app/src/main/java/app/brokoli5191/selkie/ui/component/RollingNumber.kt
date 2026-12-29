@@ -3,6 +3,7 @@ package app.brokoli5191.selkie.ui.component
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.MutableTransitionState
 import androidx.compose.animation.core.rememberTransition
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.material3.Text
@@ -18,6 +19,7 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.text
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.LayoutDirection
 import app.brokoli5191.selkie.ui.theme.LocalMotion
 import app.brokoli5191.selkie.ui.theme.Motion
@@ -30,6 +32,7 @@ import java.text.BreakIterator
  * becomes less.
  *
  * @param text the number as it is written, with everything that belongs to it, for example "42 %"
+ * @param style says as well at which side the lines end if there are several of them
  * @param wraps whether it is a sentence that may go on in the next line, between two of its words
  */
 @Composable
@@ -53,7 +56,11 @@ internal fun RollingNumber(
     val asOneText = modifier.clearAndSetSemantics { this.text = AnnotatedString(text) }
     if (wraps) {
         // A row would leave out the signs that it has no space for.
-        FlowRow(asOneText) {
+        FlowRow(
+            modifier = asOneText,
+            horizontalArrangement =
+                if (style.textAlign == TextAlign.End) Arrangement.End else Arrangement.Start,
+        ) {
             val words = text.words()
             words.forEachIndexed { index, word ->
                 // Counted from the end like the signs, so that each of them stays where it is.
