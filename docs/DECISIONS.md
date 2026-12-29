@@ -409,3 +409,4 @@ Technology
 - Home shows the latest 40 downloads, also if more were finished since the start of the app. The rest is on the page for all of them.
 - Whether there is a new version of Selkie is also asked over mobile data, because the answer is small. The download of it is up to the one who taps on it.
 - The vivid style of the color library counted the hue of the seed twice for its second and third color. `:color` differs from the original there.
+- Whatever somebody touches lights up, and Material cuts that light to a rectangle if nobody gives it a shape. No picture shows it, so the picture tests also move a mouse over everything that can be tapped and compare the corners.

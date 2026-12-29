@@ -104,6 +104,8 @@ program gets a second try, once until the app is closed.
 - What fills a card lies `CardGap` from its edges and has `SelkieShapes.InCard`. For any other distance:
   inner radius = outer radius - space between the two (`SelkieShape.within`). Pictures outside of cards
   are the rounder the larger they are (`SelkieShapes.Media`).
+- What can be tapped is cut to its shape before it gets `clickable`. Otherwise the light under a finger has
+  sharp corners, and the picture tests fail.
 - Windows come from `setSelkieContent`, `Sheet` and `CardDialog`, where a double tap counts once.
 - At most one main action in view: a `MainButton`, a `MainSplitButton`, or a `ButtonPair` with `isMain` in the
   dock of a `Screen`.

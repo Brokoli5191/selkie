@@ -27,10 +27,13 @@ abstract class ScreenshotTest(protected val look: Look) : PictureTest() {
     }
 
     /** Takes a picture of what is in view now, with everything that lies on top of it. */
-    protected fun photograph(name: String) =
+    protected fun photograph(name: String) {
         takePicture(
             "src/test/screenshots/$name.${look.name.replaceFirstChar(Char::lowercase)}.png",
         )
+        // The shapes are the same in every look.
+        if (look == Look.Light) compose.assertLightHasNoCorners()
+    }
 
     companion object {
         @JvmStatic
