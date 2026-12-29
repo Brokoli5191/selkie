@@ -3,6 +3,7 @@ package app.brokoli5191.selkie.ui.component
 import androidx.annotation.DrawableRes
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.EaseOut
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -34,6 +35,7 @@ import app.brokoli5191.selkie.R
 import app.brokoli5191.selkie.media.MediaType
 import app.brokoli5191.selkie.ui.icon.LivelyIcon
 import app.brokoli5191.selkie.ui.text.lengthText
+import app.brokoli5191.selkie.ui.theme.LocalMotion
 import app.brokoli5191.selkie.ui.theme.SelkieShapes
 import app.brokoli5191.selkie.ui.theme.counting
 import app.brokoli5191.selkie.ui.theme.inset
@@ -109,12 +111,12 @@ fun PictureScope.DoneMark(isHere: Boolean) {
     AnimatedVisibility(
         visible = isHere,
         modifier = Modifier.align(Alignment.Center),
-        enter = scaleIn(motion.defaultSpatialSpec()) + fadeIn(motion.fastEffectsSpec()),
+        enter = scaleIn(LocalMotion.current.jumping()) + fadeIn(motion.fastEffectsSpec()),
         exit = scaleOut(motion.fastSpatialSpec()) + fadeOut(motion.fastEffectsSpec()),
     ) {
         val colors = MaterialTheme.colorScheme
         val wave = remember { Animatable(0f) }
-        LaunchedEffect(wave) { wave.animateTo(1f, tween(durationMillis = 700)) }
+        LaunchedEffect(wave) { wave.animateTo(1f, tween(durationMillis = 700, easing = EaseOut)) }
         Box(
             modifier =
                 Modifier.size(36.dp)

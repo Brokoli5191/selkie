@@ -175,7 +175,8 @@ private fun titleFling(way: TitleWay): FlingBehavior {
     val motion = MaterialTheme.motionScheme
     val limit = with(LocalDensity.current) { 240.dp.toPx() }
     if (!way.isInBar) {
-        LaunchedEffect(way, motion) { way.swingOnArrival(motion.fastSpatialSpec(), limit) }
+        val jump = LocalMotion.current.jumping<Float>()
+        LaunchedEffect(way, jump) { way.swingOnArrival(jump, limit) }
     }
     LaunchedEffect(way, motion) { way.settleAfterTouch(motion.defaultSpatialSpec()) }
     val decay = rememberSplineBasedDecay<Float>()

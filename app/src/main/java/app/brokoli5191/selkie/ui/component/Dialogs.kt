@@ -275,13 +275,13 @@ private fun DialogButtons(leave: PairedAction, confirm: PairedAction?) {
     else ButtonPair(leave, confirm, modifier, isMain = true, quietColor = color)
 }
 
-/** Comes a little closer when it opens, and swings into its place. */
+/** Comes a little closer when it opens, and settles gently. */
 @Composable
 private fun Modifier.landing(): Modifier {
     if (LocalMotion.current != Motion.Full) return this
     val size = remember { Animatable(0.88f) }
-    val spring = MaterialTheme.motionScheme.fastSpatialSpec<Float>()
-    LaunchedEffect(size) { size.animateTo(1f, spring) }
+    val motion = MaterialTheme.motionScheme
+    LaunchedEffect(size) { size.animateTo(1f, motion.defaultSpatialSpec()) }
     return graphicsLayer {
         scaleX = size.value
         scaleY = size.value

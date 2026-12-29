@@ -100,7 +100,7 @@ private fun <T : Any> Sliding(
     Box(
         Modifier.fillMaxSize()
             .graphicsLayer {
-                val way = item.way.value.coerceAtLeast(0f)
+                val way = item.way
                 if (travels) {
                     translationX = ahead * size.width * (way - state.coverOf(item) * SHIFT)
                     if (way > 0f) {
@@ -114,20 +114,11 @@ private fun <T : Any> Sliding(
             .then(if (item.isLeaving) Modifier.outOfReach() else Modifier)
             .fill(colors.screen, ahead),
     ) {
-        Box(
-            Modifier.fillMaxSize().graphicsLayer {
-                // The page stops at the edge of the window, and only what is on it swings further.
-                if (travels) {
-                    translationX = ahead * size.width * item.way.value.coerceAtMost(0f)
-                }
-            },
-        ) {
-            // Only the page at the top hears that somebody wants to go back.
-            val back = rememberNavigationEventDispatcherOwner(enabled = state.top === item)
-            val window = LocalHostDefaultProvider.current
-            val page = remember(window, back) { PageInWindow(window, back) }
-            CompositionLocalProvider(LocalHostDefaultProvider provides page, content = content)
-        }
+        // Only the page at the top hears that somebody wants to go back.
+        val back = rememberNavigationEventDispatcherOwner(enabled = state.top === item)
+        val window = LocalHostDefaultProvider.current
+        val page = remember(window, back) { PageInWindow(window, back) }
+        CompositionLocalProvider(LocalHostDefaultProvider provides page, content = content)
         if (travels) {
             val shade = if (colors.isDark) 0.5f else 0.2f
             Box(

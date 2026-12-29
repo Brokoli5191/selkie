@@ -148,7 +148,7 @@ class PagePileTest {
     }
 
     @Test
-    fun `a new page comes in from the side`() {
+    fun `a new page comes in from the side and stops at its place`() {
         show()
 
         compose.runOnUiThread { controller.navigate(Route.Network) }
@@ -157,9 +157,11 @@ class PagePileTest {
         assertEquals(1f, way.first(), 0f)
         val arrival = way.indexOfFirst { it <= 0f }
         assertTrue("$way", arrival in 12..24)
-        assertGoesOut(way.take(arrival).reversed())
-        // It swings a little, but not so far that anybody sees a gap.
-        assertTrue("${way.min()}", way.min() in -0.03f..-0.005f)
+        // It never goes too far and has to come back.
+        assertEquals("$way", 0f, way.min(), 0f)
+        assertGoesOut(way.reversed())
+        // Quick at first, gentle at the end.
+        assertTrue("$way", way[arrival / 2] < 0.4f)
         assertOnly("Network")
     }
 

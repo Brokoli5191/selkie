@@ -228,7 +228,7 @@ private fun PartTile(part: PostPart, isChosen: Boolean, onToggle: () -> Unit) {
     val strength by
         animateFloatAsState(
             targetValue = if (isChosen) 1f else 0.35f,
-            animationSpec = MaterialTheme.motionScheme.fastEffectsSpec(),
+            animationSpec = MaterialTheme.motionScheme.defaultEffectsSpec(),
         )
     val interactions = remember { MutableInteractionSource() }
     Box(
@@ -260,7 +260,7 @@ private fun PartTile(part: PostPart, isChosen: Boolean, onToggle: () -> Unit) {
         AnimatedVisibility(
             visible = isChosen,
             modifier = Modifier.align(Alignment.TopEnd).inCornerOf(SelkieShapes.Media),
-            enter = scaleIn(motion.fastSpatialSpec()) + fadeIn(motion.fastEffectsSpec()),
+            enter = scaleIn(LocalMotion.current.jumping()) + fadeIn(motion.fastEffectsSpec()),
             exit = scaleOut(motion.fastSpatialSpec()) + fadeOut(motion.fastEffectsSpec()),
         ) {
             // Not while somebody only scrolls through a post in which everything is chosen.

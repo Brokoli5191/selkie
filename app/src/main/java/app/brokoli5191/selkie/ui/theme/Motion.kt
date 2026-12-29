@@ -2,8 +2,11 @@ package app.brokoli5191.selkie.ui.theme
 
 import android.content.Context
 import android.provider.Settings.Global
+import androidx.compose.animation.core.EaseInOut
 import androidx.compose.animation.core.FiniteAnimationSpec
 import androidx.compose.animation.core.snap
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
 import androidx.compose.material3.MotionScheme
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.MotionDurationScale
@@ -11,13 +14,28 @@ import app.brokoli5191.selkie.settings.AnimationLevel
 import app.brokoli5191.selkie.settings.Appearance
 import app.brokoli5191.selkie.settings.Settings
 
-/** How much may move. */
+/**
+ * How much may move. The [scheme] has a curve for everything that comes, goes, unfolds or fades.
+ * Two kinds of movements are different from that and have one of their own here.
+ */
 enum class Motion(internal val scheme: MotionScheme) {
-    /** Springs, also those that swing a little. */
-    Full(MotionScheme.expressive()),
+    Full(Curves),
     /** Nothing travels or grows. Things fade in and out. */
     Reduced(FadeOnly),
-    None(FadeOnly),
+    None(FadeOnly);
+
+    /** For what stays in view and moves aside or gets another size. It also begins gently. */
+    fun <T> rearranging(): FiniteAnimationSpec<T> =
+        if (this == Full) tween(durationMillis = 280, easing = EaseInOut) else snap()
+
+    /**
+     * For what jumps up and swings a little, for example a check mark. Whoever only wants to get
+     * somewhere does not do that.
+     *
+     * @param stiffness less of it for something large, which is slower
+     */
+    fun <T> jumping(stiffness: Float = 800f): FiniteAnimationSpec<T> =
+        if (this == Full) spring(dampingRatio = 0.6f, stiffness) else snap()
 }
 
 /** For the few places where a component needs another form without motion. */

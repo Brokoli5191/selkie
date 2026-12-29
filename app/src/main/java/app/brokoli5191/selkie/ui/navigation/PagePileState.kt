@@ -96,9 +96,7 @@ internal class PagePileState<T : Any>(private val key: (T) -> Any) {
         val place = pages.indexOf(item)
         // One that has just left is still drawn once more.
         if (place < 0) return 0f
-        return (place + 1..pages.lastIndex)
-            .maxOfOrNull { 1f - pages[it].way.value }
-            ?.coerceIn(0f, 1f) ?: 0f
+        return (place + 1..pages.lastIndex).maxOfOrNull { 1f - pages[it].way } ?: 0f
     }
 
     /**
@@ -125,7 +123,7 @@ internal class PagePileState<T : Any>(private val key: (T) -> Any) {
                     changes++
                     onPull()
                 }
-                page.way.snapTo(it.progress)
+                page.follow(it.progress)
                 finger.moveTo(it.progress)
             }
             if (page?.isHeld == true) page.speed = finger.current()
@@ -143,8 +141,11 @@ internal class PagePileState<T : Any>(private val key: (T) -> Any) {
 internal class PileItem<T>(content: T, val key: Any, way: Float) {
     var content by mutableStateOf(content)
 
-    /** 0 at its place and 1 beside the window. A spring also swings a little below 0. */
-    val way = Animatable(way, visibilityThreshold = 0.0005f).apply { updateBounds(upperBound = 1f) }
+    private val animation = Animatable(way, visibilityThreshold = 0.0005f)
+
+    /** 0 at its place and 1 beside the window. */
+    val way: Float
+        get() = animation.value.coerceIn(0f, 1f)
 
     /** How many windows it moves in a second. */
     var speed = 0f
@@ -164,6 +165,9 @@ internal class PileItem<T>(content: T, val key: Any, way: Float) {
 
     /** Whether it is on the screen, also if only its edge can be seen. */
     var isShown = false
+
+    /** @param way where the finger is that holds it */
+    suspend fun follow(way: Float) = animation.snapTo(way)
 
     fun hold() {
         isHeld = true
@@ -192,7 +196,9 @@ internal class PileItem<T>(content: T, val key: Any, way: Float) {
     /** Goes to its place or out of the window, unless a finger holds it. */
     suspend fun move(spec: FiniteAnimationSpec<Float>) {
         if (isAtRest || isHeld && !isLeaving) return
-        way.animateTo(if (isLeaving) 1f else 0f, spec, initialVelocity = speed) { speed = velocity }
+        animation.animateTo(if (isLeaving) 1f else 0f, spec, initialVelocity = speed) {
+            speed = velocity
+        }
         speed = 0f
         isAtRest = !isLeaving
     }

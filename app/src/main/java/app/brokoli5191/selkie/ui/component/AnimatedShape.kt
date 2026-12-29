@@ -16,12 +16,14 @@ import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.LayoutDirection
 import app.brokoli5191.selkie.ui.theme.SelkieShape
 
-/** A shape that turns into [target] with the springs of the theme whenever that is another one. */
+/** A shape that turns into [target] whenever that is another one. */
 @Composable
 fun animatedShape(target: SelkieShape): Shape {
     val shape = remember { ShapeInMotion(target) }
-    val spring = MaterialTheme.motionScheme.fastSpatialSpec<Float>()
-    LaunchedEffect(shape, target) { shape.turnInto(target) { it.animateTo(1f, spring) } }
+    val motion = MaterialTheme.motionScheme
+    LaunchedEffect(shape, target) {
+        shape.turnInto(target) { it.animateTo(1f, motion.fastSpatialSpec()) }
+    }
     return shape
 }
 

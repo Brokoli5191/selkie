@@ -2,7 +2,7 @@ package app.brokoli5191.selkie.ui.component
 
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.AnimationVector1D
-import androidx.compose.animation.core.EaseOutBack
+import androidx.compose.animation.core.EaseOut
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.tween
 import androidx.compose.runtime.Composable
@@ -41,7 +41,7 @@ internal class Entrance(private val millis: Animatable<Float, AnimationVector1D>
 internal fun Modifier.entering(entrance: Entrance, place: Int): Modifier = graphicsLayer {
     val share = entrance.shareOf(place)
     alpha = (share * 2).coerceAtMost(1f)
-    translationY = (1f - EaseOutBack.transform(share)) * 48.dp.toPx()
+    translationY = (1f - EaseOut.transform(share)) * 48.dp.toPx()
 }
 
 @Composable

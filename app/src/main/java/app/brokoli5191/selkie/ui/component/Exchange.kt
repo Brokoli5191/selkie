@@ -16,6 +16,7 @@ import androidx.compose.material3.MotionScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import app.brokoli5191.selkie.ui.theme.LocalMotion
 
 /**
  * One small thing takes the place of another one: the old one shrinks, and the new one jumps in.
@@ -27,12 +28,12 @@ internal fun <T> Exchange(
     content: @Composable (T) -> Unit,
 ) {
     val motion = MaterialTheme.motionScheme
+    val jump = LocalMotion.current.jumping<Float>()
     AnimatedContent(
         targetState = shown,
         modifier = modifier,
         transitionSpec = {
-            (scaleIn(motion.fastSpatialSpec(), initialScale = 0.4f) +
-                    fadeIn(motion.fastEffectsSpec()))
+            (scaleIn(jump, initialScale = 0.4f) + fadeIn(motion.fastEffectsSpec()))
                 .togetherWith(
                     scaleOut(motion.fastSpatialSpec(), targetScale = 0.4f) +
                         fadeOut(motion.fastEffectsSpec()),
@@ -57,5 +58,5 @@ internal fun AnimatedContentTransitionScope<*>.rolls(
             slideOutVertically(motion.fastSpatialSpec()) { -it * direction } +
                 fadeOut(motion.fastEffectsSpec()),
         )
-        .using(SizeTransform(clip = false))
+        .using(SizeTransform(clip = false) { _, _ -> motion.fastSpatialSpec() })
 }

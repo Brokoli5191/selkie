@@ -84,7 +84,7 @@ fun Sheet(
     val closed by rememberUpdatedState(onClosed)
     val sheet = remember(state, scope) { SheetScope(state, scope) { closed() } }
     val motion = MaterialTheme.motionScheme
-    val sheetMotion = if (LocalMotion.current == Motion.Full) motion else LeavesAtOnce(motion)
+    val sheetMotion = SheetMotion(motion, canSlide = LocalMotion.current == Motion.Full)
     MaterialTheme(motionScheme = sheetMotion) {
         CompositionLocalProvider(LocalIndication provides RoundTouch) {
             ModalBottomSheet(
@@ -107,9 +107,14 @@ fun Sheet(
 private val RoundTouch = ripple(bounded = false, radius = 24.dp)
 
 /**
- * Material lets a sheet slide out with the spring that is meant for fading. That one stays when
- * somebody wants fewer animations, and the sheet would still slide.
+ * A sheet has a longer way to go than most things. Material lets it leave with what is meant for
+ * fading, which is still there when somebody wants fewer animations, and then the sheet would slide
+ * nevertheless.
  */
-private data class LeavesAtOnce(private val scheme: MotionScheme) : MotionScheme by scheme {
-    override fun <T> fastEffectsSpec(): FiniteAnimationSpec<T> = snap()
+private data class SheetMotion(private val scheme: MotionScheme, private val canSlide: Boolean) :
+    MotionScheme by scheme {
+    override fun <T> defaultSpatialSpec(): FiniteAnimationSpec<T> = scheme.slowSpatialSpec()
+
+    override fun <T> fastEffectsSpec(): FiniteAnimationSpec<T> =
+        if (canSlide) scheme.defaultSpatialSpec() else snap()
 }

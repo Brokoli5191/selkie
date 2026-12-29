@@ -14,6 +14,7 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.state.ToggleableState
 import androidx.compose.ui.unit.dp
+import app.brokoli5191.selkie.ui.theme.LocalMotion
 import app.brokoli5191.selkie.ui.theme.card
 
 /**
@@ -30,12 +31,12 @@ fun CheckCircle(state: ToggleableState, modifier: Modifier = Modifier, enabled: 
     val colors = MaterialTheme.colorScheme
     val motion = MaterialTheme.motionScheme
     val isEmpty = state == ToggleableState.Off
-    val filled by animateFloatAsState(if (isEmpty) 0f else 1f, motion.fastSpatialSpec())
+    val filled by animateFloatAsState(if (isEmpty) 0f else 1f, LocalMotion.current.jumping())
     val written by animateFloatAsState(if (isEmpty) 0f else 1f, motion.slowSpatialSpec())
     val flat by
         animateFloatAsState(
             targetValue = if (state == ToggleableState.Indeterminate) 1f else 0f,
-            animationSpec = motion.defaultSpatialSpec(),
+            animationSpec = LocalMotion.current.rearranging(),
         )
     val pale = colors.onSurface.copy(alpha = 0.38f)
     val ring = if (enabled) colors.onSurfaceVariant else pale

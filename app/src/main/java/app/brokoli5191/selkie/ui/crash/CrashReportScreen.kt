@@ -103,7 +103,8 @@ private fun FoldArrow(isOpen: Boolean) {
     val turn by
         animateFloatAsState(
             targetValue = if (isOpen) 180f else 0f,
-            animationSpec = MaterialTheme.motionScheme.fastSpatialSpec(),
+            // As fast as the report unfolds.
+            animationSpec = MaterialTheme.motionScheme.defaultSpatialSpec(),
         )
     Icon(
         painterResource(R.drawable.ic_keyboard_arrow_down),

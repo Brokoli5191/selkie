@@ -2,6 +2,7 @@ package app.brokoli5191.selkie.ui.component
 
 import androidx.annotation.DrawableRes
 import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.EaseOut
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
@@ -40,13 +41,15 @@ fun Sign(
     isDone: Boolean = false,
 ) {
     val colors = MaterialTheme.colorScheme
-    val motion = MaterialTheme.motionScheme
+    val jump = LocalMotion.current.jumping<Float>(stiffness = 250f)
     var isNew by rememberSaveable { mutableStateOf(true) }
     val jumps = isDone && isNew && LocalMotion.current == Motion.Full
     val height = remember { Animatable(if (jumps) 0f else 1f) }
     val wave = remember { Animatable(if (jumps) 0f else 1f) }
-    LaunchedEffect(height) { height.animateTo(1f, motion.slowSpatialSpec()) }
-    LaunchedEffect(wave) { wave.animateTo(1f, tween(durationMillis = 900, delayMillis = 100)) }
+    LaunchedEffect(height) { height.animateTo(1f, jump) }
+    LaunchedEffect(wave) {
+        wave.animateTo(1f, tween(durationMillis = 900, delayMillis = 100, easing = EaseOut))
+    }
     LaunchedEffect(Unit) { isNew = false }
     Box(
         modifier =

@@ -44,6 +44,7 @@ import androidx.compose.ui.unit.dp
 import app.brokoli5191.selkie.R
 import app.brokoli5191.selkie.ui.component.experimental.Loading
 import app.brokoli5191.selkie.ui.icon.LivelyIcon
+import app.brokoli5191.selkie.ui.theme.LocalMotion
 import app.brokoli5191.selkie.ui.theme.SelkieShapes
 import app.brokoli5191.selkie.ui.theme.inset
 import kotlin.math.roundToInt
@@ -175,13 +176,13 @@ private fun RowScope.MainLabel(
     val room by
         animateFloatAsState(
             targetValue = if (isSmall) 0f else 1f,
-            animationSpec = MaterialTheme.motionScheme.defaultSpatialSpec(),
+            animationSpec = LocalMotion.current.rearranging(),
         )
     Layout(
         content = {
             Text(
                 text = text,
-                modifier = Modifier.graphicsLayer { alpha = room.coerceIn(0f, 1f) },
+                modifier = Modifier.graphicsLayer { alpha = room },
                 textAlign = TextAlign.Center,
                 autoSize = style.wholeWords,
                 style = style,
