@@ -39,7 +39,7 @@ class OwnSortingTest {
             ),
         )
         assertEquals(
-            "proto,vcodec:h264,ext,res:720,+hasaud,lang",
+            "vcodec:h264,ext,res:720,+hasaud,lang",
             start(
                 DownloadPreferences(
                     videoFormat = VideoFormat.Compatible,
