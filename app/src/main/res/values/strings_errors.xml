@@ -52,5 +52,4 @@
     <string name="state_updating_yt_dlp_later">Waiting for running downloads</string>
     <string name="state_updating_gallery_dl">Updating gallery-dl</string>
     <string name="state_installing_gallery_dl">Installing gallery-dl</string>
-    <string name="open_storage_settings">Open storage settings</string>
 </resources>

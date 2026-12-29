@@ -45,8 +45,6 @@
     <string name="select_all">Выбрать все</string>
     <string name="format_selection">Выбор формата</string>
     <string name="suggested">Предложенный</string>
-    <string name="use_cookies">Использовать файлы cookie</string>
-    <string name="cookies">Cookies</string>
     <string name="auto_subtitle">Автоматические субтитры</string>
     <string name="clear">Очистить</string>
     <string name="show_logs">Показать лог</string>
@@ -58,7 +56,6 @@
     <string name="stable_channel">Стабильный</string>
     <string name="clip_end">Конец</string>
     <string name="discard">Отменить</string>
-    <string name="apply">Применить</string>
     <string name="clip_start">Начало</string>
     <string name="audio_quality">Качество аудио</string>
     <string name="rename">Переименовать</string>

@@ -29,7 +29,6 @@
     <string name="clear">ক্লিয়ার</string>
     <string name="proxy">প্রক্সি</string>
     <string name="status_downloading">ডাউনলোড হচ্ছে</string>
-    <string name="cookies">কুকিজ</string>
     <string name="unavailable">আনএভেলেবেল</string>
     <string name="auto_subtitle">অটো-ট্রান্সলেটেড ক্যাপশন</string>
     <string name="logs">লগ</string>
@@ -48,7 +47,6 @@
     <string name="start">শুরু করুন</string>
     <string name="commands">কমান্ড</string>
     <string name="export_to_clipboard">ক্লিপবোর্ডে এক্সপোর্ট করুন</string>
-    <string name="use_cookies">কুকিজ ব্যবহার করুন</string>
     <string name="status_fetching_video_info">ইনফো আনা হচ্ছে</string>
     <string name="import_from_clipboard">ক্লিপবোর্ড থেকে ইমপোর্ট করুন</string>
     <string name="format_selection">ফরম্যাট সিলেক্ট</string>
@@ -63,7 +61,6 @@
     <string name="file_unavailable">ফাইলটি নেই</string>
     <string name="copy_link">লিংক কপি করুন</string>
     <string name="copy_error_report">ইরর রিপোর্ট</string>
-    <string name="apply">অ্যাপ্লাই</string>
     <string name="audio_quality">অডিও কোয়ালিটি</string>
     <string name="title">টাইটেল</string>
     <string name="rename">রিনেম করুন</string>

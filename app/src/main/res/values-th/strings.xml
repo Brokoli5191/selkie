@@ -7,7 +7,6 @@
     <string name="title">ไตเติ้ล</string>
     <string name="share">แชร์</string>
     <string name="stable_channel">เสถียร</string>
-    <string name="apply">นำไปใช้</string>
     <string name="discard">ละทิ้ง</string>
     <string name="clip_start">เริ่ม</string>
     <string name="clip_end">จบ</string>
@@ -42,7 +41,6 @@
     <string name="video">วีดีโอ</string>
     <string name="about">เกี่ยวกับ</string>
     <string name="remove">ลบ</string>
-    <string name="cookies">คุกกี้</string>
     <string name="suggested">แนะนำ</string>
     <string name="format">รูปแบบ</string>
     <string name="back">ย้อนกลับ</string>
@@ -50,7 +48,6 @@
     <string name="open_settings">เปิดการตั้งค่า</string>
     <string name="format_selection">การเลือกรูปแบบ</string>
     <string name="download_error_msg">ไม่สามารถดาวน์โหลดไฟล์ได้</string>
-    <string name="use_cookies">ใช้คุกกี้</string>
     <string name="new_template">เทมเพลตใหม่</string>
     <string name="link_copied">คัดลอกลิงก์ไปยังคลิปบอร์ดแล้ว</string>
     <string name="auto_subtitle">คำบรรยายอัตโนมัติ</string>

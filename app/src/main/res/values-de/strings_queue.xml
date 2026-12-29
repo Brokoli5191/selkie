@@ -30,5 +30,4 @@
     <string name="use_mobile_data">Mobile Daten verwenden</string>
     <string name="freed_space">%s freigegeben</string>
     <string name="folder_not_supported">Der Ordner liegt nicht im internen Speicher. Für SD-Karten gibt es einen eigenen Schalter.</string>
-    <string name="state_processing">Wird verarbeitet</string>
 </resources>

@@ -56,5 +56,4 @@
     <string name="update_problem_full">Auf deinem Handy ist zu wenig Platz frei.</string>
     <string name="update_problem_does_not_start">Die neue Version läuft auf diesem Handy nicht, darum bleibt die alte.</string>
     <string name="update_problem_unknown">Etwas ist schiefgegangen: %s</string>
-    <string name="app_update_daily">Jeden Tag suchen</string>
 </resources>

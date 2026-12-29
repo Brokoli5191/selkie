@@ -45,8 +45,6 @@
     <string name="selected_item_count">%1$d selezionato/i</string>
     <string name="suggested">Suggerito</string>
     <string name="format_selection">Selezione del formato</string>
-    <string name="cookies">Cookie</string>
-    <string name="use_cookies">Usa i cookie</string>
     <string name="show_logs">Mostra registro</string>
     <string name="logs">Registro</string>
     <string name="subtitle_language">Lingue dei sottotitoli</string>
@@ -62,7 +60,6 @@
     <string name="audio_quality">Qualità audio</string>
     <string name="title">Titolo</string>
     <string name="discard">Scarta</string>
-    <string name="apply">Applica</string>
     <string name="convert_subtitle">Converti i sottotitoli</string>
     <string name="start">Inizia</string>
     <string name="ytdlp_update_action">Aggiorna yt-dlp</string>

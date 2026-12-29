@@ -39,7 +39,6 @@
     <string name="status_enqueued">Enfileirado</string>
     <string name="private_mode">Incógnito</string>
     <string name="status_completed">Terminado</string>
-    <string name="cookies">Cookies</string>
     <string name="dynamic_color">Cor dinâmica</string>
     <string name="status_downloading">A descarregar</string>
     <string name="status_canceled">Cancelado</string>
@@ -51,7 +50,6 @@
     <string name="copy_error_report">Copiar relatório</string>
     <string name="suggested">Sugerido</string>
     <string name="format_selection">Seleção do formato</string>
-    <string name="use_cookies">Utilizar cookies</string>
     <string name="auto_subtitle">Legendas automáticas</string>
     <string name="download_subtitles">Descarregar legendas</string>
     <string name="subtitle_language">Línguas das legendas</string>
@@ -60,7 +58,6 @@
     <string name="logs">Registo</string>
     <string name="discard">Descartar</string>
     <string name="share">Partilhar</string>
-    <string name="apply">Aplicar</string>
     <string name="audio_quality">Qualidade do áudio</string>
     <string name="stable_channel">Estável</string>
     <string name="title">Título</string>

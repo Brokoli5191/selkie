@@ -45,8 +45,6 @@
     <string name="selected_item_count">%1$d sélectionné(s)</string>
     <string name="suggested">Suggéré</string>
     <string name="format_selection">Sélection du format</string>
-    <string name="cookies">Cookies</string>
-    <string name="use_cookies">Utiliser les cookies</string>
     <string name="auto_subtitle">Sous-titres automatiques</string>
     <string name="subtitle_language">Langues des sous-titres</string>
     <string name="clear">Effacer</string>
@@ -59,7 +57,6 @@
     <string name="share">Partager</string>
     <string name="audio_quality">Qualité audio</string>
     <string name="rename">Renommer</string>
-    <string name="apply">Appliquer</string>
     <string name="discard">Rejeter</string>
     <string name="clip_end">Fin</string>
     <string name="clip_start">Début</string>

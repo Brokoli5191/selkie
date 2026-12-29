@@ -47,8 +47,6 @@
     <string name="suggested">Predloženo</string>
     <string name="download_subtitles">Preuzmi titlove</string>
     <string name="format_selection">Odabir formata</string>
-    <string name="use_cookies">Koristi kolačiće</string>
-    <string name="cookies">Kolačići</string>
     <string name="file_unavailable">Ova datoteka više nije dostupna</string>
     <string name="unavailable">Nedostupno</string>
     <string name="select_all">Odaberi sve</string>
@@ -56,7 +54,6 @@
     <string name="shortcuts">Prečaci</string>
     <string name="audio_quality">Kvaliteta zvučnog zapisa</string>
     <string name="discard">Odbaci</string>
-    <string name="apply">Primjeni</string>
     <string name="title">Naslov</string>
     <string name="rename">Preimenuj</string>
     <string name="convert_subtitle">Pretvori titlove</string>

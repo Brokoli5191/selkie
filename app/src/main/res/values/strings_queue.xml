@@ -34,5 +34,4 @@
     <!-- After deleting unfinished downloads. %s is a size, for example "120 MB" -->
     <string name="freed_space">Freed %s</string>
     <string name="folder_not_supported">This folder is not on the internal storage. SD cards have their own switch.</string>
-    <string name="state_processing">Processing</string>
 </resources>

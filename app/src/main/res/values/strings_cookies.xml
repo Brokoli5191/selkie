@@ -58,5 +58,4 @@
     <string name="cookies_saved_and_on">Downloads now use your logins</string>
     <string name="cookies_saved">Login saved</string>
     <string name="cookies_none_saved">No login found</string>
-    <string name="cookies_done">Done</string>
 </resources>

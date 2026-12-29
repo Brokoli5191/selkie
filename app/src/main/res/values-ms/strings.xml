@@ -45,8 +45,6 @@
     <string name="file_unavailable">Fail ini tidak lagi wujud</string>
     <string name="suggested">Yang dicadang</string>
     <string name="format_selection">Pemilihan format</string>
-    <string name="use_cookies">Guna Kuki</string>
-    <string name="cookies">Kuki</string>
     <string name="auto_subtitle">Kapsyen automatik</string>
     <string name="download_subtitles">Muat turun sari kata</string>
     <string name="subtitle_language">Bahasa-bahasa sari kata</string>
@@ -57,7 +55,6 @@
     <string name="discard">Buang</string>
     <string name="share">Kongsi</string>
     <string name="stable_channel">Stabil</string>
-    <string name="apply">Guna</string>
     <string name="title">Tajuk</string>
     <string name="rename">Menama semula</string>
     <string name="clip_start">Mula</string>

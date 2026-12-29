@@ -45,8 +45,6 @@
     <string name="select_all">全部選取</string>
     <string name="format_selection">格式選取</string>
     <string name="suggested">建議</string>
-    <string name="use_cookies">使用 Cookies</string>
-    <string name="cookies">Cookies</string>
     <string name="clear">清除</string>
     <string name="auto_subtitle">自動化字幕</string>
     <string name="download_subtitles">下載字幕</string>
@@ -56,7 +54,6 @@
     <string name="logs">記錄</string>
     <string name="share">分享</string>
     <string name="stable_channel">穩定</string>
-    <string name="apply">套用</string>
     <string name="clip_start">開始時間</string>
     <string name="clip_end">結束時間</string>
     <string name="discard">捨棄</string>

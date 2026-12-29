@@ -94,7 +94,4 @@
     <string name="list_separator">,\u0020</string>
     <string name="close_sheet">Schließen</string>
     <string name="switch_role">Schalter</string>
-    <string name="use_cookies">Cookies verwenden</string>
-    <string name="cookies">Cookies</string>
-    <string name="apply">Anwenden</string>
 </resources>

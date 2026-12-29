@@ -37,7 +37,6 @@
     <string name="copy_error_report">复制报告</string>
     <string name="export_to_clipboard">导出到剪贴板</string>
     <string name="import_from_clipboard">从剪贴板导入</string>
-    <string name="cookies">Cookies</string>
     <string name="private_mode">无痕模式</string>
     <string name="dynamic_color">动态色彩</string>
     <string name="file_unavailable">无法打开此文件，其可能已被移动或删除</string>
@@ -47,7 +46,6 @@
     <string name="selected_item_count">已选中 %1$d 项</string>
     <string name="suggested">推荐</string>
     <string name="format_selection">格式选择</string>
-    <string name="use_cookies">启用 Cookies</string>
     <string name="auto_subtitle">自动生成的字幕</string>
     <string name="download_subtitles">下载字幕</string>
     <string name="subtitle_language">字幕语言</string>
@@ -58,7 +56,6 @@
     <string name="share">分享</string>
     <string name="stable_channel">稳定</string>
     <string name="discard">撤销</string>
-    <string name="apply">应用</string>
     <string name="clip_start">开始时间</string>
     <string name="clip_end">结束时间</string>
     <string name="audio_quality">音频质量</string>

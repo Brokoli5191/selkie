@@ -41,12 +41,10 @@
     <string name="file_unavailable">このファイルはありません</string>
     <string name="private_mode">シークレットモード</string>
     <string name="dynamic_color">ダイナミックカラー</string>
-    <string name="cookies">クッキー</string>
     <string name="format_selection">ファイル形式の選択</string>
     <string name="suggested">提案</string>
     <string name="select_all">すべて選択</string>
     <string name="selected_item_count">%1$d項目を選択</string>
-    <string name="use_cookies">クッキーを使用する</string>
     <string name="logs">ログ</string>
     <string name="download_subtitles">字幕をダウンロード</string>
     <string name="subtitle_language">字幕の言語</string>
@@ -55,7 +53,6 @@
     <string name="shortcuts">ショートカット</string>
     <string name="show_logs">ログを表示</string>
     <string name="discard">破棄</string>
-    <string name="apply">適用</string>
     <string name="share">共有</string>
     <string name="stable_channel">安定版</string>
     <string name="rename">名前の変更</string>

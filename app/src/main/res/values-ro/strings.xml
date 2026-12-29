@@ -20,7 +20,6 @@
     <string name="select_all">Selectează tot</string>
     <string name="status_canceled">Anulat</string>
     <string name="copy_error_report">Raport de eroare</string>
-    <string name="cookies">Cookie-uri</string>
     <string name="dynamic_color">Culoare dinamică</string>
     <string name="format_selection">Selectarea formatului</string>
     <string name="status_enqueued">În așteptare</string>
@@ -33,7 +32,6 @@
     <string name="status_fetching_video_info">Preluare informații</string>
     <string name="file_unavailable">Acest fișier nu mai este disponibil</string>
     <string name="info_copied">Informații copiate în clipboard</string>
-    <string name="use_cookies">Utilizați cookie-uri</string>
     <string name="status_completed">Efectuat</string>
     <string name="export_to_clipboard">Exportați în clipboard</string>
     <string name="private_mode">Incognito</string>
@@ -41,7 +39,6 @@
     <string name="open_settings">Deschide setările</string>
     <string name="download_finish_notification">Descărcare terminat. Atingeți pentru a deschide.</string>
     <string name="close">Închide</string>
-    <string name="apply">Aplică</string>
     <string name="convert_to">Convertiți în %1$s</string>
     <string name="status_downloading">Descărcarea</string>
     <string name="share">Trimite</string>

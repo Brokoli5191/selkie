@@ -45,8 +45,6 @@
     <string name="close">Затвори</string>
     <string name="suggested">Предложено</string>
     <string name="format_selection">Избор формата</string>
-    <string name="use_cookies">Користи колачиће</string>
-    <string name="cookies">Колачићи</string>
     <string name="auto_subtitle">Аутоматски титлови</string>
     <string name="download_subtitles">Преузми титлове</string>
     <string name="subtitle_language">Језици титлова</string>
@@ -56,7 +54,6 @@
     <string name="logs">Евиденција</string>
     <string name="share">Дели</string>
     <string name="stable_channel">Стабилан</string>
-    <string name="apply">Примени</string>
     <string name="discard">Одбаци</string>
     <string name="clip_end">Крај</string>
     <string name="clip_start">Почетак</string>

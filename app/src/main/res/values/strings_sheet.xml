@@ -86,5 +86,4 @@
     <string name="converted">Takes a little longer and sounds slightly worse</string>
     <!-- For example "192 kbps" -->
     <string name="kbps">%d\u00A0kbps</string>
-    <string name="best_quality_codecs">AV1 or VP9. Old devices may not play it.</string>
 </resources>

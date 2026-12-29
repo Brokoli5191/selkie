@@ -45,8 +45,6 @@
     <string name="unavailable">ਅਣਉਪਲਬਧ</string>
     <string name="select_all">ਸਾਰੇ ਚੁਣੋ</string>
     <string name="selected_item_count">%1$d ਚੁਣਿਆ ਗਿਆ</string>
-    <string name="use_cookies">ਕੂਕੀਜ਼ ਦੀ ਵਰਤੋਂ ਕਰੋ</string>
-    <string name="cookies">ਕੁਕੀਜ਼</string>
     <string name="auto_subtitle">ਆਟੋਮੈਟਿਕ ਸੁਰਖੀਆਂ</string>
     <string name="download_subtitles">ਸਬ- ਟਾਈਟਲ ਡਾਊਨਲੋਡ ਕਰੋ</string>
     <string name="subtitle_language">ਸਬ- ਟਾਈਟਲ ਭਾਸ਼ਾਵਾਂ</string>
@@ -60,7 +58,6 @@
     <string name="share">ਸਾਂਝਾ ਕਰੋ</string>
     <string name="stable_channel">ਸਥਿਰ</string>
     <string name="discard">ਰੱਦ ਕਰੋ</string>
-    <string name="apply">ਲਾਗੂ ਕਰੋ</string>
     <string name="clip_start">ਸ਼ੁਰੂਆਤ</string>
     <string name="clip_end">ਅੰਤ</string>
     <string name="convert_subtitle">ਸਬ- ਟਾਈਟਲ ਬਦਲੋ</string>

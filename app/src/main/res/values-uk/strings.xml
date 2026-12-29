@@ -45,8 +45,6 @@
     <string name="format_selection">Вибір формату</string>
     <string name="suggested">Запропоноване</string>
     <string name="unavailable">Недоступно</string>
-    <string name="use_cookies">Використовувати cookies</string>
-    <string name="cookies">Cookies</string>
     <string name="subtitle_language">Мови субтитрів</string>
     <string name="show_logs">Показати журнал</string>
     <string name="auto_subtitle">Автоматичні субтитри</string>
@@ -56,7 +54,6 @@
     <string name="logs">Лог</string>
     <string name="stable_channel">Стабільний</string>
     <string name="share">Поділитися</string>
-    <string name="apply">Застосувати</string>
     <string name="clip_start">Початок</string>
     <string name="clip_end">Кінець</string>
     <string name="discard">Відхилити</string>

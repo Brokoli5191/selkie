@@ -33,10 +33,8 @@
     <string name="status_canceled">Annulleret</string>
     <string name="status_fetching_video_info">Henter info</string>
     <string name="logs">Log</string>
-    <string name="cookies">Cookies</string>
     <string name="network">Netværk</string>
     <string name="discard">Kassér</string>
-    <string name="apply">Anvend</string>
     <string name="clip_start">Start</string>
     <string name="clip_end">Slut</string>
     <string name="copy_link">Kopier link</string>
@@ -52,7 +50,6 @@
     <string name="status_enqueued">I kø</string>
     <string name="new_template">Ny skabelon</string>
     <string name="status_downloading">Downloader</string>
-    <string name="use_cookies">Brug Cookies</string>
     <string name="copy_error_report">Fejlrapport</string>
     <string name="file_unavailable">Filen er ikke længere tilgængelig</string>
     <string name="unavailable">Utilgængelig</string>

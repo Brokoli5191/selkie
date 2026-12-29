@@ -32,7 +32,6 @@
     <string name="status_fetching_video_info">Získávání informací</string>
     <string name="new_template">Nová šablona</string>
     <string name="info_copied">Informace zkopírovány do schránky</string>
-    <string name="cookies">Soubory cookie</string>
     <string name="unavailable">Nedostupné</string>
     <string name="private_mode">Soukromý režim</string>
     <string name="dynamic_color">Dynamická barva</string>
@@ -47,7 +46,6 @@
     <string name="logs">Log</string>
     <string name="audio_quality">Kvalita zvuku</string>
     <string name="title">Název</string>
-    <string name="use_cookies">Použít cookies</string>
     <string name="stable_channel">Stabilní</string>
     <string name="commands">Příkazy</string>
     <string name="clip_end">Konec</string>
@@ -57,7 +55,6 @@
     <string name="download_subtitles">Stahovat titulky</string>
     <string name="rename">Přejmenovat</string>
     <string name="convert_subtitle">Převést titulky</string>
-    <string name="apply">Aplikovat</string>
     <string name="format_selection">Výběr formátu</string>
     <string name="start">Začít</string>
     <string name="show_logs">Ukázat log</string>

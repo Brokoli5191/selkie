@@ -49,5 +49,4 @@
     <string name="state_updating_yt_dlp_later">Wartet auf laufende Downloads</string>
     <string name="state_updating_gallery_dl">gallery-dl wird aktualisiert</string>
     <string name="state_installing_gallery_dl">gallery-dl wird installiert</string>
-    <string name="open_storage_settings">Speichereinstellungen öffnen</string>
 </resources>

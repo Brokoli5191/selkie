@@ -40,13 +40,11 @@
     <string name="status_completed">തീർന്നു</string>
     <string name="copy_link">ലിങ്ക് പകർത്തുക</string>
     <string name="export_to_clipboard">ക്ലിപ്പ്ബോർഡിലേക്ക് കയറ്റുമതി ചെയ്യുക</string>
-    <string name="cookies">കുക്കികൾ</string>
     <string name="select_all">എല്ലാം തിരഞ്ഞെടുക്കുക</string>
     <string name="unavailable">ലഭ്യമല്ല</string>
     <string name="selected_item_count">%1$d തിരഞ്ഞെടുത്തു</string>
     <string name="suggested">ശുപാർശ ചെയ്ത</string>
     <string name="format_selection">ഫോർമാറ്റ് തിരഞ്ഞെടുക്കൽ</string>
-    <string name="use_cookies">കുക്കികൾ ഉപയോഗിക്കുക</string>
     <string name="download_subtitles">സബ്ടൈറ്റിലുകൾ ഡൗൺലോഡ് ചെയ്യുക</string>
     <string name="clear">മായ്‌ക്കുക</string>
     <string name="show_logs">വിവരണപതിക കാണിക്കുക</string>
@@ -67,7 +65,6 @@
     <string name="stable_channel">സ്ഥിരതയുള്ള</string>
     <string name="audio_quality">ഓഡിയോ നിലവാരം</string>
     <string name="start">ആരംഭിക്കുക</string>
-    <string name="apply">പ്രയോഗിക്കുക</string>
     <string name="discard">നിരസിക്കുക</string>
     <string name="website">വെബ്സൈറ്റ്</string>
     <string name="clip_start">ആരംഭിക്കുക</string>

@@ -54,5 +54,4 @@
     <string name="cookies_saved_and_on">Downloads laufen jetzt über dein Konto</string>
     <string name="cookies_saved">Login gespeichert</string>
     <string name="cookies_none_saved">Kein Login gefunden</string>
-    <string name="cookies_done">Fertig</string>
 </resources>

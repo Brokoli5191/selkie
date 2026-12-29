@@ -50,12 +50,9 @@
     <string name="stable_channel">Estável</string>
     <string name="logs">Log</string>
     <string name="discard">Descartar</string>
-    <string name="apply">Aplicar</string>
     <string name="clip_start">Início</string>
     <string name="clip_end">Fim</string>
     <string name="suggested">Sugerido</string>
-    <string name="use_cookies">Usar cookies</string>
-    <string name="cookies">Cookies</string>
     <string name="auto_subtitle">Legendas automáticas</string>
     <string name="download_subtitles">Baixar legenda</string>
     <string name="subtitle_language">Idiomas das legendas</string>

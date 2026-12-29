@@ -48,9 +48,7 @@
     <string name="title">Tiêu đề</string>
     <string name="unavailable">Không khả dụng</string>
     <string name="clear">Xóa</string>
-    <string name="apply">Áp dụng</string>
     <string name="convert_subtitle">Chuyển đổi phụ đề</string>
-    <string name="cookies">Cookies</string>
     <string name="format_selection">Lựa chọn định dạng</string>
     <string name="show_logs">Hiển thị nhật ký</string>
     <string name="logs">Nhật ký</string>
@@ -59,7 +57,6 @@
     <string name="discard">Hủy bỏ</string>
     <string name="rename">Đổi tên</string>
     <string name="start">Bắt đầu</string>
-    <string name="use_cookies">Sử dụng cookie</string>
     <string name="selected_item_count">%1$d đã chọn</string>
     <string name="suggested">Đề xuất</string>
     <string name="auto_subtitle">Phụ đề tự động</string>

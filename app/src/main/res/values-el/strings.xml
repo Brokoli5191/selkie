@@ -33,7 +33,6 @@
     <string name="copy_error_report">Αντιγραφή αναφοράς</string>
     <string name="export_to_clipboard">Εξαγωγή στο πρόχειρο</string>
     <string name="import_from_clipboard">Εισαγωγή από το πρόχειρο</string>
-    <string name="cookies">‐Cookies</string>
     <string name="dynamic_color">Δυναμικό χρώμα</string>
     <string name="file_unavailable">Αυτό το αρχείο δεν είναι πλέον διαθέσιμο</string>
     <string name="network">Δίκτυο</string>
@@ -42,7 +41,6 @@
     <string name="selected_item_count">%1$d επιλεγμένο</string>
     <string name="suggested">Προτεινόμενο</string>
     <string name="format_selection">Επιλογή μορφής</string>
-    <string name="use_cookies">Χρήση Cookies</string>
     <string name="auto_subtitle">Αυτόματες λεζάντες</string>
     <string name="download_subtitles">–Λήψη υποτίτλων</string>
     <string name="show_logs">Εμφάνιση ημερολογίου</string>
@@ -61,7 +59,6 @@
     <string name="subtitle_language">Γλώσσες υποτίτλων</string>
     <string name="clear">Σαφής</string>
     <string name="shortcuts">Συντομεύσεις</string>
-    <string name="apply">Εφαρμογή</string>
     <string name="clip_start">Έναρξη</string>
     <string name="clip_end">‐Τέλος</string>
     <string name="audio_quality">Ποιότητα ήχου</string>

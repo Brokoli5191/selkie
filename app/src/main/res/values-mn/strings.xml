@@ -42,7 +42,6 @@
     <string name="copy_error_report">Тайлан хуулах</string>
     <string name="export_to_clipboard">Түр санах ой руу экспортлох</string>
     <string name="import_from_clipboard">Түр санах ойноос импорт хийх</string>
-    <string name="cookies">Күүки</string>
     <string name="private_mode">Нууцлалтай</string>
     <string name="dynamic_color">Динамик өнгө</string>
     <string name="file_unavailable">Энэ файлыг ашиглах боломжгүй болсон</string>
@@ -52,7 +51,6 @@
     <string name="selected_item_count">%1$d сонгосон</string>
     <string name="suggested">Санал болгосон</string>
     <string name="format_selection">Формат сонгох</string>
-    <string name="use_cookies">Күүки ашиглах</string>
     <string name="auto_subtitle">Автомат тайлбар</string>
     <string name="download_subtitles">Хадмал орчуулгыг татаж авах</string>
     <string name="subtitle_language">Хадмал орчуулгын хэлүүд</string>
@@ -63,7 +61,6 @@
     <string name="share">Хуваалцах</string>
     <string name="stable_channel">Тогтвортой</string>
     <string name="discard">Хая</string>
-    <string name="apply">Өргөдөл гаргах</string>
     <string name="clip_start">Эхлэх</string>
     <string name="clip_end">Төгсгөл</string>
     <string name="audio_quality">Аудио чанар</string>

@@ -70,5 +70,4 @@
     <string name="update_problem_does_not_start">The new version does not run on this phone, so the old one stays.</string>
     <!-- %s is the message of a program, always in English -->
     <string name="update_problem_unknown">Something went wrong: %s</string>
-    <string name="app_update_daily">Check every day</string>
 </resources>

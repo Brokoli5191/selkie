@@ -77,5 +77,4 @@
     <string name="only_if_available">Wenn die Website es anbietet</string>
     <string name="converted">Dauert etwas länger und klingt eine Spur schlechter</string>
     <string name="kbps">%d\u00A0kbit/s</string>
-    <string name="best_quality_codecs">AV1 oder VP9. Alte Geräte spielen das oft nicht ab.</string>
 </resources>

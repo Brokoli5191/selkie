@@ -41,7 +41,6 @@
     <string name="logs">לוג</string>
     <string name="proxy">פרוקסי</string>
     <string name="format">פורמט</string>
-    <string name="use_cookies">השתמש בעוגיות</string>
     <string name="error_copied">דו\"ח שגיאה הועתק ללוח</string>
     <string name="open_settings">פתח הגדרות</string>
     <string name="convert_to">המרה ל-%1$s</string>
@@ -54,7 +53,6 @@
     <string name="status_enqueued">ממתין בתור</string>
     <string name="status_completed">הושלם</string>
     <string name="status_fetching_video_info">משיג מידע</string>
-    <string name="cookies">עוגיות</string>
     <string name="dynamic_color">צבע דינמי</string>
     <string name="unavailable">לא זמין</string>
     <string name="clear">ניקוי</string>
@@ -68,7 +66,6 @@
     <string name="best_quality">האיכות הכי טובה</string>
     <string name="look_and_feel">מראה ותחושה</string>
     <string name="save">שמירה</string>
-    <string name="apply">החלה</string>
     <string name="commands">פקודות</string>
     <string name="website">אתר אינטרנט</string>
     <string name="none">ללא</string>

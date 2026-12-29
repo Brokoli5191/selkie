@@ -45,15 +45,12 @@
     <string name="selected_item_count">%1$d seçildi</string>
     <string name="suggested">Önerilen</string>
     <string name="format_selection">Biçim seçimi</string>
-    <string name="cookies">Çerezler</string>
-    <string name="use_cookies">Çerezleri kullan</string>
     <string name="title">Başlık</string>
     <string name="rename">Yeniden adlandır</string>
     <string name="share">Paylaş</string>
     <string name="stable_channel">Stabil</string>
     <string name="logs">Günlük</string>
     <string name="subtitle_language">Alt yazı dilleri</string>
-    <string name="apply">Uygula</string>
     <string name="discard">At</string>
     <string name="clip_start">Başlat</string>
     <string name="clip_end">Bitir</string>

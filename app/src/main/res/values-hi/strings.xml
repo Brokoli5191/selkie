@@ -45,8 +45,6 @@
     <string name="network">नेटवर्क</string>
     <string name="suggested">सुझावित</string>
     <string name="format_selection">प्रारूप चयन</string>
-    <string name="use_cookies">कुकीज़ का प्रयोग करें</string>
-    <string name="cookies">कुकीज़</string>
     <string name="download_subtitles">सबटाइटल डाउनलोड करें</string>
     <string name="subtitle_language">सबटाइटल भाषाएँ</string>
     <string name="clear">साफ़ करें</string>
@@ -59,7 +57,6 @@
     <string name="share">साझा करें</string>
     <string name="stable_channel">स्थिर</string>
     <string name="discard">खारिज करें</string>
-    <string name="apply">लागू करें</string>
     <string name="clip_start">शुरू</string>
     <string name="clip_end">अंत</string>
     <string name="audio_quality">ऑडियो गुणवत्ता</string>

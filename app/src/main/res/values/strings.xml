@@ -103,7 +103,4 @@
     <!-- These two replace texts of Jetpack Compose that only TalkBack reads. Its German ones say "Tabelle schließen" and "Wechseln". -->
     <string name="close_sheet" tools:ignore="UnusedResources" tools:override="true">Close sheet</string>
     <string name="switch_role" tools:ignore="UnusedResources" tools:override="true">Switch</string>
-    <string name="cookies">Cookies</string>
-    <string name="use_cookies">Use cookies</string>
-    <string name="apply">Apply</string>
 </resources>

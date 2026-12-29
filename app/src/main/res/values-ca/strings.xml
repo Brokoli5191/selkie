@@ -30,7 +30,6 @@
     <string name="file_unavailable">Aquest fitxer ja no està disponible</string>
     <string name="network">Xarxa</string>
     <string name="unavailable">No disponible</string>
-    <string name="use_cookies">Utilitza galetes</string>
     <string name="new_template">Nova plantilla</string>
     <string name="status_enqueued">En cua</string>
     <string name="status_completed">Completat</string>
@@ -41,7 +40,6 @@
     <string name="import_from_clipboard">Importa des del porta-retalls</string>
     <string name="copy_error_report">Copia l\'informe</string>
     <string name="export_to_clipboard">Exporta al porta-retalls</string>
-    <string name="cookies">Galetes</string>
     <string name="private_mode">Incògnit</string>
     <string name="dynamic_color">Color dinàmic</string>
     <string name="selected_item_count">%1$d seleccionat</string>
@@ -63,7 +61,6 @@
     <string name="commands">Ordres</string>
     <string name="logs">Registre</string>
     <string name="share">Comparteix</string>
-    <string name="apply">Aplica</string>
     <string name="title">Títol</string>
     <string name="rename">Canvia el nom</string>
     <string name="start">Inicia</string>
