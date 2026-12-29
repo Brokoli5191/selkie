@@ -5,6 +5,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import app.brokoli5191.selkie.database.CommandDao
 import app.brokoli5191.selkie.database.objects.CommandTemplate
+import app.brokoli5191.selkie.download.Consent
 import app.brokoli5191.selkie.download.DownloadPreferences
 import app.brokoli5191.selkie.download.Downloader
 import app.brokoli5191.selkie.download.FormatChoice
@@ -77,7 +78,7 @@ class SheetViewModel(
     /** What the downloads are going to wait for, or null if they can begin. */
     val obstacle: Flow<TaskState.Reason?> =
         combine(networks, settings.flow(Connection.MobileData), state) { network, allowed, state ->
-                network.obstacle(allowed || state.allowsMobileData)
+                network.obstacle(allowed || state.allowsMobileData, state.allowsMeteredWifi)
             }
             .distinctUntilChanged()
 
@@ -166,6 +167,7 @@ class SheetViewModel(
                 kind =
                     if (MediaType.Audio in task.types) DownloadKind.Audio else DownloadKind.Video,
                 allowsMobileData = task.allowMobileData,
+                allowsMeteredWifi = task.allowMeteredWifi,
                 replaces = task.id,
                 opening = ++openings,
             )
@@ -199,6 +201,7 @@ class SheetViewModel(
                     kind = it.chosenKind,
                     copies = it.copies,
                     allowsMobileData = it.allowsMobileData,
+                    allowsMeteredWifi = it.allowsMeteredWifi,
                     opening = it.opening,
                 )
             } else it.copy(step = Step.Options)
@@ -455,8 +458,14 @@ class SheetViewModel(
     }
 
     /** Only for what is about to begin. The settings stay as they are. */
-    fun allowMobileData() {
-        if (!isOver) mutableState.update { it.copy(allowsMobileData = true) }
+    fun allow(consent: Consent) {
+        if (isOver) return
+        mutableState.update {
+            when (consent) {
+                Consent.MobileData -> it.copy(allowsMobileData = true)
+                Consent.MeteredWifi -> it.copy(allowsMeteredWifi = true)
+            }
+        }
     }
 
     /** Downloads everything the way the settings say. It does not wait for an answer. */
@@ -575,8 +584,15 @@ class SheetViewModel(
     private fun finish(tasks: List<Task>) {
         // The sheet needs a moment to slide out, and a second tap in that time does not count.
         if (tasks.isEmpty() || isOver) return
-        val allowsMobileData = state.value.allowsMobileData
-        downloader.enqueue(tasks.map { it.copy(allowMobileData = allowsMobileData) })
+        val sheet = state.value
+        downloader.enqueue(
+            tasks.map {
+                it.copy(
+                    allowMobileData = sheet.allowsMobileData,
+                    allowMeteredWifi = sheet.allowsMeteredWifi,
+                )
+            },
+        )
         state.value.replaces?.let(downloader::remove)
         settings[Memory.LastType] = state.value.chosenKind
         settings[Memory.SavedLinks] -= state.value.links.toSet()

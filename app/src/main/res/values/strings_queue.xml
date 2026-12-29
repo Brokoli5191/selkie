@@ -9,6 +9,11 @@
     </plurals>
     <string name="state_waiting_for_network">Waiting for internet</string>
     <string name="state_waiting_for_wifi">Waiting for Wi-Fi</string>
+    <!-- In a hotel or a train, where nothing works before somebody has filled in a page -->
+    <string name="state_wifi_login">Sign in to the Wi-Fi first</string>
+    <!-- Why downloads wait, for example in the hotspot of another phone -->
+    <string name="state_metered_wifi">This Wi-Fi counts as mobile data</string>
+    <string name="state_metered_vpn">Your VPN counts as mobile data</string>
     <string name="state_no_answer">Connection problem, trying again soon</string>
     <string name="state_waiting_for_stream">Waiting for the stream</string>
     <string name="state_recording">Recording</string>
@@ -41,6 +46,8 @@
     <string name="prefer_original_audio">Prefer original audio</string>
     <string name="prefer_original_audio_desc">For videos that also have dubbed audio</string>
     <string name="use_mobile_data">Use mobile data</string>
+    <!-- Stands next to "This Wi-Fi counts as mobile data" and "Your VPN counts as mobile data" -->
+    <string name="use_anyway">Use it anyway</string>
     <string name="try_now">Try now</string>
     <!-- After deleting unfinished downloads. %s is a size, for example "120 MB" -->
     <string name="freed_space">Freed %s</string>

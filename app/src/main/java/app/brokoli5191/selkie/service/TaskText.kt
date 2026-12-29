@@ -6,6 +6,7 @@ import android.text.format.Formatter
 import android.view.View
 import androidx.annotation.StringRes
 import app.brokoli5191.selkie.R
+import app.brokoli5191.selkie.download.Consent
 import app.brokoli5191.selkie.download.Progress
 import app.brokoli5191.selkie.download.Task
 import app.brokoli5191.selkie.download.TaskError
@@ -42,6 +43,29 @@ val Progress.text: Int?
             // There is a number as long as more videos of the same post follow.
             Progress.Stage.Processing -> R.string.state_almost_done.takeIf { fraction == null }
             Progress.Stage.SettingUp -> R.string.welcome_setting_up
+        }
+
+/** Why a task waits, or what to do about it. */
+val TaskState.Reason.message: Int
+    @StringRes
+    get() =
+        when (this) {
+            TaskState.Reason.Offline -> R.string.state_waiting_for_network
+            TaskState.Reason.WifiLogin,
+            TaskState.Reason.WifiLoginOrMobileData -> R.string.state_wifi_login
+            TaskState.Reason.MobileData -> R.string.state_waiting_for_wifi
+            TaskState.Reason.MeteredWifi -> R.string.state_metered_wifi
+            TaskState.Reason.MeteredVpn -> R.string.state_metered_vpn
+            TaskState.Reason.NoAnswer -> R.string.state_no_answer
+        }
+
+/** The label of the button next to [message]. */
+val Consent.label: Int
+    @StringRes
+    get() =
+        when (this) {
+            Consent.MobileData -> R.string.use_mobile_data
+            Consent.MeteredWifi -> R.string.use_anyway
         }
 
 /**

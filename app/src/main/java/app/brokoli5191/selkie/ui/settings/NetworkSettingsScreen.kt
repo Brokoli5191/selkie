@@ -59,7 +59,7 @@ fun NetworkSettingsScreen(
                 SwitchRow(
                     title = stringResource(R.string.use_mobile_data),
                     icon = R.drawable.ic_signal_cellular_alt,
-                    text = stringResource(R.string.use_mobile_data_desc),
+                    text = stringResource(R.string.network_mobile_data_desc),
                     checked = settings[Connection.MobileData],
                     onCheckedChange = { settings[Connection.MobileData] = it },
                 )

@@ -31,6 +31,7 @@ import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTextReplacement
 import androidx.core.content.FileProvider
 import androidx.lifecycle.Lifecycle
+import app.brokoli5191.selkie.download.Consent
 import app.brokoli5191.selkie.download.DownloadPreferences
 import app.brokoli5191.selkie.download.TaskState
 import app.brokoli5191.selkie.download.VideoInfo
@@ -92,8 +93,8 @@ class SheetTest {
                 fixes += remedy
             }
 
-            override fun allowMobileData() {
-                obstacle = null
+            override fun allow(consent: Consent) {
+                if (consent == obstacle?.consent) obstacle = null
             }
 
             override fun download() {
@@ -252,6 +253,27 @@ class SheetTest {
         }
     }
 
+    @Test
+    fun `in a hotspot the sheet does not ask for Wi-Fi`() {
+        show(SheetState(Step.Options, listOf(link)))
+        val texts =
+            mapOf(
+                TaskState.Reason.MeteredWifi to
+                    "Downloads wait because this Wi-Fi counts as mobile data.",
+                TaskState.Reason.MeteredVpn to
+                    "Downloads wait because your VPN counts as mobile data.",
+            )
+
+        for ((reason, text) in texts) {
+            obstacle = reason
+            compose.waitForIdle()
+            compose.onNodeWithText(text).assertIsDisplayed()
+
+            press("Use it anyway")
+            compose.onNodeWithText(text).assertDoesNotExist()
+        }
+    }
+
     // Only a part of the height of a phone on its side is left for the images.
     @Config(qualifiers = "w780dp-h360dp-land")
     @Test
@@ -324,6 +346,17 @@ class SheetTest {
             compose.onNodeWithText("You are offline").assertDoesNotExist()
             compose.onNodeWithText("Download").assertDoesNotExist()
         }
+        assertEquals(1, downloads)
+    }
+
+    @Test
+    fun `a login page of the Wi-Fi is not the fault of the website`() {
+        obstacle = TaskState.Reason.WifiLogin
+        show(failed(ErrorCategory.Network))
+
+        compose.onNodeWithText("Sign in to the Wi-Fi first").assertExists()
+        compose.onNodeWithText("Connection problem").assertDoesNotExist()
+        press("Download")
         assertEquals(1, downloads)
     }
 

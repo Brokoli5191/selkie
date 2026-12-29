@@ -99,6 +99,23 @@ class TextsTest {
             "Wartet auf WLAN",
             TaskState.WaitingForNetwork(TaskState.Reason.MobileData),
         )
+        for (reason in listOf(TaskState.Reason.WifiLogin, TaskState.Reason.WifiLoginOrMobileData)) {
+            assertStatus(
+                "Sign in to the Wi-Fi first",
+                "Melde dich zuerst im WLAN an",
+                TaskState.WaitingForNetwork(reason),
+            )
+        }
+        assertStatus(
+            "This Wi-Fi counts as mobile data",
+            "Dieses WLAN zählt als mobile Daten",
+            TaskState.WaitingForNetwork(TaskState.Reason.MeteredWifi),
+        )
+        assertStatus(
+            "Your VPN counts as mobile data",
+            "Dein VPN zählt als mobile Daten",
+            TaskState.WaitingForNetwork(TaskState.Reason.MeteredVpn),
+        )
         assertStatus(
             "Connection problem, trying again soon",
             "Keine Antwort, neuer Versuch in Kürze",

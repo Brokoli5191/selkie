@@ -34,6 +34,9 @@
     <string name="download_started">Download gestartet</string>
     <string name="already_saved">Das hast du schon</string>
     <string name="downloads_wait_for_wifi">Downloads warten auf WLAN.</string>
+    <string name="downloads_wait_for_wifi_login">Downloads warten, bis du dich im WLAN angemeldet hast.</string>
+    <string name="downloads_wait_in_metered_wifi">Downloads warten, weil dieses WLAN als mobile Daten zählt.</string>
+    <string name="downloads_wait_behind_metered_vpn">Downloads warten, weil dein VPN als mobile Daten zählt.</string>
     <string name="offline">Du bist offline</string>
     <string name="offline_desc">Der Download startet, sobald du wieder Internet hast.</string>
     <string name="storage_permission_missing">Selkie darf keine Dateien speichern.</string>

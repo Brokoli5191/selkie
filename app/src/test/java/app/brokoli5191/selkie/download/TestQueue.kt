@@ -18,6 +18,10 @@ import kotlinx.coroutines.withContext
 
 val WIFI = NetworkState(isConnected = true, isMetered = false, id = 1)
 val MOBILE_DATA = NetworkState(isConnected = true, isMetered = true, id = 2)
+/** The Wi-Fi of another phone, which counts as mobile data. */
+val HOTSPOT = NetworkState(isConnected = true, isMetered = true, id = 3, isWifi = true)
+/** The Wi-Fi of a hotel in which nobody has signed in yet. */
+val LOGIN_PAGE = NetworkState(isConnected = false, id = 4, isWifi = true, wantsLogin = true)
 val OFFLINE = NetworkState.Offline
 
 val DONE = TaskRunner.Result.Completed(listOf("/video.mp4"))

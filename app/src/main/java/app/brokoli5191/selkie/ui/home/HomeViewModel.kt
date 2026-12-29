@@ -3,6 +3,7 @@ package app.brokoli5191.selkie.ui.home
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import app.brokoli5191.selkie.crash.Reports
+import app.brokoli5191.selkie.download.Consent
 import app.brokoli5191.selkie.download.Downloader
 import app.brokoli5191.selkie.download.Progress
 import app.brokoli5191.selkie.download.Task
@@ -113,7 +114,7 @@ class HomeViewModel(
 
     fun restartInSpiteOfArchive(task: Task) = downloader.restartInSpiteOfArchive(task.id)
 
-    fun allowMobileData(task: Task) = downloader.allowMobileData(task.id)
+    fun allow(task: Task, consent: Consent) = downloader.allow(task.id, consent)
 
     fun tryNow(task: Task) = downloader.tryNow(task.id)
 

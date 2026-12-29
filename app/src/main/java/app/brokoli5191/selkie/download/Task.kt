@@ -26,6 +26,8 @@ data class Task(
     val info: MediaInfo = MediaInfo(),
     /** The user allowed mobile data for this task only. */
     val allowMobileData: Boolean = false,
+    /** The same for a Wi-Fi that counts as mobile data, see [Consent.MeteredWifi]. */
+    val allowMeteredWifi: Boolean = false,
     val id: String = UUID.randomUUID().toString(),
     val createdAt: Long = System.currentTimeMillis(),
     /** Decides whose turn it is. Later than [createdAt] if the task was started again. */
@@ -103,6 +105,12 @@ data class Task(
     /** Whether there is something of a live stream that has not been saved yet. */
     val hasUnsavedRecording: Boolean
         get() = recording != null && state !is TaskState.Completed
+
+    fun allowing(consent: Consent): Task =
+        when (consent) {
+            Consent.MobileData -> copy(allowMobileData = true)
+            Consent.MeteredWifi -> copy(allowMeteredWifi = true)
+        }
 
     enum class Recording {
         Running,
@@ -206,14 +214,27 @@ sealed interface TaskState {
         val size: Long? = null,
     ) : TaskState
 
-    enum class Reason {
+    /** @param consent what lets it begin right away, or null if nobody can do that */
+    enum class Reason(val consent: Consent? = null) {
         Offline,
+        /** The Wi-Fi lets nothing through before somebody has signed in, as in many hotels. */
+        WifiLogin,
+        /** The same, but there is also mobile data, and the settings do not allow it. */
+        WifiLoginOrMobileData(Consent.MobileData),
         /** There is only mobile data, and the settings do not allow it. */
-        MobileData,
+        MobileData(Consent.MobileData),
+        /** There is a Wi-Fi, but it counts as mobile data, like the hotspot of another phone. */
+        MeteredWifi(Consent.MeteredWifi),
+        /** Only the VPN counts as mobile data, and not what is below it. */
+        MeteredVpn(Consent.MeteredWifi),
         /**
          * The phone is online, but the website or the router does not answer. It gets some time.
          */
-        NoAnswer,
+        NoAnswer;
+
+        /** Nothing gets through at all. */
+        val isOffline: Boolean
+            get() = this == Offline || this == WifiLogin
     }
 
     /** yt-dlp is working on it, or gallery-dl, which can ask yt-dlp for help at any time. */
@@ -228,9 +249,9 @@ sealed interface TaskState {
     val isActive: Boolean
         get() = isRunning || this == Queued || this is WaitingForNetwork
 
-    /** It could begin right away if it was allowed to use mobile data. */
+    /** It could begin right away if somebody allowed the network that is there. */
     val isWaitingForWifi: Boolean
-        get() = this is WaitingForNetwork && reason == Reason.MobileData
+        get() = this is WaitingForNetwork && reason.consent != null
 
     /** The network is there. It just takes a while until the next attempt. */
     val isPausing: Boolean
@@ -248,17 +269,40 @@ sealed interface TaskState {
         get() = this is Canceled || this is Failed
 }
 
+/** What somebody can allow for single downloads if the settings do not allow mobile data. */
+enum class Consent {
+    /** Counts for everything else that costs money as well. */
+    MobileData,
+
+    /**
+     * Not one's own mobile data, but something that only counts as such. Android changes to mobile
+     * data as soon as the hotspot is gone, and whoever has allowed the hotspot has not meant that.
+     */
+    MeteredWifi,
+}
+
 /**
  * What a download waits for in this network, or null if it can begin.
  *
  * @param allowsMobileData in the settings, or for this download alone
+ * @param allowsMeteredWifi for this download alone
  */
-fun NetworkState.obstacle(allowsMobileData: Boolean): TaskState.Reason? =
-    when {
+fun NetworkState.obstacle(
+    allowsMobileData: Boolean,
+    allowsMeteredWifi: Boolean,
+): TaskState.Reason? {
+    val isOwnMobileData = !isWifi && !hasMeteredVpn
+    return when {
+        !isConnected && wantsLogin -> TaskState.Reason.WifiLogin
         !isConnected -> TaskState.Reason.Offline
-        isMetered && !allowsMobileData -> TaskState.Reason.MobileData
-        else -> null
+        !isMetered || allowsMobileData -> null
+        isOwnMobileData && wantsLogin -> TaskState.Reason.WifiLoginOrMobileData
+        isOwnMobileData -> TaskState.Reason.MobileData
+        allowsMeteredWifi -> null
+        hasMeteredVpn -> TaskState.Reason.MeteredVpn
+        else -> TaskState.Reason.MeteredWifi
     }
+}
 
 @Serializable
 data class TaskError(

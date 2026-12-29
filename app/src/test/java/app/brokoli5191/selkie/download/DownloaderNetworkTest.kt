@@ -1,6 +1,7 @@
 package app.brokoli5191.selkie.download
 
 import app.brokoli5191.selkie.errors.ErrorCategory
+import app.brokoli5191.selkie.net.NetworkState
 import kotlin.time.Duration.Companion.hours
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
@@ -17,6 +18,8 @@ import org.junit.Test
 class DownloaderNetworkTest {
     private val waiting = TaskState.WaitingForNetwork(TaskState.Reason.Offline)
     private val waitingForWifi = TaskState.WaitingForNetwork(TaskState.Reason.MobileData)
+    private val inHotspot = TaskState.WaitingForNetwork(TaskState.Reason.MeteredWifi)
+    private val waitingForLogin = TaskState.WaitingForNetwork(TaskState.Reason.WifiLogin)
     private val noAnswer = TaskState.WaitingForNetwork(TaskState.Reason.NoAnswer)
 
     @Test
@@ -270,18 +273,82 @@ class DownloaderNetworkTest {
         assertTrue(queue.runner.active.isEmpty())
     }
 
-    @Test
-    fun `only mobile data needs a permission`() {
-        val networks = listOf(OFFLINE, MOBILE_DATA, WIFI)
+    /** What a download waits for if nothing is allowed, a hotspot, or mobile data as well. */
+    private fun assertObstacles(
+        network: NetworkState,
+        none: TaskState.Reason?,
+        hotspot: TaskState.Reason?,
+        mobileData: TaskState.Reason?,
+    ) {
+        val found =
+            listOf(
+                network.obstacle(allowsMobileData = false, allowsMeteredWifi = false),
+                network.obstacle(allowsMobileData = false, allowsMeteredWifi = true),
+                network.obstacle(allowsMobileData = true, allowsMeteredWifi = false),
+            )
+        assertEquals(listOf(none, hotspot, mobileData), found)
+    }
 
-        assertEquals(
-            listOf(TaskState.Reason.Offline, TaskState.Reason.MobileData, null),
-            networks.map { it.obstacle(allowsMobileData = false) },
-        )
-        assertEquals(
-            listOf(TaskState.Reason.Offline, null, null),
-            networks.map { it.obstacle(allowsMobileData = true) },
-        )
+    @Test
+    fun `only what costs money needs a permission`() {
+        val offline = TaskState.Reason.Offline
+        assertObstacles(WIFI, null, null, null)
+        assertObstacles(OFFLINE, offline, offline, offline)
+    }
+
+    // Whoever allows the Wi-Fi of a train does not mean their own mobile data.
+    @Test
+    fun `mobile data and a hotspot are not the same`() {
+        val mobileData = TaskState.Reason.MobileData
+
+        assertObstacles(MOBILE_DATA, mobileData, mobileData, null)
+        assertObstacles(HOTSPOT, TaskState.Reason.MeteredWifi, null, null)
+        assertObstacles(HOTSPOT.copy(hasMeteredVpn = true), TaskState.Reason.MeteredVpn, null, null)
+    }
+
+    @Test
+    fun `a login page keeps everything from getting through`() {
+        val login = TaskState.Reason.WifiLogin
+        assertObstacles(LOGIN_PAGE, login, login, login)
+
+        // Android goes on with mobile data until somebody has signed in.
+        val either = TaskState.Reason.WifiLoginOrMobileData
+        assertObstacles(MOBILE_DATA.copy(wantsLogin = true), either, either, null)
+    }
+
+    @Test
+    fun `tasks go on by themselves when somebody has signed in to the Wi-Fi`() = runTest {
+        val queue = TestQueue(this)
+        queue.enqueue(1)
+
+        // Android needs a moment to find the login page.
+        queue.change(LOGIN_PAGE)
+        advanceTimeBy(4.seconds)
+        assertEquals(waitingForLogin, queue.stateOf(1))
+        assertTrue(queue.runner.active.isEmpty())
+
+        queue.change(WIFI)
+        assertEquals(listOf("1"), queue.runner.activeIds)
+    }
+
+    @Test
+    fun `whoever allows a hotspot does not allow mobile data`() = runTest {
+        val queue = TestQueue(this, network = HOTSPOT)
+        queue.enqueue(1, 2)
+        assertEquals(inHotspot, queue.stateOf(1))
+
+        queue.downloader.allow("1", Consent.MeteredWifi)
+        runCurrent()
+        assertEquals(listOf("1"), queue.runner.activeIds)
+        assertEquals(inHotspot, queue.stateOf(2))
+
+        // The train has left the station.
+        queue.change(MOBILE_DATA)
+        assertTrue(queue.runner.active.isEmpty())
+        assertEquals(List(2) { waitingForWifi }, listOf(1, 2).map(queue::stateOf))
+
+        queue.change(HOTSPOT)
+        assertEquals(listOf("1"), queue.runner.activeIds)
     }
 
     @Test
@@ -289,7 +356,7 @@ class DownloaderNetworkTest {
         val queue = TestQueue(this, network = MOBILE_DATA)
         queue.enqueue(1, 2)
 
-        queue.downloader.allowMobileData("2")
+        queue.downloader.allow("2", Consent.MobileData)
         runCurrent()
 
         assertEquals(waitingForWifi, queue.stateOf(1))
@@ -302,7 +369,7 @@ class DownloaderNetworkTest {
         queue.enqueue(1, 2, 3)
         queue.downloader.cancel("3")
 
-        queue.downloader.allowMobileDataForAll()
+        queue.downloader.allowForAll(Consent.MobileData)
         runCurrent()
         assertEquals(listOf("1", "2"), queue.runner.activeIds)
 

@@ -154,12 +154,19 @@ class SharedLinkTest : QuickDownloadTest() {
 
         queue.network.value = NetworkState(isConnected = true, isMetered = true)
         downloadAtOnce()
-        assertEquals("Waiting for Wi-Fi", ShadowToast.getTextOfLatestToast())
+        assertEquals("Downloads wait for Wi-Fi.", ShadowToast.getTextOfLatestToast())
+
+        queue.network.value = NetworkState(isConnected = false, isWifi = true, wantsLogin = true)
+        downloadAtOnce()
+        assertEquals(
+            "Downloads wait until you have signed in to the Wi-Fi.",
+            ShadowToast.getTextOfLatestToast(),
+        )
 
         queue.network.value = NetworkState.Offline
         downloadAtOnce()
         assertEquals("Waiting for internet", ShadowToast.getTextOfLatestToast())
-        assertEquals(2, queued.size)
+        assertEquals(3, queued.size)
     }
 
     // Android shows no dialog for a window that is closing.

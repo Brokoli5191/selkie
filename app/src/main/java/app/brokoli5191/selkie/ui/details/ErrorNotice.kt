@@ -20,6 +20,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import app.brokoli5191.selkie.R
 import app.brokoli5191.selkie.download.TaskError
+import app.brokoli5191.selkie.download.TaskState
 import app.brokoli5191.selkie.errors.ErrorCategory
 import app.brokoli5191.selkie.errors.Remedy
 import app.brokoli5191.selkie.service.label
@@ -43,8 +44,8 @@ import app.brokoli5191.selkie.ui.theme.inset
  * @param isNewest whether this has happened with the newest version there is
  * @param onFix gets everything except [Remedy.ShowDetails]. Null if the main button of the screen
  *   does what helps, and then this only explains.
- * @param isOffline whether the phone has no connection. Then the website is not to blame, and the
- *   download can wait.
+ * @param missingConnection what the phone lacks for a connection, or null if it has one. The
+ *   website is not to blame for that, and the download can wait.
  */
 @Composable
 fun ErrorNotice(
@@ -53,16 +54,24 @@ fun ErrorNotice(
     isNewest: Boolean,
     onFix: ((Remedy) -> Unit)?,
     modifier: Modifier = Modifier,
-    isOffline: Boolean = false,
+    missingConnection: TaskState.Reason? = null,
 ) {
     var showsMessage by rememberSaveable { mutableStateOf(false) }
     val remedy = error.remedy.takeIf { onFix != null }
     val isUnknown = remedy == Remedy.ShowDetails
+    val isOffline = missingConnection != null
+    val (title, icon) =
+        when (missingConnection) {
+            null -> error.title to error.icon
+            // The Wi-Fi is there, everybody can see that in the status bar.
+            TaskState.Reason.WifiLogin -> R.string.state_wifi_login to R.drawable.ic_wifi
+            else -> R.string.offline to R.drawable.ic_wifi_off
+        }
     Notice(
         text = if (isOffline) stringResource(R.string.offline_desc) else error.advice(isNewest),
-        icon = if (isOffline) R.drawable.ic_wifi_off else error.icon,
+        icon = icon,
         modifier = modifier,
-        title = stringResource(if (isOffline) R.string.offline else error.title),
+        title = stringResource(title),
         kind = if (isOffline) NoticeKind.Hint else error.kind,
         action = remedy?.let { stringResource(it.label) },
         onAction = { if (isUnknown) showsMessage = true else remedy?.let { onFix?.invoke(it) } },

@@ -37,6 +37,8 @@ data class SheetState(
     val copies: Map<Wanted, List<SavedCopy>> = emptyMap(),
     /** Whether what begins here may use mobile data, even if the settings do not allow it. */
     val allowsMobileData: Boolean = false,
+    /** The same for a Wi-Fi that counts as mobile data. */
+    val allowsMeteredWifi: Boolean = false,
     /** The task that has failed. The new ones take its place. */
     val replaces: String? = null,
     /** Everything is said and done, the sheet only has to slide out. */
@@ -88,13 +90,14 @@ data class SheetState(
      */
     fun expectedFailure(obstacle: TaskState.Reason?): Answer.Failed? =
         (answer as? Answer.Failed)?.takeUnless {
-            kind == DownloadKind.Command || isOffline(obstacle)
+            kind == DownloadKind.Command || missingConnection(obstacle) != null
         }
 
-    /** Nobody could ask the website, because the phone itself has no connection. */
-    fun isOffline(obstacle: TaskState.Reason?): Boolean =
-        obstacle == TaskState.Reason.Offline &&
-            (answer as? Answer.Failed)?.error?.category == ErrorCategory.Network
+    /** What the phone lacks, if that is why nobody could ask the website. */
+    fun missingConnection(obstacle: TaskState.Reason?): TaskState.Reason? {
+        val isPossible = (answer as? Answer.Failed)?.error?.category == ErrorCategory.Network
+        return obstacle?.takeIf { it.isOffline && isPossible }
+    }
 }
 
 /** What a website has to say about a link. */

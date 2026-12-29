@@ -6,10 +6,12 @@ import app.brokoli5191.selkie.cookies.CookieStore
 import app.brokoli5191.selkie.database.CommandDao
 import app.brokoli5191.selkie.database.FakeCommandDao
 import app.brokoli5191.selkie.database.objects.CommandTemplate
+import app.brokoli5191.selkie.download.Consent
 import app.brokoli5191.selkie.download.DownloadPreferences
 import app.brokoli5191.selkie.download.FakeConnections
 import app.brokoli5191.selkie.download.FakeYtDlp
 import app.brokoli5191.selkie.download.FormatChoice
+import app.brokoli5191.selkie.download.HOTSPOT
 import app.brokoli5191.selkie.download.LinkLookup
 import app.brokoli5191.selkie.download.LookupRetries
 import app.brokoli5191.selkie.download.MOBILE_DATA
@@ -338,7 +340,7 @@ class SheetViewModelTest {
         viewModel.back()
         viewModel.showSignIn()
         viewModel.fix(Remedy.Retry)
-        viewModel.allowMobileData()
+        viewModel.allow(Consent.MobileData)
         viewModel.saveForLater()
         assertEquals(done, state)
         assertTrue(settings[Memory.SavedLinks].isEmpty())
@@ -347,7 +349,7 @@ class SheetViewModelTest {
         viewModel.back()
         viewModel.showSignIn()
         viewModel.fix(Remedy.Retry)
-        viewModel.allowMobileData()
+        viewModel.allow(Consent.MobileData)
         viewModel.download()
         assertEquals(SheetState(), state)
         assertEquals(1, tasks.size)
@@ -360,6 +362,14 @@ class SheetViewModelTest {
 
         queue.change(OFFLINE)
         assertEquals(TaskState.Reason.Offline, viewModel.obstacle.first())
+        queue.change(MOBILE_DATA)
+        assertEquals(TaskState.Reason.MobileData, viewModel.obstacle.first())
+
+        // Whoever allows a hotspot has not allowed mobile data.
+        queue.change(HOTSPOT)
+        assertEquals(TaskState.Reason.MeteredWifi, viewModel.obstacle.first())
+        viewModel.allow(Consent.MeteredWifi)
+        assertNull(viewModel.obstacle.first())
         queue.change(MOBILE_DATA)
         assertEquals(TaskState.Reason.MobileData, viewModel.obstacle.first())
 
@@ -391,7 +401,7 @@ class SheetViewModelTest {
         runSheetTest {
             queue.change(MOBILE_DATA)
             open(link)
-            viewModel.allowMobileData()
+            viewModel.allow(Consent.MobileData)
             // Somebody has forgotten one of the links.
             viewModel.editLinks()
             viewModel.take(listOf(link, otherLink))
@@ -1501,13 +1511,16 @@ class SheetViewModelTest {
     fun `whoever chooses again has allowed mobile data already`() = runSheetTest {
         for (isAllowed in listOf(true, false)) {
             val failed = failedTask(ErrorCategory.FormatUnavailable)
-            viewModel.chooseAgain(failed.copy(allowMobileData = isAllowed))
+            viewModel.chooseAgain(
+                failed.copy(allowMobileData = isAllowed, allowMeteredWifi = isAllowed),
+            )
             answer(foundVideo("Otters"))
 
             viewModel.download(FormatChoice((state.answer as Answer.Media).info.formats.orEmpty()))
             runCurrent()
 
             assertEquals(isAllowed, tasks.single().allowMobileData)
+            assertEquals(isAllowed, tasks.single().allowMeteredWifi)
             queue.downloader.remove(tasks.single().id)
             runCurrent()
         }

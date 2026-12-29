@@ -1,5 +1,6 @@
 package app.brokoli5191.selkie.ui.sheet
 
+import app.brokoli5191.selkie.download.Consent
 import app.brokoli5191.selkie.errors.Remedy
 import app.brokoli5191.selkie.gallery.PostPart
 import app.brokoli5191.selkie.settings.DownloadKind
@@ -37,8 +38,8 @@ interface SheetActions {
 
     fun showPlaylist()
 
-    /** Lets the downloads begin without Wi-Fi, but only those of this sheet. */
-    fun allowMobileData()
+    /** Lets the downloads use the network that is there, but only those of this sheet. */
+    fun allow(consent: Consent)
 
     fun download()
 

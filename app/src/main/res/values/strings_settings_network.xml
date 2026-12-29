@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="use_mobile_data_desc">Also applies to hotspots that Android recognizes</string>
+    <string name="network_mobile_data_desc">Also applies to Wi-Fi that counts as mobile data, like a phone\'s hotspot</string>
 
     <string name="network_speed">Speed</string>
     <!-- A video often comes in many small parts. The number of those that are loaded at once -->

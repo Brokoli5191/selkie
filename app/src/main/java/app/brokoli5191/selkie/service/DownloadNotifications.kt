@@ -10,6 +10,7 @@ import androidx.core.app.NotificationManagerCompat
 import androidx.core.net.toUri
 import app.brokoli5191.selkie.MainActivity
 import app.brokoli5191.selkie.R
+import app.brokoli5191.selkie.download.Consent
 import app.brokoli5191.selkie.download.Progress
 import app.brokoli5191.selkie.download.Task
 import app.brokoli5191.selkie.download.TaskState
@@ -65,15 +66,13 @@ class DownloadNotifications(
         val texts = texts
         val active = tasks.filter { it.state.isActive }
         val running = active.filter { it.state.isRunning }
+        val reason = active.reasonToWait().takeIf { running.isEmpty() }
         val fraction = running.averageOf { progress[it.id]?.fraction }
         val builder =
             NotificationCompat.Builder(context, RUNNING)
                 .setSmallIcon(R.drawable.ic_stat_selkie)
-                .setContentTitle(titleFor(active, running, texts))
-                .setContentText(
-                    running.singleOrNull()?.let { describe(it, progress[it.id], texts) }
-                        ?: running.map { it.title }.joined(texts),
-                )
+                .setContentTitle(titleFor(running, reason, texts))
+                .setContentText(textFor(running, reason, progress, texts))
                 .setContentIntent(openApp())
                 .setOngoing(true)
                 .setOnlyAlertOnce(true)
@@ -88,9 +87,7 @@ class DownloadNotifications(
                 builder::setShortCriticalText,
             )
         }
-        if (running.isEmpty() && active.any { it.state.isWaitingForWifi }) {
-            builder.addAction(0, texts.getString(R.string.use_mobile_data), useMobileData())
-        }
+        reason?.consent?.let { builder.addAction(0, texts.getString(it.label), allow(it)) }
         // The one that stands in the title, or else the only one there is.
         (running.singleOrNull() ?: active.singleOrNull())
             ?.takeUnless { it.recording == Task.Recording.Stopped }
@@ -104,9 +101,18 @@ class DownloadNotifications(
         return builder.build()
     }
 
-    private fun titleFor(active: List<Task>, running: List<Task>, texts: Context): String {
-        val waiting = active.map { it.state }.filterIsInstance<TaskState.WaitingForNetwork>()
-        return when {
+    /** What the phone lacks counts for all of them, and a website only for its own downloads. */
+    private fun List<Task>.reasonToWait(): TaskState.Reason? {
+        val reasons = mapNotNull { (it.state as? TaskState.WaitingForNetwork)?.reason }
+        return reasons.firstOrNull { it != TaskState.Reason.NoAnswer } ?: reasons.firstOrNull()
+    }
+
+    /** Whether it only says how things are, and not that something waits because of them. */
+    private val TaskState.Reason.isExplanation: Boolean
+        get() = consent == Consent.MeteredWifi
+
+    private fun titleFor(running: List<Task>, reason: TaskState.Reason?, texts: Context): String =
+        when {
             running.size == 1 -> running.single().title
             running.isNotEmpty() ->
                 texts.resources.getQuantityString(
@@ -115,12 +121,21 @@ class DownloadNotifications(
                     running.size,
                 )
 
-            waiting.any { it.reason == TaskState.Reason.Offline } ->
-                texts.getString(R.string.state_waiting_for_network)
+            reason == null || reason.isExplanation -> texts.getString(R.string.status_enqueued)
+            else -> texts.getString(reason.message)
+        }
 
-            waiting.any { it.isWaitingForWifi } -> texts.getString(R.string.state_waiting_for_wifi)
-            waiting.isNotEmpty() -> texts.getString(R.string.state_no_answer)
-            else -> texts.getString(R.string.status_enqueued)
+    private fun textFor(
+        running: List<Task>,
+        reason: TaskState.Reason?,
+        progress: Map<String, Progress>,
+        texts: Context,
+    ): String {
+        val task = running.singleOrNull()
+        return when {
+            task != null -> describe(task, progress[task.id], texts)
+            reason?.isExplanation == true -> texts.getString(reason.message)
+            else -> running.map { it.title }.joined(texts)
         }
     }
 
@@ -265,7 +280,13 @@ class DownloadNotifications(
 
     private fun cancelAll() = broadcast(TaskActionReceiver.ACTION_CANCEL_ALL)
 
-    private fun useMobileData() = broadcast(TaskActionReceiver.ACTION_USE_MOBILE_DATA)
+    private fun allow(consent: Consent) =
+        broadcast(
+            when (consent) {
+                Consent.MobileData -> TaskActionReceiver.ACTION_USE_MOBILE_DATA
+                Consent.MeteredWifi -> TaskActionReceiver.ACTION_USE_METERED_WIFI
+            },
+        )
 
     private fun retry(task: Task) = broadcast(TaskActionReceiver.ACTION_RETRY, task)
 

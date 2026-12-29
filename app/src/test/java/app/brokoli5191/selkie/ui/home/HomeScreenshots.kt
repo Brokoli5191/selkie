@@ -102,9 +102,28 @@ class HomeScreenshots(look: Look) : ScreenshotTest(look) {
 
     @Test
     fun waiting() =
-        home(
+        waiting(
             "waiting",
-            TaskState.Reason.entries.mapIndexed { index, reason ->
+            TaskState.Reason.Offline,
+            TaskState.Reason.MobileData,
+            TaskState.Reason.NoAnswer,
+        )
+
+    /** The phone is in a Wi-Fi, and yet nothing begins. */
+    @Test
+    fun waitingInWifi() =
+        waiting(
+            "waiting_in_wifi",
+            TaskState.Reason.MeteredWifi,
+            TaskState.Reason.MeteredVpn,
+            TaskState.Reason.WifiLogin,
+            TaskState.Reason.WifiLoginOrMobileData,
+        )
+
+    private fun waiting(name: String, vararg reasons: TaskState.Reason) =
+        home(
+            name,
+            reasons.mapIndexed { index, reason ->
                 val state = TaskState.WaitingForNetwork(reason)
                 Samples.task("Lesson ${index + 1} of twelve", "Dutch for sailors", state)
             },

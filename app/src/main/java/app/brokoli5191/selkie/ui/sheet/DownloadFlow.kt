@@ -28,6 +28,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.brokoli5191.selkie.R
 import app.brokoli5191.selkie.cookies.loginPageOf
 import app.brokoli5191.selkie.database.objects.CommandTemplate
+import app.brokoli5191.selkie.download.Consent
 import app.brokoli5191.selkie.download.TaskState
 import app.brokoli5191.selkie.errors.Remedy
 import app.brokoli5191.selkie.gallery.PostPart
@@ -336,7 +337,7 @@ private class Actions(
 
     override fun showPlaylist() = sheet.close(viewModel::showPlaylist)
 
-    override fun allowMobileData() = viewModel.allowMobileData()
+    override fun allow(consent: Consent) = viewModel.allow(consent)
 
     override fun download() = storage.use(viewModel::download)
 

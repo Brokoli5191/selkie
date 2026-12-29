@@ -55,6 +55,7 @@ import app.brokoli5191.selkie.ui.details.ErrorNotice
 import app.brokoli5191.selkie.ui.details.icon
 import app.brokoli5191.selkie.ui.format.length
 import app.brokoli5191.selkie.ui.text.addImagesText
+import app.brokoli5191.selkie.ui.text.announcement
 import app.brokoli5191.selkie.ui.text.audioFormatText
 import app.brokoli5191.selkie.ui.text.videoFormatText
 import app.brokoli5191.selkie.ui.theme.curves
@@ -139,7 +140,7 @@ internal fun OptionsStep(
                     answer = shown.answer,
                     // Otherwise the main button does it.
                     onFix = if (failure == null) actions::fix else null,
-                    isOffline = shown.isOffline(obstacle),
+                    missingConnection = shown.missingConnection(obstacle),
                     isSettingUp = isSettingUp,
                 )
             }
@@ -204,13 +205,13 @@ internal fun StartNotice(
             onAction = actions::openAndroidSettings,
         )
     }
-    Arrival(obstacle == TaskState.Reason.MobileData && !isStorageClosed) {
+    Arrival(obstacle?.takeIf { it.consent != null && !isStorageClosed }) { reason ->
         Notice(
-            text = stringResource(R.string.downloads_wait_for_wifi),
+            text = stringResource(reason.announcement),
             icon = R.drawable.ic_wifi,
             modifier = Modifier.padding(bottom = 16.dp),
-            action = stringResource(R.string.use_mobile_data),
-            onAction = actions::allowMobileData,
+            action = reason.consent?.let { stringResource(it.label) },
+            onAction = { reason.consent?.let(actions::allow) },
         )
     }
 }

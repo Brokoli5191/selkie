@@ -143,6 +143,18 @@ class SheetScreenshots(look: Look) : ScreenshotTest(look) {
         )
 
     @Test
+    fun hotspot() =
+        sheet(
+            "hotspot",
+            options(Answer.Media(video, DownloadPreferences())),
+            obstacle = TaskState.Reason.MeteredWifi,
+        )
+
+    @Test
+    fun wifiLogin() =
+        sheet("wifiLogin", failed(ErrorCategory.Network), obstacle = TaskState.Reason.WifiLogin)
+
+    @Test
     fun several() =
         sheet(
             "several",

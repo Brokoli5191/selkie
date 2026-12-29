@@ -187,10 +187,23 @@ class DownloadNotificationsTest {
             "Connection problem, trying again soon",
             ongoing(video(state = noAnswer)).title,
         )
+        val login = TaskState.WaitingForNetwork(TaskState.Reason.WifiLogin)
+        assertEquals("Sign in to the Wi-Fi first", ongoing(video(state = login)).title)
         // The button for mobile data belongs to this one.
         val both = ongoing(video(state = noAnswer), video(state = mobile))
         assertEquals("Waiting for Wi-Fi", both.title)
         assertEquals("Waiting", ongoing(video()).title)
+    }
+
+    @Test
+    fun `says that downloads wait and why if the Wi-Fi counts as mobile data`() {
+        val hotspot = TaskState.WaitingForNetwork(TaskState.Reason.MeteredWifi)
+        val vpn = TaskState.WaitingForNetwork(TaskState.Reason.MeteredVpn)
+
+        assertEquals("Waiting", ongoing(video(state = hotspot)).title)
+        assertEquals("This Wi-Fi counts as mobile data", ongoing(video(state = hotspot)).text)
+        assertEquals("Your VPN counts as mobile data", ongoing(video(state = vpn)).text)
+        assertEquals("", ongoing(video()).text)
     }
 
     @Test
@@ -399,6 +412,11 @@ class DownloadNotificationsTest {
         assertEquals(listOf("Use mobile data", "Cancel"), ongoing(waiting).buttons())
         assertEquals(listOf("Use mobile data", "Cancel all"), ongoing(waiting, other).buttons())
         assertEquals(listOf("Cancel", "Cancel all"), ongoing(waiting, downloading).buttons())
+
+        val login = TaskState.WaitingForNetwork(TaskState.Reason.WifiLogin)
+        assertEquals(listOf("Cancel"), ongoing(video(state = login)).buttons())
+        val hotspot = TaskState.WaitingForNetwork(TaskState.Reason.MeteredWifi)
+        assertEquals(listOf("Use it anyway", "Cancel"), ongoing(video(state = hotspot)).buttons())
     }
 
     @Test

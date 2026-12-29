@@ -35,6 +35,7 @@ import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import app.brokoli5191.selkie.R
 import app.brokoli5191.selkie.download.MediaInfo
+import app.brokoli5191.selkie.download.TaskState
 import app.brokoli5191.selkie.download.toMediaInfo
 import app.brokoli5191.selkie.errors.Remedy
 import app.brokoli5191.selkie.links.forDisplay
@@ -59,7 +60,7 @@ import kotlin.math.roundToInt
  * Begins with the bare link and grows as soon as there is more to see.
  *
  * @param onFix does what helps against an error, null if the main button does that
- * @param isOffline whether the answer failed because the phone has no connection
+ * @param missingConnection what the phone lacks, if the answer failed because of that
  * @param isSettingUp whether it takes longer than usual because of the first start
  */
 @Composable
@@ -68,7 +69,7 @@ internal fun LinkPreview(
     answer: Answer,
     onFix: ((Remedy) -> Unit)?,
     modifier: Modifier = Modifier,
-    isOffline: Boolean = false,
+    missingConnection: TaskState.Reason? = null,
     isSettingUp: Boolean = false,
 ) {
     val motion = curves
@@ -125,7 +126,7 @@ internal fun LinkPreview(
                         isNewest = shown.isNewest,
                         onFix = onFix,
                         modifier = Modifier.padding(top = 12.dp),
-                        isOffline = isOffline,
+                        missingConnection = missingConnection,
                     )
                 }
         }

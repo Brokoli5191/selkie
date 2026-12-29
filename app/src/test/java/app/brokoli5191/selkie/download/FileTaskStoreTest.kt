@@ -36,7 +36,8 @@ class FileTaskStoreTest {
         val tasks =
             listOf(
                 task(1, TaskState.Canceled(0.4f)).copy(allowMobileData = true, queuedAt = 99),
-                task(2, TaskState.WaitingForNetwork(TaskState.Reason.MobileData)),
+                task(2, TaskState.WaitingForNetwork(TaskState.Reason.MeteredWifi))
+                    .copy(allowMeteredWifi = true),
                 task(3, TaskState.LookingUp).copy(job = command, url = "https://a.b\nhttps://c.d"),
                 task(4)
                     .copy(

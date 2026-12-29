@@ -16,6 +16,7 @@ import androidx.lifecycle.compose.LifecycleStartEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.brokoli5191.selkie.R
 import app.brokoli5191.selkie.cookies.loginPageOf
+import app.brokoli5191.selkie.download.Consent
 import app.brokoli5191.selkie.download.Task
 import app.brokoli5191.selkie.errors.Remedy
 import app.brokoli5191.selkie.history.HistoryEntry
@@ -204,7 +205,7 @@ private class Actions(
 
     override fun restart(task: Task) = viewModel.restart(task.id)
 
-    override fun allowMobileData(task: Task) = viewModel.allowMobileData(task)
+    override fun allow(task: Task, consent: Consent) = viewModel.allow(task, consent)
 
     override fun tryNow(task: Task) = viewModel.tryNow(task)
 

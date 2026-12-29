@@ -23,6 +23,7 @@ import app.brokoli5191.selkie.service.advice
 import app.brokoli5191.selkie.service.downloadingText
 import app.brokoli5191.selkie.service.headline
 import app.brokoli5191.selkie.service.joined
+import app.brokoli5191.selkie.service.message
 import app.brokoli5191.selkie.service.toLengthText
 import app.brokoli5191.selkie.service.toSizeText
 import app.brokoli5191.selkie.service.updateText
@@ -159,11 +160,16 @@ private fun summary(types: Set<MediaType>, size: Long?, missing: Int): String {
     return (names + numbers).joined().ifEmpty { stringResource(R.string.status_completed) }
 }
 
+/** Why downloads wait, as a sentence for where nothing else shows that they do. */
 @get:StringRes
-val TaskState.Reason.message: Int
+val TaskState.Reason.announcement: Int
     get() =
         when (this) {
-            TaskState.Reason.Offline -> R.string.state_waiting_for_network
-            TaskState.Reason.MobileData -> R.string.state_waiting_for_wifi
-            TaskState.Reason.NoAnswer -> R.string.state_no_answer
+            TaskState.Reason.WifiLogin,
+            TaskState.Reason.WifiLoginOrMobileData -> R.string.downloads_wait_for_wifi_login
+            TaskState.Reason.MobileData -> R.string.downloads_wait_for_wifi
+            TaskState.Reason.MeteredWifi -> R.string.downloads_wait_in_metered_wifi
+            TaskState.Reason.MeteredVpn -> R.string.downloads_wait_behind_metered_vpn
+            TaskState.Reason.Offline,
+            TaskState.Reason.NoAnswer -> message
         }

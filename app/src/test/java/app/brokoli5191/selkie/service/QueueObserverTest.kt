@@ -342,6 +342,23 @@ class QueueObserverTest {
     }
 
     @Test
+    fun `the button for a hotspot leaves mobile data alone`() {
+        startApp()
+        val hotspot = NetworkState(isConnected = true, isMetered = true, isWifi = true)
+        queue.network.value = hotspot
+        val task = queue.add(video())
+        val notification = notifications.ongoing(queue.downloader.tasks.value, emptyMap())
+
+        notification.actions.first().actionIntent.send(application, 0, null)
+        queue.settle()
+        assertTrue(queue.isRunning(task))
+
+        queue.network.value = hotspot.copy(isWifi = false)
+        queue.settle()
+        assertFalse(queue.isRunning(task))
+    }
+
+    @Test
     fun `asks for the service again when the app can be seen`() {
         val offline = TaskState.WaitingForNetwork(TaskState.Reason.Offline)
         queue = TestQueue(listOf(video(state = offline)))

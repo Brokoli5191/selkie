@@ -27,6 +27,7 @@ import app.brokoli5191.selkie.errors.ErrorCategory
 import app.brokoli5191.selkie.gallery.InstalledGalleryDl
 import app.brokoli5191.selkie.history.History
 import app.brokoli5191.selkie.net.LocalNetwork
+import app.brokoli5191.selkie.net.NetworkState
 import app.brokoli5191.selkie.service.TestQueue
 import app.brokoli5191.selkie.service.video
 import app.brokoli5191.selkie.settings.Memory
@@ -191,6 +192,19 @@ class HomePageTest {
         queue.settle()
         assertTrue(queue.isRunning(task))
         assertTrue(queue.repair.mayUnpack)
+    }
+
+    @Test
+    fun `whoever does not mind can use a hotspot for a download`() {
+        queue.network.value = NetworkState(isConnected = true, isMetered = true, isWifi = true)
+        val task = queue.add(video("Herons"))
+        assertFalse(queue.isRunning(task))
+        show()
+
+        await("This Wi-Fi counts as mobile data").assertExists()
+        tap("Use it anyway")
+
+        assertTrue(queue.isRunning(task))
     }
 
     @Test

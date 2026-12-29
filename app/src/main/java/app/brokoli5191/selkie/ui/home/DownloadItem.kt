@@ -42,6 +42,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import app.brokoli5191.selkie.R
+import app.brokoli5191.selkie.download.Consent
 import app.brokoli5191.selkie.download.Progress
 import app.brokoli5191.selkie.download.Task
 import app.brokoli5191.selkie.download.TaskState
@@ -99,7 +100,8 @@ interface DownloadActions {
 
     fun restart(task: Task)
 
-    fun allowMobileData(task: Task)
+    /** Lets it use the network that is there, although the settings forbid that. */
+    fun allow(task: Task, consent: Consent)
 
     /** Does not wait any longer for the next attempt. */
     fun tryNow(task: Task)
@@ -256,14 +258,12 @@ private fun RestingDownload(
 @Composable
 private fun Suggestion(task: Task, actions: DownloadActions) {
     val remedy = task.remedy
-    val waiting = task.state as? TaskState.WaitingForNetwork
+    val reason = (task.state as? TaskState.WaitingForNetwork)?.reason
+    val consent = reason?.consent
     val (label, action) =
         when {
-            waiting?.reason == TaskState.Reason.MobileData ->
-                R.string.use_mobile_data to { actions.allowMobileData(task) }
-
-            waiting?.reason == TaskState.Reason.NoAnswer ->
-                R.string.try_now to { actions.tryNow(task) }
+            consent != null -> consent.label to { actions.allow(task, consent) }
+            reason == TaskState.Reason.NoAnswer -> R.string.try_now to { actions.tryNow(task) }
 
             remedy == null || remedy == Remedy.Retry || remedy == Remedy.ShowDetails -> return
             // They say what will be installed, and how large it is.

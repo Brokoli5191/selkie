@@ -56,8 +56,10 @@ class DownloaderStressTest {
                 2 -> queue.downloader.cancel("$id")
                 3 -> queue.downloader.restart("$id")
                 4 -> queue.downloader.remove("$id")
-                5 -> queue.downloader.allowMobileData("$id")
-                6 -> queue.networks.value = listOf(WIFI, MOBILE_DATA, OFFLINE).random(random)
+                5 -> queue.downloader.allow("$id", Consent.entries.random(random))
+                6 ->
+                    queue.networks.value =
+                        listOf(WIFI, MOBILE_DATA, HOTSPOT, LOGIN_PAGE, OFFLINE).random(random)
                 7 -> queue.mobileDataAllowed.value = random.nextBoolean()
                 8 -> queue.isHeld.value = random.nextBoolean()
                 9 -> run?.result?.complete(DONE)

@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="use_mobile_data_desc">Gilt auch für Hotspots, die Android als solche erkennt</string>
+    <string name="network_mobile_data_desc">Gilt auch für WLAN, das als mobile Daten zählt, etwa den Hotspot eines Handys</string>
 
     <string name="network_speed">Geschwindigkeit</string>
     <string name="network_parts">Verbindungen pro Download</string>
