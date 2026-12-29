@@ -29,7 +29,7 @@ suspend fun OkHttpClient.download(
     onProgress: suspend (percent: Int) -> Unit = {},
 ): Unit =
     withContext(Dispatchers.IO) {
-        val partial = File(target.path + ".part")
+        val partial = target.unfinished
         try {
             val digest = MessageDigest.getInstance("SHA-256")
             send(Request.Builder().url(url).build()) { response ->
@@ -72,5 +72,9 @@ suspend fun OkHttpClient.download(
             partial.delete()
         }
     }
+
+/** Where a file is until [download] is done with it. */
+internal val File.unfinished: File
+    get() = File("$path.part")
 
 private const val BUFFER_SIZE = 64 * 1024

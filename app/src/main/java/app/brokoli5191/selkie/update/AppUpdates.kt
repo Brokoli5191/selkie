@@ -6,6 +6,7 @@ import android.os.Build
 import android.util.Log
 import androidx.core.content.FileProvider
 import app.brokoli5191.selkie.BuildConfig
+import app.brokoli5191.selkie.net.unfinished
 import app.brokoli5191.selkie.settings.Memory
 import app.brokoli5191.selkie.settings.Settings
 import app.brokoli5191.selkie.settings.Updates
@@ -197,6 +198,8 @@ class AppUpdates(
 
     /** Removes the downloaded APK once it is installed, skipped or of no use any more. */
     fun deleteOutdatedApk() {
+        // Android can end the app in the middle of a download.
+        if (loading == null) file.unfinished.delete()
         val file = file
         if (!file.exists()) return
         val downloaded = versionOf(file)
@@ -224,8 +227,10 @@ class AppUpdates(
         }
 
     private companion object {
+        /** Without a number, thirty test versions would hide the one that is for everybody. */
         const val RELEASES_URL =
-            "https://api.github.com/repos/${ProjectLinks.OWNER}/${ProjectLinks.NAME}/releases"
+            "https://api.github.com/repos/${ProjectLinks.OWNER}/${ProjectLinks.NAME}/releases" +
+                "?per_page=100"
     }
 }
 

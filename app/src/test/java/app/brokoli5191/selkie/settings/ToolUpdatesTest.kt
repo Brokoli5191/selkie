@@ -190,6 +190,22 @@ class ToolUpdatesTest {
     }
 
     @Test
+    fun `what an update finds is worth nothing to somebody who has changed the channel`() {
+        github.publish("2026.12.12", "new")
+        val check = CompletableDeferred<Boolean>()
+        starts = { check.await() }
+        updates.start()
+
+        updates.forgetResult()
+        assertEquals(State.Running, updates.state.value)
+        check.complete(true)
+
+        runBlocking { withTimeout(20.seconds) { updates.state.first { it != State.Running } } }
+        assertEquals(State.Idle, updates.state.value)
+        assertEquals("2026.12.12", installed.version.value)
+    }
+
+    @Test
     fun `updates by itself when the time has come`() {
         github.publish("2026.11.02", "newer")
         updateIfDue()

@@ -86,9 +86,12 @@ class ToolUpdates(
         }
     }
 
-    /** Forgets what became of the last update, because nobody is interested in it any more. */
+    /** Forgets what became of the last update, or what will become of the one that is running. */
     fun forgetResult() {
-        mutableState.update { if (it == State.Running) it else State.Idle }
+        synchronized(lock) {
+            isResultWanted = false
+            mutableState.update { if (it == State.Running) it else State.Idle }
+        }
     }
 
     /** Updates now, or as soon as the program is not in use. */

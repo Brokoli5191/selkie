@@ -401,6 +401,17 @@ class AppUpdatesTest {
     }
 
     @Test
+    fun `nothing is left of a download that ended together with the app`() {
+        val half = File(apkFile.path + ".part")
+        half.parentFile!!.mkdirs()
+        half.writeText("half of an APK")
+
+        updates.deleteOutdatedApk()
+
+        assertFalse(half.exists())
+    }
+
+    @Test
     fun `only a new version that the user wants is kept at the start`() {
         fun isKept(version: String?): Boolean {
             apkFile.parentFile!!.mkdirs()
