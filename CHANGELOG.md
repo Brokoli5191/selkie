@@ -28,8 +28,8 @@ All notable changes to Selkie are documented here. The format is based on
 - Home shows running, waiting, stopped and finished downloads in one list. The latest finished ones stay
   there, sorted by day, and filters appear if there are many. "Resume all" starts everything again that
   was canceled or interrupted.
-- In the list of all downloads, several can be shared or downloaded again at once, and removed entries
-  can be brought back.
+- In the list of all downloads, several can be shared or downloaded again at once. "Undo" brings back
+  what you have just removed.
 - Downloads wait when the connection is lost and go on by themselves when it is back. If they wait for
   Wi-Fi, one tap lets them use mobile data.
 - "Stop recording" saves what there is of a live stream. Until then, Selkie shows how long and how large
@@ -42,8 +42,8 @@ All notable changes to Selkie are documented here. The format is based on
 - One notification for everything that is running, which Android 16 and later can also show in the
   status bar. Only a failed download makes a sound.
 - Settings for contrast, animations and vibration.
-- A page for updates of Selkie, yt-dlp and gallery-dl, with release notes. If you do not want a new
-  version of Selkie, you can skip it.
+- A page for updates of Selkie, yt-dlp and gallery-dl. It says what is new in Selkie, and you can skip
+  a version that you do not want.
 - The page for when something does not work goes step by step: update yt-dlp, sign in, clear the cache.
   If that does not help, it has everything that a bug report needs.
 - Logins from another browser. Selkie reads the cookies.txt that extensions for Firefox and Chrome
