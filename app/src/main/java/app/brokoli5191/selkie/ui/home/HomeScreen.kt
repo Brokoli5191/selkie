@@ -7,7 +7,8 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableLongStateOf
+import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -296,12 +297,13 @@ private val Kind.title: String
 /** @param day see [toDay] */
 @Composable
 fun dayText(day: Long?, now: () -> Long = System::currentTimeMillis): String {
-    var today by remember { mutableLongStateOf(now().toDay()) }
     // Whoever comes back the next morning may find the same window.
+    var returns by remember { mutableIntStateOf(0) }
     LifecycleResumeEffect(Unit) {
-        today = now().toDay()
+        returns++
         onPauseOrDispose {}
     }
+    val today = key(returns) { now().toDay() }
     return when (day) {
         null -> stringResource(R.string.earlier)
         today -> stringResource(R.string.today)
