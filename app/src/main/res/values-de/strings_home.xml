@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="add_link">Link</string>
+    <string name="add_link">Neuer Link</string>
     <string name="home_empty">Teile einen Link aus einer anderen App mit Selkie oder füg ihn hier ein.</string>
     <string name="nothing_matches">Zu diesem Filter passt nichts.</string>
     <string name="all_downloads">Alle Downloads</string>

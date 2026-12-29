@@ -213,7 +213,7 @@ class DoubleTapTest(animations: AnimationLevel) {
     fun `opening the sheet does nothing else`() {
         settings[Memory.SavedLinks] = List(8) { "https://example.com/$it" }
         atAnySpeed { pause ->
-            finger.tapTwice(compose.onNodeWithText("Link"), pause)
+            finger.tapTwice(compose.onNodeWithText("Add link"), pause)
 
             assertSheet(pause, Step.Links)
         }
@@ -373,7 +373,7 @@ class DoubleTapTest(animations: AnimationLevel) {
     fun `downloading does not open a new sheet`() = atAnySpeed { pause ->
         open("https://example.com/1")
         val button = finger.boundsOf(compose.onNodeWithText("Download"))
-        val link = finger.boundsOf(compose.onNodeWithText("Link"))
+        val link = finger.boundsOf(compose.onNodeWithText("Add link"))
         val both = button.intersect(link)
         assertFalse("They do not lie above each other", both.isEmpty)
         assertDownload(pause) { finger.tapTwice(both.center, pause) }
@@ -400,7 +400,7 @@ class DoubleTapTest(animations: AnimationLevel) {
     @Test
     fun `everything works for those who look first`() {
         fun chosen() = (state.answer as Answer.Images).chosen.size
-        tap("Link")
+        tap("Add link")
         assertSheet(0, Step.Links)
         open(tweet)
 

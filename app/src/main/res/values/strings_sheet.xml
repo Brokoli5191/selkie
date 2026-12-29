@@ -1,7 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <!-- Asking for links -->
-    <string name="add_link_title">Add a link</string>
     <string name="link">Link</string>
     <string name="links_hint">You can paste several links at once</string>
     <string name="no_link_in_text">There is no link in this text</string>

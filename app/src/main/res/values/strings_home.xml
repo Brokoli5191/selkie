@@ -1,7 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <!-- Home -->
-    <string name="add_link">Link</string>
+    <!-- The main button, and the title of the sheet that it opens. A long text covers more of the list. -->
+    <string name="add_link">Add link</string>
     <string name="home_empty">Share a link from any app with Selkie, or add one here.</string>
     <string name="nothing_matches">Nothing matches this filter.</string>
     <string name="all_downloads">All downloads</string>

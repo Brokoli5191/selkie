@@ -1,7 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <!-- Asking for links -->
-    <string name="add_link_title">Link hinzufügen</string>
     <string name="link">Link</string>
     <string name="links_hint">Du kannst auch mehrere Links auf einmal einfügen</string>
     <string name="no_link_in_text">In diesem Text ist kein Link</string>

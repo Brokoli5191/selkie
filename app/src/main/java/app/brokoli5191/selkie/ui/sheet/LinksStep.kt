@@ -73,7 +73,9 @@ internal fun LinksStep(
         },
         modifier = modifier,
     ) {
-        SheetTitle(stringResource(R.string.add_link_title))
+        SheetTitle(
+            stringResource(if (links.isEmpty()) R.string.add_link else R.string.edit_links),
+        )
         TextInput(
             state = field,
             label = stringResource(R.string.link),
