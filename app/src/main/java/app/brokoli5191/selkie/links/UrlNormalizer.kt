@@ -41,7 +41,7 @@ object UrlNormalizer {
 
     /** The websites for phones have the same pages as the ones for computers. */
     private fun String.withoutPrefix(): String {
-        val host = removePrefix("www.")
+        val host = removePrefix("www.").ifEmpty { this }
         val name = MOBILE.firstOrNull(host::startsWith)?.let(host::removePrefix)
         // There is a website that is called mobile.de.
         val short = name?.takeIf { '.' in it } ?: host

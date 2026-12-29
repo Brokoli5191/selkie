@@ -40,6 +40,13 @@ class UrlNormalizerTest {
         same("https://müller.at/ä", "https://xn--mller-kva.at/%C3%A4", "https://müller.at/%c3%a4")
     }
 
+    // Whoever types an address by hand gets there on the way.
+    @Test
+    fun `an address can end after the first part of it`() {
+        same("https://www./x", "http://www./x")
+        different("https://www./x", "https://m./x", "https://mobile./x")
+    }
+
     @Test
     fun `everything else in an address matters`() {
         different(

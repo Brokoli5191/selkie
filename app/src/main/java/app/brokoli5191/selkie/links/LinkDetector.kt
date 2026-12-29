@@ -32,7 +32,7 @@ private const val WORD = """A-Za-z0-9_\u00C0-\u024F"""
 /** A link begins with http, or it looks like `www.example.com` or `example.com/something`. */
 private val Link =
     Regex(
-        """https?://[^$END]+|(?<![$WORD@.:/-])""" +
+        """https?://[^$END]+|(?<![$WORD@./-])""" +
             """(?:www\.[$WORD-]+(?:\.[$WORD-]+)*\.[a-z]{2,}(?:[/?#][^$END]*)?""" +
             """|(?:[$WORD-]+\.)+[a-z]{2,}/[^$END]+)""",
         RegexOption.IGNORE_CASE,

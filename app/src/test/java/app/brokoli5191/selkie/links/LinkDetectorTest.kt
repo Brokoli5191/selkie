@@ -152,6 +152,8 @@ class LinkDetectorTest {
             "https://youtube.com/shorts/x",
         )
         check("www.example.com", "https://www.example.com")
+        check("Source:youtu.be/abc", "https://youtu.be/abc")
+        check("Watch:www.youtube.com/watch?v=abc", "https://www.youtube.com/watch?v=abc")
     }
 
     // Android would count these as letters of the address. Java does not, so the test cannot fail.
