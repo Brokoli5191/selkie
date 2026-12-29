@@ -1,9 +1,9 @@
 package app.brokoli5191.selkie.download
 
 import app.brokoli5191.selkie.links.forPrograms
+import app.brokoli5191.selkie.links.hasOtherPagesForPhones
 import app.brokoli5191.selkie.links.isBareMix
 import app.brokoli5191.selkie.links.isYouTubeClip
-import app.brokoli5191.selkie.links.leadsToYouTube
 import app.brokoli5191.selkie.media.MediaType
 import app.brokoli5191.selkie.storage.Staging
 import java.io.File
@@ -256,9 +256,9 @@ class YtDlpArguments(private val certificates: String, private val decodesAv1: (
     ) {
         this += listOf("--socket-timeout", "15")
         connection.cookies?.let { this += listOf("--cookies", it.path) }
-        // It is the one of a phone. yt-dlp cannot read the pages that YouTube has for phones.
-        val isForYouTube = urls.isNotEmpty() && urls.all(String::leadsToYouTube)
-        if (connection.userAgent.isNotEmpty() && !isForYouTube) {
+        // It is the one of a phone.
+        val isBetterWithout = urls.isNotEmpty() && urls.all(String::hasOtherPagesForPhones)
+        if (connection.userAgent.isNotEmpty() && !isBetterWithout) {
             this += listOf("--add-headers", "User-Agent:${connection.userAgent}")
         }
         if (connection.proxy.isNotEmpty()) this += listOf("--proxy", connection.proxy)

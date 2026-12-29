@@ -5,11 +5,20 @@ import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 /** YouTube Music is a part of the first one. */
 private val YOUTUBE = setOf("youtube.com", "youtu.be", "youtube-nocookie.com", "youtubekids.com")
 
+/** The second one is what the app of Bilibili shares. */
+private val BILIBILI = setOf("bilibili.com", "b23.tv")
+
 val String.leadsToYouTube: Boolean
-    get() {
-        val host = toHttpUrlOrNull()?.host ?: return false
-        return YOUTUBE.any { host == it || host.endsWith(".$it") }
-    }
+    get() = leadsTo(YOUTUBE)
+
+/** Whether phones get pages there that yt-dlp cannot read. */
+val String.hasOtherPagesForPhones: Boolean
+    get() = leadsToYouTube || leadsTo(BILIBILI)
+
+private fun String.leadsTo(websites: Set<String>): Boolean {
+    val host = toHttpUrlOrNull()?.host ?: return false
+    return websites.any { host == it || host.endsWith(".$it") }
+}
 
 /** Whether this is a part of a video that somebody has made on YouTube. */
 val String.isYouTubeClip: Boolean

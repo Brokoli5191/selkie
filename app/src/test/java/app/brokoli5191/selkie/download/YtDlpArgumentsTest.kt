@@ -128,10 +128,14 @@ class YtDlpArgumentsTest {
     }
 
     // It is the one of a phone, and yt-dlp cannot read the playlists that YouTube has for phones.
+    // From Bilibili it would only get one poor format.
     @Test
-    fun `YouTube does not get the user agent`() {
+    fun `YouTube and Bilibili do not get the user agent`() {
         val connection = ConnectionSettings(userAgent = "Mozilla/5.0 (Linux; Android 15; wv)")
-        for (url in listOf("https://www.youtube.com/playlist?list=PL1", "https://youtu.be/x1")) {
+        val youTube = listOf("https://www.youtube.com/playlist?list=PL1", "https://youtu.be/x1")
+        val video = "bilibili.com/video/BV1xx411c7mD"
+        val bilibili = listOf("https://www.$video/", "https://m.$video", "https://b23.tv/x1")
+        for (url in youTube + bilibili) {
             assertFalse(url, "--add-headers" in lookUp(connection = connection, url = url))
             assertFalse(url, "--add-headers" in download(connection = connection, url = url))
             assertFalse(url, "'--add-headers'" in commandConfig("", connection, listOf(url)))
