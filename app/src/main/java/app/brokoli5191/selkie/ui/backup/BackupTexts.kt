@@ -36,6 +36,15 @@ internal val BackupPart.icon: Int
 internal val BackupPart.tint: Tint
     get() = Tint.entries[ordinal % Tint.entries.size]
 
+@get:StringRes
+internal val SavingResult.message: Int
+    get() =
+        when (this) {
+            SavingResult.Saved -> R.string.backup_saved
+            SavingResult.Failed -> R.string.backup_not_saved
+            SavingResult.PasswordGone -> R.string.backup_password_gone
+        }
+
 /** How much there is of a part, or null if there is nothing to count. */
 @Composable
 @ReadOnlyComposable

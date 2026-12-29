@@ -27,6 +27,9 @@ import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performTextInput
 import androidx.core.app.ActivityOptionsCompat
 import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.ViewModelStore
+import androidx.lifecycle.ViewModelStoreOwner
+import androidx.lifecycle.viewmodel.compose.LocalViewModelStoreOwner
 import androidx.navigation.compose.rememberNavController
 import androidx.test.core.app.ApplicationProvider
 import app.brokoli5191.selkie.appModule
@@ -105,12 +108,22 @@ class BackupPagesTest {
         scope.cancel()
     }
 
+    /** The view models of a process. */
+    private class AppProcess : ViewModelStoreOwner {
+        override val viewModelStore = ViewModelStore()
+    }
+
+    private var process = AppProcess()
+
     /** Opens a page on top of the first one. */
     private fun show(page: Route) {
         compose.activityRule.scenario.onActivity { activity ->
             activity.setContent {
                 KoinIsolatedContext(koin) {
-                    CompositionLocalProvider(LocalActivityResultRegistryOwner provides picker) {
+                    CompositionLocalProvider(
+                        LocalActivityResultRegistryOwner provides picker,
+                        LocalViewModelStoreOwner provides process,
+                    ) {
                         SelkieTheme {
                             val controller = rememberNavController()
                             Pages(controller, start = Route.Home) {
@@ -119,7 +132,10 @@ class BackupPagesTest {
                                 }
                                 backupPages { PagesOnly(controller, it) }
                             }
-                            LaunchedEffect(Unit) { controller.navigate(page) }
+                            LaunchedEffect(Unit) {
+                                val isRestored = controller.previousBackStackEntry != null
+                                if (!isRestored) controller.navigate(page)
+                            }
                         }
                     }
                 }
@@ -135,6 +151,14 @@ class BackupPagesTest {
         scenario.onActivity { picker.answer() }
         scenario.moveToState(Lifecycle.State.RESUMED)
         compose.waitForIdle()
+    }
+
+    /** Android needs the memory while the picker is in front, and only the state is saved. */
+    private fun endProcess(page: Route) {
+        compose.activityRule.scenario.recreate()
+        // They are not cleared, because nobody tells an app that it ends.
+        process = AppProcess()
+        show(page)
     }
 
     private fun waitForText(text: String) =
@@ -201,6 +225,38 @@ class BackupPagesTest {
         assertEquals(listOf("abc"), cookies.map { it.value })
         compose.onNodeWithText("To the downloads").performClick()
         waitForText("Downloads")
+    }
+
+    @Test
+    fun `a backup is saved although Android has ended Selkie behind the picker`() {
+        document = files.newDocument("a.selkie")
+        show(Route.Backup)
+        waitForText("Saved links")
+
+        compose.onNodeWithText("Save backup").performClick()
+        endProcess(Route.Backup)
+        returnFromPicker()
+
+        waitForText("Backup saved")
+    }
+
+    @Test
+    fun `asks for the password again if Android has ended Selkie behind the picker`() {
+        document = files.newDocument("a.selkie")
+        show(Route.Backup)
+        waitForText("Saved links")
+        tap("Protect with a password")
+        type("Password", "correct horse")
+        type("Repeat the password", "correct horse")
+
+        compose.onNodeWithText("Save backup").performClick()
+        endProcess(Route.Backup)
+        returnFromPicker()
+
+        waitForText("Android closed Selkie in the meantime. Enter the password again.")
+        assertEquals(emptySet<String>(), files.paths())
+        // The place for it is still there.
+        type("Password", "correct horse")
     }
 
     @Test

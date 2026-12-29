@@ -1,6 +1,7 @@
 package app.brokoli5191.selkie.ui.backup
 
 import android.net.Uri
+import androidx.lifecycle.SavedStateHandle
 import app.brokoli5191.selkie.backup.BackupContent
 import app.brokoli5191.selkie.backup.BackupDocuments
 import app.brokoli5191.selkie.backup.BackupFile
@@ -15,7 +16,6 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
-import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.robolectric.annotation.Config
 
@@ -23,9 +23,15 @@ import org.robolectric.annotation.Config
 class BackupViewModelTest : BackupTest() {
     private val place by lazy { FakeSdCard.insert(folder.newFolder("place")) }
     private val documents = BackupDocuments(context.contentResolver, BackupFile(iterations = 10))
-    private val viewModel by lazy {
-        BackupViewModel(CoroutineScope(Dispatchers.Default), backups, documents)
-    }
+    private val kept = SavedStateHandle()
+    private val viewModel by lazy { viewModelWith(kept) }
+
+    private fun viewModelWith(kept: SavedStateHandle) =
+        BackupViewModel(CoroutineScope(Dispatchers.Default), backups, documents, kept)
+
+    /** After Android has ended the app, because it has needed the memory for the picker. */
+    private fun restarted() =
+        viewModelWith(SavedStateHandle(kept.keys().associateWith { kept.get<Any>(it) }))
 
     private fun newDocument(): Uri = place.newDocument("a.selkie")
 
@@ -57,7 +63,7 @@ class BackupViewModelTest : BackupTest() {
         val document = newDocument()
 
         viewModel.prepare(setOf(BackupPart.Links, BackupPart.Logins), "password")
-        assertTrue(viewModel.saveTo(document))
+        assertEquals(SavingResult.Saved, viewModel.saveTo(document))
 
         val locked = documents.read(document) as BackupContent.Locked
         val saved = (locked.open("password") as BackupContent.Open).backup
@@ -66,14 +72,29 @@ class BackupViewModelTest : BackupTest() {
         assertFalse(viewModel.state.value.isSaving)
     }
 
-    // The password is gone, and a backup without one would be a surprise.
     @Test
-    fun `saves nothing if nobody knows any more what was chosen`() = runTest {
+    fun `saves what was chosen although Android has ended Selkie in the meantime`() = runTest {
         fillPhone()
         val document = newDocument()
 
-        assertFalse(viewModel.saveTo(document))
+        viewModel.prepare(setOf(BackupPart.Links, BackupPart.Commands), password = null)
+        assertEquals(SavingResult.Saved, restarted().saveTo(document))
 
+        val saved = (documents.read(document) as BackupContent.Open).backup
+        assertEquals(setOf(BackupPart.Links, BackupPart.Commands), saved.parts)
+    }
+
+    // The password is gone, and a backup without one would be a surprise.
+    @Test
+    fun `saves nothing if Android has ended Selkie and the password is gone`() = runTest {
+        fillPhone()
+        val document = newDocument()
+
+        viewModel.prepare(setOf(BackupPart.Links, BackupPart.Logins), "a secret")
+        val written = kept.keys().map { kept.get<Any>(it).toString() }
+        assertFalse(written.any { "secret" in it })
+
+        assertEquals(SavingResult.PasswordGone, restarted().saveTo(document))
         assertEquals(emptySet<String>(), place.paths())
     }
 
@@ -84,7 +105,7 @@ class BackupViewModelTest : BackupTest() {
 
         viewModel.prepare(setOf(BackupPart.Links), password = null)
 
-        assertFalse(viewModel.saveTo(document))
+        assertEquals(SavingResult.Failed, viewModel.saveTo(document))
         assertFalse(viewModel.state.value.isSaving)
     }
 }

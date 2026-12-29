@@ -31,6 +31,7 @@
     <string name="backup_saving">Wird gespeichert</string>
     <string name="backup_saved">Backup gespeichert</string>
     <string name="backup_not_saved">Dort lässt sich das Backup nicht speichern</string>
+    <string name="backup_password_gone">Android hat Selkie inzwischen beendet. Gib das Passwort noch einmal ein.</string>
     <string name="backup_from_seal">Wiederherstellen geht auch mit einem Export aus Seal.</string>
 
     <string name="password">Passwort</string>

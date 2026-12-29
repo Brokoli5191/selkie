@@ -65,10 +65,7 @@ internal fun BackupPage(navigator: Navigator, viewModel: BackupViewModel = koinV
     val place =
         rememberLauncherForActivityResult(CreateDocument(BackupDocuments.MIME_TYPE)) { document ->
             if (document != null) {
-                scope.launch {
-                    val isSaved = viewModel.saveTo(document)
-                    apps.say(if (isSaved) R.string.backup_saved else R.string.backup_not_saved)
-                }
+                scope.launch { apps.say(viewModel.saveTo(document).message) }
             }
         }
     val actions =

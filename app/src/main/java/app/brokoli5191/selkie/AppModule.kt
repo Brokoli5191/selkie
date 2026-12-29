@@ -371,7 +371,7 @@ fun appModule(context: Context, scope: CoroutineScope): Module = module {
         ToolsViewModel({ get<ToolUpdates>(named(it)) }, get(), get(), get(), get(), get())
     }
     viewModel { TroubleshootingViewModel(get(), get(), get(), get<PythonYtDlp>().cache) }
-    viewModel { BackupViewModel(get(), get(), get()) }
+    viewModel { BackupViewModel(get(), get(), get(), get()) }
     viewModel { (file: Uri) ->
         RestoreViewModel(
             file = file,

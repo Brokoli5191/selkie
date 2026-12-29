@@ -1,6 +1,7 @@
 package app.brokoli5191.selkie.ui.backup
 
 import android.net.Uri
+import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import app.brokoli5191.selkie.backup.BackupDocuments
@@ -21,19 +22,30 @@ data class BackupState(
     val isSaving: Boolean = false,
 )
 
-/** @param appScope for work that has to be finished even if the user is gone already */
+/** What has become of a backup. */
+enum class SavingResult {
+    Saved,
+    /** There is no place for it, or nobody may write there. */
+    Failed,
+    /** Android has ended Selkie in the meantime, and passwords are kept nowhere. */
+    PasswordGone,
+}
+
+/**
+ * @param appScope for work that has to be finished even if the user is gone already
+ * @param kept what is still there if Android ends Selkie while the picker for files is open
+ */
 class BackupViewModel(
     private val appScope: CoroutineScope,
     private val backups: Backups,
     private val documents: BackupDocuments,
+    private val kept: SavedStateHandle,
 ) : ViewModel() {
     private val mutableState = MutableStateFlow(BackupState())
     val state: StateFlow<BackupState> = mutableState.asStateFlow()
 
-    /** What to save as soon as there is a place for it. */
-    private var order: Order? = null
-
-    private class Order(val parts: Set<BackupPart>, val password: String?)
+    /** Only here. Everything else that was prepared is [kept]. */
+    private var password: String? = null
 
     /** Something may have been downloaded in the meantime. */
     fun count() {
@@ -45,25 +57,43 @@ class BackupViewModel(
 
     /** @param password null if everybody may open the backup */
     fun prepare(parts: Set<BackupPart>, password: String?) {
-        order = Order(parts, password)
+        this.password = password
+        kept[PARTS] = ArrayList(parts.map { it.name })
+        kept[HAS_PASSWORD] = password != null
     }
 
-    /** @return whether everything that was prepared is in the [document] */
-    suspend fun saveTo(document: Uri): Boolean = appScope.async { save(document) }.await()
-
-    private suspend fun save(document: Uri): Boolean {
-        val order = order
-        this.order = null
-        if (order == null) {
-            // Android has ended Selkie while the picker was open, and passwords are kept nowhere.
-            documents.delete(document)
-            return false
+    /** Puts everything that was prepared into the [document]. */
+    suspend fun saveTo(document: Uri): SavingResult {
+        val names = kept.get<List<String>>(PARTS).orEmpty()
+        val parts = BackupPart.entries.filterTo(mutableSetOf()) { it.name in names }
+        val password = password
+        this.password = null
+        val isPasswordGone = kept.get<Boolean>(HAS_PASSWORD) == true && password == null
+        val work = appScope.async {
+            when {
+                isPasswordGone -> {
+                    // A backup that everybody can open would be a surprise.
+                    documents.delete(document)
+                    SavingResult.PasswordGone
+                }
+                save(document, parts, password) -> SavingResult.Saved
+                else -> SavingResult.Failed
+            }
         }
+        return work.await()
+    }
+
+    private suspend fun save(document: Uri, parts: Set<BackupPart>, password: String?): Boolean {
         mutableState.update { it.copy(isSaving = true) }
         try {
-            return documents.write(document, backups.create(order.parts), order.password)
+            return documents.write(document, backups.create(parts), password)
         } finally {
             mutableState.update { it.copy(isSaving = false) }
         }
+    }
+
+    private companion object {
+        const val PARTS = "parts"
+        const val HAS_PASSWORD = "has password"
     }
 }
