@@ -133,6 +133,8 @@ All notable changes to Selkie are documented here. The format is based on
   example on a news page. You choose from them first.
 - Logins also work on phones that keep the cookies of their browser in another place, for example some
   of Huawei.
+- Music players show the songs of a playlist as one album, and a single song no longer gets its
+  title as the album.
 
 ### Removed
 

@@ -340,6 +340,27 @@ class YtDlpArgumentsTest {
         assertTrue("A clip needs it as well", asMp4 in forFfmpeg)
     }
 
+    // Ten songs of their own would become ten albums.
+    @Test
+    fun `no album is made up for a song of its own`() {
+        val command = download(DownloadPreferences(type = MediaType.Audio))
+
+        assertFalse(command.any { "meta_album" in it })
+    }
+
+    @Test
+    fun `the songs of a playlist that become an album have one album artist`() {
+        val command =
+            download(
+                DownloadPreferences(type = MediaType.Audio),
+                PlaylistItem("Mix", 1, isPicked = false),
+            )
+
+        val parsed = command.valuesOf("--parse-metadata")
+        assertTrue("%(album,playlist|)s:%(meta_album)s" in parsed)
+        assertTrue("%(album&|Various Artists)s:%(meta_album_artist)s" in parsed)
+    }
+
     // Folders and names
 
     @Test

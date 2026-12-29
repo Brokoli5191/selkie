@@ -28,6 +28,7 @@ import org.junit.AfterClass
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.BeforeClass
@@ -362,7 +363,7 @@ class RealYtDlpTest {
         assertEquals(listOf("mp3", "mjpeg"), streams("Clip [abc].mp3", "codec_name"))
         val tags = tags("Clip [abc].mp3")
         assertEquals("Clip", tags["title"])
-        assertEquals("Clip", tags["album"])
+        assertNull(tags["album"])
         assertEquals("Uploader", tags["artist"])
         assertTrue(tags["date"].orEmpty().startsWith("2024"))
     }
@@ -623,8 +624,32 @@ class RealYtDlpTest {
             assertEquals("$name/Clip [abc]", result.media.single().substringBeforeLast('.'))
             val tags = tags(result.media.single())
             assertEquals(title, tags["album"])
+            assertEquals("Various Artists", tags["album_artist"])
             assertEquals("7", tags["track"])
             staging.delete()
+        }
+    }
+
+    // Players show one album only if all of its songs name the same album artist.
+    @Test
+    fun `a song keeps its own album in a playlist`() {
+        for (extension in listOf(AudioConversion.Mp3, AudioConversion.M4a, AudioConversion.None)) {
+            staging = newStaging("$extension")
+            val result =
+                download(
+                    known =
+                        info(
+                            audio("251", "en", 10, "opus", "de.webm"),
+                            extra = """"album":"Own","track":"Clip",""",
+                        ),
+                    preferences =
+                        DownloadPreferences(type = MediaType.Audio, audioConversion = extension),
+                    item = PlaylistItem("Mix", index = 1, isPicked = false),
+                )
+
+            val tags = tags(result.media.single())
+            assertEquals("Own", tags["album"])
+            assertNull(tags["album_artist"])
         }
     }
 

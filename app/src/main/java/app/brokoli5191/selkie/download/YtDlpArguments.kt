@@ -329,11 +329,15 @@ class YtDlpArguments(private val certificates: String, private val decodesAv1: (
         }
         // With an empty default nothing is written if the date is not known, instead of "NA".
         this += listOf("--parse-metadata", "%(release_year,upload_date|)s:%(meta_date)s")
-        if (item == null) {
-            this += listOf("--parse-metadata", "%(album,title)s:%(meta_album)s")
-        } else {
-            this += listOf("--parse-metadata", "%(album,playlist,title)s:%(meta_album)s")
-            this += listOf("--parse-metadata", "%(track_number,playlist_index)d:%(meta_track)s")
+        // A song on its own keeps the album that it has. If one was made up from its title, ten
+        // songs would be ten albums.
+        if (item == null) return
+        this += listOf("--parse-metadata", "%(album,playlist|)s:%(meta_album)s")
+        this += listOf("--parse-metadata", "%(track_number,playlist_index)d:%(meta_track)s")
+        // Players show the songs as one album only if they also agree on its artist.
+        if (item.playlistTitle.isNotEmpty()) {
+            val artist = "%(album&|$VARIOUS_ARTISTS)s"
+            this += listOf("--parse-metadata", "$artist:%(meta_album_artist)s")
         }
     }
 
@@ -421,6 +425,9 @@ class YtDlpArguments(private val certificates: String, private val decodesAv1: (
         const val PAUSES = "linear=1:5"
 
         const val AS_MP4 = "-f mp4"
+
+        /** The name that players know for an album with songs of several artists. */
+        const val VARIOUS_ARTISTS = "Various Artists"
 
         const val CHAPTER_NAME =
             OutputTemplate.BASENAME +
