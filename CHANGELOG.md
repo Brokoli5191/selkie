@@ -25,8 +25,9 @@ All notable changes to Selkie are documented here. The format is based on
 - Backups: settings, folders, commands, saved links, the list of downloads and logins in one file.
   Logins are left out unless you choose them, and then the backup needs a password. The list of
   downloads that Seal has exported to a file can be restored as well.
-- Home shows running, waiting, stopped and finished downloads in one list, and offers filters if there
-  are many of them. "Resume all" starts everything again that was canceled or interrupted.
+- Home shows running, waiting, stopped and finished downloads in one list. The latest finished ones stay
+  there, sorted by day, and filters appear if there are many. "Resume all" starts everything again that
+  was canceled or interrupted.
 - In the list of all downloads, several can be shared or downloaded again at once, and removed entries
   can be brought back.
 - Downloads wait when the connection is lost and go on by themselves when it is back. If they wait for
@@ -40,7 +41,7 @@ All notable changes to Selkie are documented here. The format is based on
 - A folder for images, and a check whether Selkie can save in a chosen folder.
 - One notification for everything that is running, which Android 16 and later can also show in the
   status bar. Only a failed download makes a sound.
-- Settings for contrast, animations and vibration, and more colors for phones without dynamic color.
+- Settings for contrast, animations and vibration.
 - A page for updates of Selkie, yt-dlp and gallery-dl, with release notes. If you do not want a new
   version of Selkie, you can skip it.
 - The page for when something does not work goes step by step: update yt-dlp, sign in, clear the cache.
@@ -72,8 +73,6 @@ All notable changes to Selkie are documented here. The format is based on
 - Subtitles, formats and names of files have settings that explain themselves, with fewer dialogs.
 - Subtitles also come in the language of the phone, unless you choose others.
 - Videos and songs keep a picture when the website has deleted its own.
-- Videos, songs and posts appear in the download folders only when they are complete. Commands still
-  write straight into their folder.
 - Your own commands wait and run in the same list as all other downloads. Canceling stops ffmpeg and
   aria2c as well.
 - An update of yt-dlp waits until no download is using it, and the new version has to start before it
