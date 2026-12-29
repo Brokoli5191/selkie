@@ -136,18 +136,25 @@ fun EntryDetails(
                 R.string.size to entry.size?.let { sizeText(it) },
                 R.string.saved_as to places.joinToString("\n"),
             ),
-        mainActions = {
-            if (hasFile) {
-                FileButtons(sheet, files, actions)
-            } else if (url.isNotEmpty()) {
-                StrongButton(
-                    text = stringResource(R.string.download_again),
-                    onClick = { sheet.close { actions.download(url) } },
-                    modifier = Modifier.weight(1f),
-                    icon = R.drawable.ic_download,
-                )
-            }
-        },
+        mainActions =
+            when {
+                hasFile -> {
+                    { FileButtons(sheet, files, actions) }
+                }
+
+                url.isNotEmpty() -> {
+                    {
+                        StrongButton(
+                            text = stringResource(R.string.download_again),
+                            onClick = { sheet.close { actions.download(url) } },
+                            modifier = Modifier.weight(1f),
+                            icon = R.drawable.ic_download,
+                        )
+                    }
+                }
+
+                else -> null
+            },
     ) {
         if (url.isNotEmpty()) {
             if (hasFile) {
@@ -193,48 +200,12 @@ fun TaskDetails(task: Task, actions: DetailsActions, sheet: SheetScope) {
         },
         facts =
             factsOf(
-                R.string.website to websiteName(info.extractor, task.url),
+                R.string.website to task.websites.joined(),
                 R.string.duration to info.duration?.let { lengthText(it) },
                 R.string.format to info.streams.map { it.describe() }.joinToString("\n"),
                 R.string.size to task.size?.let { sizeText(it) },
             ),
-        mainActions = {
-            val wide = Modifier.weight(1f)
-            when {
-                state is TaskState.Completed ->
-                    if (state.files.isNotEmpty()) FileButtons(sheet, state.files, actions)
-
-                state is TaskState.Failed ->
-                    task.remedy?.let { remedy ->
-                        StrongButton(
-                            text = stringResource(remedy.label),
-                            onClick = { sheet.close { actions.fix(task, remedy) } },
-                            modifier = wide,
-                            icon = remedy.icon,
-                        )
-                    }
-
-                state is TaskState.Canceled ->
-                    StrongButton(
-                        text = stringResource(R.string.resume),
-                        onClick = { sheet.close { actions.restart(task) } },
-                        modifier = wide,
-                        icon = R.drawable.ic_download,
-                    )
-
-                state is TaskState.WaitingForSpace -> {
-                    StrongButton(
-                        text = stringResource(R.string.free_up_space),
-                        onClick = { sheet.close { actions.fix(task, Remedy.FreeSpace) } },
-                        modifier = wide,
-                        icon = Remedy.FreeSpace.icon,
-                    )
-                    StopButton(task, { sheet.close { actions.cancel(task) } }, modifier = wide)
-                }
-
-                else -> StopButton(task, { sheet.close { actions.cancel(task) } }, modifier = wide)
-            }
-        },
+        mainActions = mainActions(task, actions, sheet),
     ) {
         // Whatever the button above is good for need not be here once more.
         val canRetry = state is TaskState.Failed && !state.error.category.isFinal
@@ -257,6 +228,73 @@ fun TaskDetails(task: Task, actions: DetailsActions, sheet: SheetScope) {
     }
 }
 
+/** What the buttons below the title do, or null if there is nothing that helps. */
+private fun mainActions(
+    task: Task,
+    actions: DetailsActions,
+    sheet: SheetScope,
+): (@Composable FlowRowScope.() -> Unit)? =
+    when (val state = task.state) {
+        is TaskState.Completed ->
+            if (state.files.isEmpty()) null
+            else {
+                { FileButtons(sheet, state.files, actions) }
+            }
+
+        is TaskState.Failed ->
+            task.remedy?.let { remedy ->
+                {
+                    StrongButton(
+                        text = stringResource(remedy.label),
+                        onClick = { sheet.close { actions.fix(task, remedy) } },
+                        modifier = Modifier.weight(1f),
+                        icon = remedy.icon,
+                    )
+                }
+            }
+
+        is TaskState.Canceled -> {
+            {
+                StrongButton(
+                    text = stringResource(R.string.resume),
+                    onClick = { sheet.close { actions.restart(task) } },
+                    modifier = Modifier.weight(1f),
+                    icon = R.drawable.ic_download,
+                )
+            }
+        }
+
+        is TaskState.WaitingForSpace -> {
+            {
+                StrongButton(
+                    text = stringResource(R.string.free_up_space),
+                    onClick = { sheet.close { actions.fix(task, Remedy.FreeSpace) } },
+                    modifier = Modifier.weight(1f),
+                    icon = Remedy.FreeSpace.icon,
+                )
+                StopButton(
+                    task,
+                    { sheet.close { actions.cancel(task) } },
+                    modifier = Modifier.weight(1f),
+                )
+            }
+        }
+
+        else -> {
+            {
+                StopButton(
+                    task,
+                    { sheet.close { actions.cancel(task) } },
+                    modifier = Modifier.weight(1f),
+                )
+            }
+        }
+    }
+
+/** A command can have links to several websites. */
+private val Task.websites: List<String>
+    get() = url.lines().map { websiteName(info.extractor, it) }.distinct()
+
 /** Leaves out what nobody knows. */
 private fun factsOf(vararg facts: Pair<Int, String?>): List<Pair<Int, String>> =
     facts.mapNotNull { (name, value) ->
@@ -269,11 +307,12 @@ private fun MissingFiles(count: Int) {
     if (count == 0) return
     Notice(
         text = pluralStringResource(R.plurals.files_not_downloaded, count, count),
-        icon = R.drawable.ic_error,
+        icon = R.drawable.ic_info,
         modifier = Modifier.padding(bottom = 16.dp),
     )
 }
 
+/** @param mainActions the buttons below the title, or null if there is nothing to do */
 @Composable
 private fun DetailsPage(
     picture: Any?,
@@ -281,7 +320,7 @@ private fun DetailsPage(
     title: String,
     uploader: String,
     facts: List<Pair<Int, String>>,
-    mainActions: @Composable FlowRowScope.() -> Unit,
+    mainActions: (@Composable FlowRowScope.() -> Unit)?,
     notice: @Composable () -> Unit = {},
     actions: RowGroupScope.() -> Unit,
 ) {
@@ -293,24 +332,26 @@ private fun DetailsPage(
             .padding(margins),
     ) {
         if (picture == null) {
-            Title(title, uploader, Modifier.padding(horizontal = 4.dp, vertical = 16.dp))
+            Title(title, uploader, Modifier.padding(horizontal = 8.dp, vertical = 16.dp))
         } else if (isLow && !isNarrow) {
             Row(Modifier.padding(bottom = 16.dp), verticalAlignment = Alignment.CenterVertically) {
                 MediaPreview(picture, type, Modifier.width(152.dp).aspectRatio(16f / 9))
-                Title(title, uploader, Modifier.padding(start = 16.dp, end = 4.dp))
+                Title(title, uploader, Modifier.padding(start = 16.dp, end = 8.dp))
             }
         } else {
             val width = if (isLow) Modifier.width(152.dp) else Modifier.fillMaxWidth()
             MediaPreview(picture, type, width.aspectRatio(16f / 9))
-            Title(title, uploader, Modifier.padding(horizontal = 4.dp, vertical = 16.dp))
+            Title(title, uploader, Modifier.padding(horizontal = 8.dp, vertical = 16.dp))
         }
         notice()
-        FlowRow(
-            modifier = Modifier.fillMaxWidth().padding(bottom = 12.dp),
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp),
-            content = mainActions,
-        )
+        if (mainActions != null) {
+            FlowRow(
+                modifier = Modifier.fillMaxWidth().padding(bottom = 12.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+                content = mainActions,
+            )
+        }
         RowGroup(rows = actions)
         Facts(facts, Modifier.padding(horizontal = 8.dp).padding(top = 20.dp, bottom = 8.dp))
     }
