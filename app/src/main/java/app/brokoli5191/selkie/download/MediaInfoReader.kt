@@ -132,6 +132,7 @@ fun Format.toMediaStream(): MediaStream {
         height = height?.toInt(),
         bitrate = tbr?.takeIf { it > 0 },
         size = (fileSize ?: fileSizeApprox)?.toLong()?.takeIf { it > 0 },
+        isEstimate = fileSize == null && fileSizeApprox != null,
     )
 }
 

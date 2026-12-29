@@ -130,6 +130,15 @@ class MediaInfoReaderTest {
     }
 
     @Test
+    fun `it knows which sizes are only an estimate`() {
+        val approximate = "\"format_id\": \"0\", \"filesize_approx\": 9000"
+
+        assertTrue(info(approximate).streams.single().isEstimate)
+        assertFalse(info("$approximate, \"filesize\": 8000").streams.single().isEstimate)
+        assertFalse(info("\"format_id\": \"0\"").streams.single().isEstimate)
+    }
+
+    @Test
     fun `empty values are as good as missing ones`() {
         val info = info(""""title": "T", "uploader": null, "channel": null, "thumbnail": null""")
 

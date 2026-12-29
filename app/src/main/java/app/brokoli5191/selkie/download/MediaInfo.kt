@@ -67,7 +67,10 @@ data class MediaInfo(
         val wanted = clips.sumOf(VideoClip::seconds)
         return copy(
             duration = wanted,
-            streams = streams.map { it.copy(size = it.size?.let { all -> all * wanted / length }) },
+            streams =
+                streams.map {
+                    it.copy(size = it.size?.let { all -> all * wanted / length }, isEstimate = true)
+                },
         )
     }
 }
@@ -85,8 +88,13 @@ data class MediaStream(
     val height: Int? = null,
     /** In kbit/s. */
     val bitrate: Double? = null,
-    /** In bytes, often only an estimate. */
+    /** In bytes, or null if nobody knows. */
     val size: Long? = null,
+    /**
+     * Whether [size] only follows from the bitrate, or from the length of a clip. Many websites
+     * name the highest bitrate, and then there is a lot less of it in the end.
+     */
+    val isEstimate: Boolean = false,
 ) {
     /** The shorter side of the picture, the number in front of the p in "1080p". */
     val resolution: Int?

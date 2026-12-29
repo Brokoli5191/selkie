@@ -20,6 +20,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.core.net.toUri
 import app.brokoli5191.selkie.R
 import app.brokoli5191.selkie.storage.SavedFiles
+import app.brokoli5191.selkie.storage.storageSettings
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -51,7 +52,7 @@ class OtherApps(
 
     fun openPage(url: String) = start(pageIntent(url))
 
-    fun openStorageSettings() = start(StorageSettings)
+    fun openStorageSettings() = start(storageSettings())
 
     fun openAppSettings() = start(context.appSettings)
 
@@ -134,9 +135,6 @@ class OtherApps(
 
 private fun pageIntent(url: String) = Intent(Intent.ACTION_VIEW, url.toUri())
 
-/** Shows what takes up the space on the phone. */
-private val StorageSettings = Intent(Settings.ACTION_INTERNAL_STORAGE_SETTINGS)
-
 private val Context.app: Uri
     get() = Uri.fromParts("package", packageName, null)
 
@@ -146,7 +144,7 @@ private val Context.appSettings: Intent
 
 // The rest is for where there is no place for a snackbar.
 
-fun Context.openStorageSettings() = startOrSaySo(StorageSettings)
+fun Context.openStorageSettings() = startOrSaySo(storageSettings())
 
 fun Context.openAppSettings() = startOrSaySo(appSettings)
 
