@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
@@ -46,12 +47,15 @@ import app.brokoli5191.selkie.ui.component.contentMargin
 import app.brokoli5191.selkie.ui.component.entering
 import app.brokoli5191.selkie.ui.component.group
 import app.brokoli5191.selkie.ui.component.heading
+import app.brokoli5191.selkie.ui.component.hiddenEnds
 import app.brokoli5191.selkie.ui.component.isLow
 import app.brokoli5191.selkie.ui.component.rememberEntrance
 import app.brokoli5191.selkie.ui.component.rememberOtherApps
+import app.brokoli5191.selkie.ui.component.roundEnds
 import app.brokoli5191.selkie.ui.icon.LivelyIcon
 import app.brokoli5191.selkie.ui.scene.Picture
 import app.brokoli5191.selkie.ui.scene.Scene
+import app.brokoli5191.selkie.ui.theme.screen
 
 /** The first page of all, shown only once. Nobody has to do anything on it but to go on. */
 @Composable
@@ -120,7 +124,12 @@ internal fun WelcomePage(
             }
         } else {
             Covered(bottom = bottom) {
-                LazyColumn(sides, contentPadding = PaddingValues(top = 8.dp, bottom = bottom)) {
+                val list = rememberLazyListState()
+                LazyColumn(
+                    modifier = sides.roundEnds(list.hiddenEnds, MaterialTheme.colorScheme.screen),
+                    state = list,
+                    contentPadding = PaddingValues(top = 8.dp, bottom = bottom),
+                ) {
                     introduction(entrance)
                     decisions(permissions, onRestore, entrance)
                 }

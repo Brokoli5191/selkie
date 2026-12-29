@@ -14,7 +14,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import app.brokoli5191.selkie.ui.component.hiddenEnds
 import app.brokoli5191.selkie.ui.component.isLow
+import app.brokoli5191.selkie.ui.component.roundEnds
+import app.brokoli5191.selkie.ui.theme.sheet
 
 /**
  * One step on a sheet. Its button stays in view while everything above it scrolls.
@@ -40,7 +43,8 @@ internal fun SheetPage(
         },
         modifier = modifier,
     ) { place ->
-        Column(place.verticalScroll(scroll)) {
+        val page = MaterialTheme.colorScheme.sheet
+        Column(place.roundEnds(scroll.hiddenEnds, page).verticalScroll(scroll)) {
             if (isLow) notices()
             content()
         }

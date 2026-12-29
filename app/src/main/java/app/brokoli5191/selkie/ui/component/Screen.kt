@@ -53,6 +53,7 @@ import androidx.compose.ui.unit.dp
 import app.brokoli5191.selkie.R
 import app.brokoli5191.selkie.ui.theme.LocalMotion
 import app.brokoli5191.selkie.ui.theme.Motion
+import app.brokoli5191.selkie.ui.theme.curves
 import app.brokoli5191.selkie.ui.theme.screen
 
 /**
@@ -110,14 +111,20 @@ fun Screen(
         val top = padding.calculateTopPadding()
         val keyboard = WindowInsets.ime.asPaddingValues().calculateBottomPadding()
         val bottom = padding.calculateBottomPadding() - keyboard + 24.dp
+        val space = padding.forList(if (isAtTop) top - BarHeight else 0.dp, bottom)
+        val page = MaterialTheme.colorScheme.screen
         Covered(top = if (isAtTop) top else 0.dp, bottom = bottom) { uncovered ->
             LazyColumn(
                 modifier =
                     Modifier.fillMaxSize()
                         .padding(top = if (isAtTop) 0.dp else top, bottom = keyboard)
+                        .then(
+                            if (isAtTop) Modifier
+                            else Modifier.roundEnds(listState.hiddenEnds, page, space),
+                        )
                         .then(way.touches),
                 state = listState,
-                contentPadding = padding.forList(if (isAtTop) top - BarHeight else 0.dp, bottom),
+                contentPadding = space,
                 flingBehavior =
                     if (bar == null) titleFling(way) else ScrollableDefaults.flingBehavior(),
             ) {
@@ -172,7 +179,7 @@ private fun Space(height: () -> Int) =
 @Composable
 private fun titleFling(way: TitleWay): FlingBehavior {
     if (LocalMotion.current != Motion.Full) return ScrollableDefaults.flingBehavior()
-    val motion = MaterialTheme.motionScheme
+    val motion = curves
     val limit = with(LocalDensity.current) { 240.dp.toPx() }
     if (!way.isInBar) {
         val jump = LocalMotion.current.jumping<Float>()
@@ -247,6 +254,7 @@ private fun Dock(content: @Composable () -> Unit) {
             .pointerInput(Unit) {}
             .windowInsetsPadding(WindowInsets.safeDrawing.only(sides))
             .padding(horizontal = contentMargin())
+            .roundEndAbove(MaterialTheme.colorScheme.screen)
             .padding(top = 12.dp, bottom = 16.dp),
     ) {
         content()

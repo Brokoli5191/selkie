@@ -4,6 +4,7 @@ import androidx.annotation.DrawableRes
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.calculateEndPadding
@@ -38,17 +39,20 @@ import androidx.compose.ui.unit.dp
 import app.brokoli5191.selkie.R
 import app.brokoli5191.selkie.ui.component.Covered
 import app.brokoli5191.selkie.ui.component.FilterChips
+import app.brokoli5191.selkie.ui.component.HiddenEnds
 import app.brokoli5191.selkie.ui.component.IconAction
 import app.brokoli5191.selkie.ui.component.MainButton
 import app.brokoli5191.selkie.ui.component.RowPlace
 import app.brokoli5191.selkie.ui.component.ScreenFrame
 import app.brokoli5191.selkie.ui.component.TextInput
 import app.brokoli5191.selkie.ui.component.contentMargin
+import app.brokoli5191.selkie.ui.component.roundEnds
 import app.brokoli5191.selkie.ui.icon.LivelyIcon
 import app.brokoli5191.selkie.ui.theme.SelkieShapes
 import app.brokoli5191.selkie.ui.theme.card
 import app.brokoli5191.selkie.ui.theme.code
 import app.brokoli5191.selkie.ui.theme.codeBlock
+import app.brokoli5191.selkie.ui.theme.screen
 
 interface TemplateActions {
     /** Asks first if something would be lost. */
@@ -109,6 +113,7 @@ fun TemplateScreen(
         val covered = padding.calculateBottomPadding() - keyboard + 24.dp
         WritingArea(
             covered = covered,
+            margin = margin,
             modifier =
                 Modifier.padding(
                     start = padding.calculateStartPadding(direction),
@@ -214,15 +219,25 @@ private fun InsertChip(
  * Scrolls, and keeps the line that somebody writes in out from under the main action.
  *
  * @param covered how much of the end lies behind the main action and what is below it
+ * @param margin beside everything in it
  */
 @Composable
 private fun WritingArea(
     covered: Dp,
+    margin: Dp,
     modifier: Modifier = Modifier,
     content: @Composable () -> Unit,
 ) {
+    val scroll = rememberScrollState()
+    val ends = HiddenEnds(above = { scroll.value }, below = { 0 })
+    val page = MaterialTheme.colorScheme.screen
     Covered(bottom = covered) { uncovered ->
-        Box(modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
+        Box(
+            modifier
+                .fillMaxSize()
+                .roundEnds(ends, page, PaddingValues(horizontal = margin))
+                .verticalScroll(scroll),
+        ) {
             uncovered.Content(content)
         }
     }
