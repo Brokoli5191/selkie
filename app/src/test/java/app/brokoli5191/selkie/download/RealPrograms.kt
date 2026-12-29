@@ -43,7 +43,8 @@ internal val YT_DLP
 
 /** Starts yt-dlp like the app does. */
 internal fun startYtDlp(file: File): List<String> =
-    listOf("python3", "src/main/res/raw/start_yt_dlp.py", file.path) +
+    // Some tests run it in another folder.
+    listOf("python3", File("src/main/res/raw/start_yt_dlp.py").absolutePath, file.path) +
         listOf("--ignore-config", "--no-cache-dir")
 
 /** The machine may have a proxy of its own, which cannot reach a server in a test. */
@@ -66,10 +67,17 @@ internal fun realRecordings(prepare: suspend () -> Unit = {}): Recordings {
                 command: List<String>,
                 environment: Map<String, String>,
                 answer: ((String) -> Unit)?,
+                directory: File?,
                 onLine: (String) -> Boolean,
             ): ProcessOutput {
                 check(command.first() == runtime.ffmpeg)
-                return processes.run(listOf("ffmpeg") + command.drop(1), emptyMap(), answer, onLine)
+                return processes.run(
+                    listOf("ffmpeg") + command.drop(1),
+                    emptyMap(),
+                    answer,
+                    directory,
+                    onLine,
+                )
             }
         }
     return Recordings(ffmpeg, runtime, prepare)

@@ -1,5 +1,6 @@
 package app.brokoli5191.selkie.engine
 
+import java.io.File
 import java.io.InputStream
 import java.util.UUID
 import kotlinx.coroutines.CoroutineStart
@@ -24,6 +25,8 @@ interface ProcessRunner {
      *
      * @param answer takes the lines of stdout, which then are missing everywhere else. This is for
      *   programs that say more than the result can hold.
+     * @param directory where the program runs, and with it where its relative paths lead. Null for
+     *   that of the app, where nothing can be written.
      * @param onLine gets every line of both streams right away, one after the other, on a
      *   background thread. Lines for which it returns false are left out of the result, for example
      *   the thousands about the progress of a download.
@@ -32,6 +35,7 @@ interface ProcessRunner {
         command: List<String>,
         environment: Map<String, String> = emptyMap(),
         answer: ((String) -> Unit)? = null,
+        directory: File? = null,
         onLine: (String) -> Boolean = { true },
     ): ProcessOutput
 }
@@ -42,11 +46,13 @@ class SystemProcessRunner(private val processTree: ProcessTree = ProcessTree()) 
         command: List<String>,
         environment: Map<String, String>,
         answer: ((String) -> Unit)?,
+        directory: File?,
         onLine: (String) -> Boolean,
     ): ProcessOutput = coroutineScope {
         val marker = UUID.randomUUID().toString()
         val process =
             ProcessBuilder(command)
+                .directory(directory)
                 .apply {
                     environment() += environment
                     environment()[ProcessTree.MARKER] = marker

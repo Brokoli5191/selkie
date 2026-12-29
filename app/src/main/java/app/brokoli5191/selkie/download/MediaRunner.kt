@@ -233,7 +233,7 @@ class MediaRunner(
                     without = plan.without,
                 )
             try {
-                ytDlp.run(command, ::follow).also { gaps.finish() }
+                ytDlp.run(command, onLine = ::follow).also { gaps.finish() }
             } catch (e: GapException) {
                 log.add(
                     if (isLive) "[selkie] The live stream has broken off"

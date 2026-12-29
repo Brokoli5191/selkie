@@ -9,7 +9,11 @@ interface YtDlp {
      *
      * @param arguments what the caller wants. How yt-dlp finds its helpers is added here.
      */
-    suspend fun run(arguments: List<String>, onLine: (String) -> Boolean = { true }): ProcessOutput
+    suspend fun run(
+        arguments: List<String>,
+        directory: File? = null,
+        onLine: (String) -> Boolean = { true },
+    ): ProcessOutput
 }
 
 /** @param cache the folder in which yt-dlp keeps what it has found out about websites */
@@ -23,11 +27,14 @@ class PythonYtDlp(
 
     override suspend fun run(
         arguments: List<String>,
+        directory: File?,
         onLine: (String) -> Boolean,
     ): ProcessOutput {
         prepare()
         val command = start(runtime.ytDlp) + helpers() + arguments
-        return gate.use { processes.run(command, runtime.environment, onLine = onLine) }
+        return gate.use {
+            processes.run(command, runtime.environment, directory = directory, onLine = onLine)
+        }
     }
 
     /** Starts another yt-dlp file than the one in use. */

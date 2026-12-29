@@ -2,6 +2,7 @@ package app.brokoli5191.selkie.download
 
 import app.brokoli5191.selkie.database.objects.CommandTemplate
 import app.brokoli5191.selkie.engine.ProcessOutput
+import app.brokoli5191.selkie.engine.YtDlp
 import app.brokoli5191.selkie.errors.ErrorCategory
 import app.brokoli5191.selkie.gallery.PostPart
 import java.io.File
@@ -151,6 +152,63 @@ class CommandRunnerTest {
         assertEquals("ERROR: [odd] x2: Video unavailable", error.message)
         assertEquals(TaskError.Step.Download, error.step)
         assertEquals(listOf(File("/sdcard/a.mp3")), library.announced)
+    }
+
+    // A command can name a file without its folder, for example with --download-archive.
+    @Test
+    fun `runs where the files of commands go`() = runTest {
+        val folder = File(temporary.root, "videos")
+        val ytDlp = FakeYtDlp { _, _ -> ProcessOutput(0) }
+        val runner =
+            CommandRunner(
+                ytDlp,
+                YtDlpArguments("") { false },
+                connections,
+                folder = { folder },
+                restrictFilenames = { false },
+                library,
+                logs,
+                commands,
+            )
+
+        runner.run(task(), updates)
+
+        assertEquals(listOf(folder), ytDlp.directories)
+        assertTrue(folder.isDirectory)
+    }
+
+    @Test
+    fun `runs in a folder of its own if the usual one cannot be made`() = runTest {
+        var existed = false
+        var directory: File? = null
+        val ytDlp = FakeYtDlp { _, _ -> ProcessOutput(0) }
+        val blocked = temporary.newFile("file")
+        val runner =
+            CommandRunner(
+                object : YtDlp {
+                    override suspend fun run(
+                        arguments: List<String>,
+                        where: File?,
+                        onLine: (String) -> Boolean,
+                    ): ProcessOutput {
+                        directory = where
+                        existed = where?.isDirectory == true
+                        return ytDlp.run(arguments, where, onLine)
+                    }
+                },
+                YtDlpArguments("") { false },
+                connections,
+                folder = { File(blocked, "videos") },
+                restrictFilenames = { false },
+                library,
+                logs,
+                commands,
+            )
+
+        runner.run(task(), updates)
+
+        assertEquals(File(commands, "1"), directory)
+        assertTrue(existed)
     }
 
     @Test

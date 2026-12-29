@@ -19,12 +19,16 @@ somebody stops the stream before that, nobody can play the file. So this gives i
 
 If a command wants the sound of a video that is saved already, yt-dlp takes it out of that file. Then
 it deletes the video, as if it had downloaded that only for the sound. So this keeps the video.
+
+The Python in the app was built for Termux and looks for the shell there. So this gives --exec the
+shell of Android.
 """
 
 import hashlib
 import inspect
 import json
 import os
+import subprocess
 import sys
 from contextlib import suppress
 
@@ -279,6 +283,20 @@ def keep_saved_files(ydl):
     ydl._delete_downloaded_files = _delete_downloaded_files
 
 
+def use_shell(popen, shell):
+    """Runs command lines with [shell], if it is there and the caller names no other one."""
+    if not os.path.isfile(shell):
+        return
+    init = popen.__init__
+
+    def __init__(self, args, *others, **options):
+        if options.get('shell') and not options.get('executable'):
+            options['executable'] = shell
+        init(self, args, *others, **options)
+
+    popen.__init__ = __init__
+
+
 if __name__ == '__main__':
     del sys.argv[0]
     sys.path[0] = sys.argv[0]
@@ -302,4 +320,5 @@ if __name__ == '__main__':
             read_whole_lists(HlsFD)
     with suppress(AttributeError):
         keep_saved_files(yt_dlp.YoutubeDL)
+    use_shell(subprocess.Popen, '/system/bin/sh')
     yt_dlp.main()

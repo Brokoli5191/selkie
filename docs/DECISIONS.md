@@ -380,3 +380,4 @@ Technology
 - Commands name files like other downloads unless their template says something else, and an own template needs a limit for the ID as for the title.
 - The speed limit says that it does not apply to parts of videos and live streams. ffmpeg loads them and has no limit for that.
 - "Download anyway" also turns off an archive that the template of a command names. Without that, the button would do nothing for it.
+- Commands run in the folder for their files, so that a file that they name without a folder ends up where somebody finds it.

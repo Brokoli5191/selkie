@@ -870,6 +870,31 @@ class RealYtDlpTest {
         }
     }
 
+    // The Python in the app looks for a shell that only Termux has.
+    @Test
+    fun `--exec runs its command with the shell of Android`() {
+        val used = File(folder, "used.txt")
+        val shell = File(folder, "sh")
+        shell.writeText("#!/bin/sh\necho \"$2\" > \"${used.path}\"\n")
+        shell.setExecutable(true)
+        val script =
+            """
+            import runpy, subprocess, sys
+            runpy.run_path(sys.argv[1])['use_shell'](subprocess.Popen, sys.argv[2])
+            subprocess.Popen('echo from the command', shell=True).wait()
+            """
+                .trimIndent()
+        val starter = "src/main/res/raw/start_yt_dlp.py"
+
+        start(listOf("python3", "-c", script, starter, shell.path))
+        assertEquals("echo from the command", used.readText().trim())
+
+        // Without that shell, everything stays as it is.
+        used.delete()
+        start(listOf("python3", "-c", script, starter, File(folder, "no-sh").path))
+        assertFalse(used.exists())
+    }
+
     // yt-dlp takes the sound out of the video that it finds, and would then delete it.
     @Test
     fun `a command leaves alone what was there before`() {

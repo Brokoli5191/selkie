@@ -35,7 +35,7 @@ class CommandRunner(
                     config.writeText(configFor(task, urls, connection))
                     val again = (task.job as Task.Job.Command).again
                     val command = arguments.command(urls, config, results, again)
-                    run(command, task, updates)
+                    run(command, workingDirectory(own), task, updates)
                 }
             } finally {
                 if (results.exists()) files = results.readLines().distinct()
@@ -55,6 +55,13 @@ class CommandRunner(
         )
     }
 
+    /**
+     * Where relative paths lead, for example that of `--download-archive done.txt`: to the files of
+     * the command, or else to its own folder.
+     */
+    private fun workingDirectory(own: File): File =
+        folder()?.takeIf { it.isDirectory || it.mkdirs() } ?: own
+
     private fun configFor(
         task: Task,
         urls: List<String>,
@@ -73,12 +80,13 @@ class CommandRunner(
 
     private suspend fun run(
         command: List<String>,
+        directory: File,
         task: Task,
         updates: TaskRunner.Updates,
     ): ProcessOutput {
         val tracker = ProgressTracker()
         return logs.open(task.id).use { log ->
-            ytDlp.run(command) { line ->
+            ytDlp.run(command, directory) { line ->
                 tracker.update(line)?.let(updates::progress)
                 val progress = ProgressParser.parse(line)
                 // The last line about a file says how long it took, so that one stays.
