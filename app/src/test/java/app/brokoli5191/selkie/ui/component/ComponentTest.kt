@@ -387,7 +387,7 @@ class ComponentTest {
         show {
             RowGroup {
                 rows(links, key = { it }) { link ->
-                    remember { births += link }
+                    remember { link.also { births += it } }
                     ActionRow(link, onClick = {})
                 }
             }
