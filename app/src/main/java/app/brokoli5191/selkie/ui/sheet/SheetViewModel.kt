@@ -122,9 +122,9 @@ class SheetViewModel(
                 .collectLatest { hasMissedNetwork ->
                     if (!hasMissedNetwork) return@collectLatest
                     // If the phone was online, the website is to blame, and asking does not help.
-                    obstacle.first { it == TaskState.Reason.Offline }
+                    obstacle.first { it?.isOffline == true }
                     combine(obstacle, state) { obstacle, state ->
-                            obstacle != TaskState.Reason.Offline && state.isReadyToAsk
+                            obstacle?.isOffline != true && state.isReadyToAsk
                         }
                         .first { it }
                     ask()

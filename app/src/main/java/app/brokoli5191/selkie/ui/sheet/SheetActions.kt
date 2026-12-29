@@ -48,5 +48,6 @@ interface SheetActions {
 
     fun saveForLater()
 
-    fun openAndroidSettings()
+    /** Lets Android ask again about saving files, or shows its settings if it does not. */
+    fun allowStorage()
 }

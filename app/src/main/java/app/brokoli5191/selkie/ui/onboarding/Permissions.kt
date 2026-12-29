@@ -27,6 +27,7 @@ import app.brokoli5191.selkie.R
 import app.brokoli5191.selkie.settings.Memory
 import app.brokoli5191.selkie.settings.Settings
 import app.brokoli5191.selkie.ui.component.OtherApps
+import app.brokoli5191.selkie.ui.sheet.asksAgain
 import app.brokoli5191.selkie.ui.sheet.isGranted
 
 /** Something that Android lets the user decide. */
@@ -101,7 +102,7 @@ private fun runtimePermission(
     val launcher =
         rememberLauncherForActivityResult(RequestPermission()) {
             isAllowed = it
-            isRefused = !it && activity?.shouldShowRequestPermissionRationale(name) == false
+            isRefused = !it && activity?.asksAgain(name) == false
         }
     return Permission(
         title = title,

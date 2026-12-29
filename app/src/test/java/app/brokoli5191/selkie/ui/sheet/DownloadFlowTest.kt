@@ -1,6 +1,8 @@
 package app.brokoli5191.selkie.ui.sheet
 
+import android.Manifest.permission.WRITE_EXTERNAL_STORAGE
 import android.os.Build
+import android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.LocalActivityResultRegistryOwner
 import androidx.compose.runtime.CompositionLocalProvider
@@ -13,9 +15,11 @@ import app.brokoli5191.selkie.ui.press
 import app.brokoli5191.selkie.ui.theme.SelkieTheme
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Rule
 import org.junit.Test
 import org.koin.mp.KoinPlatform
+import org.robolectric.Shadows.shadowOf
 import org.robolectric.util.ReflectionHelpers
 
 class DownloadFlowTest : QuickDownloadTest() {
@@ -29,20 +33,68 @@ class DownloadFlowTest : QuickDownloadTest() {
 
     @After fun beYourself() = pretendToBe(version)
 
-    @Test
-    fun `downloads although the phone was turned while Android asked to save files`() {
+    private val user = FakeUser()
+    private val window by lazy { StateRestorationTester(compose) }
+
+    /** Opens the sheet for a link on a phone that asks whether Selkie may save files. */
+    private fun openSheet() {
         pretendToBe(Build.VERSION_CODES.Q)
-        val user = FakeUser().apply { isThinking = true }
         val sheet: SheetViewModel = KoinPlatform.getKoin().get()
-        val window = StateRestorationTester(compose)
         window.setContent {
             CompositionLocalProvider(LocalActivityResultRegistryOwner provides user) {
                 SelkieTheme(settings) { DownloadFlow(sheet, settings) }
             }
         }
         compose.runOnIdle { sheet.open(listOf("https://example.com/a")) }
-        compose.onNodeWithText("Download").press()
+    }
+
+    private fun press(text: String) {
+        compose.onNodeWithText(text).press()
         compose.waitForIdle()
+    }
+
+    /** What Android tells an app after each no but the last one. */
+    private fun setAsksAgain(asksAgain: Boolean) =
+        shadowOf(application.packageManager)
+            .setShouldShowRequestPermissionRationale(WRITE_EXTERNAL_STORAGE, asksAgain)
+
+    @Test
+    fun `whoever has said no can think again`() {
+        user.saysYes = false
+        setAsksAgain(true)
+        openSheet()
+        press("Download")
+        compose.onNodeWithText("Selkie is not allowed to save files.").assertExists()
+
+        user.saysYes = true
+        press("Allow")
+
+        compose.onNodeWithText("Selkie is not allowed to save files.").assertDoesNotExist()
+        press("Download")
+        queue.settle()
+        assertEquals(listOf("https://example.com/a"), queued)
+    }
+
+    @Test
+    fun `everything leads to the settings when Android does not ask any more`() {
+        user.saysYes = false
+        openSheet()
+        press("Download")
+        assertNull(shadowOf(application).nextStartedActivity)
+
+        for (button in listOf("Open settings", "Download")) {
+            press(button)
+            val place = shadowOf(application).nextStartedActivity
+            assertEquals(ACTION_APPLICATION_DETAILS_SETTINGS, place?.action)
+        }
+        assertEquals("Nobody would have seen another question", 1, user.questions.size)
+    }
+
+    @Test
+    fun `downloads although the phone was turned while Android asked to save files`() {
+        user.isThinking = true
+        openSheet()
+        press("Download")
 
         window.emulateSavedInstanceStateRestore()
         compose.runOnIdle { user.answer() }

@@ -144,7 +144,11 @@ private class BrokenFolders(
 @Composable
 private fun rememberBrokenFolders(choices: FolderChoices, apps: OtherApps): BrokenFolders {
     val state by choices.state.collectAsStateWithLifecycle()
-    val fixes = rememberFolderFixes(choices, rememberStorageAccess(), apps)
+    // Android can say no without a question, and there is no notice about it on this page.
+    val storage = rememberStorageAccess { isGranted ->
+        if (!isGranted) apps.say(R.string.storage_permission_missing)
+    }
+    val fixes = rememberFolderFixes(choices, storage, apps)
     state.refused?.let { refused ->
         val name = refused.folder?.let { nameOf(it, state.volumes) }
         RefusedFolderDialog(refused, name, fixes)

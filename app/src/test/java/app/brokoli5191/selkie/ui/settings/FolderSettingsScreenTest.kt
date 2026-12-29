@@ -43,6 +43,7 @@ class FolderSettingsScreenTest {
     private val phone = samplePhone()
     private var state by mutableStateOf(FoldersState(listOf(phone)))
     private var isStorageClosed by mutableStateOf(false)
+    private var canAskAgain by mutableStateOf(false)
 
     /** What the page asked for. */
     private val asked = mutableListOf<String>()
@@ -70,7 +71,7 @@ class FolderSettingsScreenTest {
                 asked += "all files"
             }
 
-            override fun openAndroidSettings() {
+            override fun allowStorage() {
                 asked += "Android"
             }
 
@@ -89,6 +90,7 @@ class FolderSettingsScreenTest {
                     state = state,
                     isStorageClosed = isStorageClosed,
                     actions = actions,
+                    canAskAgain = canAskAgain,
                 )
             }
         }
@@ -193,8 +195,11 @@ class FolderSettingsScreenTest {
 
         compose.onNodeWithText("Allow access to all files").assertDoesNotExist()
         tap("Open settings")
+        canAskAgain = true
+        compose.waitForIdle()
+        tap("Allow")
 
-        assertEquals(listOf("Android"), asked)
+        assertEquals(listOf("Android", "Android"), asked)
     }
 
     // One folder for everything

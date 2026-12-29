@@ -43,7 +43,8 @@ interface FolderActions : FolderFixes {
     /** Goes back to the folder that Selkie takes by itself. */
     fun useUsual(use: FolderUse)
 
-    fun openAndroidSettings()
+    /** Lets Android ask again about saving files, or shows its settings if it does not. */
+    fun allowStorage()
 
     fun openPage(url: String)
 }
@@ -52,6 +53,7 @@ interface FolderActions : FolderFixes {
  * Where files go and what they are called.
  *
  * @param isStorageClosed whether the user does not let Selkie save anything
+ * @param canAskAgain whether Android asks once more about that
  */
 @Composable
 fun FolderSettingsScreen(
@@ -61,6 +63,7 @@ fun FolderSettingsScreen(
     isStorageClosed: Boolean,
     actions: FolderActions,
     snackbars: SnackbarHostState = remember { SnackbarHostState() },
+    canAskAgain: Boolean = false,
 ) {
     var editsTemplate by rememberSaveable { mutableStateOf(false) }
     val folders = downloadSettings.folders()
@@ -71,7 +74,7 @@ fun FolderSettingsScreen(
         snackbars = snackbars,
     ) {
         if (isStorageClosed) {
-            notice { PermissionNotice(actions::openAndroidSettings, it) }
+            notice { PermissionNotice(canAskAgain, actions::allowStorage, it) }
         } else {
             folderNotice(settings, folders, state, names, actions)
         }

@@ -19,6 +19,7 @@ import app.brokoli5191.selkie.ui.component.CardDialog
 import app.brokoli5191.selkie.ui.component.Notice
 import app.brokoli5191.selkie.ui.component.NoticeKind
 import app.brokoli5191.selkie.ui.component.RowGroup
+import app.brokoli5191.selkie.ui.sheet.allowText
 
 /** What helps against folders that do not work. */
 interface FolderFixes {
@@ -79,14 +80,18 @@ internal fun SdCardNotice(
 
 /** Only for versions of Android that ask whether an app may save files at all. */
 @Composable
-internal fun PermissionNotice(onOpenSettings: () -> Unit, modifier: Modifier = Modifier) {
+internal fun PermissionNotice(
+    canAskAgain: Boolean,
+    onAllow: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
     Notice(
         text = stringResource(R.string.storage_permission_missing),
         icon = R.drawable.ic_folder,
         modifier = modifier,
         kind = NoticeKind.Problem,
-        action = stringResource(R.string.open_settings),
-        onAction = onOpenSettings,
+        action = allowText(canAskAgain),
+        onAction = onAllow,
     )
 }
 

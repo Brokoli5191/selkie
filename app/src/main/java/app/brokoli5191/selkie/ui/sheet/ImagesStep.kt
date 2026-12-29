@@ -91,6 +91,7 @@ internal fun ImagesStep(
     actions: SheetActions,
     modifier: Modifier = Modifier,
     obstacle: TaskState.Reason? = null,
+    canAskAgain: Boolean = false,
 ) {
     var showsMore by rememberSaveable { mutableStateOf(false) }
     // It is not saved, because whoever turns the phone wants to stay where they are.
@@ -106,7 +107,7 @@ internal fun ImagesStep(
     }
     val notices =
         @Composable {
-            StartNotice(isStorageClosed, obstacle, actions)
+            StartNotice(isStorageClosed, canAskAgain, obstacle, actions)
             SavedHint(savedFile, actions::open, Modifier.padding(bottom = 16.dp))
         }
     val title = answer.post.toMediaInfo().title

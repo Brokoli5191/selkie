@@ -2,6 +2,7 @@ package app.brokoli5191.selkie.ui.sheet
 
 import android.Manifest
 import android.annotation.SuppressLint
+import android.app.Activity
 import android.content.Context
 import android.content.pm.PackageManager
 import android.os.Build
@@ -10,6 +11,7 @@ import androidx.activity.compose.ManagedActivityResultLauncher
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts.RequestPermission
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -18,14 +20,17 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.LifecycleResumeEffect
+import app.brokoli5191.selkie.R
 import app.brokoli5191.selkie.net.LocalNetwork
 import app.brokoli5191.selkie.settings.Behavior
 import app.brokoli5191.selkie.settings.Memory
 import app.brokoli5191.selkie.settings.Settings
+import app.brokoli5191.selkie.ui.component.openAppSettings
 
 /** Whether files can be saved. Up to version 10, Android asks the user about that. */
 fun Context.canSaveFiles(): Boolean =
@@ -34,6 +39,13 @@ fun Context.canSaveFiles(): Boolean =
 
 internal fun Context.isGranted(permission: String): Boolean =
     ContextCompat.checkSelfPermission(this, permission) == PackageManager.PERMISSION_GRANTED
+
+/**
+ * Whether Android asks about a [permission] once more after a no. After the second one, only its
+ * settings help.
+ */
+internal fun Activity.asksAgain(permission: String): Boolean =
+    shouldShowRequestPermissionRationale(permission)
 
 /**
  * What [StorageAccess] goes on with after a yes. If it lasts longer than the window, the answer
@@ -45,7 +57,11 @@ internal class Waiting {
 
 /** Gets the permission to save files before something needs it. */
 @Stable
-internal class StorageAccess(private val context: Context, private val waiting: Waiting) {
+internal class StorageAccess(
+    private val context: Context,
+    private val waiting: Waiting,
+    private val asksAgain: () -> Boolean,
+) {
     lateinit var launcher: ManagedActivityResultLauncher<String, Boolean>
 
     /** Gets each answer, also if somebody has changed it in the settings of Android. */
@@ -54,8 +70,15 @@ internal class StorageAccess(private val context: Context, private val waiting: 
     var isDenied by mutableStateOf(false)
         private set
 
+    /** Whether Android would still ask after the last no. */
+    var canAskAgain by mutableStateOf(true)
+        private set
+
+    /** Goes on with the [action] once Selkie may save files. */
     fun use(action: () -> Unit) {
         if (context.canSaveFiles()) return action()
+        // Android would say no without a question, and nobody would see why nothing happens.
+        if (!canAskAgain) return context.openAppSettings()
         val isOpen = waiting.action != null
         waiting.action = action
         // While there is a question already, Android says no to a second one right away.
@@ -66,6 +89,7 @@ internal class StorageAccess(private val context: Context, private val waiting: 
         val action = waiting.action
         waiting.action = null
         isDenied = !isGranted
+        if (!isGranted) canAskAgain = asksAgain()
         onChange(isGranted)
         if (isGranted) action?.invoke()
     }
@@ -88,7 +112,13 @@ internal fun rememberStorageAccess(
     onChange: (isGranted: Boolean) -> Unit = {},
 ): StorageAccess {
     val context = LocalContext.current
-    val access = remember(context, waiting) { StorageAccess(context, waiting) }
+    val activity = LocalActivity.current
+    val access =
+        remember(context, waiting) {
+            StorageAccess(context, waiting) {
+                activity?.asksAgain(Manifest.permission.WRITE_EXTERNAL_STORAGE) == true
+            }
+        }
     access.onChange = onChange
     access.launcher = rememberLauncherForActivityResult(RequestPermission(), access::onAnswer)
     LifecycleResumeEffect(access) {
@@ -97,6 +127,12 @@ internal fun rememberStorageAccess(
     }
     return access
 }
+
+/** What helps after a no: another question, or the settings of Android. */
+@Composable
+@ReadOnlyComposable
+internal fun allowText(canAskAgain: Boolean): String =
+    stringResource(if (canAskAgain) R.string.allow_access else R.string.open_settings)
 
 /**
  * Lets Android ask whether Selkie may reach the devices in the same network.
@@ -111,9 +147,7 @@ internal fun rememberLocalNetworkQuestion(
     onAllowed: () -> Unit,
 ): () -> Unit {
     val activity = LocalActivity.current
-    // Android says so after the first no, but not after the second one.
-    fun canExplain() =
-        activity?.shouldShowRequestPermissionRationale(LocalNetwork.PERMISSION) == true
+    fun canExplain() = activity?.asksAgain(LocalNetwork.PERMISSION) == true
     var couldExplain by rememberSaveable { mutableStateOf(false) }
     var isOpen by remember { mutableStateOf(false) }
     val launcher =

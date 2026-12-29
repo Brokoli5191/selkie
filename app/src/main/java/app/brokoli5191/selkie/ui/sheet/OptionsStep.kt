@@ -69,6 +69,7 @@ import kotlinx.coroutines.withTimeoutOrNull
  * @param isStorageClosed whether Android keeps Selkie from saving files
  * @param obstacle what the downloads are going to wait for, or null if they can begin
  * @param isSettingUp whether the answer takes longer because of the first start
+ * @param canAskAgain whether Android asks once more about saving files
  */
 @Composable
 internal fun OptionsStep(
@@ -81,6 +82,7 @@ internal fun OptionsStep(
     modifier: Modifier = Modifier,
     obstacle: TaskState.Reason? = null,
     isSettingUp: Boolean = false,
+    canAskAgain: Boolean = false,
 ) {
     var showsMore by rememberSaveable { mutableStateOf(false) }
     // It is not saved, because whoever turns the phone wants to stay where they are.
@@ -117,7 +119,7 @@ internal fun OptionsStep(
         },
         modifier = modifier,
         scroll = scroll,
-        notices = { StartNotice(isStorageClosed, obstacle, actions) },
+        notices = { StartNotice(isStorageClosed, canAskAgain, obstacle, actions) },
     ) {
         val motion = curves
         val height = heightMotion<IntSize>()
@@ -184,14 +186,17 @@ internal fun OptionsStep(
 }
 
 /**
- * Why nothing is going to happen after a tap on the button.
+ * Why nothing is going to happen after a tap on the button. What helps is quiet, because the button
+ * stands right below it.
  *
  * @param isStorageClosed whether Android keeps Selkie from saving files
+ * @param canAskAgain whether Android asks once more about that
  * @param obstacle what the downloads are going to wait for
  */
 @Composable
 internal fun StartNotice(
     isStorageClosed: Boolean,
+    canAskAgain: Boolean,
     obstacle: TaskState.Reason?,
     actions: SheetActions,
 ) {
@@ -201,8 +206,8 @@ internal fun StartNotice(
             icon = R.drawable.ic_folder,
             modifier = Modifier.padding(bottom = 16.dp),
             kind = NoticeKind.Problem,
-            action = stringResource(R.string.open_settings),
-            onAction = actions::openAndroidSettings,
+            quietAction = allowText(canAskAgain),
+            onQuietAction = actions::allowStorage,
         )
     }
     Arrival(obstacle?.takeIf { it.consent != null && !isStorageClosed }) { reason ->
@@ -210,8 +215,8 @@ internal fun StartNotice(
             text = stringResource(reason.announcement),
             icon = R.drawable.ic_wifi,
             modifier = Modifier.padding(bottom = 16.dp),
-            action = reason.consent?.let { stringResource(it.label) },
-            onAction = { reason.consent?.let(actions::allow) },
+            quietAction = reason.consent?.let { stringResource(it.label) },
+            onQuietAction = { reason.consent?.let(actions::allow) },
         )
     }
 }

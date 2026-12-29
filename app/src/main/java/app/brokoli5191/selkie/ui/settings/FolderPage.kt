@@ -40,7 +40,7 @@ internal fun FolderPage(navigator: Navigator, viewModel: FoldersViewModel = koin
     val apps = rememberOtherApps(snackbars)
     val fixes = rememberFolderFixes(folders, storage, apps)
     val actions =
-        remember(folders, navigator, apps, fixes) {
+        remember(folders, navigator, apps, storage, fixes) {
             object : FolderActions, FolderFixes by fixes {
                 override fun back() = navigator.back()
 
@@ -48,7 +48,7 @@ internal fun FolderPage(navigator: Navigator, viewModel: FoldersViewModel = koin
                     folders.useUsual(use)
                 }
 
-                override fun openAndroidSettings() = apps.openAppSettings()
+                override fun allowStorage() = storage.use {}
 
                 override fun openPage(url: String) = apps.openPage(url)
             }
@@ -61,6 +61,7 @@ internal fun FolderPage(navigator: Navigator, viewModel: FoldersViewModel = koin
         isStorageClosed = storage.isDenied,
         actions = actions,
         snackbars = snackbars,
+        canAskAgain = storage.canAskAgain,
     )
 }
 

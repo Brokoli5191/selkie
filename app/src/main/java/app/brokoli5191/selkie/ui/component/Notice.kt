@@ -36,7 +36,8 @@ enum class NoticeKind {
  *
  * @param text what [title] and [action] leave open
  * @param action the one thing to do about it
- * @param quietAction something else for those who want to know more
+ * @param quietAction something else for those who want to know more, or the one thing to do where a
+ *   main button stands next to it
  */
 @Composable
 fun Notice(

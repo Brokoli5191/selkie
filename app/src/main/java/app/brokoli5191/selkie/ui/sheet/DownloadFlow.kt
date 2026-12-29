@@ -123,6 +123,7 @@ fun DownloadFlow(viewModel: SheetViewModel, settings: Settings, onClosed: () -> 
                     actions = actions,
                     obstacle = obstacle,
                     isSettingUp = isSettingUp,
+                    canAskAgain = storage.canAskAgain,
                 )
             }
         }
@@ -196,11 +197,12 @@ fun DownloadFlow(viewModel: SheetViewModel, settings: Settings, onClosed: () -> 
     SheetMessage(messages)
     if (isRefused) {
         StorageDialog(
-            onDismiss = { isRefused = false },
-            onOpenSettings = {
+            canAskAgain = storage.canAskAgain,
+            onAllow = {
                 isRefused = false
-                context.openAppSettings()
+                storage.use {}
             },
+            onDismiss = { isRefused = false },
         )
     }
 }
@@ -220,11 +222,11 @@ private fun LeaveWhenDone(state: SheetState, settings: Settings, leave: () -> Un
 
 /** Android keeps Selkie from saving files, and that is why nothing happens. */
 @Composable
-private fun StorageDialog(onDismiss: () -> Unit, onOpenSettings: () -> Unit) {
+private fun StorageDialog(canAskAgain: Boolean, onAllow: () -> Unit, onDismiss: () -> Unit) {
     CardDialog(
         title = stringResource(R.string.problem_folder),
         onDismiss = onDismiss,
-        confirm = PairedAction(stringResource(R.string.open_settings), onClick = onOpenSettings),
+        confirm = PairedAction(allowText(canAskAgain), onClick = onAllow),
     ) {
         Text(
             text = stringResource(R.string.storage_permission_missing),
@@ -258,6 +260,7 @@ internal fun SheetSteps(
     actions: SheetActions,
     obstacle: TaskState.Reason? = null,
     isSettingUp: Boolean = false,
+    canAskAgain: Boolean = false,
 ) {
     val motion = curves
     val height = heightMotion<IntSize>()
@@ -283,6 +286,7 @@ internal fun SheetSteps(
                     isStorageClosed = isStorageClosed,
                     actions = actions,
                     obstacle = obstacle,
+                    canAskAgain = canAskAgain,
                 )
 
             Page.Options ->
@@ -295,6 +299,7 @@ internal fun SheetSteps(
                     actions = actions,
                     obstacle = obstacle,
                     isSettingUp = isSettingUp,
+                    canAskAgain = canAskAgain,
                 )
         }
     }
@@ -348,5 +353,5 @@ private class Actions(
         Toast.makeText(context, R.string.link_saved, Toast.LENGTH_SHORT).show()
     }
 
-    override fun openAndroidSettings() = context.openAppSettings()
+    override fun allowStorage() = storage.use {}
 }

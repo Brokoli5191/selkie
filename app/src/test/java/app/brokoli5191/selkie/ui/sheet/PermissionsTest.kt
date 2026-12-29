@@ -3,6 +3,7 @@ package app.brokoli5191.selkie.ui.sheet
 import android.Manifest
 import android.app.Application
 import android.os.Build
+import android.provider.Settings
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.LocalActivityResultRegistryOwner
 import androidx.compose.runtime.CompositionLocalProvider
@@ -62,9 +63,10 @@ class PermissionsTest {
     private fun ask() = compose.runOnUiThread(ask)
 
     /** Android would like the app to explain what it is for, because there was a no before. */
-    private fun setCanExplain(canExplain: Boolean) =
-        shadowOf(app.packageManager)
-            .setShouldShowRequestPermissionRationale(LocalNetwork.PERMISSION, canExplain)
+    private fun setCanExplain(
+        canExplain: Boolean,
+        permission: String = LocalNetwork.PERMISSION,
+    ) = shadowOf(app.packageManager).setShouldShowRequestPermissionRationale(permission, canExplain)
 
     @Test
     fun `goes on if the user agrees`() {
@@ -165,6 +167,29 @@ class PermissionsTest {
 
         assertEquals(listOf("refused", "allowed"), files)
         assertFalse(storage.isDenied)
+    }
+
+    @Test
+    fun `asks about files again until Android does not any more`() {
+        pretendToBe(Build.VERSION_CODES.Q)
+        user.saysYes = false
+        setCanExplain(true, Manifest.permission.WRITE_EXTERNAL_STORAGE)
+        fun save() = compose.runOnUiThread { storage.use { files += "saved" } }
+
+        save()
+        assertTrue(storage.isDenied && storage.canAskAgain)
+
+        setCanExplain(false, Manifest.permission.WRITE_EXTERNAL_STORAGE)
+        save()
+        assertTrue(storage.isDenied && !storage.canAskAgain)
+        assertEquals(2, user.questions.size)
+        assertEquals(null, shadowOf(app).nextStartedActivity)
+
+        // Now Android would say no without a question, and nobody would see why.
+        save()
+        assertEquals(2, user.questions.size)
+        val settings = shadowOf(app).nextStartedActivity
+        assertEquals(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, settings.action)
     }
 
     @Test
