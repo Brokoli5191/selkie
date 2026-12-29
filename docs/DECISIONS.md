@@ -378,3 +378,4 @@ Technology
 - Logins can also come from a cookies.txt. Google does not let everybody sign in inside of a web view, and yt-dlp itself recommends the file for YouTube. The web view gets the cookies, so there is still one place for all of them, and each of their websites is on the list, because nobody could see and remove them otherwise.
 - Selkie no longer invents an album for a single song. A single song keeps the album that it has, and songs that become an album through their playlist name "Various Artists" as its artist, because players go by both.
 - Commands name files like other downloads unless their template says something else, and an own template needs a limit for the ID as for the title.
+- The speed limit says that it does not apply to parts of videos and live streams. ffmpeg loads them and has no limit for that.

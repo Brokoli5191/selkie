@@ -15,7 +15,7 @@
 
     <string name="speed_limit">Speed limit</string>
     <!-- There is no speed limit -->
-    <string name="speed_limit_hint">Per download. Leave empty for no limit.</string>
+    <string name="speed_limit_hint">Per download, except for parts of videos and live streams. Leave empty for no limit.</string>
     <string name="speed_kilobytes">KB/s</string>
     <string name="speed_megabytes">MB/s</string>
     <string name="speed_not_a_number">Enter a number such as 5 or 2.5</string>
