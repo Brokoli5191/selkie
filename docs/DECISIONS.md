@@ -62,7 +62,7 @@ One line per decision that the task left open. Newest milestone last.
 - Selkie waits ten minutes for a stream that is gone, whatever the error says, and shows that it is waiting. A router needs some minutes to start, and a website that has trouble also answers with 403 or 503. The recording is only saved right away if the website says that the stream is over. If the phone is full, it is an error and everything stays where it is until there is room.
 - Twitch shows advertisements at the beginning of a recording, and with many channels the stream after them does not fit into the same MP4. In 6 of 10 recordings, ffmpeg wrote that two pictures are shown hours later, and in 2 of 10 the sound had another sampling rate and played too fast. Selkie corrects the time of such pictures, and it encodes the sound anew if it changes on the way (`File.changesSound`). yt-dlp does neither of that when a stream is over, so Selkie then makes the video by itself, and it has no tags.
 - If somebody wants only the sound, ffmpeg waits up to ten seconds for the picture that the advertisement on Twitch has and the stream does not. These seconds are lost when somebody stops the recording, so Selkie lets it wait for one second (`-max_interleave_delta`).
-- ffmpeg writes a live stream over DASH into an MP4 that cannot be played without its end. Selkie makes it write an index for every fragment, but only if somebody has looked at the link before, because until then nobody knows that it is live. With "Download at once", such a stream is lost if somebody stops it. YouTube and Twitch use HLS, which does not have the problem.
+- ffmpeg writes a live stream over DASH into an MP4 that cannot be played without its end. Selkie makes it write an index for every fragment, but only if somebody has looked at the link before, because until then nobody knows that it is live. With "Start right away", such a stream is lost if somebody stops it. YouTube and Twitch use HLS, which does not have the problem.
 - yt-dlp adds the time to the title of a live stream whenever it reads what it knows about it. Selkie remembers the answer of a lookup without that time, otherwise the recording would have two of them in its name.
 - yt-dlp writes subtitles before it begins with the video, and the chat of a live stream ends with the stream. So Selkie does not ask for subtitles while something is live, and it takes the chat of an old stream only if somebody has chosen it.
 - If a website refuses the subtitles, the whole download fails, as in yt-dlp. Whoever wants subtitles should not have to find out later that they are missing.
@@ -285,7 +285,7 @@ Technology
 - The main action itself becomes "Download again", because a second button would push everything else around.
 - "Download again" skips yt-dlp's download archive, also for the other type. The archive cannot tell a video from its music.
 - In lists and playlists everything stays chosen, and a second line marks what is there already. "Select only new ones" leaves it out of a playlist.
-- "Download at once" opens the sheet if one of the links is there already. Nobody would see the hint otherwise.
+- "Start right away" opens the sheet if one of the links is there already. Nobody would see the hint otherwise.
 
 ## Milestone 11: final pass
 
@@ -309,7 +309,7 @@ Technology
 - A text says what a title, a button or a switch leave open, and nothing else. If they leave nothing open, there is no text.
 - The German texts are written for their place in the app and not translated from the English ones, so they can say something in another way.
 - The warning about logins in commands only appears if there is one in them, for example `--password` or a header with cookies.
-- A new version of Selkie lies on a card with two connected buttons, "Skip" on the left and "Download" on the right. A version that somebody has skipped comes back only when they look for updates themselves.
+- A new version of Selkie lies on a card with two buttons side by side, "Skip" on the left and "Download" on the right. A version that somebody has skipped comes back only when they look for updates themselves.
 - Progress bars have no dot at the end, and sliders have none at all. Material draws one there to mark the end, but the track does that already, and the dot looked like a mistake. A slider for numbers would even have one for each of them.
 - An error has a sentence only if its title and its button leave something open. "Format not available" with "Choose another format" does not.
 - If Selkie does not know an error, it quotes the last sentence of yt-dlp or gallery-dl. That is in English, but often it is the reason that the website has given. Messages keep the marks of the programs for it, such as `ERROR:`, because without them nobody can tell a reason from a warning.
@@ -331,4 +331,24 @@ Technology
 - The edge of a page stops at the edge of the window, and only what is on it swings a little further. Otherwise a strip of the page below would flash up at the end.
 - Only the page at the top hears that somebody wants to go back. A page that is leaving can still be seen, but nobody can use it any more.
 - The title of a screen is one text that the list pulls into the bar, past the arrow, and it becomes smaller on the way. The large app bars of Material 3 have two titles and cut the large one off at the edge of the bar. They also have a fixed height, which is not enough at 200 % font size.
-- A title does not stop halfway. When the finger lets go there, a spring takes the list to the closer end, unless it is a short one and somebody has just pulled it to its last row.
+- A title does not stop halfway. When the finger lets go there, a spring takes the list to the closer end. A list that is only a little too long for the window gets some free space after its last row for that.
+- When somebody changes the look, a picture of the old one fades away above the new one. If each color went its own way instead, the whole page would have to be composed again for every frame.
+- Android learns which theme somebody has chosen (`StartingWindow`), because it shows a window in Selkie's name before Selkie runs. Without that, an app in the dark theme began with a white flash on a phone in the light one. The open window takes the new colors itself and is not started again for it.
+- Things move when a finger has touched them or when something has happened. Only pictures and progress go on by themselves, because whatever moves draws the eye away from the text.
+- Icons move part by part: the land goes round on the globe while its edge stays, the hands turn on a clock that stands still, and the arrow of "Download" falls into its tray. An icon that spins as a whole says nothing about what it stands for. Selkie takes the parts from the files of the icons, so there is one drawing of each and not two.
+- What has been copied shows itself where the finger was: the icon is a check mark for a moment. The message about it comes up at the other end of the screen.
+- The seal of the app swims at the end of the wave, but only on the large card of a download. More than one of them at a time would be a swarm that nobody can read.
+- A download is only "Almost done" when all of its files are there. Nobody knows how many files a command of one's own will bring, so it is never said there.
+- The profile for the compiler of Android (`baseline-prof.txt`) is written by hand and names all of Selkie's own code. That is little compared with the libraries, which bring their own, and a recorded one would be out of date after a few changes.
+
+## Milestone 13: pages with care
+
+- Seal's page about the look was the measure: it shows what it changes. Selkie does that where there is something to show, and all other pages stay calm.
+- Five places have a picture, and those are the ones that would be empty or that show something. There was one on every page for a while, and it only pushed down what somebody was looking for.
+- Pictures are SVG files whose shapes have roles such as `water` or `fur`, and the theme gives each role its color. So it is day in the light theme and night in the dark one, with every wallpaper. A picture in fixed colors would look like a sticker.
+- The rows of a group have round corners of their own and 4 dp between them. Material gives neighbors small corners and only the chosen row round ones, and then sharp corners stood right next to it.
+- A main button carries its icon on a coin and is as wide as the card or the window where it is the only way to go on. Two of them share the width, and the one that most people want has more of it.
+- Dialogs end with two buttons across their whole width. The small words of Material are hard to hit, and they say too quietly which of them deletes something.
+- The page for backups has "Save backup" and "Restore" below its list, where they stay. Restoring used to be a row at the end of a long list, but somebody with a new phone comes for nothing else.
+- The switch for updates says "Check automatically". That it is once a day at most helps nobody to decide.
+- What was called "Cookies" is now called "Logins", because this is what somebody looks for who cannot see a video. The cookie is still the icon, for those who know the word.

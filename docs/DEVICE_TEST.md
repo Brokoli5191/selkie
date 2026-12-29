@@ -15,8 +15,8 @@ copy the details and the link. Put that into an [issue](https://github.com/Broko
 ## 0. The first start
 
 - [ ] Install the APK and open Selkie. Nothing on the first page is cut off.
-- [ ] Allow "Notifications" and "Work in the background", and tap "Start". The start page is empty and
-      says how to share a link.
+- [ ] Allow "Notifications" and "Download in the background", and tap "Get started". The start page is
+      empty and says how to share a link.
 - [ ] Share a link right away. The sheet may say "Setting up Selkie" for a few seconds, and then it
       goes on.
 
@@ -25,7 +25,7 @@ copy the details and the link. Put that into an [issue](https://github.com/Broko
 This is the biggest unknown. Everything about pictures depends on it, and Python has never run
 gallery-dl on an ARM phone here.
 
-- [ ] Open Settings > Updates and tap "Install" under "gallery-dl is not installed". After less than a
+- [ ] Open Settings > Updates and tap "Install" under "Images need gallery-dl". After less than a
       minute it says "gallery-dl is installed", with a version below.
 
 If you see "gallery-dl does not run on this phone" instead, tap "Details" and copy the text. Then
@@ -72,7 +72,7 @@ check that items 2 and 3 work all the same.
 - [ ] Tap that. It goes on from where it was.
 - [ ] Share another link. The sheet says "Downloads wait for Wi-Fi." Download it, and tap "Use mobile
       data" in the notification. It begins.
-- [ ] Turn on airplane mode. It says "Waiting for network". Share one more link. "Download" still
+- [ ] Turn on airplane mode. It says "Waiting for internet". Share one more link. "Download" still
       takes it, and it waits as well. Turn airplane mode off again, and both go on without you.
 - [ ] The finished video is as long as on its website, and nothing is missing where you have
       interrupted it.
@@ -94,7 +94,7 @@ check that items 2 and 3 work all the same.
 - [ ] Open Settings > Downloads and tap "Add a quick settings tile". Android asks, and the tile is
       there.
 - [ ] Copy a link, open the quick settings from any app and tap the tile. The sheet has the link.
-- [ ] Copy a word that is no link and tap the tile again. A short message says that there is no link,
+- [ ] Copy a word that is no link and tap the tile again. A short message says "Copy a link first",
       and nothing stays open.
 - [ ] Copy a link, lock the phone and tap the tile there. The phone asks to be unlocked, and then the
       sheet has the link.
@@ -111,7 +111,7 @@ the words of the program behind "Details".
 | [ ] | `https://example.com` | Link not supported | Retry |
 | [ ] | `https://open.spotify.com/track/4uLU6hMCjMI75M1A2tKUQC` | Copy protection | Download, but it is off |
 | [ ] | Any link, with airplane mode turned on | You are offline | Download, with "Retry" in the message |
-| [ ] | The link from item 4, after Settings > Updates > Remove gallery-dl | gallery-dl is not installed | Install |
+| [ ] | The link from item 4, after Settings > Updates > Remove gallery-dl | Images need gallery-dl | Install |
 
 The other errors are hard to provoke. Their texts come from yt-dlp and gallery-dl and are covered by
 tests: a website that has changed, a video that is blocked in your country, a format that is gone, a
@@ -131,11 +131,19 @@ This needs two releases, so it is for another day. A preview cannot be updated.
 
 - [ ] Scroll slowly through the settings. The title moves past the arrow into the bar and becomes smaller
       on the way, and it is never cut off. Let go halfway: it goes on by itself.
+- [ ] Open Settings > Appearance and change the theme and the colors a few times, also quickly one after
+      the other. The old look fades into the new one, and nothing jumps or flashes.
+- [ ] Choose the theme that your phone does not have, close Selkie in the list of recent apps and open it
+      again. It starts in the chosen theme, without a flash. The same with "Pure Black".
+- [ ] Tap a few buttons and switches and watch their icons. Only the part moves that would move on the
+      real thing, and it is never in your way when you are in a hurry.
+- [ ] Watch a download with a large picture. The seal swims smoothly along the wave, and at the end the
+      picture gets its check mark.
 - [ ] Go back from a few pages with a slow swipe from the edge. The page follows your finger to the right,
       and the one before comes out from under it. Let go halfway, throw it, and change your mind: it never
       jumps. The same from the right edge.
 - [ ] Choose "Audio" in the sheet and turn the phone sideways. "Audio" is still chosen.
-- [ ] Choose "Download at once" under Settings > Downloads and share a link. Only a short message
+- [ ] Choose "Start right away" under Settings > Downloads and share a link. Only a short message
       appears, and the download starts. Share `https://example.com` twice. Both fail, and only the first
       one makes a sound.
 - [ ] Download a live stream, best a news channel. Turn on airplane mode for half a minute, let it go

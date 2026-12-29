@@ -50,6 +50,8 @@ Everything below `app/src/main/java/app/brokoli5191/selkie`:
 | `update`, `crash` | New versions of the app, crash reports |
 | `ui/theme` | Colors, shapes, type, motion |
 | `ui/component` | Everything that more than one screen uses. Experimental Material APIs only in `ui/component/experimental`, one file each |
+| `ui/icon` | `LivelyIcon` and how each icon moves, part by part. The shapes come from the `ic_<name>.xml` |
+| `ui/scene` | The few pictures of the app (`docs/DRAWINGS.md`) |
 | `ui/navigation` | `Route`, `Navigator` (each page has its own), `PagePile`: pages that slide in and out and follow the finger |
 | `ui/<area>` | One package for each area: `XxxScreen` draws a state, `XxxPages.kt` connects the screens with the rest of the app |
 
@@ -100,11 +102,17 @@ library, ffmpeg and aria2c are unpacked to `noBackupFilesDir/youtubedl-android/p
   inner radius = outer radius - space between the two (`SelkieShape.within`). Pictures outside of cards
   are the rounder the larger they are (`SelkieShapes.Media`).
 - Windows come from `setSelkieContent`, `Sheet` and `CardDialog`, where a double tap counts once.
-- At most one main action in view, a `MainButton` or a `MainSplitButton`.
+- At most one main action in view: a `MainButton`, a `MainSplitButton`, or a `ButtonPair` with `isMain` in the
+  dock of a `Screen`.
+- Something moves when somebody has touched it or when something has happened, and it does what it stands for.
+  Only pictures and progress move on their own. An icon never turns as a whole: only the part moves that would
+  move on the real thing. A new icon needs a movement in `ui/icon`, or `IconAnswersTest` fails.
+- `LocalMotion` decides whether something may travel or grow. Without that, everything still says the same.
 - Text can be twice as large: no fixed heights around text, no `fontSize`, dialogs scroll.
 - The pictures in the READMEs come from `ReadmeScreenshots` and are recorded and compared like all
   the others.
-- Icons are Material Symbols (Rounded, weight 500) as `ic_<name>.xml`.
+- Icons are Material Symbols (Rounded, weight 500) as `ic_<name>.xml`, with one path of absolute `M`, `L`, `Q`
+  and `Z` and rounded coordinates, because `ui/icon` takes them apart.
 - Strings: English in `values`, German in `values-de` with Austrian wording and "du", one file for
   each area (`strings_home.xml`). Other languages fall back to English. No exclamation marks.
 - Texts outside of a window, for example in notifications, come from `Context.inChosenLanguage()`. Without
