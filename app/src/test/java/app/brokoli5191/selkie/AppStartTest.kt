@@ -55,6 +55,7 @@ import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.runTest
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertSame
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -155,6 +156,7 @@ class AppStartTest {
         for (name in listOf("1.log", "gone.log")) File(logs, name).writeText("one")
         val answers = MediaLookup.folderIn(application).apply { mkdirs() }
         File(answers, "yesterday.json").apply { writeText("{}") }.setLastModified(1)
+        val part = unfinishedFile(koin)
 
         val cleaning = scope.launch(Dispatchers.IO) { App().prepare(koin) }
         delay(500)
@@ -164,8 +166,41 @@ class AppStartTest {
 
         assertEquals(listOf("1.log"), logs.list()?.asList())
         assertEquals(emptyList<String>(), answers.list()?.asList())
+        assertFalse(part.exists())
         koin.close()
     }
+
+    @Test
+    fun `nothing is deleted at the start while nobody can read the queue`() = runBlocking {
+        val store =
+            object : TaskStore {
+                override val hasLostTasks = true
+
+                override fun load() = emptyList<Task>()
+
+                override fun save(tasks: List<Task>) = Unit
+            }
+        val koin =
+            koinWith(
+                module {
+                    single<TaskStore> { store }
+                    single { EngineSetup {} }
+                },
+            )
+        val part = unfinishedFile(koin)
+
+        App().prepare(koin)
+
+        assertTrue(part.exists())
+        koin.close()
+    }
+
+    /** Of a download that is not in the queue. */
+    private fun unfinishedFile(koin: Koin): File =
+        File(koin.get<DownloadSettings>().folders().temporary, "gone/film.part").apply {
+            parentFile?.mkdirs()
+            writeText("one")
+        }
 
     @Test
     fun `the service declares what Android 14 demands`() {

@@ -96,6 +96,47 @@ class FileTaskStoreTest {
         assertEquals(listOf(task(1)), store.load())
     }
 
+    // Whatever they have so far must not be deleted, for example until an update understands them.
+    @Test
+    fun `tasks that it cannot read are put aside until it can`() {
+        val lost = listOf(task(1), task(2))
+        store.save(lost)
+        val text = file.readText()
+        file.writeText(text.dropLast(20))
+        assertEquals(emptyList<Task>(), store.load())
+        assertTrue(store.hasLostTasks)
+
+        store.save(listOf(task(3)))
+        val nextStart = FileTaskStore(file)
+        assertEquals(listOf(task(3)), nextStart.load())
+        assertTrue(nextStart.hasLostTasks)
+
+        file.resolveSibling("tasks.json.damaged").writeText(text)
+        assertEquals(listOf(task(3)) + lost, nextStart.load())
+        assertFalse(nextStart.hasLostTasks)
+        assertEquals(listOf("tasks.json"), folder.root.list()?.asList())
+        assertEquals(listOf(task(3)) + lost, FileTaskStore(file).load())
+    }
+
+    @Test
+    fun `it has lost something only if none of the tasks makes sense`() {
+        store.load()
+        assertFalse(store.hasLostTasks)
+
+        store.save(emptyList())
+        store.load()
+        assertFalse(store.hasLostTasks)
+
+        store.save(listOf(task(1)))
+        file.writeText(file.readText().replaceFirst("[", """[{"rubbish":1},"""))
+        assertEquals(listOf(task(1)), store.load())
+        assertFalse(store.hasLostTasks)
+
+        file.writeText("""[{"rubbish":1}]""")
+        assertEquals(emptyList<Task>(), store.load())
+        assertTrue(store.hasLostTasks)
+    }
+
     @Test
     fun `ignores fields that it does not know`() {
         store.save(listOf(task(1)))

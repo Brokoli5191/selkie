@@ -12,6 +12,7 @@ import app.brokoli5191.selkie.download.Downloader
 import app.brokoli5191.selkie.download.MediaLookup
 import app.brokoli5191.selkie.download.Task
 import app.brokoli5191.selkie.download.TaskLogs
+import app.brokoli5191.selkie.download.TaskStore
 import app.brokoli5191.selkie.engine.EngineSetup
 import app.brokoli5191.selkie.engine.PythonYtDlp
 import app.brokoli5191.selkie.gallery.InstalledGalleryDl
@@ -78,9 +79,11 @@ class App : Application(), SingletonImageLoader.Factory {
         attempt("notice a new phone") {
             koin.get<Settings>().forgetOtherPhone(File(noBackupFilesDir, "this-phone"))
         }
-        attempt("delete old logs") { koin.get<TaskLogs>().deleteAllBut(taskIds) }
         attempt("delete old answers") { koin.get<MediaLookup>().deleteOld() }
-        attempt("delete old parts") { koin.get<MediaLibrary>().deleteStagingAllBut(taskIds) }
+        if (!koin.get<TaskStore>().hasLostTasks) {
+            attempt("delete old logs") { koin.get<TaskLogs>().deleteAllBut(taskIds) }
+            attempt("delete old parts") { koin.get<MediaLibrary>().deleteStagingAllBut(taskIds) }
+        }
         attempt("delete old cookies") { koin.get<CookieStore>().deleteOldCopies() }
         attempt("delete old commands") { koin.get<CommandRunner>().deleteLeftovers(activeIds) }
         attempt("delete an old gallery-dl") { koin.get<InstalledGalleryDl>().deleteLeftovers() }
