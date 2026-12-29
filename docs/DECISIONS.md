@@ -124,7 +124,7 @@ General
 
 Home and history
 
-- The app says "All downloads" where Seal says "history", and "List of downloads" in a backup. For a while it said both, and nobody could know that they are the same. "History" is only left in the code and here.
+- The app says "All downloads", and "List of downloads" in a backup. For a while it also said "history", and nobody could know that this is the same. The word is only left in the code and here.
 - Order on Home: running, waiting (four of them, then "more"), stopped, then the finished ones by day.
 - Home offers filters from eight downloads on, because fewer can be seen at a glance. They stay as long as one of them is chosen. Otherwise nobody could turn it off again after removing something.
 - "Resume all" stands beside "Stopped" as soon as two downloads need nothing but that: canceled and interrupted ones, and those that failed and only have to try again. It starts what is in view, so a filter counts.
