@@ -9,6 +9,8 @@
     <string name="problem_browser_only_msg">Selkie geht dort nicht als Browser durch.</string>
     <string name="problem_unavailable">Nicht verfügbar</string>
     <string name="problem_unavailable_msg">Das ist privat, gelöscht oder gerade nicht online.</string>
+    <string name="problem_not_yet_begun">Hat noch nicht begonnen</string>
+    <string name="problem_not_yet_begun_msg">Probier es wieder, sobald es losgeht.</string>
     <string name="problem_geo">In deinem Land gesperrt</string>
     <string name="problem_geo_msg">Das geht nur über ein VPN oder einen Proxy in einem anderen Land.</string>
     <string name="problem_drm">Kopierschutz</string>
@@ -22,6 +24,10 @@
     <string name="problem_too_many_requests_msg">Später klappt es meistens wieder, oder in einem anderen Netz.</string>
     <string name="problem_local_network">Kein Zugriff auf dein Netzwerk</string>
     <string name="problem_local_network_msg">Dafür braucht Selkie die Berechtigung „Geräte in der Nähe“.</string>
+    <string name="problem_proxy_refused">Der Proxy lässt Selkie nicht durch</string>
+    <string name="problem_proxy_refused_msg">Schau nach, ob Name und Passwort stimmen, oder lade ohne ihn herunter.</string>
+    <string name="problem_proxy_unreachable">Der Proxy ist nicht erreichbar</string>
+    <string name="problem_proxy_unreachable_msg">Vielleicht ist er ausgeschaltet oder geht nur in einem anderen Netzwerk.</string>
     <string name="problem_storage">Kein Platz mehr</string>
     <string name="problem_storage_msg">Mach Platz und probier es noch einmal.</string>
     <string name="problem_folder">Datei lässt sich nicht speichern</string>
@@ -47,6 +53,7 @@
     <string name="sign_in">Anmelden</string>
     <string name="update_and_retry">Mit Update versuchen</string>
     <string name="choose_other_format">Anderes Format wählen</string>
+    <string name="change_proxy">Proxy ändern</string>
     <string name="free_up_space">Platz schaffen</string>
     <string name="choose_folder">Ordner wählen</string>
     <string name="download_selkie">Selkie herunterladen</string>

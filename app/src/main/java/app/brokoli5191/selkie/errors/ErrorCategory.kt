@@ -17,8 +17,11 @@ enum class ErrorCategory {
      */
     BrowserOnly,
 
-    /** Private, deleted, or not there yet. */
+    /** Private, deleted or offline. */
     Unavailable,
+
+    /** A premiere or a live stream that begins later. */
+    NotYetBegun,
     GeoBlocked,
     Drm,
     FormatUnavailable,
@@ -29,6 +32,12 @@ enum class ErrorCategory {
 
     /** The way leads to a device at home, and Android has not been told that this is fine. */
     LocalNetwork,
+
+    /** The proxy wants another login, or it does not lead to this website. */
+    ProxyRefused,
+
+    /** Nobody answers where the proxy should be. The phone may only be in another network. */
+    ProxyUnreachable,
     StorageFull,
     FolderProblem,
 

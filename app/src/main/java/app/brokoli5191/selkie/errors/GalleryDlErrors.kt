@@ -18,6 +18,7 @@ object GalleryDlErrors {
         PythonErrors.categoryOf(stderr)?.let {
             return it
         }
+        if (ProxyErrors.areIn(stderr)) return ErrorCategory.ProxyRefused
         val categories = causesIn(parse(stderr)).map(::classify).toSet()
         return when {
             // One of these is true for the whole post, or trying again helps a part of it.

@@ -36,10 +36,12 @@ class LinkLookupTest {
                 ),
                 PostLookup(galleryDl, GalleryDlArguments("ffmpeg", File("/cache")), connections),
                 isBlocked = { it == blocked },
+                isProxyOut = { isProxyOut },
             )
         }
 
     private var blocked = ""
+    private var isProxyOut = false
 
     private val tikTok = "https://vm.tiktok.com/ZGdhVtER2/"
     private val photo = "https://www.tiktok.com/@mira.garten/photo/7240000000000000630"
@@ -116,6 +118,25 @@ class LinkLookupTest {
 
         assertTrue(ytDlp.calls.isEmpty())
         assertTrue(galleryDl.calls.isEmpty())
+    }
+
+    @Test
+    fun `the proxy is to blame if nobody answers there`() {
+        val refused = "Unable to download webpage: <urlopen error [Errno 111] Connection refused>"
+        ytDlp = FakeYtDlp { _, _ ->
+            ProcessOutput(1, "", "ERROR: [generic] a: $refused (caused by TransportError(''))")
+        }
+        fun categories() =
+            listOf(
+                lookUp(other).error().category,
+                runBlocking { lookup.lookUpPlaylist(other, DownloadPreferences()) }
+                    .error()
+                    .category,
+            )
+        assertEquals(List(2) { ErrorCategory.Network }, categories())
+
+        isProxyOut = true
+        assertEquals(List(2) { ErrorCategory.ProxyUnreachable }, categories())
     }
 
     @Test
@@ -255,7 +276,7 @@ class LinkLookupTest {
                 ErrorCategory.ExtractorBroken,
                 ErrorCategory.GeoBlocked,
                 ErrorCategory.LoginRequired,
-                ErrorCategory.Unavailable,
+                ErrorCategory.NotYetBegun,
                 ErrorCategory.Unavailable,
                 ErrorCategory.Unavailable,
             )

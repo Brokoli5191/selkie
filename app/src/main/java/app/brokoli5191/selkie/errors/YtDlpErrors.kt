@@ -22,6 +22,7 @@ object YtDlpErrors {
         PythonErrors.categoryOf(stderr)?.let {
             return it
         }
+        if (ProxyErrors.areIn(stderr)) return ErrorCategory.ProxyRefused
         val log = parse(normalize(stderr), stdout)
         if (log.errors.isEmpty()) return ErrorCategory.Unknown
         val all = log.errors.map { classifyError(it, log) }
@@ -200,6 +201,7 @@ object YtDlpErrors {
         if (LOGIN_HINT.containsMatchIn(e) || LOGIN.containsMatchIn(e))
             return ErrorCategory.LoginRequired
         if (HTTP_BUSY.containsMatchIn(e)) return ErrorCategory.Network
+        if (NOT_YET_BEGUN.containsMatchIn(e)) return ErrorCategory.NotYetBegun
         if (HTTP_GONE.containsMatchIn(e) || UNAVAILABLE.containsMatchIn(e))
             return ErrorCategory.Unavailable
         // 8. Technical.
@@ -540,17 +542,10 @@ object YtDlpErrors {
             "\\bwas not found\\.?$",
             "Video not available, status code [1-9]\\d{3,}",
             "Requested entity was not found",
-            "Premieres in \\d",
-            "Premiere will begin",
-            "live event will begin",
             "not (?:currently |yet )?live\\b",
-            "has not yet started",
-            "not started yet",
-            "is scheduled (?:for|to start)",
             "ended but not downloadable yet",
             "ended and replay is disabled",
             "\\b(?:live ?stream|live event|live|event|broadcast) has ended",
-            "\\bwill start at ",
             "\\b(?:The )?Video (?:\\S+ )?(?:is|was|has been) (?:currently )?(?:not available|unavailable|deleted|removed)\\b",
             "live stream recording is not available",
             "This video is processing",
@@ -559,6 +554,17 @@ object YtDlpErrors {
             "does not have any videos posted",
             "Video nicht verfügbar",
             "Dieses Video ist nicht verfügbar",
+        )
+
+    private val NOT_YET_BEGUN =
+        rx(
+            "Premieres in \\d",
+            "Premiere will begin",
+            "live event will begin",
+            "has not yet started",
+            "not started yet",
+            "is scheduled (?:for|to start)",
+            "\\bwill start at ",
         )
 
     private val FORMAT = rx("Requested format is not available")

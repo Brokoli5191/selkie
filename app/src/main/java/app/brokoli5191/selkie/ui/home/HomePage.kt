@@ -277,6 +277,7 @@ private class Actions(
             Remedy.ChooseVideos -> navigator.chooseAgain(task)
             Remedy.Retry -> restart(task)
             Remedy.AllowLocalNetwork -> onBlocked(task)
+            Remedy.ChangeProxy -> navigator.open(Route.Network)
             Remedy.FreeSpace -> freeSpace()
             Remedy.ChooseFolder -> navigator.open(Route.Folders)
             Remedy.DownloadSelkie -> openPage(ProjectLinks.RELEASES)

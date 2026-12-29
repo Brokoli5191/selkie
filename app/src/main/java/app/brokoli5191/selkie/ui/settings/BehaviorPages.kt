@@ -56,7 +56,9 @@ import org.koin.compose.koinInject
 fun NavGraphBuilder.behaviorPages(navigators: Navigators) {
     page<Route.Downloads>(navigators) { DownloadsPage(it) }
     page<Route.Archive>(navigators) { ArchivePage(it) }
-    page<Route.Network>(navigators) { NetworkPage(it) }
+    page<Route.Network>(navigators) { navigator ->
+        NetworkPage(navigator::back, onCookies = { navigator.open(Route.Cookies) })
+    }
     page<Route.Updates>(navigators) { UpdatesPage(it) }
     page<Route.Language>(navigators) { LanguagePage(it) }
     page<Route.Troubleshooting>(navigators) { TroubleshootingPage(it) }
@@ -164,9 +166,11 @@ private fun Resources.describe(news: ArchiveNews): String =
             getQuantityString(R.plurals.archive_imported, news.count, news.count)
     }
 
+/** @param onCookies null if the way does not go on from here */
 @Composable
-private fun NetworkPage(
-    navigator: Navigator,
+internal fun NetworkPage(
+    onBack: () -> Unit,
+    onCookies: (() -> Unit)? = null,
     settings: Settings = koinInject(),
     localNetwork: LocalNetwork = koinInject(),
 ) {
@@ -176,8 +180,8 @@ private fun NetworkPage(
         rememberLocalNetworkQuestion(settings, context::openAppSettings, onAllowed = {})
     NetworkSettingsScreen(
         settings = settings,
-        onBack = navigator::back,
-        onCookies = { navigator.open(Route.Cookies) },
+        onBack = onBack,
+        onCookies = onCookies,
         onProxyChosen = {
             scope.launch { if (localNetwork.needsPermissionForProxy()) askForLocalNetwork() }
         },

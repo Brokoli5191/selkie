@@ -238,6 +238,11 @@ class PartDownloader(
     private companion object {
         const val ATTEMPTS = 3
         val LASTING =
-            setOf(ErrorCategory.Network, ErrorCategory.StorageFull, ErrorCategory.FolderProblem)
+            setOf(
+                ErrorCategory.Network,
+                ErrorCategory.ProxyRefused,
+                ErrorCategory.StorageFull,
+                ErrorCategory.FolderProblem,
+            )
     }
 }

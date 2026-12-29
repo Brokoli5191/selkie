@@ -74,6 +74,7 @@ class LiveRunner(
             when (result.error.category) {
                 // The website says that the stream is over.
                 ErrorCategory.Unavailable,
+                ErrorCategory.NotYetBegun,
                 ErrorCategory.NoVideoInPost -> return stream.save() ?: result
 
                 // Nobody but the user can help, and nothing gets lost until then.

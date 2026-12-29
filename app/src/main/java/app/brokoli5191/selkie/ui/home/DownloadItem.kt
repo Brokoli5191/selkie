@@ -350,6 +350,7 @@ private val Task.wantsRetry: Boolean
     get() =
         when (remedy) {
             Remedy.Retry,
+            Remedy.ChangeProxy,
             Remedy.FreeSpace,
             Remedy.ChooseFolder,
             Remedy.DownloadSelkie,

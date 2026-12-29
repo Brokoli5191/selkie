@@ -73,9 +73,17 @@ data class HomeSection(
 private val HomeSection.tasks: List<Task>
     get() = items.filterIsInstance<HomeItem.InQueue>().map(HomeItem.InQueue::task)
 
-/** What goes on as soon as somebody wants it to. Everything else needs some other help before. */
+/**
+ * What goes on as soon as somebody wants it to. Everything else needs some other help before. A
+ * proxy is out for all of them, and it may be back.
+ */
 val HomeSection.resumable: List<Task>
-    get() = tasks.filter { it.state is TaskState.Canceled || it.remedy == Remedy.Retry }
+    get() =
+        tasks.filter {
+            it.state is TaskState.Canceled ||
+                it.remedy == Remedy.Retry ||
+                it.remedy == Remedy.ChangeProxy
+        }
 
 /**
  * What can leave the list together. A live stream that is not saved yet only goes by itself,

@@ -85,9 +85,9 @@
 {"category": "Unavailable", "text": "ERROR: [youtube] dQw4w9WgXcQ: Video unavailable. This video is private\n", "source": "yt-dlp issue #6299", "note": ""}
 {"category": "Unavailable", "text": "ERROR: [youtube] dQw4w9WgXcQ: This video has been removed by the uploader\n", "source": "yt-dlp issue #8034", "note": ""}
 {"category": "Unavailable", "text": "ERROR: [youtube] dQw4w9WgXcQ: Video unavailable. This video is no longer available due to a copyright claim by Example Records\n", "source": "yt-dlp issue #9845", "note": ""}
-{"category": "Unavailable", "text": "ERROR: [youtube] dQw4w9WgXcQ: Premieres in 70 days\n", "source": "yt-dlp issue #5291", "note": "not started yet"}
-{"category": "Unavailable", "text": "ERROR: [youtube] dQw4w9WgXcQ: This live event will begin in 7 hours.\n", "source": "yt-dlp issue #10582", "note": "not started yet"}
-{"category": "Unavailable", "text": "ERROR: [youtube] dQw4w9WgXcQ: This live event will begin in a few moments.\n", "source": "yt-dlp issue #14300", "note": "not started yet"}
+{"category": "NotYetBegun", "text": "ERROR: [youtube] dQw4w9WgXcQ: Premieres in 70 days\n", "source": "yt-dlp issue #5291", "note": "not started yet"}
+{"category": "NotYetBegun", "text": "ERROR: [youtube] dQw4w9WgXcQ: This live event will begin in 7 hours.\n", "source": "yt-dlp issue #10582", "note": "not started yet"}
+{"category": "NotYetBegun", "text": "ERROR: [youtube] dQw4w9WgXcQ: This live event will begin in a few moments.\n", "source": "yt-dlp issue #14300", "note": "not started yet"}
 {"category": "Unavailable", "text": "ERROR: [twitter] 1234567890: Requested tweet is unavailable\n", "source": "extractor/twitter.py:1087", "note": "source text, not provoked"}
 {"category": "Unavailable", "text": "ERROR: [tiktok:live] 7000000000000000000: This livestream has ended\n", "source": "extractor/tiktok.py:1629", "note": "source text, not provoked"}
 {"category": "Unavailable", "text": "ERROR: [twitch:stream] somechannel: The channel is not currently live\n", "source": "extractor/common.py (UserNotLive)", "note": "source text, not provoked"}

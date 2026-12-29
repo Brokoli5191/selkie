@@ -44,12 +44,15 @@ import app.brokoli5191.selkie.ui.component.heading
 import app.brokoli5191.selkie.ui.text.numberText
 import java.util.Locale
 
-/** @param onProxyChosen is called when a proxy will be used from now on, or another one */
+/**
+ * @param onCookies null leaves out the way to the logins
+ * @param onProxyChosen is called when a proxy will be used from now on, or another one
+ */
 @Composable
 fun NetworkSettingsScreen(
     settings: Settings,
     onBack: () -> Unit,
-    onCookies: () -> Unit,
+    onCookies: (() -> Unit)?,
     onProxyChosen: () -> Unit,
 ) {
     var showsProxyDialog by rememberSaveable { mutableStateOf(false) }
@@ -102,13 +105,15 @@ fun NetworkSettingsScreen(
                     onCheckedChange = { settings[Connection.ForceIpv4] = it },
                 )
             }
-            row(key = "logins") {
-                ActionRow(
-                    title = stringResource(R.string.logins),
-                    icon = R.drawable.ic_cookie,
-                    text = stringResource(R.string.network_cookies_desc),
-                    onClick = onCookies,
-                )
+            if (onCookies != null) {
+                row(key = "logins") {
+                    ActionRow(
+                        title = stringResource(R.string.logins),
+                        icon = R.drawable.ic_cookie,
+                        text = stringResource(R.string.network_cookies_desc),
+                        onClick = onCookies,
+                    )
+                }
             }
         }
     }

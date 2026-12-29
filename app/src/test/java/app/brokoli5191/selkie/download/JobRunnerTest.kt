@@ -72,10 +72,12 @@ class JobRunnerTest {
             savedMedia = { SavedMedia { link, info, type -> saved(link, info, type) } },
             sizeOf = { sizeOf(it) },
             isBlocked = { it == blocked },
+            isProxyOut = { isProxyOut },
         )
     }
 
     private var blocked = ""
+    private var isProxyOut = false
     private var sizeOf: (String) -> Long = { File(it).length() }
 
     /** What the history says. */
@@ -199,6 +201,27 @@ class JobRunnerTest {
         }
 
         assertTrue(calls.isEmpty())
+    }
+
+    @Test
+    fun `the proxy is to blame if nobody answers there`() {
+        val reasons =
+            listOf(ErrorCategory.Network, ErrorCategory.Unknown, ErrorCategory.Unavailable)
+        fun errors() = reasons.map { category ->
+            val error = TaskError(category, "yt-dlp", TaskError.Step.LookUp)
+            media = { TaskRunner.Result.Failed(error) }
+            run(task("https://odd.test/a")).error()
+        }
+
+        assertEquals(reasons, errors().map { it.category })
+
+        isProxyOut = true
+        val unreachable = ErrorCategory.ProxyUnreachable
+        assertEquals(
+            listOf(unreachable, unreachable, ErrorCategory.Unavailable),
+            errors().map { it.category },
+        )
+        assertEquals("What yt-dlp has said stays", "yt-dlp", errors()[0].message)
     }
 
     private val video = MediaInfo(id = "7", title = "Clip", streams = listOf(MediaStream("22")))

@@ -388,8 +388,19 @@ data class TaskError(
             }
         }
 
+    /**
+     * The same, or that the proxy is the reason. Without an answer, the programs blame the website,
+     * or they say something odd because of what is missing.
+     */
+    suspend fun orOfProxy(isProxyOut: suspend () -> Boolean): TaskError =
+        if (category in WITHOUT_ANSWER && isProxyOut()) {
+            copy(category = ErrorCategory.ProxyUnreachable, mayBeOutdated = false)
+        } else this
+
     companion object {
         private const val MAX_LENGTH = 1000
+        private val WITHOUT_ANSWER =
+            setOf(ErrorCategory.Network, ErrorCategory.ExtractorBroken, ErrorCategory.Unknown)
 
         fun of(
             category: ErrorCategory,

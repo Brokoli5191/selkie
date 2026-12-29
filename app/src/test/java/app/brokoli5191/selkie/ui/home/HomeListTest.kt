@@ -290,6 +290,7 @@ class HomeListTest {
                 task("canceled", TaskState.Canceled(0.4f)),
                 task("interrupted", TaskState.Canceled(isInterrupted = true)),
                 failed("offline", ErrorCategory.Network),
+                failed("proxy", ErrorCategory.ProxyUnreachable),
                 failed("private", ErrorCategory.LoginRequired),
                 failed("full", ErrorCategory.StorageFull),
                 failed("strange", ErrorCategory.Unknown),
@@ -299,7 +300,7 @@ class HomeListTest {
                 task("done", TaskState.Completed(listOf("/done"))),
             )
 
-        assertEquals(listOf("canceled", "interrupted", "offline"), resumable(tasks))
+        assertEquals(listOf("canceled", "interrupted", "offline", "proxy"), resumable(tasks))
     }
 
     // Nobody can get it a second time, so it only goes by itself.

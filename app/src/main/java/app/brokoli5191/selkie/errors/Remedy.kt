@@ -11,6 +11,8 @@ enum class Remedy {
     Retry,
     /** Android asks the user whether Selkie may reach the devices in the same network. */
     AllowLocalNetwork,
+    /** Opens the page with the address and the login of the proxy. */
+    ChangeProxy,
     /** Opens the page of Android that shows what takes up the space. */
     FreeSpace,
     ChooseFolder,
@@ -43,9 +45,12 @@ val ErrorCategory.remedy: Remedy?
             ErrorCategory.LoginRequired -> Remedy.SignIn
             ErrorCategory.ExtractorBroken -> Remedy.UpdateAndRetry
             ErrorCategory.FormatUnavailable -> Remedy.ChooseFormat
+            ErrorCategory.NotYetBegun,
             ErrorCategory.Network,
             ErrorCategory.PythonDoesNotStart -> Remedy.Retry
             ErrorCategory.LocalNetwork -> Remedy.AllowLocalNetwork
+            ErrorCategory.ProxyRefused,
+            ErrorCategory.ProxyUnreachable -> Remedy.ChangeProxy
             ErrorCategory.StorageFull -> Remedy.FreeSpace
             ErrorCategory.FolderProblem -> Remedy.ChooseFolder
             ErrorCategory.ComponentMissing -> Remedy.InstallComponent

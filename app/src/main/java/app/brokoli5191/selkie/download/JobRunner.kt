@@ -16,6 +16,7 @@ import kotlinx.coroutines.withContext
  *
  * @param sizeOf how many bytes a finished file has, or 0 if nobody can tell
  * @param isBlocked whether Android keeps all of them from a link
+ * @param isProxyOut whether nobody gets anywhere because the proxy does not answer
  */
 class JobRunner(
     private val media: TaskRunner,
@@ -25,6 +26,7 @@ class JobRunner(
     private val savedMedia: suspend () -> SavedMedia,
     private val sizeOf: (file: String) -> Long,
     private val isBlocked: suspend (url: String) -> Boolean = { false },
+    private val isProxyOut: suspend () -> Boolean = { false },
 ) : TaskRunner {
 
     override suspend fun run(task: Task, updates: TaskRunner.Updates): TaskRunner.Result {
@@ -41,7 +43,13 @@ class JobRunner(
                 is Task.Job.Media ->
                     if (task.isUnseen) runUnlessSaved(task, updates) else runMedia(task, updates)
             }
-        return if (result is TaskRunner.Result.Completed) result.measured() else result
+        return when (result) {
+            is TaskRunner.Result.Completed -> result.measured()
+            is TaskRunner.Result.Failed ->
+                TaskRunner.Result.Failed(result.error.orOfProxy(isProxyOut))
+
+            else -> result
+        }
     }
 
     /** What yt-dlp says about the size is often only an estimate, and a command says nothing. */

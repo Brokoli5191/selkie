@@ -1652,6 +1652,21 @@ class SheetViewModelTest {
         assertEquals("Otters", title)
     }
 
+    @Test
+    fun `asks again after somebody was in the settings of the proxy`() = runSheetTest {
+        open(link)
+        answer(failed("[youtube] 1: HTTP Error 407: Proxy Authentication Required"))
+        answers[link] = CompletableDeferred(foundVideo("Otters"))
+
+        viewModel.showNetwork()
+        assertEquals(Step.Network, state.step)
+        viewModel.back()
+        runCurrent()
+
+        assertEquals(Step.Options, state.step)
+        assertEquals("Otters", title)
+    }
+
     private fun TestScope.failedTask(category: ErrorCategory): Task {
         val task = Task(link, Task.Job.Media(DownloadPreferences()), id = "1")
         queue.downloader.enqueue(task)

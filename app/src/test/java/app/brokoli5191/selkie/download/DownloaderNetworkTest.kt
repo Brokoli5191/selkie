@@ -132,6 +132,22 @@ class DownloaderNetworkTest {
         assertTrue(queue.stateOf(1) is TaskState.Failed)
     }
 
+    // The phone may only be in another network at the moment.
+    @Test
+    fun `a proxy that cannot be reached gets the same chances, one that refuses gets none`() =
+        runTest {
+            val queue = TestQueue(this)
+            queue.enqueue(1, 2)
+
+            queue.finish(1, failure(ErrorCategory.ProxyUnreachable))
+            queue.finish(2, failure(ErrorCategory.ProxyRefused))
+            advanceTimeBy(1.seconds)
+            runCurrent()
+
+            assertEquals(noAnswer, queue.stateOf(1))
+            assertTrue(queue.stateOf(2) is TaskState.Failed)
+        }
+
     @Test
     fun `others take the place of a task that waits for its next chance`() = runTest {
         val queue = TestQueue(this)

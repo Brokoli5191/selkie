@@ -62,6 +62,8 @@ data class SheetState(
         Playlist,
         /** The website itself, on a page of its own. */
         SignIn,
+        /** The settings with the proxy, on a page of their own. */
+        Network,
     }
 
     /** For the page with the videos. The link can lead to the playlist itself. */

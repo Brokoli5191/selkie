@@ -51,6 +51,7 @@ import app.brokoli5191.selkie.gallery.PythonGalleryDl
 import app.brokoli5191.selkie.history.History
 import app.brokoli5191.selkie.media.decodesAv1
 import app.brokoli5191.selkie.net.LocalNetwork
+import app.brokoli5191.selkie.net.ProxyCheck
 import app.brokoli5191.selkie.net.networkStates
 import app.brokoli5191.selkie.service.DownloadNotifications
 import app.brokoli5191.selkie.service.QueueObserver
@@ -215,8 +216,14 @@ fun appModule(context: Context, scope: CoroutineScope): Module = module {
         )
     }
     single { LocalNetwork(context, settings = get()) }
+    single { ProxyCheck(settings = get(), isOnline) }
     single {
-        LinkLookup(media = get(), posts = get(), isBlocked = get<LocalNetwork>()::blocks)
+        LinkLookup(
+            media = get(),
+            posts = get(),
+            isBlocked = get<LocalNetwork>()::blocks,
+            isProxyOut = get<ProxyCheck>()::isUnreachable,
+        )
     }
     single<TaskRunner> {
         val history = get<History>()
@@ -240,6 +247,7 @@ fun appModule(context: Context, scope: CoroutineScope): Module = module {
             savedMedia = history::savedMedia,
             sizeOf = get<SavedFiles>()::size,
             isBlocked = get<LocalNetwork>()::blocks,
+            isProxyOut = get<ProxyCheck>()::isUnreachable,
             media =
                 LiveRunner(
                     media = media,

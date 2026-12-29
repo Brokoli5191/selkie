@@ -511,7 +511,13 @@ class SheetViewModel(
     }
 
     /** The website may show more than before. */
-    fun signedIn() {
+    fun signedIn() = askAgain()
+
+    fun showNetwork() {
+        if (!isOver) mutableState.update { it.copy(step = Step.Network) }
+    }
+
+    private fun askAgain() {
         mutableState.update { it.copy(step = Step.Options, wholePlaylist = Answer.None) }
         ask()
     }
@@ -519,6 +525,8 @@ class SheetViewModel(
     /** From one of the pages back to where it was opened. */
     fun back() {
         if (isOver) return
+        // Another proxy may lead to the website.
+        if (state.value.step == Step.Network) return askAgain()
         if (state.value.replaces == null) mutableState.update { it.copy(step = Step.Options) }
         else close()
     }

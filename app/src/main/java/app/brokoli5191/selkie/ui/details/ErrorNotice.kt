@@ -145,6 +145,7 @@ val Remedy.icon: Int
             Remedy.ChooseVideos -> R.drawable.ic_playlist_play
             Remedy.Retry -> R.drawable.ic_refresh
             Remedy.AllowLocalNetwork -> R.drawable.ic_check
+            Remedy.ChangeProxy -> R.drawable.ic_alt_route
             Remedy.FreeSpace -> R.drawable.ic_hard_drive
             Remedy.ChooseFolder -> R.drawable.ic_folder
             Remedy.InstallComponent -> R.drawable.ic_download

@@ -13,11 +13,13 @@ import app.brokoli5191.selkie.media.MediaType
  * see. Nobody has to know that there are two of them.
  *
  * @param isBlocked whether Android keeps both of them from a link
+ * @param isProxyOut whether nobody gets anywhere because the proxy does not answer
  */
 class LinkLookup(
     private val media: MediaLookup,
     private val posts: PostLookup,
     private val isBlocked: suspend (url: String) -> Boolean = { false },
+    private val isProxyOut: suspend () -> Boolean = { false },
 ) {
     sealed interface Result {
         /**
@@ -33,8 +35,18 @@ class LinkLookup(
         data class Failed(val error: TaskError, val log: String = "") : Result
     }
 
-    suspend fun lookUp(url: String, preferences: DownloadPreferences): Result {
+    suspend fun lookUp(url: String, preferences: DownloadPreferences): Result =
+        unlessBlocked(url) { find(url, preferences) }
+
+    /** Runs [work] and explains what neither of the programs can know. */
+    private suspend fun unlessBlocked(url: String, work: suspend () -> Result): Result {
         if (isBlocked(url)) return Result.Failed(TaskError.ofLocalNetwork())
+        val result = work()
+        return if (result is Result.Failed) result.copy(error = result.error.orOfProxy(isProxyOut))
+        else result
+    }
+
+    private suspend fun find(url: String, preferences: DownloadPreferences): Result {
         if (PhotoSites.isPhotoLink(url)) {
             val pictures = lookUpPictures(url)
             // If there are no pictures after all, yt-dlp may know what it is.
@@ -100,15 +112,15 @@ class LinkLookup(
     }
 
     /** The playlist of videos that the video behind the link belongs to. */
-    suspend fun lookUpPlaylist(url: String, preferences: DownloadPreferences): Result {
-        if (isBlocked(url)) return Result.Failed(TaskError.ofLocalNetwork())
-        return when (val answer = media.lookUp(url, preferences, wholePlaylist = true)) {
-            is MediaLookup.Result.Media -> Result.Media(answer.info)
-            is MediaLookup.Result.Playlist -> Result.Playlist(answer.playlist)
-            MediaLookup.Result.Nothing -> noVideo()
-            is MediaLookup.Result.Failed -> Result.Failed(answer.error, answer.log)
+    suspend fun lookUpPlaylist(url: String, preferences: DownloadPreferences): Result =
+        unlessBlocked(url) {
+            when (val answer = media.lookUp(url, preferences, wholePlaylist = true)) {
+                is MediaLookup.Result.Media -> Result.Media(answer.info)
+                is MediaLookup.Result.Playlist -> Result.Playlist(answer.playlist)
+                MediaLookup.Result.Nothing -> noVideo()
+                is MediaLookup.Result.Failed -> Result.Failed(answer.error, answer.log)
+            }
         }
-    }
 
     /**
      * Looks for pictures next to the videos that yt-dlp has found, because it does not mention

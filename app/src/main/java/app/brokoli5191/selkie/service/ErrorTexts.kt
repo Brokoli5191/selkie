@@ -10,6 +10,8 @@ import app.brokoli5191.selkie.errors.Remedy
 import app.brokoli5191.selkie.errors.isAboutPython
 import app.brokoli5191.selkie.errors.lastSentenceOf
 
+private val QUOTED = setOf(ErrorCategory.Unknown, ErrorCategory.NotYetBegun)
+
 /** What went wrong, in a few words. */
 @get:StringRes
 val TaskError.title: Int
@@ -41,12 +43,15 @@ private fun ErrorCategory.title(step: TaskError.Step): Int =
         ErrorCategory.ExtractorBroken -> R.string.problem_broken
         ErrorCategory.BrowserOnly -> R.string.problem_browser_only
         ErrorCategory.Unavailable -> R.string.problem_unavailable
+        ErrorCategory.NotYetBegun -> R.string.problem_not_yet_begun
         ErrorCategory.GeoBlocked -> R.string.problem_geo
         ErrorCategory.Drm -> R.string.problem_drm
         ErrorCategory.FormatUnavailable -> R.string.problem_format
         ErrorCategory.UnsupportedSite -> R.string.problem_unsupported
         ErrorCategory.Network -> R.string.problem_network
         ErrorCategory.LocalNetwork -> R.string.problem_local_network
+        ErrorCategory.ProxyRefused -> R.string.problem_proxy_refused
+        ErrorCategory.ProxyUnreachable -> R.string.problem_proxy_unreachable
         ErrorCategory.StorageFull -> R.string.problem_storage
         ErrorCategory.FolderProblem -> R.string.problem_folder
         ErrorCategory.NoVideoInPost -> R.string.problem_no_video
@@ -66,13 +71,13 @@ private fun ErrorCategory.title(step: TaskError.Step): Int =
     }
 
 /**
- * What to do about it, or why nobody can do anything. If Selkie does not know the error, this is
- * what the program says. Null if the title and the button say it all.
+ * What to do about it, or why nobody can do anything. If only the program knows more, this is what
+ * it says, for example when a live stream begins. Null if the title and the button say it all.
  *
  * @param isNewest whether this has happened with the newest version there is
  */
 fun TaskError.advice(isNewest: Boolean, texts: Context): String? {
-    val quote = if (category == ErrorCategory.Unknown) lastSentenceOf(message) else null
+    val quote = if (category in QUOTED) lastSentenceOf(message) else null
     return if (quote != null)
         texts.getString(R.string.problem_quoted, texts.getString(tool.label), quote)
     // Without its title, which the number of files has replaced, nothing would say why.
@@ -96,6 +101,7 @@ private fun TaskError.advice(isNewest: Boolean): Int? =
 
         ErrorCategory.BrowserOnly -> R.string.problem_browser_only_msg
         ErrorCategory.Unavailable -> R.string.problem_unavailable_msg
+        ErrorCategory.NotYetBegun -> R.string.problem_not_yet_begun_msg
         ErrorCategory.GeoBlocked -> R.string.problem_geo_msg
         ErrorCategory.Drm -> R.string.problem_drm_msg
         ErrorCategory.FormatUnavailable -> null
@@ -108,6 +114,8 @@ private fun TaskError.advice(isNewest: Boolean): Int? =
             }
 
         ErrorCategory.LocalNetwork -> R.string.problem_local_network_msg
+        ErrorCategory.ProxyRefused -> R.string.problem_proxy_refused_msg
+        ErrorCategory.ProxyUnreachable -> R.string.problem_proxy_unreachable_msg
         ErrorCategory.StorageFull -> R.string.problem_storage_msg
         ErrorCategory.FolderProblem -> R.string.problem_folder_msg
         ErrorCategory.NoVideoInPost -> R.string.problem_no_video_msg
@@ -132,6 +140,7 @@ val Remedy.label: Int
             Remedy.ChooseVideos -> R.string.choose_videos
             Remedy.Retry -> R.string.retry
             Remedy.AllowLocalNetwork -> R.string.allow_access
+            Remedy.ChangeProxy -> R.string.change_proxy
             Remedy.FreeSpace -> R.string.free_up_space
             Remedy.ChooseFolder -> R.string.choose_folder
             Remedy.InstallComponent -> R.string.install

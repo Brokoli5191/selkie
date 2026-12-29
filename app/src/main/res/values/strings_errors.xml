@@ -10,6 +10,8 @@
     <string name="problem_browser_only_msg">Selkie cannot pass for a browser there.</string>
     <string name="problem_unavailable">Not available</string>
     <string name="problem_unavailable_msg">It is private, deleted or not online right now.</string>
+    <string name="problem_not_yet_begun">Has not begun yet</string>
+    <string name="problem_not_yet_begun_msg">Try again when it is on.</string>
     <string name="problem_geo">Blocked in your country</string>
     <string name="problem_geo_msg">It only works with a VPN or proxy in another country.</string>
     <string name="problem_drm">Copy protection</string>
@@ -24,6 +26,10 @@
     <string name="problem_too_many_requests_msg">It usually works again later, or in another network.</string>
     <string name="problem_local_network">No access to your network</string>
     <string name="problem_local_network_msg">Selkie needs the permission “Nearby devices” for that.</string>
+    <string name="problem_proxy_refused">The proxy does not let Selkie through</string>
+    <string name="problem_proxy_refused_msg">Check its name and password, or download without it.</string>
+    <string name="problem_proxy_unreachable">The proxy cannot be reached</string>
+    <string name="problem_proxy_unreachable_msg">It may be switched off or only work in another network.</string>
     <string name="problem_storage">No space left</string>
     <string name="problem_storage_msg">Free up some space and try again.</string>
     <string name="problem_folder">Cannot save the file</string>
@@ -53,6 +59,7 @@
     <string name="sign_in">Sign in</string>
     <string name="update_and_retry">Update and retry</string>
     <string name="choose_other_format">Choose another format</string>
+    <string name="change_proxy">Change proxy</string>
     <string name="free_up_space">Free up space</string>
     <string name="choose_folder">Choose folder</string>
     <string name="download_selkie">Download Selkie</string>

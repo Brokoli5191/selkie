@@ -51,6 +51,7 @@ import app.brokoli5191.selkie.ui.cookies.SignInPage
 import app.brokoli5191.selkie.ui.format.FormatScreen
 import app.brokoli5191.selkie.ui.navigation.OverlayPages
 import app.brokoli5191.selkie.ui.playlist.PlaylistScreen
+import app.brokoli5191.selkie.ui.settings.NetworkPage
 import app.brokoli5191.selkie.ui.sheet.SheetState.Step
 import app.brokoli5191.selkie.ui.theme.curves
 import app.brokoli5191.selkie.util.ProjectLinks
@@ -101,6 +102,7 @@ fun DownloadFlow(viewModel: SheetViewModel, settings: Settings, onClosed: () -> 
             Remedy.SignIn -> viewModel.showSignIn()
             Remedy.FreeSpace -> openStorageSettings()
             Remedy.AllowLocalNetwork -> askForLocalNetwork()
+            Remedy.ChangeProxy -> viewModel.showNetwork()
             Remedy.DownloadSelkie -> context.openPage(ProjectLinks.RELEASES)
             else -> viewModel.fix(remedy)
         }
@@ -174,6 +176,7 @@ fun DownloadFlow(viewModel: SheetViewModel, settings: Settings, onClosed: () -> 
                     onBack = viewModel::back,
                 )
 
+            Step.Network -> NetworkPage(onBack = viewModel::back)
             else ->
                 AnswerPage(
                     title = R.string.choose_videos,
@@ -342,7 +345,9 @@ private class Actions(
     override fun choose(kind: DownloadKind) = viewModel.choose(kind)
 
     override fun fix(remedy: Remedy) {
-        if (remedy == Remedy.SignIn) sheet.close { fix.invoke(remedy) } else fix.invoke(remedy)
+        // These are pages of their own.
+        val leaves = remedy == Remedy.SignIn || remedy == Remedy.ChangeProxy
+        if (leaves) sheet.close { fix.invoke(remedy) } else fix.invoke(remedy)
     }
 
     override fun toggle(part: PostPart) = viewModel.toggle(part)

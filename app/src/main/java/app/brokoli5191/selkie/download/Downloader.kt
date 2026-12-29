@@ -640,8 +640,12 @@ class Downloader(
     private val TaskRunner.Result.isOutdated: Boolean
         get() = this is TaskRunner.Result.Failed && error.mayBeOutdated
 
+    // A proxy at home answers again as soon as the phone is there.
     private val TaskRunner.Result.isNetworkProblem: Boolean
-        get() = this is TaskRunner.Result.Failed && error.category == ErrorCategory.Network
+        get() =
+            this is TaskRunner.Result.Failed &&
+                (error.category == ErrorCategory.Network ||
+                    error.category == ErrorCategory.ProxyUnreachable)
 
     /**
      * Whether the phone itself is the reason for a problem with the network. If not, it is the
