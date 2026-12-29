@@ -80,6 +80,9 @@ class SheetViewModel(
             }
             .distinctUntilChanged()
 
+    /** A download that Android asks about first. It has to be here after a rotation. */
+    internal val waitingForStorage = Waiting()
+
     private var question: Job? = null
     private var playlistQuestion: Job? = null
     private var openings = 0

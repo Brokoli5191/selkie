@@ -35,29 +35,36 @@ fun Context.canSaveFiles(): Boolean =
 internal fun Context.isGranted(permission: String): Boolean =
     ContextCompat.checkSelfPermission(this, permission) == PackageManager.PERMISSION_GRANTED
 
+/**
+ * What [StorageAccess] goes on with after a yes. If it lasts longer than the window, the answer
+ * still finds it after a rotation, so nothing that belongs to a window may be in it then.
+ */
+internal class Waiting {
+    var action: (() -> Unit)? = null
+}
+
 /** Gets the permission to save files before something needs it. */
 @Stable
-internal class StorageAccess(private val context: Context) {
+internal class StorageAccess(private val context: Context, private val waiting: Waiting) {
     lateinit var launcher: ManagedActivityResultLauncher<String, Boolean>
 
     /** Gets each answer, also if somebody has changed it in the settings of Android. */
     var onChange: (isGranted: Boolean) -> Unit = {}
-    private var waiting: (() -> Unit)? = null
 
     var isDenied by mutableStateOf(false)
         private set
 
     fun use(action: () -> Unit) {
         if (context.canSaveFiles()) return action()
-        val isOpen = waiting != null
-        waiting = action
+        val isOpen = waiting.action != null
+        waiting.action = action
         // While there is a question already, Android says no to a second one right away.
         if (!isOpen) launcher.launch(Manifest.permission.WRITE_EXTERNAL_STORAGE)
     }
 
     fun onAnswer(isGranted: Boolean) {
-        val action = waiting
-        waiting = null
+        val action = waiting.action
+        waiting.action = null
         isDenied = !isGranted
         onChange(isGranted)
         if (isGranted) action?.invoke()
@@ -71,11 +78,17 @@ internal class StorageAccess(private val context: Context) {
     }
 }
 
-/** @param onChange where [StorageAccess.isDenied] cannot be seen */
+/**
+ * @param waiting by default it is gone with the window, and somebody has to tap a second time
+ * @param onChange where [StorageAccess.isDenied] cannot be seen
+ */
 @Composable
-internal fun rememberStorageAccess(onChange: (isGranted: Boolean) -> Unit = {}): StorageAccess {
+internal fun rememberStorageAccess(
+    waiting: Waiting = remember { Waiting() },
+    onChange: (isGranted: Boolean) -> Unit = {},
+): StorageAccess {
     val context = LocalContext.current
-    val access = remember(context) { StorageAccess(context) }
+    val access = remember(context, waiting) { StorageAccess(context, waiting) }
     access.onChange = onChange
     access.launcher = rememberLauncherForActivityResult(RequestPermission(), access::onAnswer)
     LifecycleResumeEffect(access) {
