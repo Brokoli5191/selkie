@@ -150,6 +150,7 @@ All notable changes to Selkie are documented here. The format is based on
 - A video is saved even if its subtitles cannot be converted or embedded. Those that do not fit into a
   video, such as the comments on BiliBili, lie next to it, and the others still get in.
 - Names with emojis no longer fail on SD cards that do not take any. The files go there without them.
+- Your own names for files can have signs such as `:` and `?` in them.
 - A format that you have picked is also found if the website has given it another ID until the
   download starts. A sound always comes in the language that you have picked: YouTube numbers its
   languages anew each time, and another one could arrive without a word.

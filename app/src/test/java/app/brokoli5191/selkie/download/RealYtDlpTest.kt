@@ -1303,6 +1303,23 @@ class RealYtDlpTest {
         }
     }
 
+    // Nobody can save a file with one of these on Android.
+    @Test
+    fun `a command can have every sign around the name of a video`() {
+        val target = File(folder, "signs")
+        val names =
+            mapOf(
+                """-o 'What? "%(id)s": <1|2>*.%(ext)s'""" to "What？ ＂small＂： ＜1｜2＞＊.mp4",
+                """-o "Inc./%(id)s\\1..%(ext)s"""" to "Inc./small⧹1..mp4",
+            )
+
+        for ((template, name) in names) {
+            val saved = runCommand(url("small.mp4"), template, ConnectionSettings(), target)
+
+            assertEquals(template, listOf(File(target, name).path), saved)
+        }
+    }
+
     // Android takes 255 bytes for a name, and most computers do as well.
     @Test
     fun `a command names files as briefly as other downloads`() {

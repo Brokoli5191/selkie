@@ -75,7 +75,7 @@ program gets a second try: once by itself until the app is closed, and whenever 
   calls go through `YtDlp`, which holds the `YtDlpGate`, so an update cannot swap the file under a
   running process.
 - `start_yt_dlp.py` (`res/raw`) changes what yt-dlp does with videos in fragments, clips, live streams,
-  aria2c, SOCKS proxies, saved files, long names and `--exec`. Its beginning says why. It knows the functions that count
+  aria2c, SOCKS proxies, saved files, subtitles, names and `--exec`. Its beginning says why. It knows the functions that count
   fragments by their checksums. If yt-dlp has changed them, a video that was stopped begins anew. If
   `RealFragmentsTest` or `RealYtDlpTest` fails with a newer yt-dlp, look at what has changed in its
   `YoutubeDL.py`, `downloader/fragment.py`, `hls.py` and `external.py`.

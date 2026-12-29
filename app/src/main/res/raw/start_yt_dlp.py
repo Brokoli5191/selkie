@@ -40,6 +40,9 @@ this reminds it.
 If a command names no files, yt-dlp does, and that can be too long for Android. So its names get the
 limits that Selkie's own have. With a name from Selkie, yt-dlp would ignore --id, for example.
 
+Android has no names with a : or a ?, for example. yt-dlp puts wider ones into a title, which look
+almost the same, but it leaves alone what a command writes around that. So this does the same there.
+
 yt-dlp cuts a title to its limit and only then replaces what cannot be in a name. A ? is three times
 as long after that, and a title with many of them is too long for Android again. So this cuts it
 once more.
@@ -102,6 +105,9 @@ USE_TIMES = ('EmbedSubtitle', 'ModifyChapters', 'Metadata', 'SplitChapters', 'Mo
 SIMPLE = ('ass', 'lrc', 'srt', 'ssa', 'vtt')
 READABLE = (*SIMPLE, 'sami', 'scc', 'smi', 'stl', 'sub')
 FOR_TV = ('dfxp', 'tt', 'ttml')
+
+# What cannot be in a name on Android, and what yt-dlp puts into a title instead.
+WIDER = {**{ord(sign): ord(sign) + 0xfee0 for sign in '"*:<>?|'}, ord('\\'): '\u29f9'}
 
 # For example 01:02:03.456, 1:02:03.45 or 02:03,456.
 TIME = r'(?:(\d+):)?(\d?\d):(\d\d)([.,])(\d\d\d?)'
@@ -795,6 +801,15 @@ def keep_limits(ydl):
     ydl.prepare_outtmpl = prepare_outtmpl
 
 
+def widen_signs(ydl):
+    path_of = ydl.get_output_path
+
+    def get_output_path(self, dir_type='', filename=None):
+        return path_of(self, dir_type, filename and filename.translate(WIDER))
+
+    ydl.get_output_path = get_output_path
+
+
 def use_shell(popen, shell):
     """Runs command lines with [shell], if it is there and the caller names no other one."""
     if not os.path.isfile(shell):
@@ -918,6 +933,8 @@ if __name__ == '__main__':
         limit_names(yt_dlp.utils.DEFAULT_OUTTMPL)
     with suppress(AttributeError):
         keep_limits(yt_dlp.YoutubeDL)
+    with suppress(AttributeError):
+        widen_signs(yt_dlp.YoutubeDL)
     use_shell(subprocess.Popen, '/system/bin/sh')
     refuse_bypass(subprocess.Popen)
     yt_dlp.main()

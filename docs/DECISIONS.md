@@ -424,6 +424,7 @@ Technology
 - Some SD cards take no emojis in names, and then a download that was done failed while it was copied. No card says so beforehand, so Selkie tries it with an empty file that has a seal in its name. Only if the card refuses that, names lose their emojis there.
 - Subtitles that ffmpeg cannot read stay next to the video, such as the comments of BiliBili and the TTML of TV stations, and all others still get into it. yt-dlp would give up at the first of them. If something else goes wrong with subtitles, for example because a website has sent a page instead of them, the next attempt leaves out that step: a video is worth more than its subtitles in another format. A website that refuses them is still an error, as decided above.
 - yt-dlp makes SRT of TTML and then forgets the new file, so it never reached the folder. `start_yt_dlp.py` puts it on the list.
+- A name of your own can have every sign, for example a colon between title and channel. Android allows none of `"*:<>?|` in a name, so they become the wide signs that yt-dlp also uses in titles. `--windows-filenames` would do that as well, but it writes `#` for them and also changes a folder that ends in a dot, such as "Apple Inc.".
 
 ## Milestone 15: a search through the whole app
 
