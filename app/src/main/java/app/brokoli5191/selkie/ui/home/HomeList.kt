@@ -76,9 +76,14 @@ data class HomeFilter(val state: StateFilter? = null, val type: MediaType? = nul
     fun toggled(type: MediaType) = copy(type = type.takeIf { it != this.type })
 }
 
+/** How many finished downloads the start page shows. The rest is one tap away. */
+const val LATEST_DOWNLOADS = 40
+
 /**
  * Puts the queue and the latest downloads into one list. What is running comes first, then what
  * waits in the order of its turn, then what has stopped and at last what is done.
+ *
+ * @param history not more than [LATEST_DOWNLOADS]
  */
 fun homeSections(
     tasks: List<Task>,
@@ -87,6 +92,8 @@ fun homeSections(
     timeZone: TimeZone = TimeZone.getDefault(),
 ): List<HomeSection> {
     val remembered = history.mapNotNullTo(mutableSetOf(), HistoryEntry::taskId)
+    // What was done before that is only further down in the history.
+    val since = history.getOrNull(LATEST_DOWNLOADS - 1)?.finishedAt ?: 0
     val unfinished = tasks.filterNot { it.state is TaskState.Completed }
     val unfinishedIds = unfinished.mapTo(mutableSetOf(), Task::id)
     val done = buildList {
@@ -96,12 +103,11 @@ fun homeSections(
             .mapTo(this) {
                 it.finishedAt to HomeItem.InHistory(it)
             }
-        // Nobody has noted when these were done, but it was not long after their start.
-        tasks
-            .filter { it.state is TaskState.Completed && it.id !in remembered }
-            .mapTo(this) {
-                it.queuedAt to HomeItem.InQueue(it)
-            }
+        for (task in tasks) {
+            if (task.state !is TaskState.Completed || task.id in remembered) continue
+            val time = task.finishedAt ?: task.queuedAt
+            if (time >= since || !task.isRemembered) add(time to HomeItem.InQueue(task))
+        }
     }
     val sections = buildList {
         val (running, waiting) =
@@ -146,6 +152,10 @@ private val HomeSection.Kind.filter: HomeFilter.StateFilter
             HomeSection.Kind.Stopped -> HomeFilter.StateFilter.Stopped
             is HomeSection.Kind.Done -> HomeFilter.StateFilter.Done
         }
+
+/** Whether it is in the history as soon as it is done. */
+private val Task.isRemembered: Boolean
+    get() = preferences?.incognito == false
 
 /** Counts the days since the first of January 1970, each of them from midnight to midnight. */
 fun Long.toDay(timeZone: TimeZone = TimeZone.getDefault()): Long =

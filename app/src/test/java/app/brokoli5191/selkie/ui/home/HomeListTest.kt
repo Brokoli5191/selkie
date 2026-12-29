@@ -142,6 +142,45 @@ class HomeListTest {
     }
 
     @Test
+    fun `only the latest are there, however many were downloaded since the app was opened`() {
+        val history = List(LATEST_DOWNLOADS) { entry(it, afterMidnight - it, taskId = "$it") }
+        fun done(id: String, at: Long, isPrivate: Boolean = false) =
+            task(id, TaskState.Completed(listOf("/$id")))
+                .copy(
+                    job = Task.Job.Media(DownloadPreferences(incognito = isPrivate)),
+                    finishedAt = at,
+                )
+        fun keys(vararg tasks: Task, latest: List<HistoryEntry> = history) =
+            sections(tasks.toList(), latest).flatMap { it.second }
+
+        val earlier = done("earlier", afterMidnight - LATEST_DOWNLOADS)
+        assertEquals(history.map { it.taskId }, keys(earlier))
+        // The history comes a moment later than the end of the download.
+        assertEquals("now", keys(done("now", afterMidnight + 1)).first())
+        // These are nowhere else.
+        val secret = done("secret", afterMidnight - LATEST_DOWNLOADS, isPrivate = true)
+        assertEquals("secret", keys(secret).last())
+        // As long as there is space, all of them have a place.
+        assertEquals("earlier", keys(earlier, latest = history.drop(1)).last())
+    }
+
+    @Test
+    fun `what was downloaded yesterday does not become the latest because it waited long`() {
+        val early = task("early", TaskState.Completed(listOf("/a")), queuedAt = 1)
+        val late = task("late", TaskState.Completed(listOf("/b")), queuedAt = 2)
+
+        assertEquals(
+            listOf(Kind.Done(20815) to listOf("early"), Kind.Done(20814) to listOf("late")),
+            sections(
+                listOf(
+                    early.copy(finishedAt = afterMidnight),
+                    late.copy(finishedAt = lateEvening),
+                ),
+            ),
+        )
+    }
+
+    @Test
     fun `a download that starts again leaves the others that are done`() {
         val again = task("a", TaskState.Queued)
 

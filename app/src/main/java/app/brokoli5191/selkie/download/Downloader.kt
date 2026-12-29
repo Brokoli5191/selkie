@@ -445,7 +445,10 @@ class Downloader(
     private fun Task.after(result: TaskRunner.Result): Task =
         when (result) {
             is TaskRunner.Result.Completed ->
-                copy(state = TaskState.Completed(result.files, result.missing, result.size))
+                copy(
+                    state = TaskState.Completed(result.files, result.missing, result.size),
+                    finishedAt = System.currentTimeMillis(),
+                )
 
             is TaskRunner.Result.Failed -> copy(state = TaskState.Failed(result.error))
             // Whoever goes on with it begins anew.

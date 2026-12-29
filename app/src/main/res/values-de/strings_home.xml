@@ -5,6 +5,7 @@
     <string name="nothing_matches">Zu diesem Filter passt nichts.</string>
     <string name="all_downloads">Alle Downloads</string>
     <string name="filter_active">Aktiv</string>
+    <string name="waiting_downloads">Als Nächstes</string>
     <string name="filter_stopped">Gestoppt</string>
     <string name="filter_done">Fertig</string>
     <string name="resume_all">Alle fortsetzen</string>

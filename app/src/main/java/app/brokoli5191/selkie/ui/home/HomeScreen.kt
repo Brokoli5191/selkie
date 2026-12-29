@@ -7,7 +7,9 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
@@ -15,6 +17,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.LifecycleResumeEffect
 import app.brokoli5191.selkie.R
 import app.brokoli5191.selkie.download.Progress
 import app.brokoli5191.selkie.download.Task
@@ -285,15 +288,20 @@ private val Kind.title: String
     get() =
         when (this) {
             Kind.Running -> stringResource(R.string.filter_active)
-            Kind.Waiting -> stringResource(R.string.status_enqueued)
+            Kind.Waiting -> stringResource(R.string.waiting_downloads)
             Kind.Stopped -> stringResource(R.string.filter_stopped)
             is Kind.Done -> dayText(day)
         }
 
 /** @param day see [toDay] */
 @Composable
-fun dayText(day: Long?): String {
-    val today = System.currentTimeMillis().toDay()
+fun dayText(day: Long?, now: () -> Long = System::currentTimeMillis): String {
+    var today by remember { mutableLongStateOf(now().toDay()) }
+    // Whoever comes back the next morning may find the same window.
+    LifecycleResumeEffect(Unit) {
+        today = now().toDay()
+        onPauseOrDispose {}
+    }
     return when (day) {
         null -> stringResource(R.string.earlier)
         today -> stringResource(R.string.today)

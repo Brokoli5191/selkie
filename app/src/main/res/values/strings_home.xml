@@ -6,6 +6,8 @@
     <string name="nothing_matches">Nothing fits this filter.</string>
     <string name="all_downloads">All downloads</string>
     <string name="filter_active">Active</string>
+    <!-- Heading above the downloads that wait. Without a text of its own, a language says the same as for one of them. -->
+    <string name="waiting_downloads">@string/status_enqueued</string>
     <string name="filter_stopped">Stopped</string>
     <string name="filter_done">Done</string>
     <string name="resume_all">Resume all</string>

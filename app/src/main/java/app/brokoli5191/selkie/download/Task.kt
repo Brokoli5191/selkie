@@ -35,6 +35,7 @@ data class Task(
     val recording: Recording? = null,
     /** How many pauses it has had because of a website that did not answer. */
     val pauses: Int = 0,
+    val finishedAt: Long? = null,
 ) {
     /** Null for a command, which says everything itself. */
     val preferences: DownloadPreferences?

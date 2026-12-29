@@ -75,7 +75,7 @@ class HomeViewModel(
 
     @OptIn(ExperimentalCoroutinesApi::class)
     private fun latestDownloads(): Flow<Pair<List<HistoryEntry>, Set<String>>> =
-        combine(history.latest(LATEST), checks) { entries, _ -> entries }
+        combine(history.latest(LATEST_DOWNLOADS), checks) { entries, _ -> entries }
             .mapLatest { entries ->
                 val gone = history.withoutFiles(entries)
                 entries to
@@ -131,9 +131,4 @@ class HomeViewModel(
     /** Everything that somebody needs to find out why a download has failed. */
     suspend fun reportAbout(task: Task): String =
         withContext(Dispatchers.IO) { reports.about(task, logs.read(task.id)) }
-
-    private companion object {
-        /** The rest is one tap away. */
-        const val LATEST = 40
-    }
 }

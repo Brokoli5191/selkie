@@ -136,9 +136,9 @@ class HomeViewModelTest {
         open()
         queue.add(video("b"))
 
-        val state = awaitState { it.items.size == 2 }
+        val state = awaitState { it.kinds() == listOf(Kind.Running::class, Kind.Done::class) }
 
-        assertEquals(listOf(Kind.Running::class, Kind.Done::class), state.kinds())
+        assertEquals(2, state.items.size)
         assertFalse(state.isEmpty)
     }
 
