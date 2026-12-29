@@ -181,6 +181,7 @@ All notable changes to Selkie are documented here. The format is based on
 - A backup is saved even if Android has closed Selkie while you chose the place for it.
 - A turned phone no longer forgets where you were on a page and what you have typed there.
 - Unfinished downloads are kept when the list of downloads cannot be read.
+- Notifications no longer show the title of a download in Incognito.
 - A command with a playlist or several links says how many files are saved and how many videos failed.
 - A command that stops early, for example with `--max-downloads`, no longer counts as failed.
 

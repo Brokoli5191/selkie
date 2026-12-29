@@ -475,6 +475,7 @@ What people see
 - Red is only for what is lost for good. Before a recording is deleted, the dialog says how long and how large it is. The length is only known while the app runs.
 - A picture whose file is gone loses its color until the file is back.
 - Percentages are rounded down, and 100 % means that nothing is missing.
+- A download in Incognito has no title in notifications, because others can see them on the lock screen and Android keeps them for a day.
 - While templates are selected, everything else turns pale and stays in its place, so that nothing moves away from under the finger.
 - The button on Home and the title of its sheet share one short name, because a wide button covers more of the list.
 - If Selkie does not speak the language of the phone, texts, numbers, dates and direction are English with the region of the phone. The clock keeps the habit of the phone.

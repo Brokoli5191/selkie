@@ -124,6 +124,15 @@ data class Task(
             Consent.MeteredWifi -> copy(allowMeteredWifi = true)
         }
 
+    /** Whether it shall leave no trace. */
+    val isPrivate: Boolean
+        get() =
+            when (job) {
+                is Job.Media -> job.preferences.incognito
+                is Job.Post -> job.preferences.incognito
+                is Job.Command -> job.incognito
+            }
+
     /**
      * Whether what there is of it can go, because it can be downloaded once more. Nobody gets a
      * live stream a second time, and a command does not leave its files to Selkie.

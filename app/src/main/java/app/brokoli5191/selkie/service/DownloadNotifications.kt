@@ -128,7 +128,7 @@ class DownloadNotifications(
     private fun titleFor(active: List<Task>, reason: TaskState.Reason?, texts: Context): String {
         val running = active.filter { it.state.isRunning }
         return when {
-            running.size == 1 -> running.single().title
+            running.size == 1 -> running.single().nameFor(texts)
             running.isNotEmpty() ->
                 texts.resources.getQuantityString(
                     R.plurals.downloads_running,
@@ -152,9 +152,13 @@ class DownloadNotifications(
         return when {
             task != null -> describe(task, progress[task.id], texts)
             reason?.isExplanation == true -> texts.getString(reason.message)
-            else -> running.map { it.title }.joined(texts)
+            else -> running.map { it.nameFor(texts) }.distinct().joined(texts)
         }
     }
+
+    /** The lock screen shows notifications, and Android remembers them for a day. */
+    private fun Task.nameFor(texts: Context): String =
+        if (isPrivate) texts.getString(R.string.private_mode) else title
 
     private fun describe(task: Task, progress: Progress?, texts: Context): String {
         progress?.text?.let {
@@ -185,7 +189,8 @@ class DownloadNotifications(
         if (!areResultsWanted()) return
         val texts = texts
         val state = task.state
-        val builder = result(if (state is TaskState.Failed) FAILED else FINISHED, task.title)
+        val channel = if (state is TaskState.Failed) FAILED else FINISHED
+        val builder = result(channel, task.nameFor(texts))
         when (state) {
             is TaskState.Completed -> {
                 val text =

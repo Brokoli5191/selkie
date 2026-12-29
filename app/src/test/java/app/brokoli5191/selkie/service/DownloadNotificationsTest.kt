@@ -15,6 +15,7 @@ import androidx.core.content.getSystemService
 import androidx.test.core.app.ApplicationProvider
 import app.brokoli5191.selkie.MainActivity
 import app.brokoli5191.selkie.database.objects.CommandTemplate
+import app.brokoli5191.selkie.download.DownloadPreferences
 import app.brokoli5191.selkie.download.MediaInfo
 import app.brokoli5191.selkie.download.Progress
 import app.brokoli5191.selkie.download.Task
@@ -241,6 +242,20 @@ class DownloadNotificationsTest {
         assertEquals("Found", ongoing(task.copy(info = MediaInfo(title = "Found"))).title)
     }
 
+    // Others see it on the lock screen, and Android remembers it for a day.
+    @Test
+    fun `a private download does not say its name`() {
+        val preferences = DownloadPreferences(incognito = true)
+        val task = downloading.copy(job = Task.Job.Media(preferences))
+        val command = Task.Job.Command(CommandTemplate(1, "Otters", "-x"), incognito = true)
+
+        notifications.showResult(task.copy(state = TaskState.Completed(emptyList())))
+
+        assertEquals("Incognito", manager.allNotifications.single().title)
+        assertEquals("Incognito", ongoing(task).title)
+        assertEquals("Incognito", ongoing(task, task.copy(id = "2", job = command)).text)
+    }
+
     @Test
     fun `a command is shown under its own name`() {
         val template = CommandTemplate(id = 1, name = "Best audio", template = "-x")
@@ -353,6 +368,7 @@ class DownloadNotificationsTest {
         assertEquals(
             mapOf(
                 ErrorCategory.ExtractorBroken to "Update and retry",
+                ErrorCategory.NotYetBegun to "Retry",
                 ErrorCategory.Network to "Retry",
                 ErrorCategory.PythonDoesNotStart to "Retry",
                 ErrorCategory.Unknown to "Retry",
