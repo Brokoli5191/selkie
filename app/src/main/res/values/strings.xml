@@ -11,6 +11,7 @@
     <string name="audio">Audio</string>
     <string name="link_copied">Link copied</string>
     <string name="remove">Remove</string>
+    <string name="remove_named">Remove %s</string>
     <string name="about">About</string>
     <string name="back">Back</string>
     <string name="video">Video</string>

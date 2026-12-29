@@ -6,6 +6,7 @@
     <string name="audio">Audio</string>
     <string name="link_copied">Link kopiert</string>
     <string name="remove">Entfernen</string>
+    <string name="remove_named">%s entfernen</string>
     <string name="back">Zurück</string>
     <string name="video">Video</string>
     <string name="credits">Verwendete Software</string>

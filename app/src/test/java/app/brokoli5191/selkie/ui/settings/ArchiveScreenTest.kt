@@ -8,7 +8,6 @@ import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithContentDescription
-import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -55,7 +54,9 @@ class ArchiveScreenTest {
 
         compose.onNodeWithText("2 entries").assertExists()
         compose.onNodeWithText("1").assertExists()
-        compose.onAllNodesWithContentDescription("Remove").onFirst().performClick()
+        // Whoever cannot see the row hears what the button removes.
+        compose.onNodeWithContentDescription("Remove 1").assertExists()
+        compose.onNodeWithContentDescription("Remove Otters").performClick()
 
         assertEquals("remove youtube a", calls.last())
     }

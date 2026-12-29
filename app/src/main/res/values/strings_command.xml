@@ -18,7 +18,6 @@
     <string name="command_add_shortcut_desc">Saves you from typing an option every time</string>
     <string name="command_shortcut_exists">You already have this shortcut</string>
     <!-- %s is a shortcut, for example "Remove -x" -->
-    <string name="command_remove_shortcut">Remove %s</string>
     <string name="command_shortcut_removed">Shortcut removed</string>
 
     <string name="command_import_desc">Templates and shortcuts from Selkie or Seal</string>

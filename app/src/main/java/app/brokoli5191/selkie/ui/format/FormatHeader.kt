@@ -65,7 +65,12 @@ internal fun FormatHeader(
 private fun Picture(media: MediaInfo, isSoundOnly: Boolean, onOpen: (address: String) -> Unit) {
     val address = media.thumbnailUrl
     val shape =
-        if (isSoundOnly) Modifier.size(88.dp) else Modifier.width(128.dp).aspectRatio(16f / 9)
+        when {
+            !isSoundOnly -> Modifier.width(128.dp).aspectRatio(16f / 9)
+            // Above the title is space, and the length of an audiobook needs it in large letters.
+            isNarrow -> Modifier.size(128.dp)
+            else -> Modifier.size(88.dp)
+        }
     MediaPreview(
         picture = address.ifEmpty { null },
         type = if (isSoundOnly) MediaType.Audio else MediaType.Video,

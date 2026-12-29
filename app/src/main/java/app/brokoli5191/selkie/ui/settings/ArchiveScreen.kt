@@ -167,7 +167,7 @@ private fun LazyItemScope.Entry(
             }
             IconAction(
                 icon = R.drawable.ic_close,
-                label = stringResource(R.string.remove),
+                label = stringResource(R.string.remove_named, item.title ?: entry.mediaId),
                 onClick = { onRemove(item) },
                 modifier = Modifier.offset(x = 12.dp),
             )

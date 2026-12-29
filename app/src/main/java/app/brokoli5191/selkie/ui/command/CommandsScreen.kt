@@ -332,7 +332,7 @@ private fun RowPlace.ShortcutRow(shortcut: OptionShortcut, actions: CommandsActi
         trailingContent = {
             IconAction(
                 icon = R.drawable.ic_close,
-                label = stringResource(R.string.command_remove_shortcut, shortcut.option),
+                label = stringResource(R.string.remove_named, shortcut.option),
                 onClick = { actions.remove(shortcut) },
             )
         },

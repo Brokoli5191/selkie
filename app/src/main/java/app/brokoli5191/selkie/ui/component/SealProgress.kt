@@ -12,7 +12,10 @@ import androidx.compose.runtime.FloatState
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
@@ -49,8 +52,13 @@ fun SealProgress(fraction: Float?, modifier: Modifier = Modifier, isFinishing: B
             targetValue = if (isUnknown && moves) 1f else 0f,
             animationSpec = motion.slowEffectsSpec(),
         )
-    val emergence = remember { Animatable(if (moves) 0f else 1f) }
-    LaunchedEffect(emergence) { emergence.animateTo(1f, motion.slowSpatialSpec()) }
+    // It comes up once, and not again whenever somebody scrolls back to it.
+    var hasEmerged by rememberSaveable { mutableStateOf(false) }
+    val emergence = remember { Animatable(if (moves && !hasEmerged) 0f else 1f) }
+    LaunchedEffect(emergence) {
+        hasEmerged = true
+        emergence.animateTo(1f, motion.slowSpatialSpec())
+    }
     val seconds = rememberSwimmingSeconds(moves)
     val swimmer = remember { Swimmer() }
     val colors = MaterialTheme.colorScheme
