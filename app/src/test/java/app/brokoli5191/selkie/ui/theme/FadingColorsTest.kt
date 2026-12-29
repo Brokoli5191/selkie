@@ -2,7 +2,9 @@ package app.brokoli5191.selkie.ui.theme
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -12,7 +14,11 @@ import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.unit.dp
+import app.brokoli5191.selkie.ui.component.ActionRow
+import app.brokoli5191.selkie.ui.component.RowGroup
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -30,7 +36,7 @@ class FadingColorsTest {
 
     private fun show(motion: Motion) {
         compose.setContent {
-            FadingColors(wanted, motion) { colors ->
+            FadingColors(wanted, motion) { colors, _ ->
                 Box(Modifier.fillMaxSize().background(colors.screen))
             }
         }
@@ -70,6 +76,35 @@ class FadingColorsTest {
 
         assertEquals(setOf(light.screen, dark.screen), colorsOverTime().toSet() + light.screen)
         assertEquals(dark.screen, color())
+    }
+
+    /** Material lets them fade by themselves, and then they are late. */
+    @Test
+    fun `rows change together with what is around them`() {
+        compose.setContent {
+            FadingColors(wanted, Motion.Full) { colors, scheme ->
+                SelkieTheme(colors, motionScheme = scheme) {
+                    Column {
+                        Box(Modifier.size(100.dp).background(colors.inset))
+                        RowGroup { row { ActionRow("Language", onClick = {}) } }
+                    }
+                }
+            }
+        }
+        compose.waitForIdle()
+        compose.mainClock.autoAdvance = false
+
+        wanted = dark
+        val seen =
+            List(60) {
+                compose.mainClock.advanceTimeByFrame()
+                val picture = compose.onRoot().captureToImage().toPixelMap()
+                val row = compose.onNodeWithText("Language").fetchSemanticsNode().boundsInRoot
+                picture[8, 8] to picture[row.center.x.toInt(), row.bottom.toInt() - 8]
+            }
+
+        assertEquals(seen.map { it.first }, seen.map { it.second })
+        assertEquals(dark.inset, seen.last().second)
     }
 
     @Test

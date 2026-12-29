@@ -13,6 +13,7 @@ import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.MaterialExpressiveTheme
+import androidx.compose.material3.MotionScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
@@ -41,8 +42,8 @@ fun ComponentActivity.setSelkieContent(settings: Settings, content: @Composable 
         )
     setContent(parent = recomposer) {
         val isDark = settings.isDark()
-        FadingColors(settings.colors(isDark), settings.motion()) { colors ->
-            SelkieTheme(colors, settings.motion(), settings[Appearance.Haptics]) {
+        FadingColors(settings.colors(isDark), settings.motion()) { colors, scheme ->
+            SelkieTheme(colors, settings.motion(), settings[Appearance.Haptics], scheme) {
                 SystemBars(isDark)
                 DoubleTapsCountOnce(content)
             }
@@ -66,6 +67,7 @@ fun SelkieTheme(
     colors: ColorScheme = selkieColors(isSystemInDarkTheme()),
     motion: Motion = Motion.Full,
     hasHaptics: Boolean = true,
+    motionScheme: MotionScheme = motion.scheme,
     content: @Composable () -> Unit,
 ) {
     CompositionLocalProvider(
@@ -74,7 +76,7 @@ fun SelkieTheme(
     ) {
         MaterialExpressiveTheme(
             colorScheme = colors,
-            motionScheme = motion.scheme,
+            motionScheme = motionScheme,
             shapes = MaterialShapes,
             typography = selkieTypography(LocalLayoutDirection.current),
             content = content,
