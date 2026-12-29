@@ -32,7 +32,7 @@
     <string name="sponsor_filler_desc">Da fällt oft viel weg</string>
 
     <string name="what_selkie_remembers">Was sich Selkie merkt</string>
-    <string name="incognito_desc">Downloads kommen weder in den Verlauf noch ins Archiv</string>
+    <string name="incognito_desc">Downloads tauchen nicht in „Alle Downloads“ auf</string>
     <string name="nothing_twice">Nichts doppelt herunterladen</string>
     <string name="nothing_twice_desc">Merkt sich Videos und Songs und überspringt sie beim nächsten Mal, auch gelöschte</string>
     <string name="nothing_twice_incognito">Geht nicht, solange Inkognito an ist</string>

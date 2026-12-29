@@ -122,7 +122,7 @@ class RestoreScreenTest {
         part("Settings and folders").assertTextContains("Yours stay")
         part("Logins").assertTextContains("Yours stay")
         part("Commands").assertTextContains("2 templates and 1 shortcut")
-        part("Download history").assertTextContains("214 downloads")
+        part("List of downloads").assertTextContains("214 downloads")
 
         compose.onNode(hasText("Add") and !hasText("Only adds", substring = true)).performClick()
         assertEquals(listOf("restore"), calls)

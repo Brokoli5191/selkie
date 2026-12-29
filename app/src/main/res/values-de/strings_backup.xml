@@ -5,7 +5,7 @@
     <string name="backup_about">Heruntergeladene Dateien und unfertige Downloads sind nicht dabei.</string>
     <string name="backup_parts">Inhalt</string>
     <string name="backup_settings">Einstellungen und Ordner</string>
-    <string name="backup_history">Download-Verlauf</string>
+    <string name="backup_history">Liste der Downloads</string>
     <string name="backup_logins">Logins</string>
     <string name="backup_nothing">Noch nichts da</string>
     <string name="backup_two_things">%1$s und %2$s</string>

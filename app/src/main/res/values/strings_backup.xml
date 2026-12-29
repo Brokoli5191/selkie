@@ -6,7 +6,7 @@
     <string name="backup_about">Downloaded files and unfinished downloads are not included.</string>
     <string name="backup_parts">Contents</string>
     <string name="backup_settings">Settings and folders</string>
-    <string name="backup_history">Download history</string>
+    <string name="backup_history">List of downloads</string>
     <string name="backup_logins">Logins</string>
     <string name="backup_nothing">Nothing there yet</string>
     <!-- For example "2 templates and 1 shortcut" -->

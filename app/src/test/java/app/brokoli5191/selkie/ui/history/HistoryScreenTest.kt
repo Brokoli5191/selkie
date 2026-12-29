@@ -82,7 +82,7 @@ class HistoryScreenTest {
         compose.onNodeWithText("Nothing found with this filter").assertIsDisplayed()
 
         state = find(HistoryFilter(type = MediaType.Image, website = "Bandcamp"))
-        compose.onNodeWithText("Nothing fits this filter.").assertIsDisplayed()
+        compose.onNodeWithText("Nothing matches this filter.").assertIsDisplayed()
     }
 
     @Test

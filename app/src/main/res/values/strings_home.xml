@@ -3,7 +3,7 @@
     <!-- Home -->
     <string name="add_link">Link</string>
     <string name="home_empty">Share a link from any app with Selkie, or add one here.</string>
-    <string name="nothing_matches">Nothing fits this filter.</string>
+    <string name="nothing_matches">Nothing matches this filter.</string>
     <string name="all_downloads">All downloads</string>
     <string name="filter_active">Active</string>
     <!-- Heading above the downloads that wait. Without a text of its own, a language says the same as for one of them. -->

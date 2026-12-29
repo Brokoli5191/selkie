@@ -35,7 +35,7 @@
     <string name="sponsor_filler_desc">This often cuts out a lot</string>
 
     <string name="what_selkie_remembers">What Selkie remembers</string>
-    <string name="incognito_desc">Keeps downloads out of the history and the archive</string>
+    <string name="incognito_desc">Downloads do not appear in “All downloads”</string>
     <string name="nothing_twice">Never download twice</string>
     <string name="nothing_twice_desc">Remembers videos and songs and skips them next time, even if you deleted them</string>
     <string name="nothing_twice_incognito">Not possible while Incognito is on</string>

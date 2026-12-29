@@ -67,7 +67,7 @@ class BackupScreenTest {
         row("Settings and folders").assertIsOn()
         row("Commands").assertIsOn().assertTextContains("2 templates and 1 shortcut")
         row("Saved links").assertIsOn().assertTextContains("3 links")
-        row("Download history").assertIsOn().assertTextContains("214 downloads")
+        row("List of downloads").assertIsOn().assertTextContains("214 downloads")
         row("Logins")
             .assertIsOff()
             .assertTextContains("gets into your accounts on 2 websites", substring = true)
@@ -80,7 +80,7 @@ class BackupScreenTest {
     @Test
     fun `nothing is saved if nothing was chosen`() {
         show()
-        val titles = listOf("Settings and folders", "Commands", "Saved links", "Download history")
+        val titles = listOf("Settings and folders", "Commands", "Saved links", "List of downloads")
         for (title in titles) row(title).performClick()
 
         save.assertIsNotEnabled()
@@ -91,7 +91,7 @@ class BackupScreenTest {
         show(BackupState(BackupSummary()))
 
         row("Settings and folders").assertIsOn()
-        for (title in listOf("Commands", "Saved links", "Download history", "Logins")) {
+        for (title in listOf("Commands", "Saved links", "List of downloads", "Logins")) {
             row(title).assertIsOff().assertIsNotEnabled().assertTextContains("Nothing there yet")
         }
         save.performClick()
@@ -103,7 +103,7 @@ class BackupScreenTest {
     fun `the archive can be saved without a history`() {
         show(BackupState(BackupSummary(archived = 1200)))
 
-        val row = row("Download history")
+        val row = row("List of downloads")
         row.assertIsOn().assertTextContains("1,200 entries in the download archive")
         save.performClick()
 
@@ -184,7 +184,7 @@ class BackupScreenTest {
     @Test
     fun `without anything to save the keyboard does not save either`() {
         show(BackupState(BackupSummary(archived = 1200)))
-        for (part in listOf("Settings and folders", "Download history")) row(part).performClick()
+        for (part in listOf("Settings and folders", "List of downloads")) row(part).performClick()
         row("Protect with a password").performClick()
         field("Password").performTextInput("correct horse")
         field("Repeat the password").performTextInput("correct horse")

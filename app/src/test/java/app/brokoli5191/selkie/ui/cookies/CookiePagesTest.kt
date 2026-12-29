@@ -191,7 +191,7 @@ class CookiePagesTest {
         showCookies()
         waitForText("Not signed in anywhere")
 
-        click("Sign in to a website")
+        click("Sign in")
         compose.onNode(hasSetTextAction()).performTextInput("instagram.com")
         click("Open")
 
@@ -249,7 +249,7 @@ class CookiePagesTest {
     fun `what is not an address is not opened`() {
         showCookies()
         waitForText("Not signed in anywhere")
-        click("Sign in to a website")
+        click("Sign in")
         compose.onNodeWithText("Open").assertIsNotEnabled()
 
         compose.onNode(hasSetTextAction()).performTextInput("hello")
@@ -269,7 +269,7 @@ class CookiePagesTest {
             .setPrimaryClip(ClipData.newPlainText(null, "Look at this: ${instagram}p/abc/"))
         showCookies()
         waitForText("Not signed in anywhere")
-        click("Sign in to a website")
+        click("Sign in")
         compose.onNodeWithText("${instagram}p/abc/").assertDoesNotExist()
 
         compose.onNodeWithContentDescription("Paste").performClick()
@@ -384,7 +384,7 @@ class CookiePagesTest {
 
         waitForText("Not signed in anywhere")
         compose.onNodeWithText("Android System WebView", substring = true).assertExists()
-        compose.onNodeWithText("Sign in to a website").assertDoesNotExist()
+        compose.onNodeWithText("Sign in").assertDoesNotExist()
         compose.onNodeWithText("Load from a file").assertDoesNotExist()
 
         show { SignInPage(instagram, onDone = {}, onBack = {}) }

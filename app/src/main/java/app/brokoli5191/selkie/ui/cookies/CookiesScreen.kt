@@ -83,7 +83,7 @@ fun CookiesScreen(
             if (state?.hasBrowser == true) {
                 {
                     MainButton(
-                        text = stringResource(R.string.cookies_sign_in),
+                        text = stringResource(R.string.sign_in),
                         onClick = actions::signIn,
                         icon = R.drawable.ic_login,
                     )
