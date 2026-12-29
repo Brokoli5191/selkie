@@ -51,6 +51,10 @@ that none is unsigned or has a debug key, and only then creates the tag and the 
 fingerprint of the key stands in the log. If one of the secrets is missing, the workflow stops before
 it builds anything.
 
+Do not push changes to `.github/workflows` while it is running. GitHub only lets it create the tag if the
+workflow files of its commit are also at the end of a branch. If the last job fails with "Resource not
+accessible by integration", put the old files back, start the failed job again, and change them after that.
+
 ## A preview
 
 To try a version on a phone before there is a key, start the same workflow with a check mark at "Selkie
