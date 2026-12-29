@@ -31,7 +31,7 @@ fun ComposeTestRule.assertLightHasNoCorners() {
     val tappable = onAllNodes(LightsUp).fetchSemanticsNodes()
     tappable.forEachIndexed { index, it ->
         if (tappable.drop(index + 1).any { above -> above.covers(it) }) return@forEachIndexed
-        val node = onAllNodes(LightsUp)[index]
+        val node = onNode(SemanticsMatcher("is ${it.words}") { other -> other.id == it.id })
         // A row stays lit while the mouse is on a button that lies on it.
         val rows = node.onAncestors().filter(hasClickAction())
         if (rows.fetchSemanticsNodes().isNotEmpty()) rows.onFirst().pointAt()
@@ -56,6 +56,8 @@ private val LightsUp =
     hasClickAction() and
         isEnabled() and
         !hasSetTextAction() and
+        // A list keeps some rows that have gone out of view, and nobody can tap them there.
+        SemanticsMatcher("is in its place") { it.layoutInfo.isPlaced } and
         SemanticsMatcher("is not cut off") {
             abs(it.boundsInRoot.width - it.size.width) < 1 &&
                 abs(it.boundsInRoot.height - it.size.height) < 1

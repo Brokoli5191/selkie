@@ -6,8 +6,6 @@
     <string name="theme_light">Light</string>
     <string name="theme_dark">Dark</string>
     <string name="pure_black">Pure Black</string>
-    <!-- Below that while the light theme is chosen -->
-    <string name="pure_black_only_dark">Only in the dark theme</string>
     <string name="colors">Colors</string>
     <string name="color">Color</string>
     <string name="color_water">Water blue</string>

@@ -167,11 +167,11 @@ class DetailsTest {
         compose.setContent {
             SelkieTheme { Sheet(onClosed = {}) { TaskDetails(task, nobody(), it, 340_000_000) } }
         }
-        compose.onNodeWithText("Already there").assertDoesNotExist()
+        compose.onNodeWithText("So far").assertDoesNotExist()
 
         task = task.copy(state = TaskState.Canceled(0.6f))
         compose.waitForIdle()
-        compose.onNode(hasText("Already there") and hasText("340\u00A0MB")).assertExists()
+        compose.onNode(hasText("So far") and hasText("340\u00A0MB")).assertExists()
     }
 
     @Test

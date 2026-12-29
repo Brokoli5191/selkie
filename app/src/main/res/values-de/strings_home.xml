@@ -42,7 +42,7 @@
     <string name="date">Datum</string>
     <string name="duration">Länge</string>
     <string name="size">Größe</string>
-    <string name="already_there">Schon da</string>
+    <string name="already_there">Bisher</string>
     <string name="remove_download">Aus der Liste entfernen?</string>
     <string name="delete_recording">Aufnahme löschen?</string>
     <string name="recording_length_and_size">Sie ist %1$s lang und %2$s groß.</string>

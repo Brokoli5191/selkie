@@ -347,7 +347,7 @@ class HomePageTest {
         show()
 
         await("Otters").press()
-        await("Already there").assertExists()
+        await("So far").assertExists()
         compose.onNodeWithText("Remove").press()
 
         await("Also deletes the 3.0\u00A0MB downloaded so far.").assertExists()

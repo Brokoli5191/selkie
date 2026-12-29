@@ -50,8 +50,8 @@
     <string name="date">Date</string>
     <string name="duration">Length</string>
     <string name="size">Size</string>
-    <!-- How much there is of a download that has stopped, for example "Already there: 340 MB" -->
-    <string name="already_there">Already there</string>
+    <!-- How much there is of a download that has stopped, for example "So far: 340 MB" -->
+    <string name="already_there">So far</string>
     <string name="remove_download">Remove from the list?</string>
     <!-- Instead of that, for a live stream that has not been saved yet -->
     <string name="delete_recording">Delete the recording?</string>

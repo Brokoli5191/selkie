@@ -6,7 +6,6 @@ import androidx.compose.ui.test.assertIsNotSelected
 import androidx.compose.ui.test.assertIsOff
 import androidx.compose.ui.test.assertIsOn
 import androidx.compose.ui.test.assertIsSelected
-import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
@@ -54,13 +53,10 @@ class AppearanceScreenTest {
     @Test
     fun `black is only for the dark`() {
         compose.onNodeWithText("Light").performClick()
-        compose
-            .onNode(hasText("Pure Black") and hasText("Only in the dark theme"))
-            .assertIsNotEnabled()
+        compose.onNodeWithText("Pure Black").assertIsNotEnabled()
 
         compose.onNodeWithText("System").performClick()
         compose.onNodeWithText("Pure Black").assertIsEnabled()
-        compose.onNodeWithText("Only in the dark theme").assertDoesNotExist()
     }
 
     @Test
