@@ -669,6 +669,40 @@ class RealYtDlpTest {
         }
     }
 
+    // BBC has nothing but TTML. And nobody needs subtitles with the times of the whole video.
+    @Test
+    fun `the words fit a clip in every format that somebody can cut`() {
+        val known =
+            info(video("137", 1080, "avc1.640028"), audio("140", "en", 10, "mp4a.40.2", "en.m4a"))
+        known.writeText(
+            known
+                .readText()
+                .replace(
+                    """"en":[{"ext":"vtt","url":"${url("en.vtt")}"}]""",
+                    """"en":[{"ext":"ttml","url":"${url("words.ttml")}"}],
+                        "fr":[{"ext":"json","url":"${url("words.json")}"}]""",
+                ),
+        )
+
+        val result =
+            download(
+                known = known,
+                preferences =
+                    DownloadPreferences(
+                        clips = listOf(VideoClip(4, 6)),
+                        subtitles = SubtitlePreferences(languages = "en,fr"),
+                    ),
+            )
+
+        assertTrue(result.output.stderr, result.output.succeeded)
+        assertEquals(setOf("Clip [4-6].mp4", "Clip [4-6].en.srt"), result.media.toSet())
+        assertEquals(
+            "1\n00:00:00,000 --> 00:00:01,000\nfive\n\n" +
+                "2\n00:00:01,000 --> 00:00:02,000\nsix",
+            staging.media.text("Clip [4-6].en.srt").trim(),
+        )
+    }
+
     // The picture can only begin where it does not build on earlier ones. An MP4 file hides what
     // is too much, and in any other one the clip begins early.
     @Test
@@ -1762,14 +1796,25 @@ if '-v' not in arguments:
             generate("cover.png", lavfi("$picture=320x180") + listOf("-frames:v", "1"))
             generate("cover.jpg", lavfi("$picture=320x180") + listOf("-frames:v", "1"))
             server.add("en.vtt", "WEBVTT\n\n00:00.000 --> 00:02.000\nHello\n".encodeToByteArray())
-            val words =
-                listOf("one", "two", "three", "four", "five", "six").mapIndexed { second, word ->
-                    "00:0$second.000 --> 00:0${second + 1}.000\n$word\n"
-                }
+            val said = listOf("one", "two", "three", "four", "five", "six")
+            val words = said.mapIndexed { second, word ->
+                "00:0$second.000 --> 00:0${second + 1}.000\n$word\n"
+            }
             server.add(
                 "words.vtt",
                 (listOf("WEBVTT\n") + words).joinToString("\n").encodeToByteArray(),
             )
+            val paragraphs = said.mapIndexed { second, word ->
+                """<p begin="00:00:0$second.000" end="00:00:0${second + 1}.000">$word</p>"""
+            }
+            server.add(
+                "words.ttml",
+                paragraphs
+                    .joinToString("", """<tt xmlns="http://www.w3.org/ns/ttml"><body><div>""")
+                    .plus("</div></body></tt>")
+                    .encodeToByteArray(),
+            )
+            server.add("words.json", "[]".encodeToByteArray())
             server.start()
             server.add(
                 "two.html",

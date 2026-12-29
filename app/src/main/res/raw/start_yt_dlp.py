@@ -351,6 +351,19 @@ def cut_subtitles(text, begin, end):
     return ('\n\n' if has_blocks else '\n').join(pieces) if count else ''
 
 
+def read_subtitles(file, ending):
+    """Returns subtitles that can be cut and their ending, or nothing if nobody can cut them."""
+    if ending in ('ass', 'lrc', 'srt', 'ssa', 'vtt'):
+        with open(file, encoding='utf-8', errors='surrogateescape') as source:
+            return source.read(), ending
+    if ending in ('dfxp', 'tt', 'ttml'):
+        with suppress(Exception), open(file, 'rb') as source:
+            from yt_dlp.utils import dfxp2srt
+
+            return dfxp2srt(source.read()), 'srt'
+    return '', None
+
+
 def move_into_clips(ydl, ffmpeg):
     write, run = ydl._write_subtitles, ydl.run_pp
 
@@ -361,28 +374,28 @@ def move_into_clips(ydl, ffmpeg):
             filename = f'{name}{WHOLE}{ending}'
         return write(self, info, filename)
 
-    def cut_files(subtitles, files, begin, end):
+    def cut_files(self, subtitles, files, begin, end):
         """Returns the subtitles of a clip. Another one of the same video still needs all of them."""
         clip = {}
         for language, subtitle in subtitles.items():
             whole = subtitle.get('filepath') or ''
             file = whole.replace(WHOLE, '')
             if file != whole and os.path.isfile(whole):
-                target = files.pop(whole, None)
-                if subtitle['ext'] in ('ass', 'lrc', 'srt', 'ssa', 'vtt'):
-                    with open(whole, encoding='utf-8', errors='surrogateescape') as source:
-                        text = cut_subtitles(source.read(), begin, end)
-                    if text:
-                        with open(file, 'w', encoding='utf-8', errors='surrogateescape') as copy:
-                            copy.write(text)
-                    os.remove(whole)
-                    if not text:
-                        continue
-                else:
-                    os.replace(whole, file)
+                target, old = files.pop(whole, None), subtitle['ext']
+                text, new = read_subtitles(whole, old)
+                text = cut_subtitles(text, begin, end)
+                os.remove(whole)
+                if not new:
+                    # They have the times of the whole video, so they would be wrong.
+                    self.to_screen(f'[info] Leaving out {language}: nobody can cut {old} files')
+                if not text:
+                    continue
+                file = file.removesuffix(old) + new
+                with open(file, 'w', encoding='utf-8', errors='surrogateescape') as copy:
+                    copy.write(text)
                 if target is not None:
-                    files[file] = target
-                subtitle = {**subtitle, 'filepath': file}
+                    files[file] = target.removesuffix(old) + new
+                subtitle = {**subtitle, 'ext': new, 'filepath': file}
             clip[language] = subtitle
         return clip
 
@@ -396,8 +409,9 @@ def move_into_clips(ydl, ffmpeg):
                 if info.get(key):
                     info[key] = cut_chapters(info[key], begin, end)
             if info.get('requested_subtitles'):
+                files = info.get('__files_to_move') or {}
                 info['requested_subtitles'] = cut_files(
-                    info['requested_subtitles'], info.get('__files_to_move') or {}, begin, end)
+                    self, info['requested_subtitles'], files, begin, end)
         return run(self, step, info)
 
     ydl._write_subtitles = _write_subtitles
