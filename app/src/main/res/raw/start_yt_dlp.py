@@ -23,6 +23,9 @@ it begins anew in the same file and does not say so. So this leaves to yt-dlp wh
 If a command wants the sound of a video that is saved already, yt-dlp takes it out of that file. Then
 it deletes the video, as if it had downloaded that only for the sound. So this keeps the video.
 
+If a command names no files, yt-dlp does, and that can be too long for Android. So its names get the
+limits that Selkie's own have. With a name from Selkie, yt-dlp would ignore --id, for example.
+
 The Python in the app was built for Termux and looks for the shell there. So this gives --exec the
 shell of Android.
 """
@@ -310,6 +313,12 @@ def keep_saved_files(ydl):
     ydl._delete_downloaded_files = _delete_downloaded_files
 
 
+def limit_names(templates):
+    templates['default'] = '%(title).160B [%(id).40B].%(ext)s'
+    templates['chapter'] = (
+        '%(title).100B - %(section_number)03d %(section_title).90B [%(id).40B].%(ext)s')
+
+
 def use_shell(popen, shell):
     """Runs command lines with [shell], if it is there and the caller names no other one."""
     if not os.path.isfile(shell):
@@ -352,5 +361,7 @@ if __name__ == '__main__':
             read_whole_lists(HlsFD)
     with suppress(AttributeError):
         keep_saved_files(yt_dlp.YoutubeDL)
+    with suppress(AttributeError):
+        limit_names(yt_dlp.utils.DEFAULT_OUTTMPL)
     use_shell(subprocess.Popen, '/system/bin/sh')
     yt_dlp.main()

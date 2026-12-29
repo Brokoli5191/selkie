@@ -912,6 +912,44 @@ class RealYtDlpTest {
         }
     }
 
+    // With a name from Selkie, yt-dlp would ignore most of these.
+    @Test
+    fun `a command can name its files in every way that yt-dlp knows`() {
+        val target = File(folder, "names")
+        val own = File(folder, "own.conf").apply { writeText("""-o "%(id)s-own.%(ext)s"""") }
+        val names =
+            mapOf(
+                "-o %(id)s.video" to "small.video",
+                "--id" to "small.mp4",
+                "--config-locations '${own.path}'" to "small-own.mp4",
+                "--compat-options filename" to "small-small.mp4",
+                "--restrict-filenames" to "small-[small].mp4",
+            )
+
+        for ((template, name) in names) {
+            val saved = runCommand(url("small.mp4"), template, ConnectionSettings(), target)
+
+            assertEquals(template, listOf(File(target, name).path), saved)
+        }
+    }
+
+    // Android takes 255 bytes for a name, and most computers do as well.
+    @Test
+    fun `a command names files as briefly as other downloads`() {
+        val title = "long".repeat(60)
+        server.add("$title.mp4", File(temporary.root, "small.mp4").readBytes())
+        val whole = File(folder, "whole")
+        val parts = File(folder, "parts")
+        val known = info(video("137", 1080, "avc1.640028"), extra = """"title":"$title",""")
+
+        runCommand(url("$title.mp4"), "", ConnectionSettings(), whole)
+        assertEquals(download(url("$title.mp4")).media, whole.names())
+
+        val chapters = "--load-info-json '${known.path}' --split-chapters"
+        runCommand(url("page"), chapters, ConnectionSettings(), parts)
+        assertEquals("The video and its two chapters", 3, parts.names().size)
+    }
+
     @Test
     fun `a command with a playlist says how much of it is there`() = runBlocking {
         val target = File(folder, "gaps")

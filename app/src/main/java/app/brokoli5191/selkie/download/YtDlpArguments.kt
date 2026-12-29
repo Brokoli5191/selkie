@@ -235,8 +235,6 @@ class YtDlpArguments(private val certificates: String, private val decodesAv1: (
             addConnection(connection, urls)
             addTransfer(connection)
             connection.archive?.let { addAll(listOf("--download-archive", it.path)) }
-            // yt-dlp's own default has no limit, and a long title or ID is more than Android takes.
-            addAll(listOf("--output", OutputTemplate.TITLE_AND_ID))
             if (restrictFilenames) this += "--restrict-filenames"
         }
         return defaults.joinToString(" ") { it.quoted() } + "\n" + template + "\n"

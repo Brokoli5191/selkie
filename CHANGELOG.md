@@ -136,7 +136,8 @@ All notable changes to Selkie are documented here. The format is based on
   of Huawei.
 - Music players show the songs of a playlist as one album, and a single song no longer gets its
   title as the album.
-- Commands no longer fail with "File name too long", and a template of your own has to limit the ID.
+- Commands that leave the names of files to yt-dlp no longer fail with "File name too long". A template
+  of your own for names has to limit the ID as well.
 - The speed limit says that it does not apply to parts of videos and live streams.
 - A command that the download archive blocks can be downloaded anyway.
 - Commands with `--exec` work, and so do options that write a file with a relative name.
