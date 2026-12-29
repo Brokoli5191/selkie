@@ -212,42 +212,54 @@ class CommandRunnerTest {
     }
 
     @Test
-    fun `counts what is there of a playlist and what is not`() = runTest {
-        val items = "[download] Downloading item 1 of 3"
-        // The second video has two errors.
-        val errors =
-            """
-            ERROR: [odd] x2: Video unavailable
-            ERROR: [odd] x2: Unable to download the thumbnail
-            ERROR: unable to download video data: HTTP Error 403: Forbidden
-            """
-                .trimIndent()
-        val runner = runner { arguments, onLine ->
-            results(arguments).writeText("/sdcard/a.mp3\n/sdcard/b.mp3\n")
-            onLine(items)
-            ProcessOutput(1, stdout = items, stderr = errors)
-        }
+    fun `counts the videos that a command could not save`() = runTest {
+        val two = listOf("/sdcard/a/1.mp4", "/sdcard/b/1.mp4")
 
-        val error = (runner.run(task(), updates) as TaskRunner.Result.Failed).error
-
-        assertEquals(TaskError.Partial(saved = 2, failed = 2), error.partial)
+        assertEquals(TaskError.Partial(2, failed = 1), partialOf(emptyList(), two, links = 3))
+        assertEquals(TaskError.Partial(2, failed = 1), partialOf(playlist(3), two))
+        // Video and audio are two downloads, and each of them has its error.
+        assertEquals(TaskError.Partial(2, failed = 1), partialOf(playlist(3), two, errors = 2))
+        // The command has left out the others, for example with --match-filter.
+        assertEquals(TaskError.Partial(2, failed = 1), partialOf(playlist(9), two))
+        // A channel is a playlist of playlists.
+        val channel = playlist(2)
+        val tabs = channel.take(2) + playlist(2) + channel.drop(2) + playlist(1)
+        assertEquals(TaskError.Partial(2, failed = 1), partialOf(tabs, two, errors = 2))
+        // The same video in two formats.
+        val formats = listOf("/sdcard/a.mp4", "/sdcard/a.m4a")
+        assertEquals(TaskError.Partial(2, failed = 2), partialOf(playlist(3), formats, errors = 2))
     }
 
+    // What --exec starts can fail as well, and then the file is there all the same.
     @Test
-    fun `counts nothing without a playlist or without files`() = runTest {
-        val items = "[download] Downloading item 1 of 3"
-        val failed = "ERROR: [odd] x2: Video unavailable"
-        val alone = runner { arguments, _ ->
-            results(arguments).writeText("/sdcard/a.mp3\n")
-            ProcessOutput(1, stderr = failed)
-        }
-        val nothing = runner { _, _ -> ProcessOutput(1, stdout = items, stderr = failed) }
+    fun `counts nothing if everything or nothing is there`() = runTest {
+        val two = listOf("/sdcard/a/1.mp4", "/sdcard/b/1.mp4")
 
-        for (runner in listOf(alone, nothing)) {
-            val result = runner.run(task(), updates) as TaskRunner.Result.Failed
+        assertEquals(null, partialOf(playlist(2), two, errors = 2))
+        assertEquals(null, partialOf(playlist(2), emptyList(), errors = 2))
+        assertEquals(null, partialOf(emptyList(), two.take(1)))
+    }
 
-            assertEquals(null, result.error.partial)
+    /** What yt-dlp prints about a playlist with that many entries. */
+    private fun playlist(entries: Int): List<String> =
+        listOf("[download] Downloading playlist: Mix") +
+            List(entries) { "[download] Downloading item ${it + 1} of $entries" }
+
+    /** What there is to say about a command that has failed. */
+    private suspend fun partialOf(
+        lines: List<String>,
+        files: List<String>,
+        errors: Int = 1,
+        links: Int = 1,
+    ): TaskError.Partial? {
+        val runner = runner { arguments, onLine ->
+            results(arguments).writeText(files.joinToString("\n"))
+            lines.forEach { onLine(it) }
+            // The lines from the beginning of a long command are gone by now.
+            ProcessOutput(1, stderr = "ERROR: unable to download video data\n".repeat(errors))
         }
+        val urls = List(links) { "https://odd.test/$it" }.joinToString(" ")
+        return (runner.run(task(urls), updates) as TaskRunner.Result.Failed).error.partial
     }
 
     @Test

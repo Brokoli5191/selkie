@@ -24,7 +24,7 @@
         <item quantity="one">%d file of this post is missing.</item>
         <item quantity="other">%d files of this post are missing.</item>
     </plurals>
-    <!-- For a command with a playlist, for example "3 files saved, 1 failed" -->
+    <!-- For a command with several videos, for example "3 files saved, 1 failed" -->
     <plurals name="files_saved">
         <item quantity="one">%d file saved</item>
         <item quantity="other">%d files saved</item>

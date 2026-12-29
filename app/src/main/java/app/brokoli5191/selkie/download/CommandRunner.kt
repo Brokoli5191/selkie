@@ -25,17 +25,18 @@ class CommandRunner(
         // One folder per task, so that commands which run at the same time do not get mixed up.
         val own = File(temporary, task.id)
         val results = File(own, "results.txt")
+        val urls = task.url.split(Regex("\\s+")).filter(String::isNotEmpty)
+        var videos = urls.size
         var files = emptyList<String>()
         val output =
             try {
                 own.mkdirs()
                 connections.use { connection ->
-                    val urls = task.url.split(Regex("\\s+")).filter(String::isNotEmpty)
                     val config = File(own, "config.txt")
                     config.writeText(configFor(task, urls, connection))
                     val again = (task.job as Task.Job.Command).again
                     val command = arguments.command(urls, config, results, again)
-                    run(command, workingDirectory(own), task, updates)
+                    run(command, workingDirectory(own), task, updates) { videos += videosIn(it) }
                 }
             } finally {
                 if (results.exists()) files = results.readLines().distinct()
@@ -44,6 +45,7 @@ class CommandRunner(
                 // Whatever was finished before the command was canceled is there as well.
                 withContext(NonCancellable) { library.announce(files.map(::File)) }
             }
+        val errors = output.stderr.lineSequence().count { it.startsWith("ERROR:") }
         val category =
             when {
                 !output.succeeded -> YtDlpErrors.categoryOf(output.stderr, output.stdout)
@@ -51,29 +53,28 @@ class CommandRunner(
                 else -> return TaskRunner.Result.Completed(files)
             }
         val error = TaskError.of(category, output.errorMessage(), TaskError.Step.Download)
-        // One entry of a playlist that fails must not hide that the others are there.
+        // One video can have several errors, and one that is there can have some as well, for
+        // example from --exec. So no more have failed than are missing. Several formats of one
+        // video share its name.
+        val missing = videos - files.distinctBy { it.substringBeforeLast('.') }.size
+        val failed = minOf(errors, missing)
+        // One video that fails must not hide that the others are there.
         val partial =
-            TaskError.Partial(saved = files.size, failed = output.failedEntries).takeIf {
-                files.isNotEmpty() && it.failed > 0 && output.isOfPlaylist
+            TaskError.Partial(saved = files.size, failed = failed).takeIf {
+                files.isNotEmpty() && failed > 0
             }
         return TaskRunner.Result.Failed(error.copy(partial = partial))
     }
 
-    private val ProcessOutput.isOfPlaylist: Boolean
-        get() = PLAYLIST_ENTRY.containsMatchIn(stdout)
-
-    /** yt-dlp can report several errors for one video, which it names in front of each. */
-    private val ProcessOutput.failedEntries: Int
-        get() {
-            val errors =
-                stderr
-                    .lineSequence()
-                    .filter { it.startsWith("ERROR:") }
-                    .map { it.removePrefix("ERROR:").trim() }
-                    .filterNot(YtDlpErrors.FOLLOW_UP::containsMatchIn)
-                    .toList()
-            val (named, others) = errors.partition(VIDEO::containsMatchIn)
-            return named.distinctBy { VIDEO.find(it)?.value }.size + others.size
+    /**
+     * How many videos there are more after [line]. A link to a playlist stands for its entries, and
+     * those can be playlists as well.
+     */
+    private fun videosIn(line: String): Int =
+        when {
+            PLAYLIST.containsMatchIn(line) -> -1
+            ENTRY.containsMatchIn(line) -> 1
+            else -> 0
         }
 
     /**
@@ -104,10 +105,12 @@ class CommandRunner(
         directory: File,
         task: Task,
         updates: TaskRunner.Updates,
+        onLine: (String) -> Unit,
     ): ProcessOutput {
         val tracker = ProgressTracker()
         return logs.open(task.id).use { log ->
             ytDlp.run(command, directory) { line ->
+                onLine(line)
                 tracker.update(line)?.let(updates::progress)
                 val progress = ProgressParser.parse(line)
                 // The last line about a file says how long it took, so that one stays.
@@ -134,9 +137,7 @@ class CommandRunner(
     }
 
     private companion object {
-        val PLAYLIST_ENTRY =
-            Regex("""^\[download] Downloading item \d+ of """, RegexOption.MULTILINE)
-        /** For example "[youtube] dQw4w9WgXcQ:". */
-        val VIDEO = Regex("""^\[[^]]+] [^\s:]+:""")
+        val PLAYLIST = Regex("""^\[download] Downloading (?:playlist|multi_video): """)
+        val ENTRY = Regex("""^\[download] Downloading item \d+ of """)
     }
 }

@@ -951,43 +951,12 @@ class RealYtDlpTest {
     }
 
     @Test
-    fun `a command with a playlist says how much of it is there`() = runBlocking {
+    fun `a command with a playlist says how much of it is there`() {
         val target = File(folder, "gaps")
-        val ytDlp =
-            object : YtDlp {
-                override suspend fun run(
-                    arguments: List<String>,
-                    directory: File?,
-                    onLine: (String) -> Boolean,
-                ) =
-                    runner.run(
-                        YT_DLP + arguments,
-                        environment,
-                        directory = directory,
-                        onLine = onLine,
-                    )
-            }
-        val commands =
-            CommandRunner(
-                ytDlp,
-                arguments,
-                FakeConnections(ConnectionSettings()),
-                folder = { target },
-                restrictFilenames = { false },
-                FakeMediaLibrary(folder, folder),
-                TaskLogs(File(folder, "logs")),
-                File(folder, "commands"),
-            )
-        val template = CommandTemplate(1, "All", "--download-archive done.txt")
-        val task = Task(url("gaps.xml"), Task.Job.Command(template), id = "1")
-        val updates =
-            object : TaskRunner.Updates {
-                override fun found(info: MediaInfo, images: List<PostPart>?) = Unit
+        // The first video is there, but what --exec does with it fails.
+        val template = """--download-archive done.txt --exec "case {} in *One*) false;; esac""""
 
-                override fun progress(progress: Progress) = Unit
-            }
-
-        val result = commands.run(task, updates)
+        val result = runTask(url("gaps.xml"), template, target)
 
         val error = (result as TaskRunner.Result.Failed).error
         assertEquals(error.message, TaskError.Partial(saved = 2, failed = 1), error.partial)
@@ -1058,6 +1027,47 @@ class RealYtDlpTest {
         val output = execute(arguments.command(links, config, results, again))
         assertTrue(output.stderr, output.succeeded)
         return if (results.exists()) results.readLines() else emptyList()
+    }
+
+    /** Runs a command as the queue does it. */
+    private fun runTask(
+        url: String,
+        template: String,
+        target: File,
+    ) = runBlocking {
+        val ytDlp =
+            object : YtDlp {
+                override suspend fun run(
+                    arguments: List<String>,
+                    directory: File?,
+                    onLine: (String) -> Boolean,
+                ) =
+                    runner.run(
+                        YT_DLP + arguments,
+                        environment,
+                        directory = directory,
+                        onLine = onLine,
+                    )
+            }
+        val commands =
+            CommandRunner(
+                ytDlp,
+                arguments,
+                FakeConnections(ConnectionSettings()),
+                folder = { target },
+                restrictFilenames = { false },
+                FakeMediaLibrary(folder, folder),
+                TaskLogs(File(folder, "logs")),
+                File(folder, "commands"),
+            )
+        val updates =
+            object : TaskRunner.Updates {
+                override fun found(info: MediaInfo, images: List<PostPart>?) = Unit
+
+                override fun progress(progress: Progress) = Unit
+            }
+        val job = Task.Job.Command(CommandTemplate(1, "All", template))
+        commands.run(Task(url, job, id = "1"), updates)
     }
 
     // Helpers

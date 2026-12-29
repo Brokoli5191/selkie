@@ -383,3 +383,4 @@ Technology
 - Commands run in the folder for their files, so that a file that they name without a folder ends up where somebody finds it.
 - What `--exec` starts does not get `LD_LIBRARY_PATH`. That leads to libraries of the app with the same names as Android's own, and many programs of Android, for example `am`, do not start with them.
 - A command with a playlist of which some entries failed stays failed, because only that keeps its retry, its log and what helps against the error after a restart. Its title says how much is there.
+- That title counts the videos that are missing and not the errors. One video can have two errors, for its picture and for its sound, and one that is saved can have one from `--exec`.
