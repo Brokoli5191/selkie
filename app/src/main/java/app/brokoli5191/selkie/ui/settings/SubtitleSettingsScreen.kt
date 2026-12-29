@@ -48,7 +48,7 @@ fun SubtitleSettingsScreen(
     val isOn = settings[Subtitles.IsOn]
     Screen(stringResource(R.string.settings_subtitles), onBack = onBack, snackbars = snackbars) {
         group {
-            row {
+            row(key = "download subtitles") {
                 SwitchRow(
                     title = stringResource(R.string.download_subtitles),
                     icon = R.drawable.ic_subtitles,
@@ -70,7 +70,7 @@ fun SubtitleSettingsScreen(
         group { fileRows(settings, isOn) }
         heading(R.string.settings_for_experts)
         group {
-            row {
+            row(key = "subtitles pattern") {
                 ActionRow(
                     title = stringResource(R.string.subtitles_pattern),
                     icon = R.drawable.ic_edit,
@@ -112,7 +112,7 @@ private fun RowGroupScope.choiceRows(
     isOn: Boolean,
     onOpen: (SubtitleDialog) -> Unit,
 ) {
-    row {
+    row(key = "subtitles languages") {
         ActionRow(
             title = stringResource(R.string.subtitles_languages),
             icon = R.drawable.ic_translate,
@@ -121,7 +121,7 @@ private fun RowGroupScope.choiceRows(
             enabled = isOn,
         )
     }
-    row {
+    row(key = Subtitles.Automatic.key) {
         SwitchRow(
             title = stringResource(R.string.subtitles_automatic),
             icon = R.drawable.ic_auto_awesome,
@@ -131,7 +131,7 @@ private fun RowGroupScope.choiceRows(
             enabled = isOn,
         )
     }
-    row {
+    row(key = Subtitles.Translated.key) {
         val hasAutomatic = settings[Subtitles.Automatic]
         SwitchRow(
             title = stringResource(R.string.subtitles_translated),
@@ -153,7 +153,7 @@ private fun RowGroupScope.choiceRows(
 
 /** What becomes of them. */
 private fun RowGroupScope.fileRows(settings: Settings, isOn: Boolean) {
-    row {
+    row(key = "subtitles save") {
         val place = settings.subtitlePlace
         ConnectedChoiceRow(
             title = stringResource(R.string.subtitles_save),
@@ -166,7 +166,7 @@ private fun RowGroupScope.fileRows(settings: Settings, isOn: Boolean) {
             enabled = isOn,
         )
     }
-    row {
+    row(key = Subtitles.Conversion.key) {
         PickerRow(
             title = stringResource(R.string.convert_subtitle),
             icon = R.drawable.ic_swap_horiz,

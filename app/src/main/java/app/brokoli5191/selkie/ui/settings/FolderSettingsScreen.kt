@@ -221,7 +221,7 @@ private fun RowGroupScope.placeRows(
 }
 
 private fun RowGroupScope.subfolderRows(settings: Settings, place: String) {
-    row {
+    row(key = Storage.FolderPerWebsite.key) {
         SwitchRow(
             title = stringResource(R.string.folder_per_website),
             icon = R.drawable.ic_public,
@@ -229,7 +229,7 @@ private fun RowGroupScope.subfolderRows(settings: Settings, place: String) {
             onCheckedChange = { settings[Storage.FolderPerWebsite] = it },
         )
     }
-    row {
+    row(key = Storage.FolderPerPlaylist.key) {
         SwitchRow(
             title = stringResource(R.string.folder_per_playlist),
             icon = R.drawable.ic_playlist_play,
@@ -237,7 +237,7 @@ private fun RowGroupScope.subfolderRows(settings: Settings, place: String) {
             onCheckedChange = { settings[Storage.FolderPerPlaylist] = it },
         )
     }
-    row {
+    row(key = "folder example") {
         val playlist = stringResource(R.string.folder_example_playlist)
         TextRow(
             title = stringResource(R.string.folder_example),

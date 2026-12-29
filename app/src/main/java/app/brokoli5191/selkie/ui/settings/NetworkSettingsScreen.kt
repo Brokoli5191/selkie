@@ -55,7 +55,7 @@ fun NetworkSettingsScreen(
     var showsProxyDialog by rememberSaveable { mutableStateOf(false) }
     Screen(title = stringResource(R.string.network), onBack = onBack) {
         group {
-            row {
+            row(key = Connection.MobileData.key) {
                 SwitchRow(
                     title = stringResource(R.string.use_mobile_data),
                     icon = R.drawable.ic_signal_cellular_alt,
@@ -67,13 +67,13 @@ fun NetworkSettingsScreen(
         }
         heading(R.string.network_speed)
         group {
-            row { PartsRow(settings) }
-            row { Aria2cRow(settings) }
-            row { SpeedLimitRow(settings) }
+            row(key = "parts") { PartsRow(settings) }
+            row(key = "aria2c") { Aria2cRow(settings) }
+            row(key = "speed limit") { SpeedLimitRow(settings) }
         }
         heading(R.string.network_connection)
         group {
-            row {
+            row(key = Connection.UseProxy.key) {
                 SwitchRow(
                     title = stringResource(R.string.proxy),
                     icon = R.drawable.ic_alt_route,
@@ -90,8 +90,10 @@ fun NetworkSettingsScreen(
                     },
                 )
             }
-            row { ProxyAddressRow(settings, onClick = { showsProxyDialog = true }) }
-            row {
+            row(key = "proxy address") {
+                ProxyAddressRow(settings, onClick = { showsProxyDialog = true })
+            }
+            row(key = Connection.ForceIpv4.key) {
                 SwitchRow(
                     title = stringResource(R.string.network_ipv4),
                     icon = R.drawable.ic_lan,
@@ -100,7 +102,7 @@ fun NetworkSettingsScreen(
                     onCheckedChange = { settings[Connection.ForceIpv4] = it },
                 )
             }
-            row {
+            row(key = "logins") {
                 ActionRow(
                     title = stringResource(R.string.logins),
                     icon = R.drawable.ic_cookie,

@@ -53,7 +53,7 @@ fun TroubleshootingScreen(
     ) {
         heading(R.string.troubleshooting_first)
         group {
-            row {
+            row(key = "ytdlp update action") {
                 ActionRow(
                     title = stringResource(R.string.ytdlp_update_action),
                     icon = R.drawable.ic_update,
@@ -61,7 +61,7 @@ fun TroubleshootingScreen(
                     onClick = actions::openUpdates,
                 )
             }
-            row {
+            row(key = "troubleshooting sign in") {
                 ActionRow(
                     title = stringResource(R.string.troubleshooting_sign_in),
                     icon = R.drawable.ic_login,
@@ -69,11 +69,11 @@ fun TroubleshootingScreen(
                     onClick = actions::openCookies,
                 )
             }
-            row { CacheRow(leftovers.cache, actions::emptyCache) }
+            row(key = "cache") { CacheRow(leftovers.cache, actions::emptyCache) }
         }
         heading(R.string.troubleshooting_then)
         group {
-            row {
+            row(key = Behavior.Verbose.key) {
                 SwitchRow(
                     title = stringResource(R.string.troubleshooting_verbose),
                     icon = R.drawable.ic_article,
@@ -82,7 +82,7 @@ fun TroubleshootingScreen(
                     onCheckedChange = { settings[Behavior.Verbose] = it },
                 )
             }
-            row {
+            row(key = "troubleshooting versions") {
                 ActionRow(
                     title = stringResource(R.string.troubleshooting_versions),
                     icon = R.drawable.ic_info,
@@ -90,7 +90,7 @@ fun TroubleshootingScreen(
                     onClick = actions::copyVersions,
                 )
             }
-            row {
+            row(key = "troubleshooting report website") {
                 ActionRow(
                     title = stringResource(R.string.troubleshooting_report_website),
                     icon = R.drawable.ic_public,
@@ -99,7 +99,7 @@ fun TroubleshootingScreen(
                     trailing = { LeavesSelkie() },
                 )
             }
-            row {
+            row(key = "troubleshooting report app") {
                 ActionRow(
                     title = stringResource(R.string.troubleshooting_report_app),
                     icon = R.drawable.ic_bug_report,
@@ -110,7 +110,11 @@ fun TroubleshootingScreen(
             }
         }
         heading(R.string.troubleshooting_space)
-        group { row { UnfinishedFilesRow(leftovers.unfinished, actions::deleteUnfinished) } }
+        group {
+            row(key = "unfinished files") {
+                UnfinishedFilesRow(leftovers.unfinished, actions::deleteUnfinished)
+            }
+        }
     }
 }
 

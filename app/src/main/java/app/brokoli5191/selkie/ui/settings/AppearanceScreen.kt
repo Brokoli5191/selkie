@@ -30,7 +30,7 @@ fun AppearanceScreen(settings: Settings, onBack: () -> Unit, onLanguage: () -> U
     Screen(title = stringResource(R.string.look_and_feel), onBack = onBack) {
         item(contentType = "preview") { LookPreview(Modifier.padding(bottom = 20.dp)) }
         group {
-            row {
+            row(key = Appearance.Theme.key) {
                 ConnectedChoiceRow(
                     title = stringResource(R.string.theme),
                     options = ThemeMode.entries,
@@ -40,7 +40,7 @@ fun AppearanceScreen(settings: Settings, onBack: () -> Unit, onLanguage: () -> U
                     optionIcon = { it.icon },
                 )
             }
-            row {
+            row(key = Appearance.PureBlack.key) {
                 SwitchRow(
                     title = stringResource(R.string.pure_black),
                     checked = settings[Appearance.PureBlack],
@@ -97,7 +97,7 @@ fun AppearanceScreen(settings: Settings, onBack: () -> Unit, onLanguage: () -> U
         }
         heading(R.string.motion_and_touch)
         group {
-            row {
+            row(key = Appearance.Animations.key) {
                 PickerRow(
                     title = stringResource(R.string.animations),
                     options = AnimationLevel.entries,
@@ -108,7 +108,7 @@ fun AppearanceScreen(settings: Settings, onBack: () -> Unit, onLanguage: () -> U
                     explanation = { level -> level.explanation?.let { stringResource(it) } },
                 )
             }
-            row {
+            row(key = Appearance.Haptics.key) {
                 SwitchRow(
                     title = stringResource(R.string.haptics),
                     checked = settings[Appearance.Haptics],
@@ -118,7 +118,7 @@ fun AppearanceScreen(settings: Settings, onBack: () -> Unit, onLanguage: () -> U
             }
         }
         group {
-            row {
+            row(key = "language") {
                 ActionRow(
                     title = stringResource(R.string.language),
                     text = LocalConfiguration.current.locales[0].ownName,

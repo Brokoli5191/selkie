@@ -53,8 +53,8 @@ fun DownloadSettingsScreen(
         snackbars = snackbars,
     ) {
         group {
-            row { SharedLinkRow(settings) }
-            row {
+            row(key = "shared links") { SharedLinkRow(settings) }
+            row(key = Behavior.Preview.key) {
                 SwitchRow(
                     title = stringResource(R.string.look_up_first),
                     icon = R.drawable.ic_search,
@@ -63,7 +63,7 @@ fun DownloadSettingsScreen(
                 )
             }
             if (onAddTile != null) {
-                row {
+                row(key = "tile add") {
                     ActionRow(
                         title = stringResource(R.string.tile_add),
                         icon = R.drawable.ic_add,
@@ -75,8 +75,10 @@ fun DownloadSettingsScreen(
         }
         heading(R.string.while_downloading)
         group {
-            row { NotificationsRow(settings, allowed.notifications, actions) }
-            row {
+            row(key = "notifications") {
+                NotificationsRow(settings, allowed.notifications, actions)
+            }
+            row(key = "work in background") {
                 ActionRow(
                     title = stringResource(R.string.work_in_background),
                     icon = R.drawable.ic_battery_3_bar,
@@ -91,7 +93,7 @@ fun DownloadSettingsScreen(
         }
         heading(R.string.downloads_extras)
         group {
-            row {
+            row(key = Extras.SaveThumbnail.key) {
                 SwitchRow(
                     title = stringResource(R.string.create_thumbnail),
                     icon = R.drawable.ic_image,
@@ -100,7 +102,7 @@ fun DownloadSettingsScreen(
                     onCheckedChange = { settings[Extras.SaveThumbnail] = it },
                 )
             }
-            row {
+            row(key = Extras.SponsorBlock.key) {
                 SwitchRow(
                     title = stringResource(R.string.sponsorblock),
                     icon = R.drawable.ic_content_cut,
@@ -109,11 +111,11 @@ fun DownloadSettingsScreen(
                     onCheckedChange = { settings[Extras.SponsorBlock] = it },
                 )
             }
-            row { SponsorCategoriesRow(settings) }
+            row(key = "sponsor categories") { SponsorCategoriesRow(settings) }
         }
         heading(R.string.what_selkie_remembers)
         group {
-            row {
+            row(key = Behavior.Incognito.key) {
                 SwitchRow(
                     title = stringResource(R.string.private_mode),
                     icon = R.drawable.ic_visibility_off,
@@ -122,7 +124,7 @@ fun DownloadSettingsScreen(
                     onCheckedChange = { settings[Behavior.Incognito] = it },
                 )
             }
-            row {
+            row(key = Behavior.Archive.key) {
                 val isIncognito = settings[Behavior.Incognito]
                 SwitchRow(
                     title = stringResource(R.string.nothing_twice),
@@ -137,7 +139,7 @@ fun DownloadSettingsScreen(
                     enabled = !isIncognito,
                 )
             }
-            row {
+            row(key = "archive title") {
                 ActionRow(
                     title = stringResource(R.string.archive_title),
                     icon = R.drawable.ic_archive,

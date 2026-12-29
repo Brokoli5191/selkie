@@ -43,7 +43,10 @@ class RowGroupScope internal constructor() {
 
     internal val rows = mutableListOf<Row>()
 
-    /** @param key lets the row move or fade when the rows of a list change */
+    /**
+     * @param key lets the row move or fade when the rows of a list change. On a page where some
+     *   come and go, all of them need one, or the others jump.
+     */
     fun row(key: Any? = null, content: @Composable RowPlace.() -> Unit) {
         rows += Row(key, content = content)
     }
@@ -130,9 +133,11 @@ private fun List<RowGroupScope.Row>.withGone(
     return all
 }
 
-/** What the rows below it are about. */
+/** What the rows below it are about. A list has each of them only once. */
 fun LazyListScope.heading(@StringRes text: Int, modifier: Modifier = Modifier) {
-    item(contentType = Heading) { Heading(stringResource(text), modifier) }
+    item(key = "heading $text", contentType = Heading) {
+        Heading(stringResource(text), animatedItem().then(modifier))
+    }
 }
 
 /** @param key lets the heading move or fade when the list changes */

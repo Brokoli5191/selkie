@@ -1,8 +1,10 @@
 package app.brokoli5191.selkie.ui.settings
 
+import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsOn
+import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createComposeRule
@@ -152,6 +154,26 @@ class SubtitleSettingsScreenTest {
     }
 
     // For experts
+
+    @Test
+    fun `everything below makes room bit by bit for what it says`() {
+        settings[Extras.SponsorBlock] = true
+        compose.waitForIdle()
+        val rows = listOf("Languages", "Save subtitles", "For experts")
+        fun places() = rows.map { compose.onNodeWithText(it).getUnclippedBoundsInRoot().top.value }
+        val before = places()
+
+        compose.mainClock.autoAdvance = false
+        settings[Subtitles.IsOn] = true
+        repeat(3) {
+            Snapshot.sendApplyNotifications()
+            compose.mainClock.advanceTimeByFrame()
+        }
+        places().zip(before).forEach { (now, then) -> assertEquals(then, now, 8f) }
+
+        compose.mainClock.autoAdvance = true
+        places().zip(before).forEach { (now, then) -> assertTrue(now > then + 40) }
+    }
 
     @Test
     fun `a pattern is saved as it is written`() {
