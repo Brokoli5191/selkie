@@ -357,6 +357,7 @@ Technology
 ## Milestone 14: bugs that Seal still has
 
 - If the history cannot be written, Selkie tries it once more after a second, and then the log of the download says so. The download still counts as done, because its files are there.
+- The folder for unfinished files goes away with the last task that needs it, and so does the folder around it if nothing else is in there. Otherwise everybody who saves somewhere else would have an empty folder of Selkie among the downloads.
 
 
 ## Milestone 14: bugs that Seal still has

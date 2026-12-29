@@ -6,8 +6,10 @@ import java.io.File
  * The folder where one task collects its files. Nothing leaves it before it is complete, so the
  * folders of the user never contain half a video. A task that is stopped finds its parts here again
  * when it goes on.
+ *
+ * @param shared the folders around it, the inner one first. They go away with the last task.
  */
-class Staging(val root: File) {
+class Staging(val root: File, private val shared: List<File> = emptyList()) {
     /** Whatever is not finished yet. */
     val parts = File(root, "parts")
 
@@ -34,9 +36,11 @@ class Staging(val root: File) {
     private val folders = listOf(parts, media, images)
 
     fun create() {
-        folders.forEach(File::mkdirs)
-        // Keeps gallery apps away from unfinished files.
-        File(root, ".nomedia").createNewFile()
+        synchronized(Staging) {
+            folders.forEach(File::mkdirs)
+            // Keeps gallery apps away from unfinished files.
+            File(root, ".nomedia").createNewFile()
+        }
     }
 
     /** Another one of the [recordings], which does not exist yet. */
@@ -76,7 +80,12 @@ class Staging(val root: File) {
 
     fun delete() {
         root.deleteRecursively()
+        // A folder with something in it stays. But another task can be about to put its own one
+        // there.
+        synchronized(Staging) { shared.all(File::delete) }
     }
+
+    private companion object
 }
 
 /** All files in a folder, also those in its subfolders. */

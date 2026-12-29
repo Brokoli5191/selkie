@@ -43,12 +43,17 @@ class DeviceMediaLibrary(private val context: Context, private val folders: () -
     private val saving = Mutex()
 
     override fun staging(taskId: String, hidden: Boolean): Staging =
-        Staging(File(stagingFolder(hidden), taskId))
+        stagingIn(File(stagingFolder(hidden), taskId))
+
+    private fun stagingIn(folder: File): Staging {
+        val ofAllTasks = folder.parentFile
+        return Staging(folder, shared = listOfNotNull(ofAllTasks, ofAllTasks?.parentFile))
+    }
 
     override fun deleteStagingAllBut(taskIds: () -> Set<String>): Long {
         val orphans = stagingAllBut(taskIds)
         val size = orphans.sumOf(::sizeOf)
-        orphans.forEach { Staging(it).delete() }
+        orphans.forEach { stagingIn(it).delete() }
         return size
     }
 

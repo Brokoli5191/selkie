@@ -46,7 +46,7 @@ class DeviceMediaLibraryTest {
     }
 
     private fun File.add(path: String, content: String = path) =
-        File(this, path).run {
+        File(this, path).apply {
             parentFile!!.mkdirs()
             writeText(content)
         }
@@ -277,6 +277,38 @@ class DeviceMediaLibraryTest {
         assertEquals(listOf("kept"), folders.temporary.list()!!.asList())
         assertEquals(listOf("hidden and kept"), File(folders.hidden, ".tmp").list()!!.asList())
         assertTrue(File(folders.video, "mine.mp4").exists())
+    }
+
+    @Test
+    fun `the last task takes the empty folders along`() {
+        for (hidden in listOf(false, true)) {
+            val (first, second) =
+                listOf("1", "2").map { staging("a.mp4", id = it, hidden = hidden) }
+
+            first.delete()
+            assertTrue("The other one still needs its files", second.media.exists())
+
+            second.delete()
+            assertEquals(emptyList<String>(), File(phone.root, "Download").list()!!.asList())
+        }
+    }
+
+    @Test
+    fun `a folder with files of the user stays`() {
+        val saved = folders.video.add("mine.mp4")
+
+        staging("a.mp4").delete()
+
+        assertEquals(listOf(saved.name), folders.video.list()!!.asList())
+    }
+
+    @Test
+    fun `empty folders of tasks that are gone go as well`() {
+        staging("a.mp4", id = "gone")
+
+        library.deleteStagingAllBut { emptySet() }
+
+        assertFalse(folders.video.exists())
     }
 
     @Test
