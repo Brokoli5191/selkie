@@ -96,10 +96,11 @@ fun RowPlace.ActionRow(
     }
 }
 
-/** Its digits move on like those of a meter, as long as all of them fit on one line. */
+/** Its digits move on like those of a meter. Large letters may need syllables, a meter has none. */
 @Composable
 private fun CountingText(text: String) {
-    if (hasLargeText) DividingText(text) else RollingNumber(text, style = LocalTextStyle.current)
+    if (hasLargeText) DividingText(text)
+    else RollingNumber(text, style = LocalTextStyle.current, wraps = true)
 }
 
 /** Turns something on or off. */

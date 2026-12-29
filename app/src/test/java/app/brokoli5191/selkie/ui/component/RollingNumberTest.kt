@@ -1,0 +1,70 @@
+package app.brokoli5191.selkie.ui.component
+
+import androidx.activity.ComponentActivity
+import androidx.compose.foundation.layout.width
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.layout.LayoutInfo
+import androidx.compose.ui.layout.boundsInRoot
+import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.unit.dp
+import app.brokoli5191.selkie.ui.fakeSettings
+import app.brokoli5191.selkie.ui.theme.SelkieTheme
+import org.junit.Assert.assertEquals
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
+
+@RunWith(RobolectricTestRunner::class)
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+@Config(qualifiers = "de-rAT")
+class RollingNumberTest {
+    @get:Rule val compose = createAndroidComposeRule<ComponentActivity>()
+
+    @Test
+    fun `a counting text that does not fit goes on in the next line`() {
+        compose.setContent {
+            SelkieTheme(fakeSettings()) {
+                RowGroup(Modifier.width(180.dp)) { row { AllRow("Alle", 100, 100, {}) } }
+            }
+        }
+
+        val text = "100 von 100 ausgewählt"
+        val row = compose.onNodeWithText(text, useUnmergedTree = true).fetchSemanticsNode()
+        val signs = row.layoutInfo.leaves()
+
+        compose.runOnIdle {
+            val bounds = row.layoutInfo.coordinates.boundsInRoot()
+            assertEquals(text.length, signs.count { it.width > 0 && it.liesIn(bounds) })
+        }
+    }
+
+    @Test
+    fun `a line can only end between two words`() {
+        val text = "1 von 100 ausgewählt"
+
+        val words = text.words().map { text.substring(it) }
+
+        assertEquals(listOf("1 ", "von ", "100 ", "ausgewählt"), words)
+    }
+
+    private fun LayoutInfo.liesIn(bounds: Rect): Boolean {
+        val own = coordinates.boundsInRoot()
+        return bounds.contains(own.topLeft) && bounds.contains(own.bottomRight - Offset(1f, 1f))
+    }
+
+    /**
+     * A screen reader gets the number as one text, so its signs are only found among the layouts,
+     * and Compose keeps those to itself.
+     */
+    private fun LayoutInfo.leaves(): List<LayoutInfo> {
+        val children = javaClass.methods.first { it.name.startsWith("getChildren$") }
+        val found = (children.invoke(this) as List<*>).map { it as LayoutInfo }
+        return if (found.isEmpty()) listOf(this) else found.flatMap { it.leaves() }
+    }
+}

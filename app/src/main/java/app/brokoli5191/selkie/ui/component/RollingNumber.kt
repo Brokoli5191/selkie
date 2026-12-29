@@ -3,6 +3,7 @@ package app.brokoli5191.selkie.ui.component
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.MutableTransitionState
 import androidx.compose.animation.core.rememberTransition
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -20,12 +21,14 @@ import androidx.compose.ui.unit.LayoutDirection
 import app.brokoli5191.selkie.ui.theme.LocalMotion
 import app.brokoli5191.selkie.ui.theme.Motion
 import app.brokoli5191.selkie.ui.theme.counting
+import java.text.BreakIterator
 
 /**
  * A number like on a meter: only the digits that change move on, up if it grows and down if it
  * becomes less.
  *
  * @param text the number as it is written, with everything that belongs to it, for example "42 %"
+ * @param wraps whether it is a sentence that may go on in the next line, between two of its words
  */
 @Composable
 internal fun RollingNumber(
@@ -33,6 +36,7 @@ internal fun RollingNumber(
     modifier: Modifier = Modifier,
     color: Color = Color.Unspecified,
     style: TextStyle,
+    wraps: Boolean = false,
 ) {
     val digits = style.counting()
     // Where one writes from right to left, the order of the signs is not that of the text.
@@ -44,11 +48,40 @@ internal fun RollingNumber(
     }
     val meter = remember { Meter(text) }
     meter.show(text)
-    Row(modifier.clearAndSetSemantics { this.text = AnnotatedString(text) }) {
-        text.forEachIndexed { index, sign ->
-            // The last digit stays the last one when the number gets longer.
-            key(text.length - index) { Digit(sign, meter, color, digits) }
+    val asOneText = modifier.clearAndSetSemantics { this.text = AnnotatedString(text) }
+    if (wraps) {
+        // A row would leave out the signs that it has no space for.
+        FlowRow(asOneText) {
+            val words = text.words()
+            words.forEachIndexed { index, places ->
+                // Counted from the end like the signs, so that each of them stays where it is.
+                key(words.size - index) { FlowRow { Signs(text, places, meter, color, digits) } }
+            }
         }
+    } else {
+        Row(asOneText) { Signs(text, text.indices, meter, color, digits) }
+    }
+}
+
+/** Where the words are, each with what follows it. A line can end after each of them. */
+internal fun String.words(): List<IntRange> {
+    val breaks = BreakIterator.getLineInstance()
+    breaks.setText(this)
+    val ends = generateSequence { breaks.next().takeIf { it != BreakIterator.DONE } }
+    return (sequenceOf(0) + ends).zipWithNext { start, end -> start until end }.toList()
+}
+
+@Composable
+private fun Signs(
+    text: String,
+    places: IntRange,
+    meter: Meter,
+    color: Color,
+    style: TextStyle,
+) {
+    places.forEach {
+        // The last digit stays the last one when the number gets longer.
+        key(text.length - it) { Digit(text[it], meter, color, style) }
     }
 }
 
