@@ -94,14 +94,44 @@ private val Title = Regex("""(?<![\w.])(?:full)?title(?!\w)""")
 /** Not the ID of a playlist or of a channel. */
 private val Id = Regex("""(?<![\w.])(?:display_)?id(?!\w)""")
 
-/** `%(title.:50)s` takes only the first characters. */
-private val WithLimit = Regex("""(?<![\w.])(?:(?:full)?title|(?:display_)?id)\.-?\d*:-?\d+""")
+/** The title or the ID, maybe with the characters to take of it, as in `%(title.:40)s`. */
+private val TitleOrId =
+    Regex(
+        """(?<![\w.])(?:(?:full)?title|(?:display_)?id)(?!\w)(?:\.(-?\d*):(-?\d*)(?![-\d:]))?""",
+    )
 
 private val MatchResult.isIdAlone: Boolean
     get() = Id.containsMatchIn(name) && !Title.containsMatchIn(name)
 
-private fun MatchResult.isShort(maxBytes: Int): Boolean =
-    limit?.let { it <= maxBytes } ?: WithLimit.containsMatchIn(name)
+/** `B` counts bytes. Everything else counts characters, and one of them can have four. */
+private fun MatchResult.isShort(maxBytes: Int): Boolean {
+    val maxCharacters = maxBytes / BYTES_PER_CHARACTER
+    val max = if (groupValues[4] == "B") maxBytes else maxCharacters
+    if (limit?.let { it <= max } == true) return true
+    // After `&` and `|` stands what is written instead of the value.
+    val values = TitleOrId.findAll(name.substringBefore('&').substringBefore('|')).toList()
+    return values.isNotEmpty() &&
+        values.all { value -> value.mostCharacters?.let { it <= maxCharacters } == true }
+}
+
+/** How long a slice can get, or null if that depends on how long the whole text is. */
+private val MatchResult.mostCharacters: Int?
+    get() {
+        val start = groupValues[1].toIntOrNull()
+        val end = groupValues[2].toIntOrNull()
+        val from = start ?: 0
+        return listOfNotNull(
+                // Up to a place counted from the front.
+                end?.takeIf { it >= 0 }?.let { it - from.coerceAtLeast(0) },
+                // The last ones, and maybe not all of them.
+                if (from < 0) -from else null,
+                if (from < 0 && end != null && end < 0) end - from else null,
+            )
+            .minOrNull()
+            ?.coerceAtLeast(0)
+    }
+
+private const val BYTES_PER_CHARACTER = 4
 
 private fun MatchResult.write(value: String?, isPlain: Boolean): String? {
     if (value == null) return null

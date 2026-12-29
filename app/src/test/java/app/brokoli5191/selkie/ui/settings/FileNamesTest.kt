@@ -75,8 +75,8 @@ class FileNamesTest {
                 OutputTemplate.TITLE,
                 OutputTemplate.TITLE_AND_ID,
                 "%(uploader)s/%(title).160B.%(ext)s",
-                "%(title).50s.%(ext)s",
-                "%(title.:50)s.%(ext)s",
+                "%(title).40s.%(ext)s",
+                "%(title.:40)s.%(ext)s",
                 "%(fulltitle).100B.%(ext)s",
                 "%(title,id).100B.%(ext)s",
                 "a..b/%(title).160B.%(ext)s",
@@ -121,6 +121,36 @@ class FileNamesTest {
             // yt-dlp needs some of the 255 bytes for itself while it works.
             "%(title).200B.%(ext)s",
         )
+    }
+
+    // One character can take four bytes.
+    @Test
+    fun `a limit of characters has to be a quarter of one of bytes`() {
+        assertProblem(
+            TemplateProblem.NoLimit,
+            "%(title).160s.%(ext)s",
+            "%(title).41S.%(ext)s",
+            "%(title.:160)s.%(ext)s",
+            "%(title.:300)s.%(ext)s",
+        )
+        assertProblem(
+            TemplateProblem.NoIdLimit,
+            "%(title).160B %(id).40s.%(ext)s",
+            "%(title).160B %(id.:11)s.%(ext)s",
+        )
+        assertNull(templateProblem("%(title).40s %(id.:10)s.%(ext)s"))
+    }
+
+    @Test
+    fun `a slice has to be short whatever the title is`() {
+        for (slice in listOf(":40", "0:40", "10:50", "-40:", "-50:-10", "-60:40")) {
+            assertNull(slice, templateProblem("%(title.$slice)s.%(ext)s"))
+        }
+        for (slice in listOf("40:", ":-5", "10:-5", ":", "0:41", "-41:", "0:100:2", "::-1")) {
+            assertProblem(TemplateProblem.NoLimit, "%(title.$slice)s.%(ext)s")
+        }
+        // What is taken if the title is missing has no limit here.
+        assertProblem(TemplateProblem.NoLimit, "%(title.:40,id)s.%(ext)s")
     }
 
     @Test
