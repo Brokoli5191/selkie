@@ -121,13 +121,19 @@ class RealYtDlpTest {
     /** What [FAKE_ARIA2C] gets if somebody calls it. */
     private val receivedByAria2c by lazy { File(folder, "bin/arguments.txt") }
 
-    private fun downloadWithAria2c(url: String, maxRate: Int? = null, known: File? = null): Result {
+    private fun downloadWithAria2c(
+        url: String,
+        maxRate: Int? = null,
+        known: File? = null,
+        preferences: DownloadPreferences = DownloadPreferences(),
+    ): Result {
         val programs = receivedByAria2c.parentFile!!.apply { mkdirs() }
         val aria2c = File(programs, "libaria2c.so")
         aria2c.writeText(FAKE_ARIA2C)
         aria2c.setExecutable(true)
         return download(
             url,
+            preferences,
             connection = ConnectionSettings(useAria2c = true, maxRate = maxRate),
             known = known,
             environment = mapOf("PATH" to "${programs.path}:${System.getenv("PATH")}"),
@@ -149,17 +155,29 @@ class RealYtDlpTest {
 
     // If the connection breaks, it would begin anew in the same file, without a word.
     @Test
-    fun `aria2c gets no live streams`() {
-        val picture = video("1", 360, "mp4v")
+    fun `aria2c gets nothing that goes on for ever`() {
+        val stream = info(video("1", 360, "mp4v"), extra = """"is_live":true,""")
+        assertEquals(1, downloadWithAria2c(url("page"), known = stream).media.size)
+        assertFalse("The website calls it live", receivedByAria2c.exists())
 
-        for ((extra, isForAria2c) in listOf("" to true, """"is_live":true,""" to false)) {
-            staging = newStaging("live: ${!isForAria2c}")
-            receivedByAria2c.delete()
-            val result = downloadWithAria2c(url("page"), known = info(picture, extra = extra))
+        staging = newStaging("radio")
+        server.hidesSizes = true
+        assertEquals(1, downloadWithAria2c(url("small.mp4")).media.size)
+        assertFalse("Only the server knows it", receivedByAria2c.exists())
+    }
 
-            assertEquals(1, result.media.size)
-            assertEquals(extra, isForAria2c, receivedByAria2c.exists())
-        }
+    // Too many requests in a row are refused.
+    @Test
+    fun `nobody asks for the size of subtitles before aria2c gets them`() {
+        val result =
+            downloadWithAria2c(
+                url("page"),
+                known = info(video("1", 360, "mp4v")),
+                preferences = DownloadPreferences(subtitles = SubtitlePreferences("en")),
+            )
+
+        assertTrue("${result.media}", result.media.any { it.endsWith(".mp4") })
+        assertEquals(1, server.requests.count { it.file() == "/en.vtt" })
     }
 
     @Test
@@ -1201,6 +1219,7 @@ class RealYtDlpTest {
         private val server = MockWebServer()
         val requests = CopyOnWriteArrayList<RecordedRequest>()
         @Volatile var isSlow = false
+        @Volatile var hidesSizes = false
         /** Whether a second request for subtitles within a second is one too many. */
         @Volatile var refusesHaste = false
         private var lastSubtitles = 0L
@@ -1218,6 +1237,7 @@ class RealYtDlpTest {
         fun reset() {
             requests.clear()
             isSlow = false
+            hidesSizes = false
             refusesHaste = false
         }
 
@@ -1243,6 +1263,7 @@ class RealYtDlpTest {
             response.addHeader("Content-Type", type)
             if (isSlow) response.throttleBody(4_000, 100, TimeUnit.MILLISECONDS)
 
+            if (hidesSizes) return response.setChunkedBody(Buffer().write(content), 1000)
             val range = RANGE.matchEntire(request.getHeader("Range").orEmpty())
             if (range == null) return response.setBody(Buffer().write(content))
             val start = range.groupValues[1].toInt()
