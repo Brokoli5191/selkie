@@ -301,6 +301,34 @@ class SheetViewModelTest {
     }
 
     @Test
+    fun `asking again after Python did not start is a real second try`() = runSheetTest {
+        open(link)
+        answer(failed("[example] 1: This video is DRM protected"))
+        answers[link] = CompletableDeferred(NO_PYTHON)
+        viewModel.fix(Remedy.Retry)
+        runCurrent()
+        assertEquals(ErrorCategory.PythonDoesNotStart, error.error.category)
+        assertFalse("The first error was another one", queue.repair.mayUnpack)
+
+        viewModel.fix(Remedy.Retry)
+
+        assertTrue(queue.repair.mayUnpack)
+    }
+
+    @Test
+    fun `the same goes for the playlist around a video that is known`() = runSheetTest {
+        open(link)
+        answer(foundVideo("Otters"))
+        answers[link] = CompletableDeferred(NO_PYTHON)
+        viewModel.showPlaylist()
+        runCurrent()
+
+        viewModel.fix(Remedy.Retry)
+
+        assertTrue(queue.repair.mayUnpack)
+    }
+
+    @Test
     fun `what slides out leads nowhere any more`() = runSheetTest {
         open(link)
         viewModel.showFormats()
@@ -1860,6 +1888,12 @@ class SheetViewModelTest {
                     "ERROR: [example] 1: Unable to extract title; please report this issue on " +
                         "https://github.com/yt-dlp/yt-dlp/issues?q= , filling out the appropriate " +
                         "issue template. Confirm you are on the latest version using yt-dlp -U\n",
+            )
+        val NO_PYTHON =
+            ProcessOutput(
+                1,
+                stderr =
+                    "CANNOT LINK EXECUTABLE \"/lib/libpython.so\": library \"libz.so\" not found\n",
             )
         const val VIDEO =
             """{"format_id": "18", "ext": "mp4", "vcodec": "avc1", "acodec": "mp4a", "width": 640,

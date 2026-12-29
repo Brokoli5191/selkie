@@ -7,6 +7,8 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
+import androidx.compose.ui.test.onAllNodesWithContentDescription
+import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -21,6 +23,7 @@ import app.brokoli5191.selkie.download.TaskError
 import app.brokoli5191.selkie.download.TaskLogs
 import app.brokoli5191.selkie.download.TaskState
 import app.brokoli5191.selkie.engine.InstalledYtDlp
+import app.brokoli5191.selkie.errors.ErrorCategory
 import app.brokoli5191.selkie.gallery.InstalledGalleryDl
 import app.brokoli5191.selkie.history.History
 import app.brokoli5191.selkie.net.LocalNetwork
@@ -38,6 +41,7 @@ import app.brokoli5191.selkie.ui.update.AppUpdateViewModel
 import app.brokoli5191.selkie.update.AppUpdates
 import app.brokoli5191.selkie.update.AppVersion
 import app.brokoli5191.selkie.update.FakeReleases
+import app.brokoli5191.selkie.util.ProjectLinks
 import java.io.File
 import kotlinx.coroutines.runBlocking
 import org.junit.After
@@ -49,6 +53,7 @@ import org.junit.Test
 import org.junit.rules.TemporaryFolder
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.Shadows.shadowOf
 
 @RunWith(RobolectricTestRunner::class)
 class HomePageTest {
@@ -160,6 +165,32 @@ class HomePageTest {
         tap("Try now")
 
         assertTrue(queue.isRunning(task))
+    }
+
+    /** What was read is only an error of this start, so it has to fail while the app is open. */
+    private fun failWithoutPython(task: Task) {
+        val error = TestQueue.ERROR.copy(category = ErrorCategory.PythonStillDoesNotStart)
+        queue.fail(task, error)
+    }
+
+    @Test
+    fun `if nothing helps, Selkie leads to where its files are`() {
+        val task = queue.add(video("Herons"))
+        failWithoutPython(task)
+        show()
+
+        tap("Download Selkie")
+
+        assertEquals(
+            ProjectLinks.RELEASES,
+            shadowOf(compose.activity).nextStartedActivity.dataString,
+        )
+        assertFalse(queue.isRunning(task))
+        // Whoever thinks that it is worth it can still try again. The latest download is the first.
+        compose.onAllNodesWithContentDescription("Retry").onFirst().performClick()
+        queue.settle()
+        assertTrue(queue.isRunning(task))
+        assertTrue(queue.repair.mayUnpack)
     }
 
     @Test

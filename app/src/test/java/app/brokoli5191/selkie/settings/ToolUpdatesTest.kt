@@ -7,6 +7,7 @@ import app.brokoli5191.selkie.download.WIFI
 import app.brokoli5191.selkie.engine.DoesNotStartException
 import app.brokoli5191.selkie.engine.FakeGitHub
 import app.brokoli5191.selkie.engine.InstalledYtDlp
+import app.brokoli5191.selkie.engine.NotUnpackedException
 import app.brokoli5191.selkie.engine.ProcessOutput
 import app.brokoli5191.selkie.engine.Tool
 import app.brokoli5191.selkie.engine.YtDlpChannel
@@ -39,6 +40,8 @@ import kotlinx.coroutines.withTimeout
 import okhttp3.OkHttpClient
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
@@ -58,6 +61,7 @@ class ToolUpdatesTest {
     private var now = 1_800_000_000_000
     /** The check whether a new version runs on this phone. */
     private var starts: suspend () -> Boolean = { true }
+    private var mayUnpack = false
     private lateinit var installed: InstalledYtDlp
     private lateinit var updates: ToolUpdates
 
@@ -90,6 +94,7 @@ class ToolUpdatesTest {
             scope = scope,
             settings = settings,
             installed = installed,
+            allowUnpacking = { mayUnpack = true },
             installNewest = installNewest,
             isBusy = { isBusy },
             networks = network,
@@ -340,6 +345,26 @@ class ToolUpdatesTest {
         assertEquals(1, installs)
     }
 
+    private val notLoaded =
+        ProcessOutput(
+            1,
+            stderr = "CANNOT LINK EXECUTABLE \"/libpython.so\": library \"libz.so\" not found",
+        )
+
+    @Test
+    fun `whoever taps again after Python did not start gets a real second try`() {
+        var problem = IOException("unexpected end of stream")
+        updates = updatesOf(Tool.GalleryDl, MutableStateFlow(null)) { throw problem }
+        start()
+        problem = DoesNotStartException("Python", notLoaded)
+        start()
+        assertFalse("The connection was bad before", mayUnpack)
+
+        start()
+
+        assertTrue(mayUnpack)
+    }
+
     @Test
     fun `says in the words of the app why a program was not installed`() = runBlocking {
         val problems =
@@ -350,6 +375,9 @@ class ToolUpdatesTest {
                 IOException("write failed: ENOSPC (No space left on device)") to
                     ErrorCategory.StorageFull,
                 DoesNotStartException("gallery-dl 1.32.23", null) to ErrorCategory.DoesNotStart,
+                DoesNotStartException("Python", notLoaded) to ErrorCategory.PythonDoesNotStart,
+                NotUnpackedException(IOException("Not a ZIP file"), wasWanted = true) to
+                    ErrorCategory.PythonStillDoesNotStart,
             )
         for ((exception, category) in problems) {
             val updates = updatesOf(Tool.GalleryDl, MutableStateFlow(null)) { throw exception }

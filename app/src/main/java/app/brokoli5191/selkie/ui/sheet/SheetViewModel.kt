@@ -20,6 +20,7 @@ import app.brokoli5191.selkie.download.toTasks
 import app.brokoli5191.selkie.engine.Tool
 import app.brokoli5191.selkie.errors.ErrorCategory
 import app.brokoli5191.selkie.errors.Remedy
+import app.brokoli5191.selkie.errors.isAboutPython
 import app.brokoli5191.selkie.gallery.PostPart
 import app.brokoli5191.selkie.history.History
 import app.brokoli5191.selkie.history.Wanted
@@ -234,8 +235,11 @@ class SheetViewModel(
         val state = state.value
         val isAboutPlaylist = state.step == Step.Playlist && !state.isAboutPlaylist
         val answer = if (isAboutPlaylist) state.wholePlaylist else state.answer
+        val error = answer.problem?.error
+        // Otherwise, the next answer would be the same.
+        if (error?.category?.isAboutPython == true) repairOf(error.tool).allowUnpacking()
         val needsUpdate = remedy == Remedy.UpdateAndRetry || remedy == Remedy.InstallComponent
-        val problem = answer.problem?.error?.takeIf { needsUpdate }
+        val problem = error?.takeIf { needsUpdate }
         if (isAboutPlaylist) askForPlaylist(problem) else ask(problem)
     }
 

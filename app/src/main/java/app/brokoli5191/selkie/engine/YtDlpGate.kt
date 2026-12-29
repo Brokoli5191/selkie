@@ -35,16 +35,33 @@ class YtDlpGate {
 }
 
 /**
- * Runs yt-dlp or gallery-dl. If Android cannot load Python for it, nothing has happened yet. Then
- * [repair] replaces the files of Python while nobody uses them, and the program starts once more.
+ * Runs yt-dlp or gallery-dl as soon as everything is there. If Android cannot load Python for it,
+ * nothing has happened yet. Then [setup] replaces the files of Python while nobody uses them, and
+ * the program starts once more.
+ *
+ * @param onLine gets a line as well if somebody has asked for that, and it was of no use
  */
 internal suspend fun YtDlpGate.runPython(
-    repair: suspend () -> Unit,
+    setup: EngineSetup,
+    onLine: (String) -> Boolean = { true },
     start: suspend () -> ProcessOutput,
 ): ProcessOutput {
-    val output = use(start)
-    if (output.succeeded || !PythonErrors.areIn(output.stderr)) return output
-    replace(repair)
-    // Also if there was nothing left to do, because somebody else has repaired it already.
-    return use(start)
+    setup.ensureReady()
+    var output = use(start)
+    if (output.lacksPython) {
+        val wasWanted = replace(setup::repair)
+        // Also if there was nothing left to do, because somebody else has repaired it already.
+        output = use(start)
+        if (output.lacksPython) return if (wasWanted) output.afterLastTry(onLine) else output
+    }
+    setup.pythonHasStarted()
+    return output
+}
+
+private val ProcessOutput.lacksPython: Boolean
+    get() = !succeeded && PythonErrors.areIn(stderr)
+
+private fun ProcessOutput.afterLastTry(onLine: (String) -> Boolean): ProcessOutput {
+    onLine(PythonErrors.STILL_NOT_LOADED)
+    return copy(stderr = "${stderr.trimEnd()}\n${PythonErrors.STILL_NOT_LOADED}")
 }

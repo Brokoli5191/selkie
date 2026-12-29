@@ -32,7 +32,11 @@
     <string name="problem_does_not_start">gallery-dl does not run on this phone</string>
     <string name="problem_does_not_start_msg">Videos and audio still work.</string>
     <string name="problem_python_does_not_start">A part of Selkie does not start</string>
-    <string name="problem_python_does_not_start_msg">Install Selkie again without deleting it first.</string>
+    <!-- Behind the button to try again. Everything that Selkie needs is unpacked anew then. -->
+    <string name="problem_python_set_up_again_msg">When you try again, Selkie sets itself up anew. That takes a moment.</string>
+    <!-- If that was no use. The button below it opens the page with the newest version. -->
+    <string name="problem_python_still_does_not_start">A part of Selkie still does not start</string>
+    <string name="problem_python_install_again_msg">Download Selkie once more and install it over this one. If you do not delete it first, everything stays as it is.</string>
     <string name="problem_playlist">This is a playlist</string>
     <string name="problem_playlist_msg">Selkie only downloads the videos you choose.</string>
     <string name="problem_archive">Downloaded before</string>
@@ -48,6 +52,7 @@
     <string name="choose_other_format">Choose another format</string>
     <string name="free_up_space">Free up space</string>
     <string name="choose_folder">Choose folder</string>
+    <string name="download_selkie">Download Selkie</string>
     <string name="download_anyway">Download anyway</string>
     <string name="show_details">Show details</string>
     <string name="copy">Copy</string>

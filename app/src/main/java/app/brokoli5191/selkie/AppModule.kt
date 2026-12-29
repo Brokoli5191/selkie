@@ -144,8 +144,7 @@ fun appModule(context: Context, scope: CoroutineScope): Module = module {
             // Android empties it with every update of the app, and "Clear the cache" leaves it
             // alone.
             compiled = File(context.codeCacheDir, "yt-dlp"),
-            repair = { get<EngineSetup>().repair() },
-            prepare = { get<EngineSetup>().ensureReady() },
+            setup = get(),
         )
     }
     single<YtDlp> { get<PythonYtDlp>() }
@@ -168,8 +167,7 @@ fun appModule(context: Context, scope: CoroutineScope): Module = module {
             runtime = get(),
             installed = get(),
             gate = get(),
-            repair = { get<EngineSetup>().repair() },
-            prepare = { get<EngineSetup>().ensureReady() },
+            setup = get(),
         )
     }
     single<GalleryDl> { get<PythonGalleryDl>() }
@@ -287,6 +285,7 @@ fun appModule(context: Context, scope: CoroutineScope): Module = module {
             mobileDataAllowed = get<Settings>().flow(Connection.MobileData),
             isHeld = get<YtDlpUpdater>().holdsTasks,
             repairOf = { get<ToolUpdates>(named(it)) },
+            isSettingUp = get<EngineSetup>().isSlow,
         )
     }
     single {
@@ -311,6 +310,7 @@ fun appModule(context: Context, scope: CoroutineScope): Module = module {
             settings = settings,
             installed = get<InstalledYtDlp>().version,
             prepare = { get<EngineSetup>().ensureReady() },
+            allowUnpacking = get<EngineSetup>()::allowUnpacking,
             installNewest = { get<YtDlpUpdater>().update(settings[Updates.Channel]) },
             isBusy = { get<Downloader>().tasks.value.any { it.state.isRunning } },
             networks = context.networkStates(),
@@ -322,6 +322,7 @@ fun appModule(context: Context, scope: CoroutineScope): Module = module {
             scope = scope,
             settings = get(),
             installed = get<InstalledGalleryDl>().version,
+            allowUnpacking = get<EngineSetup>()::allowUnpacking,
             installNewest = get<GalleryDlInstaller>()::install,
             // It gets a folder of its own, so nobody has to wait.
             isBusy = { false },

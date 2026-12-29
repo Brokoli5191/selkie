@@ -31,7 +31,9 @@
     <string name="problem_does_not_start">gallery-dl läuft auf diesem Handy nicht</string>
     <string name="problem_does_not_start_msg">Videos und Audio funktionieren trotzdem.</string>
     <string name="problem_python_does_not_start">Ein Teil von Selkie startet nicht</string>
-    <string name="problem_python_does_not_start_msg">Installiere Selkie noch einmal, ohne es vorher zu löschen.</string>
+    <string name="problem_python_set_up_again_msg">Beim nächsten Versuch richtet sich Selkie neu ein. Das dauert einen Moment.</string>
+    <string name="problem_python_still_does_not_start">Ein Teil von Selkie startet noch immer nicht</string>
+    <string name="problem_python_install_again_msg">Lade Selkie noch einmal herunter und installiere es einfach drüber. Wenn du es vorher nicht löschst, bleibt alles, wie es ist.</string>
     <string name="problem_playlist">Das ist eine Playlist</string>
     <string name="problem_playlist_msg">Selkie lädt nur die Videos, die du auswählst.</string>
     <string name="problem_archive">Schon einmal heruntergeladen</string>
@@ -45,6 +47,7 @@
     <string name="choose_other_format">Anderes Format wählen</string>
     <string name="free_up_space">Platz schaffen</string>
     <string name="choose_folder">Ordner wählen</string>
+    <string name="download_selkie">Selkie herunterladen</string>
     <string name="download_anyway">Trotzdem herunterladen</string>
     <string name="show_details">Details anzeigen</string>
     <string name="copy">Kopieren</string>

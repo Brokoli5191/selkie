@@ -51,6 +51,7 @@ class ErrorTextsTest {
                 ErrorCategory.ComponentMissing to Remedy.InstallComponent,
                 ErrorCategory.DoesNotStart to null,
                 ErrorCategory.PythonDoesNotStart to Remedy.Retry,
+                ErrorCategory.PythonStillDoesNotStart to Remedy.DownloadSelkie,
                 ErrorCategory.Playlist to Remedy.ChooseVideos,
                 ErrorCategory.AlreadyInArchive to Remedy.DownloadAnyway,
                 ErrorCategory.AlreadySaved to Remedy.DownloadAnyway,
@@ -73,9 +74,26 @@ class ErrorTextsTest {
                 ErrorCategory.Unknown to Remedy.InstallComponent,
                 ErrorCategory.StorageFull to Remedy.FreeSpace,
                 ErrorCategory.DoesNotStart to null,
+                ErrorCategory.PythonDoesNotStart to Remedy.InstallComponent,
+                ErrorCategory.PythonStillDoesNotStart to Remedy.DownloadSelkie,
             )
         for ((category, remedy) in remedies) {
             assertEquals(remedy, error(category, TaskError.Step.Install).remedy)
+        }
+    }
+
+    @Test
+    fun `gallery-dl is not to blame if nothing starts`() {
+        val titles =
+            listOf(
+                ErrorCategory.Network to "gallery-dl could not be installed",
+                ErrorCategory.DoesNotStart to "gallery-dl does not run on this phone",
+                ErrorCategory.PythonDoesNotStart to "A part of Selkie does not start",
+                ErrorCategory.PythonStillDoesNotStart to "A part of Selkie still does not start",
+            )
+        for ((category, title) in titles) {
+            val error = error(category, TaskError.Step.Install)
+            assertEquals(title, textsIn(Locale.ENGLISH).getString(error.title))
         }
     }
 

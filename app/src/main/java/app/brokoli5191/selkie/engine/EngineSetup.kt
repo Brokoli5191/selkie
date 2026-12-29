@@ -14,7 +14,9 @@ import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.minutes
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.mapLatest
@@ -35,8 +37,13 @@ class EngineSetup(
 ) {
     private val mutex = Mutex()
     private var ready = false
-    private var wasRepaired = false
     private val isAtWork = MutableStateFlow(false)
+
+    /** Whether [repair] may unpack everything. One time is free. */
+    @Volatile private var mayUnpack = true
+
+    /** Whether somebody has asked for another try, and Python has not started since then. */
+    @Volatile private var isWanted = false
 
     /**
      * Whether it takes so long that somebody who waits may wonder why. Mostly everything is there
@@ -48,7 +55,11 @@ class EngineSetup(
         it
     }
 
-    /** Returns when the programs can run. If unpacking fails, the next call tries again. */
+    /**
+     * Returns when the programs can run. If unpacking fails, the next call tries again.
+     *
+     * @throws NotUnpackedException if it fails
+     */
     suspend fun ensureReady() {
         mutex.withLock {
             if (ready) return
@@ -61,15 +72,36 @@ class EngineSetup(
     /**
      * Unpacks everything again, because Android could not load Python. That it was there before
      * says nothing: files of it can be missing or damaged. If this does not help, they are not the
-     * reason, so it is done only once.
+     * reason, and Selkie does not do it with every download. But whoever [asks][allowUnpacking] for
+     * another try gets one.
+     *
+     * @return whether somebody has asked for it
+     * @throws NotUnpackedException if it fails
      */
-    suspend fun repair() {
-        mutex.withLock { repairOnce() }
+    suspend fun repair(): Boolean = mutex.withLock {
+        repairOnce()
+        isWanted
+    }
+
+    /**
+     * Somebody has read that Python does not start and wants to try again. Without new files, that
+     * would end in the same way. Whoever asks while everything is being unpacked gets what comes of
+     * that, so several taps do not mean several times.
+     */
+    fun allowUnpacking() {
+        if (isAtWork.value) return
+        mayUnpack = true
+        isWanted = true
+    }
+
+    /** From now on, a Python that does not start is news again. */
+    fun pythonHasStarted() {
+        isWanted = false
     }
 
     private suspend fun repairOnce() {
-        if (wasRepaired) return
-        wasRepaired = true
+        if (!mayUnpack) return
+        mayUnpack = false
         // If the phone is full, the next one who needs the programs has to unpack them.
         ready = false
         work(unpackAgain)
@@ -80,6 +112,9 @@ class EngineSetup(
         isAtWork.value = true
         try {
             unpack()
+        } catch (e: Exception) {
+            currentCoroutineContext().ensureActive()
+            throw NotUnpackedException(e, isWanted)
         } finally {
             isAtWork.value = false
         }

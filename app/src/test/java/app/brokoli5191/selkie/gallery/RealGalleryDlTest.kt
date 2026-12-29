@@ -17,6 +17,7 @@ import app.brokoli5191.selkie.download.TaskRunner
 import app.brokoli5191.selkie.download.need
 import app.brokoli5191.selkie.download.realProcesses
 import app.brokoli5191.selkie.download.start
+import app.brokoli5191.selkie.engine.EngineSetup
 import app.brokoli5191.selkie.engine.PythonRuntime
 import app.brokoli5191.selkie.engine.YtDlpGate
 import app.brokoli5191.selkie.errors.ErrorCategory
@@ -501,7 +502,9 @@ class RealGalleryDlTest {
                     ytDlp = File(System.getProperty("ytDlp")!!),
                     temporary = temporary.newFolder("tmp"),
                 )
-            plainGalleryDl = PythonGalleryDl(realProcesses(), runtime, installed, YtDlpGate()) {}
+            val setup = EngineSetup {}
+            plainGalleryDl =
+                PythonGalleryDl(realProcesses(), runtime, installed, YtDlpGate(), setup)
             galleryDl = ForAnyWebsite(plainGalleryDl)
             server.start(InetAddress.getByName("127.0.0.1"), 0)
             proxy = "http://127.0.0.1:${server.port}"

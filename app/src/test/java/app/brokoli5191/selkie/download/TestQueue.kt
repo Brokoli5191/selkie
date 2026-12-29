@@ -112,6 +112,7 @@ class TestQueue(
     val networks = MutableStateFlow(network)
     val mobileDataAllowed = MutableStateFlow(false)
     val isHeld = MutableStateFlow(false)
+    val isSettingUp = MutableStateFlow(false)
     val downloader =
         Downloader(
             scope = test.backgroundScope,
@@ -121,6 +122,7 @@ class TestQueue(
             mobileDataAllowed = mobileDataAllowed,
             isHeld = isHeld,
             repairOf = ::repairOf,
+            isSettingUp = isSettingUp,
             dispatcher = StandardTestDispatcher(test.testScheduler),
             now = { 1_000_000 + test.currentTime },
         )

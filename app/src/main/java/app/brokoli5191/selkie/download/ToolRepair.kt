@@ -29,6 +29,13 @@ interface ToolRepair {
      */
     suspend fun update(): TaskError?
 
+    /**
+     * Has to come before another try if Android could not load Python for the program. Then
+     * everything that came with the app is unpacked once more, which Selkie does only one time
+     * without being asked.
+     */
+    fun allowUnpacking()
+
     enum class Result {
         /** Another version is in use now, so it is worth trying again. */
         Repaired,

@@ -209,6 +209,11 @@ class SheetScreenshots(look: Look) : ScreenshotTest(look) {
 
     @Test fun drm() = sheet("drm", failed(ErrorCategory.Drm))
 
+    /** Even a second try was no use. */
+    @Test
+    fun stillDoesNotStart() =
+        sheet("stillDoesNotStart", failed(ErrorCategory.PythonStillDoesNotStart))
+
     /** Selkie does not know it, but the website has given a reason. */
     @Test
     fun unknown() {

@@ -7,17 +7,18 @@ import app.brokoli5191.selkie.download.TaskError
 import app.brokoli5191.selkie.engine.Tool
 import app.brokoli5191.selkie.errors.ErrorCategory
 import app.brokoli5191.selkie.errors.Remedy
+import app.brokoli5191.selkie.errors.isAboutPython
 import app.brokoli5191.selkie.errors.lastSentenceOf
 
 /** What went wrong, in a few words. */
 @get:StringRes
 val TaskError.title: Int
-    get() =
-        when {
-            category == ErrorCategory.DoesNotStart -> R.string.problem_does_not_start
-            step == TaskError.Step.Install -> R.string.problem_not_installed
-            else -> category.title(step)
-        }
+    get() {
+        // Then it is there, and this says more than that.
+        val doesNotStart = category == ErrorCategory.DoesNotStart || category.isAboutPython
+        return if (step == TaskError.Step.Install && !doesNotStart) R.string.problem_not_installed
+        else category.title(step)
+    }
 
 /** The [title], or how much is there if a part of it has worked. */
 fun TaskError.headline(texts: Context): String {
@@ -49,6 +50,7 @@ private fun ErrorCategory.title(step: TaskError.Step): Int =
         ErrorCategory.ComponentMissing -> R.string.gallery_dl_missing
         ErrorCategory.DoesNotStart -> R.string.problem_does_not_start
         ErrorCategory.PythonDoesNotStart -> R.string.problem_python_does_not_start
+        ErrorCategory.PythonStillDoesNotStart -> R.string.problem_python_still_does_not_start
         ErrorCategory.Playlist -> R.string.problem_playlist
         ErrorCategory.AlreadyInArchive -> R.string.problem_archive
         ErrorCategory.AlreadySaved -> R.string.already_saved
@@ -105,7 +107,8 @@ private fun TaskError.advice(isNewest: Boolean): Int? =
         ErrorCategory.NoVideoInPost -> R.string.problem_no_video_msg
         ErrorCategory.ComponentMissing -> R.string.gallery_dl_missing_desc
         ErrorCategory.DoesNotStart -> R.string.problem_does_not_start_msg
-        ErrorCategory.PythonDoesNotStart -> R.string.problem_python_does_not_start_msg
+        ErrorCategory.PythonDoesNotStart -> R.string.problem_python_set_up_again_msg
+        ErrorCategory.PythonStillDoesNotStart -> R.string.problem_python_install_again_msg
         ErrorCategory.Playlist -> R.string.problem_playlist_msg
         ErrorCategory.AlreadyInArchive -> R.string.problem_archive_msg
         ErrorCategory.AlreadySaved -> R.string.problem_saved_msg
@@ -126,6 +129,7 @@ val Remedy.label: Int
             Remedy.FreeSpace -> R.string.free_up_space
             Remedy.ChooseFolder -> R.string.choose_folder
             Remedy.InstallComponent -> R.string.install
+            Remedy.DownloadSelkie -> R.string.download_selkie
             Remedy.DownloadAnyway -> R.string.download_anyway
             Remedy.ShowDetails -> R.string.show_details
         }

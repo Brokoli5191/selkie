@@ -41,8 +41,10 @@ import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.dp
 import app.brokoli5191.selkie.R
+import app.brokoli5191.selkie.download.TaskError
 import app.brokoli5191.selkie.engine.Tool
 import app.brokoli5191.selkie.engine.YtDlpChannel
+import app.brokoli5191.selkie.service.title
 import app.brokoli5191.selkie.settings.Settings
 import app.brokoli5191.selkie.settings.UpdateInterval
 import app.brokoli5191.selkie.settings.Updates
@@ -67,6 +69,7 @@ import app.brokoli5191.selkie.ui.component.heading
 import app.brokoli5191.selkie.ui.component.isNarrow
 import app.brokoli5191.selkie.ui.component.latest
 import app.brokoli5191.selkie.ui.details.MessageDialog
+import app.brokoli5191.selkie.ui.text.advice
 import app.brokoli5191.selkie.ui.theme.CardGap
 import app.brokoli5191.selkie.ui.theme.SelkieShapes
 import app.brokoli5191.selkie.ui.theme.curves
@@ -311,7 +314,11 @@ private fun RowPlace.GalleryDlRow(galleryDl: ToolState, onInstall: () -> Unit) {
         return
     }
     val problem = (status as? ToolStatus.Failed)?.problem
-    val doesNotStart = problem is UpdateProblem.DoesNotStart
+    // A download that needs it says the same.
+    val error =
+        (problem as? UpdateProblem.DoesNotStart)?.run {
+            TaskError(category, message, TaskError.Step.Install, Tool.GalleryDl)
+        }
     StatusRow(
         face = face,
         title =
@@ -319,14 +326,14 @@ private fun RowPlace.GalleryDlRow(galleryDl: ToolState, onInstall: () -> Unit) {
                 when {
                     status.isBusy -> R.string.state_installing_gallery_dl
                     problem == null -> R.string.gallery_dl_missing
-                    doesNotStart -> R.string.problem_does_not_start
+                    error != null -> error.title
                     else -> R.string.problem_not_installed
                 },
             ),
         text =
             when {
                 problem == null -> stringResource(R.string.gallery_dl_missing_desc)
-                doesNotStart -> stringResource(R.string.problem_does_not_start_msg)
+                error != null -> error.advice(isNewest = true)
                 else -> problem.text(PYPI)
             },
         isBusy = status.isBusy,

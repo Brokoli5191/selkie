@@ -1,5 +1,8 @@
 package app.brokoli5191.selkie.engine
 
+import app.brokoli5191.selkie.errors.ErrorCategory
+import app.brokoli5191.selkie.errors.PythonErrors
+import app.brokoli5191.selkie.errors.YtDlpErrors
 import java.io.File
 import java.io.IOException
 import kotlin.time.Duration.Companion.milliseconds
@@ -39,6 +42,8 @@ class PythonYtDlpTest {
     private var prepare: suspend () -> Unit = {}
     private var repair: suspend () -> Unit = {}
 
+    private val setup = EngineSetup(unpackAgain = { repair() }) { prepare() }
+
     private val ytDlp by lazy {
         PythonYtDlp(
             processes = processes,
@@ -46,8 +51,7 @@ class PythonYtDlpTest {
             gate = gate,
             cache = File("/data/cache/yt-dlp"),
             compiled = compiled.root,
-            repair = { repair() },
-            prepare = { prepare() },
+            setup = setup,
         )
     }
 
@@ -199,8 +203,51 @@ class PythonYtDlpTest {
 
         assertEquals(notLoaded, ytDlp.run(emptyList()))
 
+        assertEquals(notLoaded, ytDlp.run(emptyList()))
+
         assertEquals(1, repairs)
-        assertEquals(2, processes.commands.size)
+        assertEquals(4, processes.commands.size)
+    }
+
+    @Test
+    fun `whoever wants to try again gets a real second try`() = runTest {
+        var repairs = 0
+        answer = { if (repairs < 2) notLoaded else ProcessOutput(0, "2026.12.12") }
+        repair = { repairs++ }
+        assertEquals(notLoaded, ytDlp.run(emptyList()))
+
+        setup.allowUnpacking()
+
+        assertEquals("2026.12.12", ytDlp.run(emptyList()).stdout)
+        // It has worked, so this is something new and nothing that somebody has read before.
+        answer = { notLoaded }
+        assertEquals(notLoaded, ytDlp.run(emptyList()))
+    }
+
+    @Test
+    fun `says so if the second try was no use either`() = runTest {
+        answer = { notLoaded }
+        setup.allowUnpacking()
+
+        val lines = mutableListOf<String>()
+        val output = ytDlp.run(emptyList()) { lines.add(it) }
+
+        assertEquals("${notLoaded.stderr}\n${PythonErrors.STILL_NOT_LOADED}", output.stderr)
+        assertEquals("It stands in the log", listOf(PythonErrors.STILL_NOT_LOADED), lines)
+        assertEquals(
+            ErrorCategory.PythonStillDoesNotStart,
+            YtDlpErrors.categoryOf(output.stderr),
+        )
+    }
+
+    // Otherwise, somebody would read that the new version does not run on this phone.
+    @Test
+    fun `a new version is not to blame if Python does not start`() = runTest {
+        var isDamaged = true
+        answer = { if (isDamaged) notLoaded else ProcessOutput(0, "2026.12.12") }
+        repair = { isDamaged = false }
+
+        assertTrue(ytDlp.tryOut(File("/cache/candidate")).succeeded)
     }
 
     @Test

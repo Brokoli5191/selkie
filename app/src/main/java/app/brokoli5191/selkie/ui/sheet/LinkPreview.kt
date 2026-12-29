@@ -40,7 +40,6 @@ import app.brokoli5191.selkie.errors.Remedy
 import app.brokoli5191.selkie.links.forDisplay
 import app.brokoli5191.selkie.links.host
 import app.brokoli5191.selkie.media.MediaType
-import app.brokoli5191.selkie.service.updateText
 import app.brokoli5191.selkie.ui.component.Exchange
 import app.brokoli5191.selkie.ui.component.LengthLabel
 import app.brokoli5191.selkie.ui.component.MediaPreview
@@ -93,15 +92,13 @@ internal fun LinkPreview(
     ) { shown ->
         when (shown) {
             Answer.None -> BareLink(link)
-            Answer.Loading ->
+            Answer.Loading,
+            is Answer.Updating ->
                 BareLink(
                     link = link,
-                    work =
-                        if (isSettingUp) R.string.welcome_setting_up
-                        else R.string.status_fetching_video_info,
+                    work = shown.work(isSettingUp) ?: R.string.status_fetching_video_info,
                 )
 
-            is Answer.Updating -> BareLink(link, updateText(shown.error, shown.isWaiting))
             is Answer.Media -> {
                 val type = if (shown.info.isSoundOnly) MediaType.Audio else MediaType.Video
                 MediaHeader(shown.info.toMediaInfo(), type)

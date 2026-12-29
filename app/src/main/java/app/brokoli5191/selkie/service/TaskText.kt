@@ -41,6 +41,7 @@ val Progress.text: Int?
             Progress.Stage.Waiting -> R.string.state_waiting_for_stream
             // There is a number as long as more videos of the same post follow.
             Progress.Stage.Processing -> R.string.state_almost_done.takeIf { fraction == null }
+            Progress.Stage.SettingUp -> R.string.welcome_setting_up
         }
 
 /**

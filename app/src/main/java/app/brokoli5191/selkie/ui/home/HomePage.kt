@@ -37,6 +37,7 @@ import app.brokoli5191.selkie.ui.sheet.rememberLocalNetworkQuestion
 import app.brokoli5191.selkie.ui.update.AppUpdateActions
 import app.brokoli5191.selkie.ui.update.AppUpdateViewModel
 import app.brokoli5191.selkie.ui.update.OfferActions
+import app.brokoli5191.selkie.util.ProjectLinks
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 import org.koin.androidx.compose.koinViewModel
@@ -219,6 +220,7 @@ private class Actions(
             Remedy.AllowLocalNetwork -> onBlocked(task)
             Remedy.FreeSpace -> apps.openStorageSettings()
             Remedy.ChooseFolder -> navigator.open(Route.Folders)
+            Remedy.DownloadSelkie -> openPage(ProjectLinks.RELEASES)
             Remedy.DownloadAnyway -> viewModel.restartInSpiteOfArchive(task)
             Remedy.ShowDetails -> navigator.open(Route.Log(task.id))
         }

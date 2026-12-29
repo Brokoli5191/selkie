@@ -21,6 +21,8 @@ data class Progress(
         Waiting,
         /** Merging, converting, cutting, embedding: needs no network any more. */
         Processing,
+        /** The programs have to be unpacked before anything can begin. */
+        SettingUp,
     }
 }
 

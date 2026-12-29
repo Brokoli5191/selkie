@@ -350,6 +350,7 @@ private val Task.wantsRetry: Boolean
             Remedy.Retry,
             Remedy.FreeSpace,
             Remedy.ChooseFolder,
+            Remedy.DownloadSelkie,
             Remedy.ShowDetails -> true
 
             else -> false

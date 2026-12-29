@@ -1,6 +1,7 @@
 package app.brokoli5191.selkie.download
 
 import app.brokoli5191.selkie.database.objects.CommandTemplate
+import app.brokoli5191.selkie.engine.NotUnpackedException
 import app.brokoli5191.selkie.engine.Tool
 import app.brokoli5191.selkie.errors.ErrorCategory
 import app.brokoli5191.selkie.errors.FileErrors
@@ -297,7 +298,8 @@ data class TaskError(
                 Step.Install ->
                     when (remedy) {
                         null,
-                        Remedy.FreeSpace -> remedy
+                        Remedy.FreeSpace,
+                        Remedy.DownloadSelkie -> remedy
 
                         else -> Remedy.InstallComponent
                     }
@@ -339,7 +341,12 @@ data class TaskError(
          */
         fun of(exception: Exception, step: Step, tool: Tool = Tool.YtDlp): TaskError {
             val isFull = FileErrors.categoryOf(exception) == ErrorCategory.StorageFull
-            val category = if (isFull) ErrorCategory.StorageFull else ErrorCategory.Unknown
+            val category =
+                when {
+                    exception is NotUnpackedException -> exception.category
+                    isFull -> ErrorCategory.StorageFull
+                    else -> ErrorCategory.Unknown
+                }
             return of(category, exception.withCauses(), step, tool)
         }
 

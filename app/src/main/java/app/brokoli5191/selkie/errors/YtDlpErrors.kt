@@ -19,7 +19,9 @@ object YtDlpErrors {
      *   yt-dlp knows nothing but its exit code.
      */
     fun categoryOf(stderr: String, stdout: String = ""): ErrorCategory {
-        if (PythonErrors.areIn(stderr)) return ErrorCategory.PythonDoesNotStart
+        PythonErrors.categoryOf(stderr)?.let {
+            return it
+        }
         val log = parse(normalize(stderr), stdout)
         if (log.errors.isEmpty()) return ErrorCategory.Unknown
         val all = log.errors.map { classifyError(it, log) }

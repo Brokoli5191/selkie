@@ -42,6 +42,7 @@ import app.brokoli5191.selkie.ui.component.experimental.Sheet
 import app.brokoli5191.selkie.ui.component.experimental.SheetScope
 import app.brokoli5191.selkie.ui.component.heightMotion
 import app.brokoli5191.selkie.ui.component.openAppSettings
+import app.brokoli5191.selkie.ui.component.openPage
 import app.brokoli5191.selkie.ui.component.openStorageSettings
 import app.brokoli5191.selkie.ui.cookies.SignInPage
 import app.brokoli5191.selkie.ui.format.FormatScreen
@@ -49,6 +50,7 @@ import app.brokoli5191.selkie.ui.navigation.OverlayPages
 import app.brokoli5191.selkie.ui.playlist.PlaylistScreen
 import app.brokoli5191.selkie.ui.sheet.SheetState.Step
 import app.brokoli5191.selkie.ui.theme.curves
+import app.brokoli5191.selkie.util.ProjectLinks
 
 /**
  * The way from links to downloads: a sheet, pages for those who want to choose more exactly, and
@@ -90,6 +92,7 @@ fun DownloadFlow(viewModel: SheetViewModel, settings: Settings, onClosed: () -> 
             Remedy.SignIn -> viewModel.showSignIn()
             Remedy.FreeSpace -> openStorageSettings()
             Remedy.AllowLocalNetwork -> askForLocalNetwork()
+            Remedy.DownloadSelkie -> context.openPage(ProjectLinks.RELEASES)
             else -> viewModel.fix(remedy)
         }
     }
@@ -133,7 +136,13 @@ fun DownloadFlow(viewModel: SheetViewModel, settings: Settings, onClosed: () -> 
     ) { page ->
         when (page.step) {
             Step.Formats ->
-                AnswerPage(R.string.format_selection, page.answer, ::fix, viewModel::back) {
+                AnswerPage(
+                    title = R.string.format_selection,
+                    answer = page.answer,
+                    onFix = ::fix,
+                    onBack = viewModel::back,
+                    isSettingUp = isSettingUp,
+                ) {
                     if (it is Answer.Media) {
                         FormatScreen(
                             info = it.info,
@@ -154,7 +163,13 @@ fun DownloadFlow(viewModel: SheetViewModel, settings: Settings, onClosed: () -> 
                 )
 
             else ->
-                AnswerPage(R.string.choose_videos, page.playlist, ::fix, viewModel::back) {
+                AnswerPage(
+                    title = R.string.choose_videos,
+                    answer = page.playlist,
+                    onFix = ::fix,
+                    onBack = viewModel::back,
+                    isSettingUp = isSettingUp,
+                ) {
                     if (it is Answer.Playlist) {
                         val saved =
                             remember(page.copies, it.playlist) { page.savedVideosOf(it.playlist) }

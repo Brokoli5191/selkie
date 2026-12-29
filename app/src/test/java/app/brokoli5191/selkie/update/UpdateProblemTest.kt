@@ -3,7 +3,11 @@ package app.brokoli5191.selkie.update
 import android.system.ErrnoException
 import android.system.OsConstants
 import app.brokoli5191.selkie.engine.DoesNotStartException
+import app.brokoli5191.selkie.engine.NotUnpackedException
 import app.brokoli5191.selkie.engine.ProcessOutput
+import app.brokoli5191.selkie.errors.ErrorCategory
+import app.brokoli5191.selkie.errors.PythonErrors
+import app.brokoli5191.selkie.errors.withCauses
 import app.brokoli5191.selkie.net.DamagedException
 import app.brokoli5191.selkie.net.RefusedException
 import java.io.EOFException
@@ -57,6 +61,42 @@ class UpdateProblemTest {
             IOException("write failed", ErrnoException("write", OsConstants.ENOSPC)),
             FileNotFoundException("/a/latest.apk: open failed: ENOSPC (No space left on device)"),
         )
+    }
+
+    @Test
+    fun `no new version is to blame if Python does not start`() {
+        val log = "ImportError: dlopen failed: library \"libssl.so.3\" not found: needed by _ssl.so"
+        val afterLastTry = "$log\n${PythonErrors.STILL_NOT_LOADED}"
+        val message = "yt-dlp does not start on this device (exit code 1)\n"
+
+        assertProblem(
+            UpdateProblem.DoesNotStart(message + log, ErrorCategory.PythonDoesNotStart),
+            DoesNotStartException("yt-dlp", ProcessOutput(1, stderr = log)),
+        )
+        assertProblem(
+            UpdateProblem.DoesNotStart(
+                message + afterLastTry,
+                ErrorCategory.PythonStillDoesNotStart,
+            ),
+            DoesNotStartException("yt-dlp", ProcessOutput(1, stderr = afterLastTry)),
+        )
+    }
+
+    // A damaged file in the app ends too early as well, and that has nothing to do with GitHub.
+    @Test
+    fun `knows what is wrong if nothing can be unpacked`() {
+        val damaged =
+            NotUnpackedException(EOFException("Unexpected end of ZLIB input stream"), true)
+        val full = NotUnpackedException(IOException("ENOSPC (No space left on device)"), true)
+
+        assertProblem(
+            UpdateProblem.DoesNotStart(
+                damaged.withCauses(),
+                ErrorCategory.PythonStillDoesNotStart,
+            ),
+            damaged,
+        )
+        assertProblem(UpdateProblem.PhoneFull, full)
     }
 
     @Test

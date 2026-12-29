@@ -28,8 +28,7 @@ class PythonYtDlp(
     private val gate: YtDlpGate,
     val cache: File,
     private val compiled: File,
-    private val repair: suspend () -> Unit = {},
-    private val prepare: suspend () -> Unit,
+    private val setup: EngineSetup,
 ) : YtDlp {
     private val environment = runtime.environment + ("COMPILED_YT_DLP" to compiled.path)
 
@@ -38,9 +37,8 @@ class PythonYtDlp(
         directory: File?,
         onLine: (String) -> Boolean,
     ): ProcessOutput {
-        prepare()
         val command = start(runtime.ytDlp) + helpers() + arguments
-        return gate.runPython(repair) {
+        return gate.runPython(setup, onLine) {
             processes.run(command, environment, directory = directory, onLine = onLine)
         }
     }
@@ -50,16 +48,19 @@ class PythonYtDlp(
      * the app. Otherwise, the first download would have to wait for that.
      */
     suspend fun compile() {
-        prepare()
+        setup.ensureReady()
         if (compiled.list().isNullOrEmpty()) {
             // Nobody needs it yet, so a Python that does not start is nothing to repair here.
-            gate.use { withTimeoutOrNull(1.minutes) { tryOut(runtime.ytDlp) } }
+            gate.use { withTimeoutOrNull(1.minutes) { version(runtime.ytDlp) } }
         }
     }
 
     /** Starts another yt-dlp file than the one in use. */
     suspend fun tryOut(candidate: File): ProcessOutput =
-        processes.run(start(candidate) + "--version", environment)
+        gate.runPython(setup) { version(candidate) }
+
+    private suspend fun version(ytDlp: File): ProcessOutput =
+        processes.run(start(ytDlp) + "--version", environment)
 
     private fun start(ytDlp: File) = listOf(runtime.python, runtime.starter.path, ytDlp.path)
 

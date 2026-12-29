@@ -125,14 +125,14 @@ class DownloadNotifications(
     }
 
     private fun describe(task: Task, progress: Progress?, texts: Context): String {
+        progress?.text?.let {
+            return texts.getString(it)
+        }
         if (task.state == TaskState.LookingUp) {
             return texts.getString(R.string.status_fetching_video_info)
         }
         (task.state as? TaskState.Updating)?.let {
             return texts.getString(updateText(it.error, it.isWaiting))
-        }
-        progress?.text?.let {
-            return texts.getString(it)
         }
         val numbers =
             listOfNotNull(

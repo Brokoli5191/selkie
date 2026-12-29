@@ -139,6 +139,7 @@ val Remedy.icon: Int
             Remedy.FreeSpace -> R.drawable.ic_hard_drive
             Remedy.ChooseFolder -> R.drawable.ic_folder
             Remedy.InstallComponent -> R.drawable.ic_download
+            Remedy.DownloadSelkie -> R.drawable.ic_open_in_new
             Remedy.DownloadAnyway -> R.drawable.ic_download
             Remedy.ShowDetails -> R.drawable.ic_article
         }

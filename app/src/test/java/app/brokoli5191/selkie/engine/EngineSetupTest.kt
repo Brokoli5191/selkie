@@ -1,10 +1,16 @@
 package app.brokoli5191.selkie.engine
 
+import app.brokoli5191.selkie.errors.ErrorCategory
 import java.io.IOException
+import java.util.zip.ZipException
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.TimeoutCancellationException
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.launch
@@ -12,6 +18,7 @@ import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.withTimeout
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -26,6 +33,9 @@ class EngineSetupTest {
         delay(time)
         if (fails()) throw IOException("No space left on device")
     }
+
+    private suspend fun assertFails(work: suspend () -> Unit): NotUnpackedException =
+        runCatching { work() }.exceptionOrNull() as NotUnpackedException
 
     /** What somebody sees who looks at it all the time. */
     private fun TestScope.watch(setup: EngineSetup): List<Boolean> {
@@ -51,7 +61,7 @@ class EngineSetupTest {
     fun `tries again after a failure`() = runTest {
         val setup = setup(1.seconds, fails = { attempts == 1 })
 
-        assertTrue(runCatching { setup.ensureReady() }.exceptionOrNull() is IOException)
+        assertFails { setup.ensureReady() }
         setup.ensureReady()
 
         assertEquals(2, attempts)
@@ -168,9 +178,77 @@ class EngineSetupTest {
         val setup = damagedSetup { throw IOException("No space left on device") }
         setup.ensureReady()
 
-        assertTrue(runCatching { setup.repair() }.exceptionOrNull() is IOException)
+        assertFails { setup.repair() }
         setup.ensureReady()
 
         assertEquals(listOf("unpack", "again", "unpack"), done)
+    }
+
+    @Test
+    fun `whoever asks for another try gets one, every time`() = runTest {
+        val setup = damagedSetup()
+        setup.ensureReady()
+        assertFalse(setup.repair())
+        done.clear()
+
+        repeat(2) {
+            setup.allowUnpacking()
+            assertTrue(setup.repair())
+        }
+
+        assertEquals(listOf("again", "again"), done)
+    }
+
+    // For example "Resume all" for ten downloads that have failed because of it.
+    @Test
+    fun `ten taps at the same moment are one try`() = runTest {
+        val setup = damagedSetup()
+        setup.ensureReady()
+
+        repeat(10) { setup.allowUnpacking() }
+        val downloads = List(10) { async { setup.repair() } }
+        // This one was too impatient, everything is being unpacked already.
+        advanceTimeBy(1.seconds)
+        setup.allowUnpacking()
+
+        assertTrue(downloads.awaitAll().all { wasWanted -> wasWanted })
+        assertEquals(listOf("unpack", "again"), done)
+    }
+
+    @Test
+    fun `nobody has to ask again after Python has started`() = runTest {
+        val setup = damagedSetup()
+        setup.ensureReady()
+        setup.allowUnpacking()
+
+        setup.pythonHasStarted()
+
+        assertFalse(setup.repair())
+    }
+
+    @Test
+    fun `knows what it means if something cannot be unpacked`() = runTest {
+        var problem = IOException("write failed: ENOSPC (No space left on device)")
+        val setup = damagedSetup { throw problem }
+        setup.ensureReady()
+        assertEquals(ErrorCategory.StorageFull, assertFails { setup.repair() }.category)
+
+        // There is room again, but a file in the APK is damaged.
+        problem = ZipException("invalid stored block lengths")
+        setup.allowUnpacking()
+
+        assertEquals(
+            ErrorCategory.PythonStillDoesNotStart,
+            assertFails { setup.repair() }.category,
+        )
+    }
+
+    @Test
+    fun `being canceled is no problem with the files`() = runTest {
+        val setup = EngineSetup { awaitCancellation() }
+
+        val timeout = runCatching { withTimeout(1.seconds) { setup.ensureReady() } }
+
+        assertTrue(timeout.exceptionOrNull() is TimeoutCancellationException)
     }
 }

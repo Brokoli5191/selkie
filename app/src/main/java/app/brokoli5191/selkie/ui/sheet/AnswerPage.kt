@@ -16,6 +16,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import app.brokoli5191.selkie.R
 import app.brokoli5191.selkie.errors.Remedy
 import app.brokoli5191.selkie.service.updateText
 import app.brokoli5191.selkie.ui.component.Screen
@@ -29,6 +30,7 @@ import app.brokoli5191.selkie.ui.theme.curves
 /**
  * A page that needs an [answer] before there is anything to show.
  *
+ * @param isSettingUp whether the answer takes longer because the programs are being unpacked
  * @param content the page itself, with its own title and way back
  */
 @Composable
@@ -37,6 +39,7 @@ internal fun AnswerPage(
     answer: Answer,
     onFix: (Remedy) -> Unit,
     onBack: () -> Unit,
+    isSettingUp: Boolean = false,
     content: @Composable (Answer) -> Unit,
 ) {
     val motion = curves
@@ -55,7 +58,7 @@ internal fun AnswerPage(
             is Answer.Updating ->
                 ScreenFrame(stringResource(title), onBack = onBack) { padding ->
                     Waiting(
-                        work = (shown as? Answer.Updating)?.run { updateText(error, isWaiting) },
+                        work = shown.work(isSettingUp),
                         modifier = Modifier.fillMaxSize().padding(padding).padding(24.dp),
                     )
                 }
@@ -79,6 +82,19 @@ internal fun AnswerPage(
         }
     }
 }
+
+/**
+ * What is being done if an answer takes longer than usual, or null.
+ *
+ * @param isSettingUp whether the programs are being unpacked
+ */
+@StringRes
+internal fun Answer.work(isSettingUp: Boolean): Int? =
+    when {
+        isSettingUp -> R.string.welcome_setting_up
+        this is Answer.Updating -> updateText(error, isWaiting)
+        else -> null
+    }
 
 /** @param work what is being done if it takes longer than usual */
 @Composable

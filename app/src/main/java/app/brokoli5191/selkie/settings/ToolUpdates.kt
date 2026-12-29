@@ -5,6 +5,7 @@ import app.brokoli5191.selkie.download.TaskError
 import app.brokoli5191.selkie.download.ToolRepair
 import app.brokoli5191.selkie.engine.Tool
 import app.brokoli5191.selkie.errors.ErrorCategory
+import app.brokoli5191.selkie.errors.isAboutPython
 import app.brokoli5191.selkie.net.NetworkState
 import app.brokoli5191.selkie.update.LookingTime
 import app.brokoli5191.selkie.update.UpdateProblem
@@ -32,6 +33,7 @@ import kotlinx.coroutines.flow.update
  *
  * @param installed the version in use, null if the program is not there
  * @param prepare returns when everything is there that came with the app
+ * @param allowUnpacking lets everything be unpacked once more if Python does not start
  * @param installNewest puts the newest version in its place and returns whether that is another
  * @param isBusy whether somebody would have to wait because of an update
  */
@@ -41,6 +43,7 @@ class ToolUpdates(
     private val settings: Settings,
     private val installed: StateFlow<String?>,
     private val prepare: suspend () -> Unit = {},
+    private val allowUnpacking: () -> Unit = {},
     private val installNewest: suspend () -> Boolean,
     private val isBusy: () -> Boolean,
     private val networks: Flow<NetworkState>,
@@ -80,9 +83,12 @@ class ToolUpdates(
         return installed.value.orEmpty()
     }
 
+    override fun allowUnpacking() = allowUnpacking.invoke()
+
     /** Updates because the user wants it. It goes on when the user leaves the screen. */
     fun start() {
         synchronized(lock) {
+            if (state.value.isAboutPython) allowUnpacking()
             isResultWanted = true
             begin()
         }
@@ -140,20 +146,28 @@ class ToolUpdates(
         }
     }
 
+    private val State.isAboutPython: Boolean
+        get() {
+            val problem = (this as? State.Failed)?.problem as? UpdateProblem.DoesNotStart
+            return problem?.category?.isAboutPython == true
+        }
+
     override suspend fun update(): TaskError? = begin().await().exceptionOrNull()?.toError()
 
     private fun Throwable.toError(): TaskError {
+        val problem = UpdateProblem.of(this)
         val category =
-            when (UpdateProblem.of(this)) {
+            when (problem) {
                 UpdateProblem.Offline,
                 UpdateProblem.Refused -> ErrorCategory.Network
 
                 UpdateProblem.PhoneFull -> ErrorCategory.StorageFull
-                is UpdateProblem.DoesNotStart -> ErrorCategory.DoesNotStart
+                is UpdateProblem.DoesNotStart -> problem.category
                 UpdateProblem.Damaged,
                 is UpdateProblem.Unknown -> ErrorCategory.Unknown
             }
-        return TaskError.of(category, message ?: toString(), TaskError.Step.Install, tool)
+        val message = (problem as? UpdateProblem.DoesNotStart)?.message ?: message ?: toString()
+        return TaskError.of(category, message, TaskError.Step.Install, tool)
     }
 
     override suspend fun repair(failedVersion: String, onUpdate: () -> Unit): ToolRepair.Result {

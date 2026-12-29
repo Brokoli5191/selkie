@@ -49,7 +49,7 @@ class OtherApps(
             ),
         )
 
-    fun openPage(url: String) = start(Intent(Intent.ACTION_VIEW, url.toUri()))
+    fun openPage(url: String) = start(pageIntent(url))
 
     fun openStorageSettings() = start(StorageSettings)
 
@@ -132,6 +132,8 @@ class OtherApps(
     }
 }
 
+private fun pageIntent(url: String) = Intent(Intent.ACTION_VIEW, url.toUri())
+
 /** Shows what takes up the space on the phone. */
 private val StorageSettings = Intent(Settings.ACTION_INTERNAL_STORAGE_SETTINGS)
 
@@ -147,6 +149,8 @@ private val Context.appSettings: Intent
 fun Context.openStorageSettings() = startOrSaySo(StorageSettings)
 
 fun Context.openAppSettings() = startOrSaySo(appSettings)
+
+fun Context.openPage(url: String) = startOrSaySo(pageIntent(url))
 
 private fun Context.startOrSaySo(intent: Intent) {
     try {

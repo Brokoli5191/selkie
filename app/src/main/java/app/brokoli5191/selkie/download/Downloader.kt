@@ -3,6 +3,7 @@ package app.brokoli5191.selkie.download
 import app.brokoli5191.selkie.engine.Tool
 import app.brokoli5191.selkie.errors.ErrorCategory
 import app.brokoli5191.selkie.errors.Remedy
+import app.brokoli5191.selkie.errors.isAboutPython
 import app.brokoli5191.selkie.gallery.PostPart
 import app.brokoli5191.selkie.net.NetworkState
 import kotlin.time.Duration
@@ -30,6 +31,7 @@ import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -45,6 +47,7 @@ import kotlinx.coroutines.withTimeoutOrNull
  * @param mobileDataAllowed the setting for all tasks
  * @param isHeld while true, no new task is started
  * @param repairOf for tasks that fail because one of the programs is too old, or not there at all
+ * @param isSettingUp whether the programs are being unpacked, so that nothing can begin
  */
 class Downloader(
     private val scope: CoroutineScope,
@@ -54,6 +57,7 @@ class Downloader(
     private val mobileDataAllowed: Flow<Boolean>,
     private val isHeld: Flow<Boolean>,
     private val repairOf: (Tool) -> ToolRepair,
+    private val isSettingUp: Flow<Boolean> = flowOf(false),
     dispatcher: CoroutineDispatcher = Dispatchers.Default,
     private val now: () -> Long = System::currentTimeMillis,
 ) {
@@ -84,6 +88,7 @@ class Downloader(
     init {
         scope.launch(queue) { watchNetworks() }
         scope.launch(queue) { schedule() }
+        scope.launch(queue) { watchSetup() }
         // Not in the queue, which shall not wait until a file is read or written.
         scope.launch(dispatcher) { save(read()) }
     }
@@ -145,14 +150,28 @@ class Downloader(
     fun tryNow(id: String) =
         change(id) { if (it.state.isPausing) it.copy(state = TaskState.Queued, pauses = 0) else it }
 
-    private fun Task.startedAgain() =
-        copy(state = TaskState.Queued, queuedAt = now(), wasRepaired = false, pauses = 0)
+    private fun Task.startedAgain(): Task {
+        (state as? TaskState.Failed)?.let { allowUnpackingFor(it.error) }
+        return copy(
+            state = TaskState.Queued,
+            queuedAt = now(),
+            wasRepaired = false,
+            pauses = 0,
+        )
+    }
+
+    /** Otherwise, whoever tries again would only get the same error once more. */
+    private fun allowUnpackingFor(error: TaskError) {
+        if (error.category.isAboutPython) repairOf(error.tool).allowUnpacking()
+    }
 
     /** Gets the newest version of what a failed task needs, and starts it again. */
     fun updateAndRestart(id: String) =
         change(id) {
             val state = it.state
-            if (state is TaskState.Failed) it.copy(state = wantedUpdate(state.error)) else it
+            if (state !is TaskState.Failed) return@change it
+            allowUnpackingFor(state.error)
+            it.copy(state = wantedUpdate(state.error))
         }
 
     private fun wantedUpdate(error: TaskError) = TaskState.Updating(error, isWanted = true)
@@ -211,6 +230,17 @@ class Downloader(
         // Changing from Wi-Fi to mobile data can take a moment, and yt-dlp gets over that.
         if (!it.isConnected && network.value != null) delay(INTERRUPTION)
         network.value = it
+    }
+
+    /** Says at every download that has not begun yet why that takes longer than usual. */
+    private suspend fun watchSetup() = isSettingUp.collectLatest { isSettingUp ->
+        val (from, to) = if (isSettingUp) Progress() to SETTING_UP else SETTING_UP to Progress()
+        tasks.collect { all ->
+            val running = all.filter { it.state.isRunning }.map(Task::id)
+            mutableProgress.update { known ->
+                known + running.filter { (known[it] ?: Progress()) == from }.associateWith { to }
+            }
+        }
     }
 
     private suspend fun schedule() {
@@ -533,6 +563,13 @@ class Downloader(
             state.isRunning || state == TaskState.Queued ->
                 copy(state = TaskState.Canceled(isInterrupted = true))
 
+            // Somebody may have installed Selkie again since then, as the error says.
+            state is TaskState.Failed &&
+                state.error.category == ErrorCategory.PythonStillDoesNotStart -> {
+                val error = state.error.copy(category = ErrorCategory.PythonDoesNotStart)
+                copy(state = TaskState.Failed(error))
+            }
+
             else -> this
         }
     }
@@ -548,5 +585,6 @@ class Downloader(
         /** How long a website that does not answer is left alone, every time that happens. */
         private val PAUSES = listOf(1.minutes, 5.minutes, 15.minutes)
         private val PAUSE = TaskState.WaitingForNetwork(TaskState.Reason.NoAnswer)
+        private val SETTING_UP = Progress(Progress.Stage.SettingUp)
     }
 }

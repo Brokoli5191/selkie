@@ -18,6 +18,10 @@ class FakeToolRepair(tool: Tool = Tool.YtDlp) : ToolRepair {
     var updates = 0
         private set
 
+    /** Whether somebody has asked for another try after Python did not start. */
+    var mayUnpack = false
+        private set
+
     /** Why an update fails, if it does. */
     val problem =
         TaskError.of(ErrorCategory.Network, "No route to host", TaskError.Step.Install, tool)
@@ -45,6 +49,10 @@ class FakeToolRepair(tool: Tool = Tool.YtDlp) : ToolRepair {
         this.update = update
         version = update.await() ?: return problem
         return null
+    }
+
+    override fun allowUnpacking() {
+        mayUnpack = true
     }
 
     /** @param version what is in use afterwards, null if the update fails */

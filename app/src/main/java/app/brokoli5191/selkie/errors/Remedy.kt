@@ -16,6 +16,8 @@ enum class Remedy {
     ChooseFolder,
     /** Fetches gallery-dl, which gets the pictures. */
     InstallComponent,
+    /** Opens the page with the newest version of the app, to install it over this one. */
+    DownloadSelkie,
     /** Although it was downloaded before. */
     DownloadAnyway,
     ShowDetails,
@@ -47,6 +49,7 @@ val ErrorCategory.remedy: Remedy?
             ErrorCategory.StorageFull -> Remedy.FreeSpace
             ErrorCategory.FolderProblem -> Remedy.ChooseFolder
             ErrorCategory.ComponentMissing -> Remedy.InstallComponent
+            ErrorCategory.PythonStillDoesNotStart -> Remedy.DownloadSelkie
             ErrorCategory.Playlist -> Remedy.ChooseVideos
             ErrorCategory.AlreadyInArchive,
             ErrorCategory.AlreadySaved -> Remedy.DownloadAnyway

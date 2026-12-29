@@ -444,6 +444,10 @@ class DownloadNotificationsTest {
         assertEquals("Updating yt-dlp", ongoing(video("Otters", updating)).text)
         val processing = ongoing(downloading, progress = mapOf(downloading.id to merging))
         assertEquals("Almost done", processing.text)
+        for (task in listOf(looking, downloading)) {
+            val settingUp = mapOf(task.id to Progress(Progress.Stage.SettingUp))
+            assertEquals("Setting up Selkie", ongoing(task, progress = settingUp).text)
+        }
     }
 
     @Test

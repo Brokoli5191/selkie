@@ -14,7 +14,9 @@ object GalleryDlErrors {
     private const val YT_DLP = "downloader.ytdl"
 
     fun categoryOf(stderr: String, exitCode: Int): ErrorCategory {
-        if (PythonErrors.areIn(stderr)) return ErrorCategory.PythonDoesNotStart
+        PythonErrors.categoryOf(stderr)?.let {
+            return it
+        }
         val blocks = parse(stderr)
         val causes = blocks.indices.filter { blocks[it].isError }.map { causeOf(it, blocks) }
         val categories = causes.map(::classify).toSet()

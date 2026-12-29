@@ -1,11 +1,14 @@
 package app.brokoli5191.selkie.gallery
 
+import app.brokoli5191.selkie.engine.DoesNotStartException
+import app.brokoli5191.selkie.engine.EngineSetup
 import app.brokoli5191.selkie.engine.FakeProcessRunner
 import app.brokoli5191.selkie.engine.ProcessOutput
 import app.brokoli5191.selkie.engine.PythonRuntime
 import app.brokoli5191.selkie.engine.YtDlpGate
 import app.brokoli5191.selkie.errors.ErrorCategory
 import app.brokoli5191.selkie.errors.GalleryDlErrors
+import app.brokoli5191.selkie.errors.PythonErrors
 import java.io.File
 import java.io.IOException
 import kotlin.time.Duration.Companion.minutes
@@ -44,6 +47,16 @@ class PythonGalleryDlTest {
     private var prepare: suspend () -> Unit = {}
     private var repair: suspend () -> Unit = {}
 
+    private val setup = EngineSetup(unpackAgain = { repair() }) { prepare() }
+
+    private val notLoaded =
+        ProcessOutput(
+            1,
+            stderr =
+                "CANNOT LINK EXECUTABLE \"/native/libpython.so\": library " +
+                    "\"libpython3.12.so.1.0\" not found: needed by main executable",
+        )
+
     private lateinit var installed: InstalledGalleryDl
     private lateinit var packages: File
     private lateinit var galleryDl: PythonGalleryDl
@@ -52,10 +65,7 @@ class PythonGalleryDlTest {
     fun setUp() = runBlocking {
         installed = InstalledGalleryDl(folder.root)
         installed.replace(listOf(InstalledPackage("gallery-dl", "1.32.23", ""))) { packages = it }
-        galleryDl =
-            PythonGalleryDl(processes, runtime, installed, gate, repair = { repair() }) {
-                prepare()
-            }
+        galleryDl = PythonGalleryDl(processes, runtime, installed, gate, setup)
     }
 
     @Test
@@ -107,22 +117,42 @@ class PythonGalleryDlTest {
     @Test
     fun `starts once more after a repair if Android cannot load Python`() = runTest {
         var isDamaged = true
-        answer = { _, _ ->
-            if (isDamaged)
-                ProcessOutput(
-                    1,
-                    stderr =
-                        "CANNOT LINK EXECUTABLE \"/native/libpython.so\": library " +
-                            "\"libpython3.12.so.1.0\" not found: needed by main executable",
-                )
-            else ProcessOutput(0, "1.32.23")
-        }
+        answer = { _, _ -> if (isDamaged) notLoaded else ProcessOutput(0, "1.32.23") }
         repair = { isDamaged = false }
 
         assertEquals("1.32.23", galleryDl.run(listOf("--version")).stdout)
 
         assertEquals(2, processes.commands.size)
         assertEquals("The same command", 1, processes.commands.distinct().size)
+    }
+
+    @Test
+    fun `says so if somebody has tried it again and it was no use`() = runTest {
+        answer = { _, _ -> notLoaded }
+        galleryDl.run(emptyList())
+        setup.allowUnpacking()
+
+        val lines = mutableListOf<String>()
+        val output = galleryDl.run(emptyList()) { lines.add(it) }
+
+        assertEquals("It stands in the log", listOf(PythonErrors.STILL_NOT_LOADED), lines)
+        assertEquals(
+            ErrorCategory.PythonStillDoesNotStart,
+            GalleryDlErrors.categoryOf(output.stderr, output.exitCode),
+        )
+    }
+
+    @Test
+    fun `its installation repairs Python as well`() = runTest {
+        var isDamaged = true
+        answer = { _, _ -> if (isDamaged) notLoaded else ProcessOutput(0, "Python 3.12.11") }
+        repair = { isDamaged = false }
+
+        assertEquals("3.12.11", galleryDl.version().toString())
+
+        isDamaged = true
+        setup.allowUnpacking()
+        assertTrue(galleryDl.tryOut(File("/new")).succeeded)
     }
 
     @Test
@@ -243,9 +273,13 @@ class PythonGalleryDlTest {
         assertEquals("3.12.11", galleryDl.version().toString())
         assertEquals(listOf("/native/libpython.so", "--version"), processes.commands.single())
 
-        answer = { _, _ -> ProcessOutput(1, stderr = "CANNOT LINK EXECUTABLE") }
+        answer = { _, _ -> notLoaded }
         val error = runCatching { galleryDl.version() }.exceptionOrNull()
-        assertEquals("Python does not start: CANNOT LINK EXECUTABLE", error?.message)
+        assertTrue(error is DoesNotStartException)
+        assertEquals(
+            ErrorCategory.PythonDoesNotStart,
+            PythonErrors.categoryOf(error?.message.orEmpty()),
+        )
     }
 
     @Test

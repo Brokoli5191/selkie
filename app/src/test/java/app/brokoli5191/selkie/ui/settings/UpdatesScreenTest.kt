@@ -15,6 +15,7 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollToNode
+import app.brokoli5191.selkie.errors.ErrorCategory
 import app.brokoli5191.selkie.settings.UpdateInterval
 import app.brokoli5191.selkie.settings.Updates
 import app.brokoli5191.selkie.ui.fakeSettings
@@ -236,6 +237,29 @@ class UpdatesScreenTest {
         row("Install").performClick()
 
         assertEquals(listOf("update GalleryDl", "update GalleryDl"), calls)
+    }
+
+    // Videos and audio do not work either then, as the text would promise.
+    @Test
+    fun `gallery-dl is not to blame if nothing starts`() {
+        val texts =
+            mapOf(
+                ErrorCategory.PythonDoesNotStart to
+                    "When you try again, Selkie sets itself up anew. That takes a moment.",
+                ErrorCategory.PythonStillDoesNotStart to
+                    "Download Selkie once more and install it over this one. If you do not " +
+                        "delete it first, everything stays as it is.",
+            )
+        for ((category, text) in texts) {
+            val problem = UpdateProblem.DoesNotStart("No", category)
+            ytDlp = ytDlp.copy(status = ToolStatus.Failed(problem))
+            galleryDl = ToolState(null, ToolStatus.Failed(problem))
+            compose.waitForIdle()
+
+            row("A part of Selkie").assertTextContains(text, substring = true)
+            row("The update failed").assertTextContains(text, substring = true)
+            compose.onNodeWithText("Videos and audio still work.").assertDoesNotExist()
+        }
     }
 
     @Test

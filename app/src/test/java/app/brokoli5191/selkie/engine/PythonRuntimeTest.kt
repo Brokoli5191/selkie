@@ -3,6 +3,10 @@ package app.brokoli5191.selkie.engine
 import android.content.Context
 import androidx.test.core.app.ApplicationProvider
 import app.brokoli5191.selkie.BuildConfig
+import app.brokoli5191.selkie.download.TaskError
+import app.brokoli5191.selkie.errors.ErrorCategory
+import app.brokoli5191.selkie.errors.PythonErrors
+import app.brokoli5191.selkie.errors.YtDlpErrors
 import com.yausername.youtubedl_android.YoutubeDL
 import com.yausername.youtubedl_android.YoutubeDLRequest
 import java.io.File
@@ -10,6 +14,7 @@ import java.util.zip.ZipEntry
 import java.util.zip.ZipOutputStream
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -84,7 +89,8 @@ class PythonRuntimeTest {
         val runtime = PythonRuntime(context)
         val cache = File(context.cacheDir, "yt-dlp")
         val compiled = File(context.codeCacheDir, "yt-dlp")
-        val ytDlp = PythonYtDlp(SystemProcessRunner(), runtime, YtDlpGate(), cache, compiled) {}
+        val setup = EngineSetup {}
+        val ytDlp = PythonYtDlp(SystemProcessRunner(), runtime, YtDlpGate(), cache, compiled, setup)
 
         val expected =
             YoutubeDL.execute(
@@ -122,8 +128,7 @@ class PythonRuntimeTest {
                 YtDlpGate(),
                 File(context.cacheDir, "yt-dlp"),
                 File(context.codeCacheDir, "yt-dlp"),
-                setup::repair,
-                setup::ensureReady,
+                setup,
             )
         val part = File(runtime.packages, "python/empty")
     }
@@ -158,6 +163,46 @@ class PythonRuntimeTest {
         assertEquals("", output.stderr)
         assertTrue(output.succeeded)
         assertTrue(app.part.exists())
+    }
+
+    // Without being asked, Selkie does it only once.
+    @Test
+    fun `unpacks it once more for somebody who wants to try again`() = runBlocking {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        installFakePython(context)
+        val app = Start(context)
+        suspend fun categoryOfRun(): ErrorCategory? {
+            assertTrue(app.part.delete())
+            val output = app.ytDlp.run(listOf("--version"))
+            return if (output.succeeded) null else YtDlpErrors.categoryOf(output.stderr)
+        }
+        app.setup.ensureReady()
+        assertNull(categoryOfRun())
+        assertEquals(ErrorCategory.PythonDoesNotStart, categoryOfRun())
+
+        app.setup.allowUnpacking()
+        app.part.createNewFile()
+
+        assertNull(categoryOfRun())
+        assertTrue(app.part.exists())
+    }
+
+    // The library only says that it has failed, and the reason stands behind that.
+    @Test
+    fun `a damaged app is no unknown error`() = runBlocking {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        installFakePython(context)
+        File(nativeLibraries.root, "libpython.zip.so").writeText("This is no ZIP file.")
+        val app = Start(context)
+
+        repeat(2) { attempt ->
+            if (attempt == 1) app.setup.allowUnpacking()
+            val error = runCatching { app.ytDlp.run(emptyList()) }.exceptionOrNull() as Exception
+
+            val category = TaskError.of(error, TaskError.Step.Download).category
+            assertEquals(PythonErrors.category(wasWanted = attempt == 1), category)
+        }
+        assertEquals(emptyList<List<String>>(), app.processes.commands)
     }
 
     @Test

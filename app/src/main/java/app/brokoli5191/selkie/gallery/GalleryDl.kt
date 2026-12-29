@@ -1,5 +1,7 @@
 package app.brokoli5191.selkie.gallery
 
+import app.brokoli5191.selkie.engine.DoesNotStartException
+import app.brokoli5191.selkie.engine.EngineSetup
 import app.brokoli5191.selkie.engine.ProcessOutput
 import app.brokoli5191.selkie.engine.ProcessRunner
 import app.brokoli5191.selkie.engine.PythonRuntime
@@ -7,7 +9,6 @@ import app.brokoli5191.selkie.engine.YtDlpGate
 import app.brokoli5191.selkie.engine.runPython
 import app.brokoli5191.selkie.errors.GalleryDlErrors
 import java.io.File
-import java.io.IOException
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.async
@@ -47,9 +48,8 @@ class PythonGalleryDl(
     private val runtime: PythonRuntime,
     private val installed: InstalledGalleryDl,
     private val gate: YtDlpGate,
+    private val setup: EngineSetup,
     private val patience: Duration = 90.seconds,
-    private val repair: suspend () -> Unit = {},
-    private val prepare: suspend () -> Unit,
 ) : GalleryDl, GalleryDlInstaller.Python {
 
     override val version: StateFlow<String?> = installed.version
@@ -59,25 +59,22 @@ class PythonGalleryDl(
         limit: Duration,
         answer: ((String) -> Unit)?,
         onLine: (String) -> Boolean,
-    ): ProcessOutput {
-        prepare()
-        return installed.use { packages ->
-            installed.home.mkdirs()
-            // gallery-dl leaves some videos to yt-dlp, which it reads from the file in use.
-            gate.runPython(repair) {
-                supervise(limit, onLine) { python(packages, MODULE + arguments, answer, it) }
-            }
+    ): ProcessOutput = installed.use { packages ->
+        installed.home.mkdirs()
+        // gallery-dl leaves some videos to yt-dlp, which it reads from the file in use.
+        gate.runPython(setup, onLine) {
+            supervise(limit, onLine) { python(packages, MODULE + arguments, answer, it) }
         }
     }
 
     override suspend fun version(): PackageVersion {
-        prepare()
-        val answer = processes.run(listOf(runtime.python, "--version"), runtime.environment)
+        val answer =
+            gate.runPython(setup) {
+                processes.run(listOf(runtime.python, "--version"), runtime.environment)
+            }
         // "Python 3.12.11"
         return PackageVersion.parse(answer.stdout.trim().substringAfterLast(' '))
-            ?: throw IOException(
-                "Python does not start: ${answer.stderr.ifBlank { answer.stdout }}",
-            )
+            ?: throw DoesNotStartException("Python", answer)
     }
 
     override suspend fun compile(packages: File) {
@@ -85,7 +82,7 @@ class PythonGalleryDl(
     }
 
     override suspend fun tryOut(packages: File): ProcessOutput =
-        python(packages, MODULE + "--version")
+        gate.runPython(setup) { python(packages, MODULE + "--version") }
 
     private suspend fun python(
         packages: File,

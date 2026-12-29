@@ -47,6 +47,9 @@ enum class ErrorCategory {
      */
     PythonDoesNotStart,
 
+    /** The same after somebody has asked for another try, and everything was unpacked once more. */
+    PythonStillDoesNotStart,
+
     /** The link leads to a playlist, and nobody has chosen from it yet. */
     Playlist,
 
