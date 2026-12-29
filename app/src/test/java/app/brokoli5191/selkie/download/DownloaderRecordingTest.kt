@@ -51,6 +51,11 @@ class DownloaderRecordingTest {
         assertNull(queue.recording())
         assertFalse(queue.taskOf(1)!!.isRecording)
         assertFalse(queue.taskOf(1)!!.hasUnsavedRecording)
+
+        // Nobody has said so, but there is no end to it.
+        queue.runner.latest(1).updates.found(stream)
+
+        assertTrue(queue.taskOf(1)!!.isRecording)
     }
 
     @Test

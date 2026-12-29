@@ -14,6 +14,9 @@ one it begins anew.
 yt-dlp leaves clips to ffmpeg. If the fragments are MP4 files, ffmpeg gets nothing out of the middle
 of such a video. So yt-dlp downloads the fragments that a clip needs, and ffmpeg cuts what is there.
 
+It also leaves live streams over DASH to ffmpeg, and that writes the index of an MP4 at its end. If
+somebody stops the stream before that, nobody can play the file. So this gives it many small ones.
+
 If a command wants the sound of a video that is saved already, yt-dlp takes it out of that file. Then
 it deletes the video, as if it had downloaded that only for the sound. So this keeps the video.
 """
@@ -34,6 +37,11 @@ KNOWN = {
     '_read_ytdl_file': 'deaffc294d8f30af',
     'download_and_append_fragments': '26944c02279db7d5',
 }
+
+# For ffmpeg: an MP4 with an index for each fragment instead of one at its end. The beginning waits
+# until the first fragment is there, because ffmpeg can only describe Dolby sound after it has seen
+# some.
+INDEXES = '+frag_keyframe+empty_moov+delay_moov'
 
 
 def is_known(downloader):
@@ -235,6 +243,24 @@ def download_clips(downloader, loader):
     downloader.real_download = real_download
 
 
+def write_indexes(downloader):
+    """Lets whoever stops a live stream play what there is of it.
+
+    Often only yt-dlp knows that a stream is live, because nobody has looked at the link before.
+    """
+    download = downloader.real_download
+
+    def real_download(self, filename, info_dict):
+        if info_dict.get('is_live'):
+            options = info_dict.get('downloader_options') or {}
+            arguments = [*(options.get('ffmpeg_args_out') or []), '-movflags', INDEXES]
+            info_dict = {
+                **info_dict, 'downloader_options': {**options, 'ffmpeg_args_out': arguments}}
+        return download(self, filename, info_dict)
+
+    downloader.real_download = real_download
+
+
 def keep_saved_files(ydl):
     process, delete = ydl.post_process, ydl._delete_downloaded_files
     saved = set()
@@ -264,6 +290,7 @@ if __name__ == '__main__':
         from yt_dlp.downloader.hls import HlsFD
 
         download_clips(FFmpegFD, HlsFD)
+        write_indexes(FFmpegFD)
     with suppress(ImportError, AttributeError):
         from yt_dlp.downloader.fragment import FragmentFD
         from yt_dlp.downloader.hls import HlsFD

@@ -308,7 +308,8 @@ class RecordingsTest {
                     listOf("-bsf:v", jump, File(videos.root, "jump.ts").path),
             )
             create("whole.mp4")
-            val fragments = arrayOf("-movflags", "+frag_keyframe+empty_moov")
+            // The same as in start_yt_dlp.py.
+            val fragments = arrayOf("-movflags", "+frag_keyframe+empty_moov+delay_moov")
             create("fragments.mp4", *fragments)
             create("exact.mp4", *fragments, "-bf", "2", "-video_track_timescale", "10000000")
             create("stream.flv", "-c:v", "flv")

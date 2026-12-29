@@ -32,6 +32,30 @@ data class AnnouncedMedia(
                     streams = emptyList(),
                     count = count,
                 )
+
+    /**
+     * Whether the website says neither how long nor how large it is. Most links to a file are like
+     * that until the server has answered, and some never get an end, see [isEndless].
+     */
+    val hasOpenEnd: Boolean
+        get() {
+            val stream = info.streams.singleOrNull() ?: return false
+            val type = MediaType.ofFile(".${stream.extension}")
+            return count == 1 &&
+                (type == MediaType.Audio || type == MediaType.Video) &&
+                !info.isLive &&
+                info.duration == null &&
+                stream.size == null
+        }
+
+    /**
+     * Whether this goes on until somebody stops it although nobody says that it is live, for
+     * example internet radio.
+     *
+     * @param line shows whether the server knows how much there is of it
+     */
+    fun isEndless(line: ProgressLine.Transfer): Boolean =
+        hasOpenEnd && line.fraction == null && line.formatId == info.streams.single().formatId
 }
 
 /** Reads what yt-dlp writes down about a medium right before the download of it begins. */

@@ -117,6 +117,10 @@ All notable changes to Selkie are documented here. The format is based on
 - If a website has a video in several parts that cannot be joined, each part is saved as a file. Until
   now nothing was saved. A part that is picked by itself has its own name, not the one of the whole
   video.
+- Internet radio and other streams that no website calls live can be stopped and saved as well. If the
+  connection breaks, the recording goes on in another file and no longer begins anew in the same one.
+- Live streams that are downloaded at once, without a look at the link, can always be played. With
+  some websites, nothing was left of them.
 
 ### Removed
 

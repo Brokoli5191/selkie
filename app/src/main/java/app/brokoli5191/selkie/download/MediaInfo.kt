@@ -28,6 +28,8 @@ data class MediaInfo(
     val count: Int = 1,
     /** Whoever downloads it gets what is sent from now on, and tomorrow something else. */
     val isLive: Boolean = false,
+    /** It [isLive] although the website does not say so, because there is no end to it. */
+    val isEndless: Boolean = false,
 ) {
     /** In bytes, or null if nobody knows it for all streams and for the pictures next to them. */
     val size: Long?

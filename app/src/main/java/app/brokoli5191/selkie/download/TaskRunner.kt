@@ -16,7 +16,8 @@ interface TaskRunner {
 
     interface Updates {
         /**
-         * The website has answered, now the download begins.
+         * The website has answered, now the download begins. Comes once more if it turns out only
+         * then that it is live.
          *
          * @param images the pictures next to a video, or null if nobody has looked for any. The
          *   task keeps them for a restart.

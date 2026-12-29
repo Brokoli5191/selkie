@@ -216,8 +216,9 @@ class MediaRunner(
                     postNumber = extractor?.let { PhotoSites.numberOfPost(task.url) },
                     allowsGaps = plan.allowsGaps,
                     isLive = task.info.isLive,
-                    // Afterwards, many websites have the whole stream from its beginning.
-                    onlyLive = staging.recordings.isNotEmpty(),
+                    // Afterwards, many websites have the whole stream from its beginning. If a
+                    // website has never called it live, it does not do so now.
+                    onlyLive = staging.recordings.isNotEmpty() && !task.info.isEndless,
                     without = plan.without,
                 )
             try {
@@ -242,8 +243,11 @@ class MediaRunner(
                 announced++
                 return false
             }
-            tracker.update(line)?.let(updates::progress)
             val progress = ProgressParser.parse(line)
+            if (progress is ProgressLine.Transfer && media?.isEndless(progress) == true) {
+                becomeLive()
+            }
+            tracker.update(line)?.let(updates::progress)
             if (progress is ProgressLine.Processing) {
                 if (progress.isFinished) openSteps.removeLastOrNull() else openSteps += progress
             }
@@ -260,7 +264,16 @@ class MediaRunner(
             tracker.begin(media)
             val isFirst = this.media == null
             this.media = media
-            if (isFirst) info?.let { updates.found(it, task.media.images) }
+            if (!isFirst) return
+            // The first part of it had no end either.
+            if (task.info.isEndless && media.hasOpenEnd) becomeLive()
+            else info?.let { updates.found(it, task.media.images) }
+        }
+
+        /** From now on, everybody knows that somebody has to stop it. */
+        private fun becomeLive() {
+            media = media?.let { it.copy(info = it.info.copy(isLive = true, isEndless = true)) }
+            info?.let { updates.found(it, task.media.images) }
         }
 
         /** Whether yt-dlp has only failed because nobody told it what the file is. */

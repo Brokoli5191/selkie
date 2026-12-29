@@ -70,6 +70,29 @@ class MediaInfoReaderTest {
     }
 
     @Test
+    fun `without a length and a size there is no end`() {
+        val radio = """"format_id": "mpeg", "ext": "mp3", "vcodec": "none", "acodec": "mp3""""
+        fun isEndless(
+            fields: String = radio,
+            total: String = "NA|NA|NA|NA",
+            stream: String = "mpeg",
+        ): Boolean {
+            val line = ProgressParser.parse("selkie-transfer|$stream|downloading|9|$total|NA|NA")
+            val media = """{"info":{"id": "1", $fields},"post":{},"formats":[]}"""
+            return MediaInfoReader.parse(media).isEndless(line as ProgressLine.Transfer)
+        }
+
+        assertTrue(isEndless())
+        assertFalse("The server knows its size", isEndless(total = "9000|NA|NA|NA"))
+        assertFalse("It is in fragments", isEndless(total = "NA|NA|1|8"))
+        assertFalse("The website knows its length", isEndless("$radio, \"duration\": 60"))
+        assertFalse("The website knows its size", isEndless("$radio, \"filesize_approx\": 9000"))
+        assertFalse("Everybody knows it already", isEndless("$radio, \"is_live\": true"))
+        assertFalse("These are only its subtitles", isEndless(stream = "NA"))
+        assertFalse("A picture has an end", isEndless(""""format_id": "mpeg", "ext": "jpg""""))
+    }
+
+    @Test
     fun `a file about which nothing is known counts as a video`() {
         val media = MediaInfoReader.parse(part(1))
 

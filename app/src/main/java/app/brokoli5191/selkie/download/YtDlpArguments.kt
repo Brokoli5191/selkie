@@ -100,8 +100,8 @@ class YtDlpArguments(private val certificates: String, private val decodesAv1: (
      * @param allowsGaps whether yt-dlp goes on without the fragments of a video that it does not
      *   get, whatever the reason is. Without this it gives up, and the next attempt goes on from
      *   there.
-     * @param isLive makes a file that can be played wherever it ends, because somebody can stop a
-     *   live stream at any time
+     * @param isLive whether somebody has seen that it is a live stream. That goes on without us, so
+     *   nothing waits long for it, and its subtitles only end when it does.
      * @param onlyLive leaves out what is not live any more
      * @param without what has failed in an earlier attempt
      */
@@ -155,7 +155,6 @@ class YtDlpArguments(private val certificates: String, private val decodesAv1: (
                 "-flush_packets 1",
                 // Waits for the picture of an advertisement that has none any more.
                 "-max_interleave_delta 1000000".takeIf { preferences.type == MediaType.Audio },
-                WITH_INDEXES.takeIf { isLive },
                 AS_MP4.takeIf { OptionalStep.WriteForIpod in without },
             )
         this += listOf("--downloader-args", "ffmpeg_o:${options.joinToString(" ")}")
@@ -419,8 +418,6 @@ class YtDlpArguments(private val certificates: String, private val decodesAv1: (
         /** In seconds. They get longer from one attempt to the next, all ten take 40 seconds. */
         const val PAUSES = "linear=1:5"
 
-        /** For ffmpeg: an MP4 with an index for each fragment instead of one at its end. */
-        const val WITH_INDEXES = "-movflags +frag_keyframe+empty_moov"
         const val AS_MP4 = "-f mp4"
 
         const val CHAPTER_NAME =

@@ -2,9 +2,13 @@ package app.brokoli5191.selkie.download
 
 import app.brokoli5191.selkie.gallery.FakeGalleryDl
 import app.brokoli5191.selkie.gallery.GalleryDlArguments
+import app.brokoli5191.selkie.storage.files
 import java.io.File
 import java.net.InetAddress
+import java.time.Instant
+import java.time.temporal.ChronoUnit
 import java.util.concurrent.CopyOnWriteArrayList
+import java.util.concurrent.TimeUnit
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
 import kotlin.time.TimeSource
@@ -32,7 +36,8 @@ import org.junit.rules.TemporaryFolder
 
 /**
  * Records a live stream with the yt-dlp that comes with the app. Every second, the stream has a new
- * fragment of one second. Skipped on computers without Python 3 or ffmpeg.
+ * fragment of one second, for HLS as well as for DASH. There is also a radio station. Skipped on
+ * computers without Python 3 or ffmpeg.
  */
 class RealLiveTest {
     @get:Rule val temporary = TemporaryFolder()
@@ -83,11 +88,21 @@ class RealLiveTest {
     @After fun stop() = server.shutdown()
 
     private fun answer(name: String): MockResponse {
-        if (name == LIST) {
-            return MockResponse()
-                .addHeader("Content-Type", "application/vnd.apple.mpegurl")
-                .setBody(list())
+        when (name) {
+            LIST ->
+                return MockResponse()
+                    .addHeader("Content-Type", "application/vnd.apple.mpegurl")
+                    .setBody(list())
+
+            MANIFEST ->
+                return MockResponse()
+                    .addHeader("Content-Type", "application/dash+xml")
+                    .setBody(manifest())
+
+            RADIO -> return radio()
         }
+        val number = name.substringAfterLast('-', "").substringBefore('.').toIntOrNull() ?: 0
+        if (number > age) return MockResponse().setResponseCode(404)
         sent += name
         return MockResponse().setBody(Buffer().write(File(videos.root, name).readBytes()))
     }
@@ -107,18 +122,60 @@ class RealLiveTest {
         return (head + fragments + end).joinToString("\n", postfix = "\n")
     }
 
+    /**
+     * Says when the stream has begun, and the names of the fragments follow from that. ffmpeg reads
+     * some of them in advance, and it only finds its way if the stream is older than what is left
+     * of it.
+     */
+    private fun manifest(): String {
+        val live =
+            mapOf(
+                "type" to "dynamic",
+                "availabilityStartTime" to
+                    Instant.now().truncatedTo(ChronoUnit.SECONDS).minusSeconds(age.toLong()),
+                "minimumUpdatePeriod" to "PT1S",
+                "timeShiftBufferDepth" to "PT15S",
+                "suggestedPresentationDelay" to "PT10S",
+            )
+        return File(videos.root, "video.mpd")
+            .readText()
+            .replace("type=\"static\"", live.map { "${it.key}=\"${it.value}\"" }.joinToString(" "))
+            .replace(Regex("""mediaPresentationDuration="[^"]*""""), "")
+    }
+
+    private val age
+        get() = newest + 15
+
+    /** Says neither that it is live nor how long it is, and loses everybody after half a minute. */
+    private fun radio(): MockResponse {
+        val answer =
+            MockResponse()
+                .addHeader("Content-Type", "audio/mpeg")
+                .setChunkedBody(Buffer().write(File(videos.root, RADIO).readBytes()), 1000)
+        if (state == State.Ended) return answer
+        return answer
+            .throttleBody(10_000, 100, TimeUnit.MILLISECONDS)
+            .setSocketPolicy(SocketPolicy.DISCONNECT_DURING_RESPONSE_BODY)
+    }
+
     private val library by lazy {
         FakeMediaLibrary(File(temporary.root, "staging"), File(temporary.root, "saved"))
     }
+    private val staging
+        get() = library.staging("1", hidden = false)
+
     private val updates = RecordedUpdates()
     private val history = mutableListOf<Pair<MediaInfo, List<String>>>()
-    private val url by lazy { "http://127.0.0.1:${server.port}/$LIST" }
+
+    private fun url(name: String) = "http://127.0.0.1:${server.port}/$name"
+
     private val ytDlp = FakeYtDlp { arguments, onLine ->
         realProcesses().run(YT_DLP + arguments, WITHOUT_PROXY, onLine = onLine)
     }
 
     /** @param knownInfo what an earlier lookup has found */
     private suspend fun record(
+        name: String = LIST,
         knownInfo: (url: String, isSignedIn: Boolean) -> File? = { _, _ -> null },
     ): TaskRunner.Result {
         val connections = FakeConnections()
@@ -141,7 +198,7 @@ class RealLiveTest {
                 knownInfo,
                 remember,
             )
-        val task = Task(url, Task.Job.Media(DownloadPreferences()), id = "1")
+        val task = Task(url(name), Task.Job.Media(DownloadPreferences()), id = "1")
         return LiveRunner(media, realRecordings(), library, logs, { true }, remember)
             .run(task, updates)
     }
@@ -171,6 +228,8 @@ class RealLiveTest {
             .first()
             .toInt()
 
+    private fun File.seconds(): Double = probe(this, "format=duration").single().toDouble()
+
     /** How many seconds it takes to listen to it. */
     private fun File.sound(): Double {
         val sound = arrayOf("-count_packets", "-select_streams", "a")
@@ -184,9 +243,7 @@ class RealLiveTest {
         recording.waitUntil("the first part") { sent.size >= 5 }
 
         state = State.Unreachable
-        recording.waitUntil("its end") {
-            library.staging("1", hidden = false).recordings.isNotEmpty()
-        }
+        recording.waitUntil("its end") { staging.recordings.isNotEmpty() }
         val first = sent.size
         // Some websites need a moment until everything is in order again.
         state = State.Forbidden
@@ -208,9 +265,7 @@ class RealLiveTest {
         recording.waitUntil("the first part") { sent.size >= 5 }
 
         state = State.Unreachable
-        recording.waitUntil("its end") {
-            library.staging("1", hidden = false).recordings.isNotEmpty()
-        }
+        recording.waitUntil("its end") { staging.recordings.isNotEmpty() }
         val first = sent.size
         state = State.Live
         recording.waitUntil("the second part") { sent.size >= first + 3 }
@@ -228,9 +283,7 @@ class RealLiveTest {
         recording.waitUntil("the length of the first part") { lengths().any { it >= 5 } }
 
         state = State.Unreachable
-        recording.waitUntil("its end") {
-            library.staging("1", hidden = false).recordings.isNotEmpty()
-        }
+        recording.waitUntil("its end") { staging.recordings.isNotEmpty() }
         val first = lengths().last()
         state = State.Live
         recording.waitUntil("the length of both") { lengths().last() >= first + 5 }
@@ -278,10 +331,10 @@ class RealLiveTest {
                 LookupRetries({ true }),
                 File(temporary.root, "lookups"),
             )
-        val seen = lookup.lookUp(url, DownloadPreferences())
+        val seen = lookup.lookUp(url(LIST), DownloadPreferences())
         assertTrue("$seen", (seen as? MediaLookup.Result.Media)?.info?.isLive == true)
 
-        val recording = async(Dispatchers.IO) { record(lookup::find) }
+        val recording = async(Dispatchers.IO) { record(knownInfo = lookup::find) }
         recording.waitUntil("the recording") { sent.size >= 3 }
         state = State.Ended
         recording.files()
@@ -291,10 +344,53 @@ class RealLiveTest {
         assertTrue(title, Regex("""live \d{4}-\d\d-\d\d \d\d:\d\d""").matches(title))
     }
 
+    // ffmpeg writes the index of an MP4 at its end, and one for Dolby sound not at the beginning.
+    @Test
+    fun `a stream over DASH can end at any time even if nobody has looked at it`() = runBlocking {
+        val recording = async(Dispatchers.IO) { record(MANIFEST) }
+        // Each fragment has either the picture or the sound of a second.
+        fun seconds() = sent.distinct().count { it.startsWith("chunk-0") }
+        recording.waitUntil("the recording") { seconds() >= 8 }
+
+        updates.stop()
+
+        val pictures = recording.files().single().pictures()
+        assertTrue("$pictures of ${seconds()} s", pictures >= 50)
+    }
+
+    // yt-dlp would begin anew in the same file.
+    @Test
+    fun `internet radio is live even if nobody says so`() = runBlocking {
+        val recording = async(Dispatchers.IO) { record(RADIO) }
+        recording.waitUntil("the end of the first part") { staging.recordings.isNotEmpty() }
+        recording.waitUntil("the second part") {
+            staging.parts.files().any { it.length() > 50_000 }
+        }
+
+        updates.stop()
+
+        val (first, second) = recording.files().map { it.seconds() }
+        // yt-dlp was still waiting for the rest of a block.
+        assertTrue("$first s", first > LENGTH / 3)
+        assertTrue("$second s", second > 2)
+    }
+
+    // Until it ends, it looks like internet radio.
+    @Test
+    fun `a file is whole even if the server does not say how large it is`() = runBlocking {
+        state = State.Ended
+
+        val sound = async(Dispatchers.IO) { record(RADIO) }.files().single()
+
+        assertEquals(LENGTH.toDouble(), sound.seconds(), 0.5)
+    }
+
     private companion object {
         @ClassRule @JvmField val videos = TemporaryFolder()
 
         const val LIST = "live.m3u8"
+        const val MANIFEST = "live.mpd"
+        const val RADIO = "radio.mp3"
         const val LENGTH = 60
 
         @BeforeClass
@@ -312,6 +408,22 @@ class RealLiveTest {
                         File(videos.root, "$name.m3u8").path,
                 )
             }
+            start(
+                FFMPEG +
+                    listOf("-f", "lavfi", "-i", "testsrc=d=$LENGTH:r=10:s=320x180") +
+                    listOf("-f", "lavfi", "-i", "sine=d=$LENGTH") +
+                    listOf("-c:v", "mpeg4", "-g", "10", "-c:a", "ac3") +
+                    listOf("-f", "dash", "-seg_duration", "1", "-use_timeline", "0") +
+                    listOf("-adaptation_sets", "id=0,streams=v id=1,streams=a") +
+                    listOf("-init_seg_name", "init-\$RepresentationID\$.m4s") +
+                    listOf("-media_seg_name", "chunk-\$RepresentationID\$-\$Number\$.m4s") +
+                    File(videos.root, "video.mpd").path,
+            )
+            start(
+                FFMPEG +
+                    listOf("-f", "lavfi", "-i", "sine=d=$LENGTH", "-c:a", "libmp3lame") +
+                    listOf("-b:a", "128k", File(videos.root, RADIO).path),
+            )
         }
     }
 }

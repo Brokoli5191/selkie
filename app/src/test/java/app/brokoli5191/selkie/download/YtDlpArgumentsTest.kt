@@ -214,11 +214,10 @@ class YtDlpArgumentsTest {
     fun `a live stream can end at any time`() {
         val live = download(isLive = true)
 
-        assertEquals(
-            "ffmpeg_o:-flush_packets 1 -movflags +frag_keyframe+empty_moov",
-            live.valuesOf("--downloader-args").last(),
-        )
-        assertEquals("ffmpeg_o:-flush_packets 1", download().valuesOf("--downloader-args").last())
+        // Nobody may have seen yet that it is one.
+        for (command in listOf(live, download())) {
+            assertEquals("ffmpeg_o:-flush_packets 1", command.valuesOf("--downloader-args").last())
+        }
         assertEquals(
             "ffmpeg_o:-flush_packets 1 -max_interleave_delta 1000000",
             download(DownloadPreferences(MediaType.Audio)).valuesOf("--downloader-args").last(),

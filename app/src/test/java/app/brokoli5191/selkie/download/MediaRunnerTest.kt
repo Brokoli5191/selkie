@@ -780,6 +780,67 @@ class MediaRunnerTest {
         assertTrue(history.isEmpty())
     }
 
+    /** Internet radio. yt-dlp says the same about a file until the server has answered. */
+    private val radio =
+        """{"info":{"id": "radio", "title": "One", "extractor_key": "Generic", """ +
+            """"format_id": "mpeg", "ext": "mp3", "vcodec": "none", "acodec": "mp3"},""" +
+            """"post":{},"formats":[]}"""
+
+    // yt-dlp would begin anew in the same file.
+    @Test
+    fun `what has no end is live even if nobody says so`() = runTest {
+        val runner = runner {
+            announce(radio)
+            leaveParts()
+            print(
+                "selkie-transfer|mpeg|downloading|1024|NA|NA|NA|NA|NA|NA",
+                "selkie-transfer|mpeg|downloading|3072|NA|NA|NA|NA|16283.03|NA",
+                "[download] Got error: The read operation timed out. Retrying (1/10)...",
+            )
+            finish("One.mp3")
+            ProcessOutput(0)
+        }
+
+        assertEquals(ErrorCategory.Network, runner.run().error().category)
+        assertEquals(listOf("One.mp4.part"), parts())
+        assertEquals(listOf(false, true), updates.found.map { it.isLive })
+        assertEquals("One", updates.found.last().title)
+    }
+
+    @Test
+    fun `a file has an end if the server knows its size`() = runTest {
+        val runner = runner {
+            announce(radio)
+            print(
+                "selkie-transfer|mpeg|downloading|1024|73732|NA|NA|NA|NA|NA",
+                "[download] Got error: The read operation timed out. Retrying (1/10)...",
+            )
+            finish("One.mp3")
+            ProcessOutput(0)
+        }
+
+        assertEquals(listOf("One.mp3"), runner.run().names())
+        assertFalse(updates.found.single().isLive)
+        assertFalse(history.single().first.isLive)
+    }
+
+    @Test
+    fun `whoever goes on with internet radio does not ask whether it is live`() = runTest {
+        val calls = mutableListOf<List<String>>()
+        val runner = runner {
+            calls += arguments
+            announce(radio)
+            fail("ERROR: unable to download video data: HTTP Error 503: Service Unavailable")
+        }
+        val info = MediaInfo(id = "radio", title = "One", isLive = true, isEndless = true)
+        library.staging("1", hidden = false).nextRecording().mkdirs()
+
+        runner.run(task(info = info).copy(recording = Task.Recording.Running))
+
+        assertFalse("is_live" in calls.single())
+        assertTrue("It is one even if there is nothing of it yet", updates.found.single().isLive)
+    }
+
     @Test
     fun `whoever goes on with a live stream asks whether it still is one`() = runTest {
         val calls = mutableListOf<List<String>>()
