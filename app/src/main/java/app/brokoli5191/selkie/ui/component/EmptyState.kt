@@ -9,7 +9,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -59,7 +58,7 @@ private fun EmptyState(
     ) {
         picture()
         if (title != null) {
-            Text(
+            DividingText(
                 text = title,
                 modifier = Modifier.padding(start = 24.dp, top = 24.dp, end = 24.dp),
                 style = MaterialTheme.typography.titleLarge,
@@ -67,7 +66,7 @@ private fun EmptyState(
             )
         }
         if (text != null) {
-            Text(
+            DividingText(
                 text = text,
                 modifier =
                     Modifier.padding(horizontal = 24.dp)

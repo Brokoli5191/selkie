@@ -52,9 +52,9 @@ private data class WholeWords(val smallest: TextUnit, val largest: TextUnit) : T
 }
 
 /**
- * For the same case, but the letters keep their size and the word is divided between two syllables.
- * Android would divide others as well, only to fill the lines, so it may do that only if a word
- * does not fit.
+ * In a narrow place, even letters of the usual size can be too large for a long word. Here they
+ * keep their size, and the word is divided between two syllables. Android would divide others as
+ * well, only to fill the lines, so it may do that only if a word does not fit.
  */
 @Composable
 internal fun DividingText(
@@ -65,7 +65,7 @@ internal fun DividingText(
     style: TextStyle = LocalTextStyle.current,
 ) {
     // In an address, a hyphen would look like a part of it.
-    val canDivide = hasLargeText && '/' !in text
+    val canDivide = '/' !in text
     var isTorn by remember(text, LocalWindowInfo.current.containerSize) { mutableStateOf(false) }
     Text(
         text = text,
@@ -78,6 +78,7 @@ internal fun DividingText(
 }
 
 private fun TextLayoutResult.tearsWords(): Boolean {
+    if (lineCount == 1) return false
     val places = BreakIterator.getLineInstance()
     places.setText(layoutInput.text.text)
     return (0 until lineCount - 1).any { !places.isBoundary(getLineEnd(it)) }

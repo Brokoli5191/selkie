@@ -101,7 +101,7 @@ class TextsTest {
         )
         assertStatus(
             "Connection problem, trying again soon",
-            "Verbindungsproblem, neuer Versuch in Kürze",
+            "Keine Antwort, neuer Versuch in Kürze",
             TaskState.WaitingForNetwork(TaskState.Reason.NoAnswer),
         )
     }

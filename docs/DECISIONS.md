@@ -111,7 +111,7 @@ General
 - Changing the type or the format in the sheet does not ask the website again.
 - The format in the sheet is the one from the settings and counts for all downloads, and the dialog says so in its title. Who wants another one only this time picks it by hand.
 - Format selection, clips and several audio tracks have no switch in the settings any more, because they are always there.
-- Titles of rows, headings and buttons are divided between syllables if a word does not fit in large letters, and only then. In titles of pages and dialogs and on the main button the letters shrink until every word is whole. Other text stays as it is, because Android would then divide words only to fill the lines.
+- Rows, headings, notices and buttons divide a word between two syllables if it does not fit, and only then, because Android would otherwise divide words only to fill the lines. Large letters are not the only reason: beside a picture there is no room for "Verbindungsproblem". In titles of pages and dialogs and on the main button the letters shrink until every word is whole.
 - A number and its unit never stand on two lines.
 - A screen reader says what a link leads to, what went wrong, what else is in a post and that the same is already there, because the sheet changes by itself and nobody would notice otherwise. It says each of these once, when everything has arrived, and stays silent about what goes away.
 - Each page has a navigator of its own, which does nothing any more once the page has led somewhere else.

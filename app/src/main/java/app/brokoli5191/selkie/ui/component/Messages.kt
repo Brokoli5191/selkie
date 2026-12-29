@@ -61,7 +61,7 @@ internal fun Messages(state: SnackbarHostState) {
 
 @Composable
 private fun Words(message: SnackbarData, modifier: Modifier) =
-    Text(
+    DividingText(
         text = message.visuals.message,
         modifier = modifier.padding(horizontal = 16.dp),
         style = MaterialTheme.typography.bodyMedium,

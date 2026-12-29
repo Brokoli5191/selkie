@@ -84,7 +84,7 @@ fun ConfirmDialog(
                 isDestructive = isDestructive,
             ),
     ) {
-        if (text != null) Text(text, Modifier.verticalScroll(rememberScrollState()))
+        if (text != null) DividingText(text, Modifier.verticalScroll(rememberScrollState()))
     }
 }
 
@@ -352,12 +352,13 @@ private fun OptionRow(
     ) {
         control()
         Column(Modifier.padding(start = 16.dp)) {
-            Text(
+            DividingText(
                 text = label,
                 color = MaterialTheme.colorScheme.onSurface,
                 style = MaterialTheme.typography.bodyLarge,
             )
-            if (explanation != null) Text(explanation, style = MaterialTheme.typography.bodyMedium)
+            if (explanation != null)
+                DividingText(explanation, style = MaterialTheme.typography.bodyMedium)
         }
     }
 }

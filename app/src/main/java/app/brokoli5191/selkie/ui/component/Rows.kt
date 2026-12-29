@@ -20,7 +20,6 @@ import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchColors
 import androidx.compose.material3.SwitchDefaults
-import androidx.compose.material3.Text
 import androidx.compose.material3.rememberSliderState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -86,7 +85,8 @@ fun RowPlace.ActionRow(
                 }
             },
         trailingContent = trailing,
-        supportingContent = text?.let { { if (isCounting) CountingText(it) else Text(it) } },
+        supportingContent =
+            text?.let { { if (isCounting) CountingText(it) else DividingText(it) } },
         verticalAlignment = Alignment.CenterVertically,
         colors = rowColors(color),
         contentPadding = if (tint == null) RowPadding else CoinRowPadding,
@@ -99,7 +99,7 @@ fun RowPlace.ActionRow(
 /** Its digits move on like those of a meter, as long as all of them fit on one line. */
 @Composable
 private fun CountingText(text: String) {
-    if (hasLargeText) Text(text) else RollingNumber(text, style = LocalTextStyle.current)
+    if (hasLargeText) DividingText(text) else RollingNumber(text, style = LocalTextStyle.current)
 }
 
 /** Turns something on or off. */
@@ -188,7 +188,7 @@ fun RowPlace.ChoiceRow(
         modifier = modifier.springy(interactions),
         enabled = enabled,
         leadingContent = { RadioButton(selected, onClick = null, enabled = enabled) },
-        supportingContent = text?.let { { Text(it) } },
+        supportingContent = text?.let { { DividingText(it) } },
         verticalAlignment = Alignment.CenterVertically,
         onLongClick = onLongClick,
         onLongClickLabel = longClickLabel,
@@ -238,7 +238,7 @@ fun RowPlace.CheckRow(
             else RoundIcon(icon, tint, isOn = checked)
         },
         trailingContent = if (icon == null) null else ({ CheckCircle(checked, enabled = enabled) }),
-        supportingContent = text?.let { { Text(it) } },
+        supportingContent = text?.let { { DividingText(it) } },
         verticalAlignment = Alignment.CenterVertically,
         onLongClick = onLongClick,
         onLongClickLabel = longClickLabel,
@@ -528,7 +528,7 @@ private fun RowTitle(
         Column {
             DividingText(title)
             if (text != null) {
-                Text(
+                DividingText(
                     text = text,
                     modifier = Modifier.padding(top = 2.dp),
                     color = quiet,

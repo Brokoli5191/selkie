@@ -60,14 +60,14 @@ fun Notice(
             Icon(painterResource(icon), contentDescription = null)
             Column(Modifier.padding(start = 16.dp)) {
                 if (title != null) {
-                    Text(
+                    DividingText(
                         text = title,
                         modifier = Modifier.padding(bottom = 2.dp),
                         style = MaterialTheme.typography.titleMedium,
                     )
                 }
                 if (text != null) {
-                    Text(
+                    DividingText(
                         text = text,
                         modifier = Modifier.padding(bottom = 4.dp),
                         style = MaterialTheme.typography.bodyMedium,

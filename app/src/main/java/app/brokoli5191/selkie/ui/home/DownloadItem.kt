@@ -47,6 +47,7 @@ import app.brokoli5191.selkie.errors.Remedy
 import app.brokoli5191.selkie.service.label
 import app.brokoli5191.selkie.service.text
 import app.brokoli5191.selkie.service.title
+import app.brokoli5191.selkie.ui.component.DividingText
 import app.brokoli5191.selkie.ui.component.DoneMark
 import app.brokoli5191.selkie.ui.component.DownloadProgress
 import app.brokoli5191.selkie.ui.component.IconAction
@@ -281,7 +282,7 @@ private fun Status(item: HomeItem, isFileGone: Boolean) {
                 tint = color,
             )
         }
-        Text(
+        DividingText(
             text =
                 when {
                     isFileGone -> stringResource(R.string.file_deleted)
