@@ -187,8 +187,13 @@ class RealMediaRunnerTest {
         val chapters = save(known, music.copy(splitByChapter = true))
         val clip = save(known, music.copy(clips = listOf(VideoClip(0, 1))))
 
-        assertEquals(listOf("1 - One.m4a", "2 - Two.m4a", "Clip.m4a"), chapters.map(File::getName))
+        assertEquals(
+            listOf("01 - One.m4a", "02 - Two.m4a", "Clip.m4a"),
+            chapters.map(File::getName),
+        )
         for (file in chapters + clip) assertEquals(file.name, "eac3", codecs(file).first())
+        val titles = chapters.map { probe(it, "format_tags=title").single() }
+        assertEquals(listOf("One", "Two", "Clip"), titles)
     }
 
     // With an answer from before, yt-dlp ends in another way.

@@ -23,6 +23,12 @@ somebody stops the stream before that, nobody can play the file. So this gives i
 If aria2c is turned on, it gets live streams and internet radio as well. When the connection breaks,
 it begins anew in the same file and does not say so. So this leaves to yt-dlp what goes on for ever.
 
+If somebody splits a video into its chapters, yt-dlp copies the title of the whole video and the marks
+of all chapters into each part. Of an Ogg file with a cover, such as Opus, there are no parts at all.
+So this gives each part its own title, and music also its number, its album and its cover.
+
+ffmpeg copies the length of a whole FLAC file into its parts. So this encodes them anew.
+
 If a command wants the sound of a video that is saved already, yt-dlp takes it out of that file. Then
 it deletes the video, as if it had downloaded that only for the sound. So this keeps the video.
 
@@ -69,6 +75,10 @@ KNOWN = {
 # until the first fragment is there, because ffmpeg can only describe Dolby sound after it has seen
 # some.
 INDEXES = '+frag_keyframe+empty_moov+delay_moov'
+
+# For ffmpeg: a copied part of a FLAC file says that it is as long as the whole. FLAC loses nothing
+# when it is encoded anew.
+ENCODE_FLAC = ['-c:a', 'flac']
 
 # Stands in the name of subtitles that are still those of the whole video.
 WHOLE = '.selkie-whole'
@@ -394,17 +404,101 @@ def move_into_clips(ydl, ffmpeg):
     ydl.run_pp = run_pp
 
 
-def write_indexes(downloader):
-    """Lets whoever stops a live stream play what there is of it.
+def options_of_part(whole, title, number, count):
+    """What ffmpeg does for a chapter apart from copying. ffprobe has described the whole file."""
+    kind, streams = whole['format']['format_name'], whole['streams']
+    covers = [stream['index'] for stream in streams if stream['disposition']['attached_pic']]
+    options = ['-map_chapters', '-1']
+    if kind == 'ogg' or 'matroska' in kind:
+        # In an Ogg file, ffmpeg gives up because of them. In a Matroska file, it makes a second
+        # video of them.
+        for index in covers:
+            options += ['-map', f'-0:{index}']
+    elif kind == 'mp3':
+        # As yt-dlp writes them into the whole file. Many players know nothing newer.
+        options += ['-id3v2_version', '3', '-write_id3v1', '1']
+    elif kind == 'flac':
+        options += ENCODE_FLAC
+
+    # Ogg files keep their tags with the sound.
+    place, tags = ('-metadata:s:a', streams[0]) if kind == 'ogg' else ('-metadata', whole['format'])
+    tags = {key.lower(): value for key, value in tags.get('tags', {}).items()}
+    # If the whole file has none, nobody wants them.
+    if tags.get('title'):
+        # yt-dlp makes up a title if a chapter has none.
+        is_untitled = re.fullmatch(r'<Untitled Chapter \d+>', title)
+        own = {} if is_untitled else {'title': title.replace('\0', '')}
+        if all(stream['codec_type'] != 'video' or stream['index'] in covers for stream in streams):
+            own.update(track=f'{number}/{count}', album=tags.get('album') or tags['title'])
+        for key, value in own.items():
+            options += [place, f'{key}={value}']
+    return options
+
+
+def copy_cover(whole, part):
+    """For Ogg files. ffmpeg can only copy the covers of other files."""
+    from mutagen import File
+
+    covers = File(whole).get('metadata_block_picture')
+    if covers:
+        song = File(part)
+        song['metadata_block_picture'] = covers
+        song.save()
+
+
+def make_songs(ydl, splitter):
+    """Lets each chapter become a file of its own, for example a song of a concert."""
+    arguments, run_ffmpeg = splitter._ffmpeg_args_for_chapter, splitter.real_run_ffmpeg
+    prepare = ydl.prepare_outtmpl
+
+    def _ffmpeg_args_for_chapter(self, number, chapter, info):
+        count = len(info['chapters'])
+        part = arguments(self, number, chapter, {**info, 'section_count': count})
+        # A part with the wrong title is better than none.
+        with suppress(Exception):
+            if number == 1:
+                self.whole = self.get_metadata_object(info['filepath'])
+            self.options = options_of_part(self.whole, chapter['title'], number, count)
+        return part
+
+    def real_run_ffmpeg(self, sources, targets, **kwargs):
+        # yt-dlp also calls this for the whole file, before the first chapter.
+        options, self.options = getattr(self, 'options', []), []
+        targets = [(file, [*own, *options]) for file, own in targets]
+        output = run_ffmpeg(self, sources, targets, **kwargs)
+        if options and self.whole['format']['format_name'] == 'ogg':
+            with suppress(Exception):
+                copy_cover(sources[0][0], targets[0][0])
+        return output
+
+    def prepare_outtmpl(self, template, info, *args, **kwargs):
+        # Otherwise, chapter 100 would come before chapter 11 in a folder.
+        digits = len(str(info.get('section_count') or 0))
+        if digits > 2:
+            template = template.replace('%(section_number)02d', f'%(section_number)0{digits}d')
+        return prepare(self, template, info, *args, **kwargs)
+
+    splitter._ffmpeg_args_for_chapter = _ffmpeg_args_for_chapter
+    splitter.real_run_ffmpeg = real_run_ffmpeg
+    ydl.prepare_outtmpl = prepare_outtmpl
+
+
+def write_headers(downloader):
+    """Lets whoever stops a live stream play what there is of it, and a clip know its length.
 
     Often only yt-dlp knows that a stream is live, because nobody has looked at the link before.
     """
     download = downloader.real_download
 
     def real_download(self, filename, info_dict):
+        more = []
         if info_dict.get('is_live'):
+            more += ['-movflags', INDEXES]
+        if is_clip(info_dict) and info_dict.get('ext') == 'flac':
+            more += ENCODE_FLAC
+        if more:
             options = info_dict.get('downloader_options') or {}
-            arguments = [*(options.get('ffmpeg_args_out') or []), '-movflags', INDEXES]
+            arguments = [*(options.get('ffmpeg_args_out') or []), *more]
             info_dict = {
                 **info_dict, 'downloader_options': {**options, 'ffmpeg_args_out': arguments}}
         return download(self, filename, info_dict)
@@ -556,11 +650,15 @@ if __name__ == '__main__':
         from yt_dlp.downloader.hls import HlsFD
 
         download_clips(FFmpegFD, HlsFD)
-        write_indexes(FFmpegFD)
+        write_headers(FFmpegFD)
     with suppress(ImportError, AttributeError):
         from yt_dlp.postprocessor.ffmpeg import FFmpegPostProcessor
 
         move_into_clips(yt_dlp.YoutubeDL, FFmpegPostProcessor)
+    with suppress(ImportError, AttributeError):
+        from yt_dlp.postprocessor.ffmpeg import FFmpegSplitChaptersPP
+
+        make_songs(yt_dlp.YoutubeDL, FFmpegSplitChaptersPP)
     with suppress(ImportError, AttributeError):
         from yt_dlp.downloader.external import Aria2cFD
         from yt_dlp.downloader.http import HttpFD

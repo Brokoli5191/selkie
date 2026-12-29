@@ -440,9 +440,10 @@ class YtDlpArguments(private val certificates: String, private val decodesAv1: (
         /** The name that players know for an album with songs of several artists. */
         const val VARIOUS_ARTISTS = "Various Artists"
 
+        /** Many players sort by name. The script makes three digits of it if two are too few. */
         const val CHAPTER_NAME =
             OutputTemplate.BASENAME +
-                "/%(section_number)d - %(section_title).200B" +
+                "/%(section_number)02d - %(section_title).200B" +
                 OutputTemplate.EXTENSION
         const val CROP_TO_SQUARE =
             "ThumbnailsConvertor+ffmpeg_o:-vf " +

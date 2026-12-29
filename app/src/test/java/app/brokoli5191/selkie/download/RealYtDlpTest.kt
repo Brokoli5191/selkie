@@ -749,13 +749,140 @@ class RealYtDlpTest {
                 preferences = DownloadPreferences(splitByChapter = true),
             )
 
-        assertEquals(
-            listOf("Clip/1 - One： A⧸B.mkv", "Clip/2 - Two.mkv", "Clip/Clip.mkv"),
-            result.media,
-        )
+        val parts = listOf("Clip/01 - One： A⧸B.mkv", "Clip/02 - Two.mkv")
+        assertEquals(parts + "Clip/Clip.mkv", result.media)
         // Without encoding again, a cut can only be made at certain frames.
-        assertTrue(duration("Clip/2 - Two.mkv") in 2.5..4.5)
+        assertTrue(duration(parts.last()) in 2.5..4.5)
+        // None of them says anything about the others.
+        assertEquals(listOf("One: A/B", "Two"), parts.map { tags(it)["title"] })
+        assertEquals(emptyList<String>(), parts.flatMap(::chapters))
+        assertEquals("Clip", tags("Clip/Clip.mkv")["title"])
         assertEquals(listOf("One: A/B", "Two"), chapters("Clip/Clip.mkv"))
+    }
+
+    // Somebody splits a concert and wants songs that a player shows as one album.
+    @Test
+    fun `the chapters of music become songs`() {
+        val music = DownloadPreferences(type = MediaType.Audio, splitByChapter = true)
+        val m4a = audio("140", "en", 10, "mp4a.40.2", "en.m4a")
+        val sources =
+            mapOf(
+                "opus" to (audio("251", "en", 10, "opus", "de.webm") to music),
+                "m4a" to (m4a to music),
+                "mp3" to (m4a to music.copy(audioConversion = AudioConversion.Mp3)),
+                "flac" to (audio("raw", "en", 10, "flac", "en.flac") to music),
+            )
+        for ((ending, source) in sources) {
+            staging = newStaging(ending)
+            val (format, preferences) = source
+
+            val result = download(known = info(format), preferences = preferences)
+
+            assertTrue(result.output.stderr, result.output.succeeded)
+            val songs = listOf("Clip/01 - One： A⧸B.$ending", "Clip/02 - Two.$ending")
+            assertEquals(songs + "Clip/Clip.$ending", result.media)
+            songs.forEachIndexed { index, song ->
+                val tags = tags(song)
+                assertEquals(song, listOf("One: A/B", "Two")[index], tags["title"])
+                assertEquals(song, "${index + 1}/2", tags["track"])
+                assertEquals(song, "Clip", tags["album"])
+                assertEquals(song, "Uploader", tags["artist"])
+                assertEquals(song, emptyList<String>(), chapters(song))
+                assertEquals(song, listOf(ending, "mjpeg"), streams(song, "codec_name").map(::kind))
+                assertEquals(song, 3.0, duration(song), 0.2)
+            }
+            assertEquals(ending, "Clip", tags("Clip/Clip.$ending")["title"])
+        }
+    }
+
+    private fun kind(codec: String) = if (codec == "aac") "m4a" else codec
+
+    @Test
+    fun `an album of its own stays the album of all chapters`() {
+        val known =
+            info(
+                audio("251", "en", 10, "opus", "de.webm"),
+                extra = """"album":"Own album",""",
+            )
+
+        val music = DownloadPreferences(type = MediaType.Audio, splitByChapter = true)
+        val result = download(known = known, preferences = music)
+
+        assertEquals(
+            listOf("Own album", "Own album", "Own album"),
+            result.media.map { tags(it)["album"] },
+        )
+    }
+
+    @Test
+    fun `the chapters of a song without tags have none either`() {
+        val music =
+            DownloadPreferences(
+                type = MediaType.Audio,
+                splitByChapter = true,
+                embedMetadata = false,
+            )
+
+        val result =
+            download(
+                known = info(audio("140", "en", 10, "mp4a.40.2", "en.m4a")),
+                preferences = music,
+            )
+
+        assertEquals(3, result.media.size)
+        for (song in result.media) assertNull(song, tags(song)["title"])
+    }
+
+    // Many players and file managers sort by name.
+    @Test
+    fun `a hundred chapters stay in their order`() {
+        val script =
+            """
+            import runpy, sys
+            starter, yt_dlp, name = sys.argv[1:]
+            sys.path.insert(0, yt_dlp)
+            from yt_dlp import YoutubeDL
+            from yt_dlp.postprocessor.ffmpeg import FFmpegSplitChaptersPP
+            runpy.run_path(starter)['make_songs'](YoutubeDL, FFmpegSplitChaptersPP)
+            splitter = FFmpegSplitChaptersPP(YoutubeDL({'outtmpl': {'chapter': name}, 'quiet': True}))
+            chapter = {'title': 'Song', 'start_time': 0, 'end_time': 1}
+            for count in (99, 100, 1000):
+                info = {'title': 'Clip', 'ext': 'opus', 'chapters': [chapter] * count}
+                print(splitter._ffmpeg_args_for_chapter(7, chapter, info)[0])
+            """
+                .trimIndent()
+        val name =
+            command(url("page"), DownloadPreferences(splitByChapter = true))
+                .single { it.startsWith("chapter:") }
+                .removePrefix("chapter:")
+        val starter = "src/main/res/raw/start_yt_dlp.py"
+
+        val names =
+            start(
+                listOf("python3", "-c", script, starter, System.getProperty("ytDlp")!!) +
+                    File(folder, name).path,
+            )
+
+        assertEquals(
+            listOf("07 - Song.opus", "007 - Song.opus", "0007 - Song.opus"),
+            names.lines().map { it.substringAfterLast('/') },
+        )
+    }
+
+    @Test
+    fun `a part of a FLAC file knows how long it is`() {
+        val result =
+            download(
+                known = info(audio("raw", "en", 10, "flac", "en.flac")),
+                preferences =
+                    DownloadPreferences(
+                        type = MediaType.Audio,
+                        clips = listOf(VideoClip(2, 4)),
+                    ),
+            )
+
+        assertEquals(listOf("Clip [2-4].flac"), result.media)
+        assertEquals(2.0, duration(result.media.single()), 0.2)
     }
 
     // Names
@@ -1630,6 +1757,7 @@ if '-v' not in arguments:
             generate("rare.webm", lavfi("$picture=640x360") + VP9.dropLast(1) + "30")
             generate("rare.mp4", lavfi("$picture=640x360") + mpeg4.dropLast(1) + "30")
             generate("en.m4a", sound)
+            generate("en.flac", sound)
             generate("de.webm", sound + listOf("-c:a", "libopus"))
             generate("cover.png", lavfi("$picture=320x180") + listOf("-frames:v", "1"))
             generate("cover.jpg", lavfi("$picture=320x180") + listOf("-frames:v", "1"))
