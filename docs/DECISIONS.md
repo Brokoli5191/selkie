@@ -1,6 +1,6 @@
 # Decisions
 
-One line per decision that the task left open. Newest milestone last.
+One line per decision, with its reason. The milestones are in the order in which the app was built, and what was decided later stands next to the lines about the same thing.
 
 ## Milestone 1: import and rename
 
@@ -37,10 +37,11 @@ One line per decision that the task left open. Newest milestone last.
 
 - The processor is kept awake while a task runs or waits for its turn, but not while the queue only waits for a network. The foreground service stays in both cases, otherwise Android could close the app before the network is back.
 - An update of yt-dlp holds back new tasks for ten minutes at most. A recording can run for hours, and the rest of the queue does not have to wait for it. The files are then swapped at the next moment in which no yt-dlp process runs.
-- The automatic update of yt-dlp only begins while nothing is running. Whoever presses "Update" can do it at any time.
+- The automatic update of yt-dlp only begins while nothing is running. Whoever presses "Update now" can do it at any time.
 - Selkie looks for updates whenever somebody comes back to it, and for those of yt-dlp and gallery-dl also after the last download. Its window can stay in the background for days, and whoever only shares links never opens it. An automatic update that has failed is tried again a day later.
 - A nightly build never replaces a newer release, because there are days without one. Going back from nightly to stable installs the release, even if it is older.
-- `--cache-dir` is passed as asked. On a computer it made no difference that could be measured, so nothing in the app promises more speed.
+- `--cache-dir` leads to the cache of the app. On a computer it made no difference that could be measured, so nothing in the app promises more speed.
+- What Python makes of yt-dlp is kept in the same place (`start_yt_dlp.py`). yt-dlp is an archive, and Python keeps nothing for what is in one. So it compiled everything that yt-dlp needs at every start, and each module twice, the first time only to find out in which file it is. On a computer, yt-dlp now starts in a third of the time. Each file has a checksum, because Python crashes on compiled code that is damaged. Another yt-dlp or another Python begins with an empty folder.
 - `lang` in front of the sorter is not enough for videos: on YouTube, a small file with picture and original sound would win over the large picture, which has no language. So Selkie also asks for `bv+ba[language_preference>0]` first and falls back to yt-dlp's own `bv*+ba/b`.
 - Without a limit for the resolution, Selkie still sorts by it (`res`) before the codec. Otherwise a phone that decodes AV1 would take a small AV1 version of a video that has a large one only in another codec. Seal had this flaw.
 - A format that is suggested and kept is not passed on as a fixed ID, so the settings for conversion still apply. Formats picked by hand are taken as they are.
@@ -90,7 +91,7 @@ One line per decision that the task left open. Newest milestone last.
 - All corners are tokens in `SelkieShapes`. The shapes are a class of our own, because the ones in Compose do not know what fits into them, and a spring that swings too far breaks them.
 - Text has no extra space between the letters. Material Design adds some, One UI does not.
 - Without dynamic color the app is water blue. Seven other colors can be chosen, among them the amber of the app icon.
-- Contrast "Same as Android" reads Android's own setting on Android 14 and later. The colors of the wallpaper contain it already, so nothing is added to them.
+- Contrast "Same as Android" reads Android's own setting on Android 14 and later. The colors that Android has for each role contain it already, so nothing is added to them. Its palettes do not, so Selkie adds it if it makes the roles out of those.
 - One UI sometimes leaves its own blue in the roles that Material reads (`system_primary_light`) although somebody has chosen another color palette. The palettes themselves (`system_accent1_500`) are right even then, so they win if the two do not fit together (`PhoneColors`).
 - Animations "Fewer" fades things instead of moving them, and a sheet is there or gone at once. "Off" also stops animations inside of components that know nothing of the setting.
 - Icons are single Material Symbols (Rounded, weight 500, Apache 2.0) instead of `material-icons-extended`, which is not maintained any more.
@@ -112,6 +113,7 @@ General
 - Changing the type or the format in the sheet does not ask the website again.
 - The format in the sheet is the one from the settings and counts for all downloads, and the dialog says so in its title. Who wants another one only this time picks it by hand.
 - Format selection, clips and several audio tracks have no switch in the settings any more, because they are always there.
+- The row "Pick the format by hand" also says that it is the way to a part of the video, because nobody would look for that behind its title.
 - Rows, headings, notices and buttons divide a word between two syllables if it does not fit, and only then, because Android would otherwise divide words only to fill the lines. Large letters are not the only reason: beside a picture there is no room for "Verbindungsproblem". In titles of pages and dialogs and on the main button the letters shrink until every word is whole.
 - A number and its unit never stand on two lines.
 - A screen reader says what a link leads to, what went wrong, what else is in a post and that the same is already there, because the sheet changes by itself and nobody would notice otherwise. It says each of these once, when everything has arrived, and stays silent about what goes away.
@@ -122,7 +124,9 @@ General
 
 Home and history
 
+- The app says "All downloads" where Seal says "history", and "List of downloads" in a backup. For a while it said both, and nobody could know that they are the same. "History" is only left in the code and here.
 - Order on Home: running, waiting (four of them, then "more"), stopped, then the finished ones by day.
+- Home offers filters from eight downloads on, because fewer can be seen at a glance. They stay as long as one of them is chosen. Otherwise nobody could turn it off again after removing something.
 - "Resume all" stands beside "Stopped" as soon as two downloads need nothing but that: canceled and interrupted ones, and those that failed and only have to try again. It starts what is in view, so a filter counts.
 - The time that is left is only shown if it is less than a day. "209 hours left" says nothing but that the connection is bad at the moment.
 - As soon as a download is done, its size is that of its files, even if it does not go into the history. What yt-dlp says before that is often only an estimate, and a command says nothing.
@@ -131,6 +135,7 @@ Home and history
 - The search in the history ignores accents, and finds what stands in the title, uploader, website, link and name of the file. Whatever it hides is no longer selected, so nobody removes something out of sight.
 - Up to 100 files can be shared at once, because Android passes only about one megabyte between two apps.
 - A website that yt-dlp only calls "Generic" goes by its address.
+- The facts about a download are a quiet list below everything that can be tapped. On cards they looked like the buttons above them.
 
 Format and playlist selection
 
@@ -159,6 +164,7 @@ Formats and subtitles
 
 - An own order of formats has to be one that yt-dlp can read. The page starts it with one that chooses the same as the settings do now. `lang` comes after the resolution there, because it would take a small file with picture and sound together otherwise. Without an own order, a second argument prevents that.
 - Translated subtitles need automatic ones and come with a warning, because YouTube may block somebody who asks for too many.
+- YouTube is only asked for translated subtitles if somebody wants them. So a download that wants them does not use the answer to a lookup without them and asks once more.
 - Until somebody chooses other languages, subtitles come in the language of the phone, in English and in the original one.
 - An own template for file names needs a limit of at most 160 bytes for the title. Android allows only 255 bytes for a name, and yt-dlp needs some of them.
 
@@ -334,10 +340,14 @@ Technology
 - The title of a screen is one text that the list pulls into the bar, past the arrow, and it becomes smaller on the way. The large app bars of Material 3 have two titles and cut the large one off at the edge of the bar. They also have a fixed height, which is not enough at 200 % font size.
 - A title does not stop halfway. When the finger lets go there, the list goes on to the closer end. A list that is only a little too long for the window gets some free space after its last row for that.
 - When somebody changes the look, each color turns into the new one where it is, and the page is composed again for every frame. A picture of the old page that fades away above the new one costs less, but whatever moves in the meantime is seen twice: a button that was getting smaller had a rim in its old color.
+- Between light and dark, letters turn over quickly in the middle and do not fade as evenly as everything else. Halfway they would have the same gray as their card. From blue to green, for example, they fade like the rest.
 - Rows draw their own container (`BasicRow`). Those of Material fade into new colors by themselves and set out anew for every step of the theme, so they were still bright when all around them was dark. They also know only three heights, and a row stayed too high when its text had changed.
+- What Selkie moves by itself takes its curves from `curves` in `Motion.kt` and not from `MaterialTheme.motionScheme`. While the colors change, that one lets nothing fade, so that Material does not set out anew for every step. Whatever else fades at that moment would jump, for example the tile for the dark theme that somebody has just tapped.
 - When a row grows, the ones below take each small step together with it (`GoingAlong`). In a list of Compose, they would set out anew for every frame and lag behind.
 - The seal swims as fast as the download is (`Glide`), and the time left goes on by the second (`Countdown`). yt-dlp says something new about once a second, and both used to jump each time.
-- Looking for updates takes at least 0.9 seconds (`LookingTime`), or its text would only flicker. The answer of GitHub counts for a minute, because it takes no more than 60 questions an hour from one address.
+- The digits of a number roll like on a meter, and nobody sees them above or below their line. Otherwise they pass over whatever is there, for example the progress of the download.
+- If somebody asks for updates, looking takes at least 0.9 seconds (`LookingTime`), or its text would only flicker. The headline with the last result stays in the meantime. The answer of GitHub counts for a minute, because it takes no more than 60 questions an hour from one address.
+- If somebody turns test versions on or off while Selkie looks for a new version, it looks a second time. Otherwise the switch would do nothing until the next check.
 - Android learns which theme somebody has chosen (`StartingWindow`), because it shows a window in Selkie's name before Selkie runs. Without that, an app in the dark theme began with a white flash on a phone in the light one. The open window takes the new colors itself and is not started again for it.
 - Things move when a finger has touched them or when something has happened. Only pictures and progress go on by themselves, because whatever moves draws the eye away from the text.
 - Icons move part by part: the land goes round on the globe while its edge stays, the hands turn on a clock that stands still, and the arrow of "Download" falls into its tray. An icon that spins as a whole says nothing about what it stands for. Selkie takes the parts from the files of the icons, so there is one drawing of each and not two.
@@ -354,6 +364,7 @@ Technology
 - Five places have a picture, and those are the ones that would be empty or that show something. There was one on every page for a while, and it only pushed down what somebody was looking for.
 - Pictures are SVG files whose shapes have roles such as `water` or `fur`, and the theme gives each role its color. So it is day in the light theme and night in the dark one, with every wallpaper. A picture in fixed colors would look like a sticker.
 - The rows of a group have round corners of their own and 4 dp between them. Material gives neighbors small corners and only the chosen row round ones, and then sharp corners stood right next to it.
+- A list that goes on behind the bar or a button ends in a curve there (`RoundEnds.kt`). It was the third place where cards had sharp corners, after the rows of a group and the light under a finger. The curve is only as deep as what is hidden, because the first card can still stand right at the edge.
 - A main button carries its icon on a coin and is as wide as the card or the window where it is the only way to go on. Two of them share the width, and the one that most people want has more of it.
 - Dialogs end with two buttons across their whole width. The small words of Material are hard to hit, and they say too quietly which of them deletes something.
 - The page for backups has "Save backup" and "Restore" below its list, where they stay. Restoring used to be a row at the end of a long list, but somebody with a new phone comes for nothing else.
@@ -365,6 +376,8 @@ Technology
 - If aria2c fails and the connection is not the reason, yt-dlp downloads the file itself, and the log says so. aria2c is there to be faster and not to decide whether there is a video, and yt-dlp also says why a website refuses something.
 - aria2c gets no option for finding the addresses of servers. Its builds for Android ask the system by default, and only `--async-dns=true` would make it look for DNS servers in a file that no phone has. The program from the app was tried with both.
 - A clip that somebody has made on YouTube gets no chapters, and the sheet does not offer to split it by them. yt-dlp takes them from the whole video, so their times are wrong. If the last one begins later than the clip is long, ffmpeg even gives up with "Out of memory".
+- yt-dlp puts the subtitles of the whole video into a clip and cuts out what SponsorBlock says about the whole video. So the words came too late or never, and a piece without any advertisement was missing. `start_yt_dlp.py` moves subtitles, chapters and the times from SponsorBlock to where they are in the clip. If nobody says anything in it, it has no subtitles.
+- The file of a clip often begins earlier than the chosen moment, because a video can only begin with certain pictures, and nothing says how much earlier. So Selkie looks how long the file has become: what is too much lies at its beginning. An MP4 file tells players to skip that, and up to half a second more is only its end. Subtitles have `.selkie-whole` in their name until they are cut, so a second attempt knows what is done already.
 - YouTube never gets the user agent of the built-in browser, also while "Appear as the built-in browser" is on. It is the one of a phone, and yt-dlp cannot read the playlists and channels that YouTube has for phones. A command can only have one user agent, so there it is left out if all links lead to YouTube.
 - Before each file with subtitles, yt-dlp waits for a second (`--sleep-subtitles`). Websites refuse too many requests in a row with HTTP 429, and then there is no video either. yt-dlp suggests five seconds, but everybody would wait for them, and most people want one or two languages. How many requests YouTube allows is not known.
 - A song or video is never lost because of its cover. If yt-dlp cannot convert the picture, Selkie tries again without that, because the picture can be fine and only have the wrong name, such as a JPEG that is called `.png`. If it cannot be embedded either, there is no cover, and the log says so. A picture that shall be saved as a file is then saved as the website has it.
@@ -394,7 +407,7 @@ Technology
 - A command that stops yt-dlp early, for example with `--max-downloads`, has not failed. yt-dlp ends with 101 then, and only an error makes a failure of that.
 - If the history cannot be written, Selkie tries it once more after a second, and then the log of the download says so. The download still counts as done, because its files are there.
 - The folder for unfinished files goes away with the last task that needs it, and so does the folder around it if nothing else is in there. Otherwise everybody who saves somewhere else would have an empty folder of Selkie among the downloads.
-- YouTube turns an outdated yt-dlp away in ways that can have other reasons as well: 403 for the video, no format that fits after some were left out, 400 "Precondition check failed", and "Please sign in" after such an answer. These errors keep their words and their button, but they too get an update and a second try. One update a day costs little if it was something else.
+- Websites turn an outdated yt-dlp away in ways that can have other reasons as well. On YouTube, these are 403 for the video, no format that fits after some were left out, 400 "Precondition check failed", "Please sign in" after such an answer, "The page needs to be reloaded", "not available on this app" and a file with nothing in it. Facebook says "No video found", and BiliBili answers with 412. These errors keep their words and their button, but they too get an update and a second try. One update a day costs little if it was something else.
 - Some websites only let browsers in. yt-dlp can pass for one, but it needs curl_cffi for that, which the Python in the app does not have. If it says so and then gets a 403 for the page or a page without a video, that is an error of its own without a button. After a page without a video there is an update and a second try nevertheless, because the website may only have changed, and nobody can tell the two apart. On TikTok, gallery-dl tries it then, because it reads that website in its own way. It does not get a whole profile that nobody has looked at, because it would download all of it.
 - If a website or the router does not answer although the phone is online, that is no longer an error at once. The task tries again by itself after 1, 5 and 15 minutes, or as soon as the phone changes the network. In the meantime others take its place, and the phone stays awake, because in its sleep no time goes by for Selkie.
 - The queue is read in the background, because the first window had to wait for a long list of unfinished downloads. Whoever needs to know what is in there waits for it: the cleaning at the start, the service, the results in the notifications and Home. A button in a notification that is pressed before that does its work right after it.
