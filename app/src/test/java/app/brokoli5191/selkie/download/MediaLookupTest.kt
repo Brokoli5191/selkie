@@ -65,8 +65,8 @@ class MediaLookupTest {
         val result = lookup.lookUp(url, preferences) as MediaLookup.Result.Media
 
         assertEquals("T", result.info.title)
-        assertEquals(answer, lookup.find(url, isSignedIn = false)?.readText())
-        assertNull(lookup.find("https://odd.test/other", isSignedIn = false))
+        assertEquals(answer, lookup.find(url, preferences, isSignedIn = false)?.readText())
+        assertNull(lookup.find("https://odd.test/other", preferences, isSignedIn = false))
     }
 
     // The download reads it, and then yt-dlp adds the time to the title once more.
@@ -84,7 +84,7 @@ class MediaLookupTest {
         assertEquals(seen, result.info.title)
         assertEquals(
             Json.parseToJsonElement(answer.replace(seen, "Night walk")),
-            Json.parseToJsonElement(lookup.find(url, isSignedIn = false)!!.readText()),
+            Json.parseToJsonElement(lookup.find(url, preferences, isSignedIn = false)!!.readText()),
         )
     }
 
@@ -95,7 +95,7 @@ class MediaLookupTest {
 
         lookup.lookUp(url, preferences)
 
-        assertEquals(answer, lookup.find(url, isSignedIn = false)?.readText())
+        assertEquals(answer, lookup.find(url, preferences, isSignedIn = false)?.readText())
     }
 
     // yt-dlp says so, but they have the times of the whole video.
@@ -118,8 +118,22 @@ class MediaLookupTest {
 
         lookup.lookUp(url, preferences)
 
-        assertNull(lookup.find(url, isSignedIn = false))
-        assertTrue(lookup.find(url, isSignedIn = true)!!.exists())
+        assertNull(lookup.find(url, preferences, isSignedIn = false))
+        assertTrue(lookup.find(url, preferences, isSignedIn = true)!!.exists())
+    }
+
+    // yt-dlp leaves them out unless somebody wants them, so they are not in the earlier answer.
+    @Test
+    fun `whoever wants translated subtitles afterwards gets a new answer`() = runTest {
+        val lookup = answering("""{"id": "x1", "title": "T", "_type": "video"}""")
+        val translated = preferences.copy(subtitles = SubtitlePreferences(translated = true))
+
+        lookup.lookUp(url, preferences)
+
+        assertNull(lookup.find(url, translated, isSignedIn = false))
+        lookup.lookUp(url, translated)
+        assertTrue(lookup.find(url, translated, isSignedIn = false)!!.exists())
+        assertTrue(lookup.find(url, preferences, isSignedIn = false)!!.exists())
     }
 
     // Signing out deletes the whole folder, and this one was still on its way.
@@ -148,7 +162,7 @@ class MediaLookupTest {
         lookup.lookUp(url, preferences)
 
         now += 31.minutes.inWholeMilliseconds
-        assertNull(lookup.find(url, isSignedIn = false))
+        assertNull(lookup.find(url, preferences, isSignedIn = false))
 
         lookup.lookUp("https://odd.test/other", preferences)
         assertEquals(1, File(temporary.root, "lookups").listFiles()?.size)
@@ -166,7 +180,7 @@ class MediaLookupTest {
         val result = lookup.lookUp(url, preferences) as MediaLookup.Result.Playlist
 
         assertEquals("One", result.playlist.entries?.single()?.title)
-        assertNull(lookup.find(url, isSignedIn = false))
+        assertNull(lookup.find(url, preferences, isSignedIn = false))
     }
 
     @Test

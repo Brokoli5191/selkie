@@ -102,7 +102,7 @@ class MediaRunnerTest {
             ),
             library,
             logs,
-            { _, isSignedIn -> known[isSignedIn] },
+            { _, _, isSignedIn -> known[isSignedIn] },
             remember,
         )
 

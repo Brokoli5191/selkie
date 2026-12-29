@@ -51,7 +51,8 @@ class MediaLookup(
                             ytDlp.run(arguments.lookUp(url, preferences, connection, wholePlaylist))
                         }
                     }
-                if (output.succeeded) read(url, isSignedIn, output.stdout) else failed(output)
+                if (output.succeeded) read(url, preferences, isSignedIn, output.stdout)
+                else failed(output)
             } catch (e: Exception) {
                 currentCoroutineContext().ensureActive()
                 // yt-dlp could not be started, or its answer makes no sense.
@@ -59,7 +60,12 @@ class MediaLookup(
             }
         }
 
-    private fun read(url: String, isSignedIn: Boolean, answer: String): Result {
+    private fun read(
+        url: String,
+        preferences: DownloadPreferences,
+        isSignedIn: Boolean,
+        answer: String,
+    ): Result {
         // For example the story of somebody on Instagram, if it is a picture.
         if (answer.trim() == "null") return Result.Nothing
         if (YtDlpJson.decodeFromString<Kind>(answer).type in PLAYLISTS) {
@@ -71,7 +77,11 @@ class MediaLookup(
         val lasting = if (info.isLive == true) withoutTime(answer) else answer
         // If it cannot be stored, the download asks again. The same link can be looked up twice at
         // a time, from the app and from a sheet above another app.
-        runCatching { synchronized(this) { remember(url, isSignedIn, lasting) } }
+        runCatching {
+            synchronized(this) {
+                remember(fileFor(url, preferences, isSignedIn), isSignedIn, lasting)
+            }
+        }
         // yt-dlp gives a clip from YouTube the chapters of the whole video.
         return Result.Media(if (url.isYouTubeClip) info.copy(chapters = null) else info)
     }
@@ -87,15 +97,17 @@ class MediaLookup(
      * The complete answer to a recent lookup, for `--load-info-json`. The links in it are valid for
      * a limited time only.
      *
+     * @param preferences for the download. YouTube is asked for translated subtitles only if
+     *   somebody wants them.
      * @param isSignedIn whether cookies are used now. If they were used for the lookup, they are in
      *   the answer as well, and yt-dlp would send them again.
      */
-    fun find(url: String, isSignedIn: Boolean): File? =
-        fileFor(url, isSignedIn).takeIf {
+    fun find(url: String, preferences: DownloadPreferences, isSignedIn: Boolean): File? =
+        fileFor(url, preferences, isSignedIn).takeIf {
             now() - it.lastModified() < MAX_AGE.inWholeMilliseconds
         }
 
-    private fun remember(url: String, isSignedIn: Boolean, answer: String) {
+    private fun remember(file: File, isSignedIn: Boolean, answer: String) {
         // Somebody has signed out in the meantime, see CookieStore.
         if (isSignedIn && !folder.exists()) return
         folder
@@ -103,13 +115,18 @@ class MediaLookup(
             .orEmpty()
             .filter { now() - it.lastModified() >= MAX_AGE.inWholeMilliseconds }
             .forEach(File::delete)
-        fileFor(url, isSignedIn).writeAtomically(answer)
+        file.writeAtomically(answer)
     }
 
-    private fun fileFor(url: String, isSignedIn: Boolean): File {
+    private fun fileFor(
+        url: String,
+        preferences: DownloadPreferences,
+        isSignedIn: Boolean,
+    ): File {
         val hash = MessageDigest.getInstance("SHA-256").digest(url.encodeToByteArray())
         val name = hash.joinToString("") { "%02x".format(it) }
-        return File(folder, if (isSignedIn) "$name-signed-in.json" else "$name.json")
+        val translated = if (preferences.subtitles?.translated == true) "-translated" else ""
+        return File(folder, "$name$translated${if (isSignedIn) "-signed-in" else ""}.json")
     }
 
     private fun failed(output: ProcessOutput) =

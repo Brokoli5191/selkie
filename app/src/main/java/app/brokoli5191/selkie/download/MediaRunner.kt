@@ -22,7 +22,8 @@ class MediaRunner(
     private val images: PartDownloader,
     private val library: MediaLibrary,
     private val logs: TaskLogs,
-    private val knownInfo: (url: String, isSignedIn: Boolean) -> File?,
+    private val knownInfo:
+        (url: String, preferences: DownloadPreferences, isSignedIn: Boolean) -> File?,
     private val remember: Remember,
 ) : TaskRunner {
 
@@ -216,7 +217,7 @@ class MediaRunner(
             // The answer can be about a page that the post links to.
             known =
                 if (asks || extractor != null) null
-                else knownInfo(task.url, connection.cookies != null)
+                else knownInfo(task.url, preferences, connection.cookies != null)
             val command =
                 arguments.download(
                     url = task.url,

@@ -189,7 +189,7 @@ class RealLiveTest {
     private suspend fun record(
         name: String = LIST,
         preferences: DownloadPreferences = DownloadPreferences(),
-        knownInfo: (url: String, isSignedIn: Boolean) -> File? = { _, _ -> null },
+        knownInfo: (String, DownloadPreferences, Boolean) -> File? = { _, _, _ -> null },
     ): TaskRunner.Result {
         val connections = FakeConnections()
         val logs = TaskLogs(File(temporary.root, "logs"))
@@ -373,7 +373,9 @@ class RealLiveTest {
         )
         val recording =
             async(Dispatchers.IO) {
-                record(preferences = DownloadPreferences(embedThumbnail = true)) { _, _ -> known }
+                record(preferences = DownloadPreferences(embedThumbnail = true)) { _, _, _ ->
+                    known
+                }
             }
         recording.waitUntil("the recording") { sent.size >= 8 }
 

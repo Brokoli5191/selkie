@@ -121,7 +121,7 @@ class RealMediaRunnerTest {
                 ),
                 library,
                 logs,
-                { _, _ -> known },
+                { _, _, _ -> known },
                 { _, _, _, _ -> },
             )
         val task = Task(url(page), Task.Job.Media(preferences, item), id = "1")

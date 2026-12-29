@@ -118,7 +118,7 @@ class MixedPostTest {
                 parts,
                 library,
                 logs,
-                { _, _ -> null },
+                { _, _, _ -> null },
                 remember,
             )
         val lookup = PostLookup(galleryDl, arguments, connections)
