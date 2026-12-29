@@ -663,6 +663,17 @@ class RealYtDlpTest {
     }
 
     @Test
+    fun `a title of nothing but question marks is not too long for a name`() {
+        val title = "?".repeat(200)
+
+        val file = download(url("small.mp4"), DownloadPreferences(title = title)).media.single()
+
+        // In a name each of them takes three bytes.
+        assertEquals("？".repeat(OutputTemplate.MAX_TITLE_BYTES / 3) + " [small].mp4", file)
+        assertEquals(title, tags(file)["title"])
+    }
+
+    @Test
     fun `the title of a playlist becomes a folder and an album`() {
         val titles =
             mapOf(

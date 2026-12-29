@@ -26,6 +26,10 @@ it deletes the video, as if it had downloaded that only for the sound. So this k
 If a command names no files, yt-dlp does, and that can be too long for Android. So its names get the
 limits that Selkie's own have. With a name from Selkie, yt-dlp would ignore --id, for example.
 
+yt-dlp cuts a title to its limit and only then replaces what cannot be in a name. A ? is three times
+as long after that, and a title with many of them is too long for Android again. So this cuts it
+once more.
+
 The Python in the app was built for Termux and looks for the shell there. So this gives --exec the
 shell of Android, and the programs that it starts get Android's own libraries.
 """
@@ -34,6 +38,7 @@ import hashlib
 import inspect
 import json
 import os
+import re
 import subprocess
 import sys
 from contextlib import suppress
@@ -319,6 +324,22 @@ def limit_names(templates):
         '%(title).100B - %(section_number)03d %(section_title).90B [%(id).40B].%(ext)s')
 
 
+def keep_limits(ydl):
+    prepare = ydl.prepare_outtmpl
+
+    def prepare_outtmpl(self, template, info, sanitize=False, **kwargs):
+        template, values = prepare(self, template, info, sanitize, **kwargs)
+        if sanitize:
+            for key, value in values.items():
+                # For example "title\0.160B".
+                limit = re.search(r'\0[^\0]*\.(\d+)B$', key)
+                if limit and isinstance(value, str):
+                    values[key] = value.encode()[:int(limit[1])].decode(errors='ignore')
+        return template, values
+
+    ydl.prepare_outtmpl = prepare_outtmpl
+
+
 def use_shell(popen, shell):
     """Runs command lines with [shell], if it is there and the caller names no other one."""
     if not os.path.isfile(shell):
@@ -367,5 +388,7 @@ if __name__ == '__main__':
         keep_saved_files(yt_dlp.YoutubeDL)
     with suppress(AttributeError):
         limit_names(yt_dlp.utils.DEFAULT_OUTTMPL)
+    with suppress(AttributeError):
+        keep_limits(yt_dlp.YoutubeDL)
     use_shell(subprocess.Popen, '/system/bin/sh')
     yt_dlp.main()
