@@ -42,7 +42,7 @@ class PythonRuntimeTest {
     private fun installFakePython(context: Context, script: String = this.script) {
         context.applicationInfo.nativeLibraryDir = nativeLibraries.root.path
         // The library remembers what another test has done.
-        deletePackages(PythonRuntime(context))
+        forgetPackages(context)
         nativeLibraries.newFile("libpython.so").run {
             writeText(script)
             setExecutable(true)
@@ -156,6 +156,22 @@ class PythonRuntimeTest {
         assertEquals("", output.stderr)
         assertTrue(output.succeeded)
         assertTrue(app.part.exists())
+    }
+
+    @Test
+    fun `starts over if the app ends while everything is unpacked again`() = runBlocking {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        installFakePython(context)
+        Start(context).setup.ensureReady()
+        val ffmpeg = File(PythonRuntime(context).packages, "ffmpeg")
+
+        // This is as far as it gets: the folder is there, and nothing is in it yet.
+        forgetPackages(context)
+        ffmpeg.deleteRecursively()
+        assertTrue(ffmpeg.mkdirs())
+        Start(context).setup.ensureReady()
+
+        assertTrue(File(ffmpeg, "empty").exists())
     }
 
     @Test

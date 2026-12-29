@@ -2,6 +2,7 @@ package app.brokoli5191.selkie.engine
 
 import android.content.Context
 import android.util.Log
+import androidx.core.content.edit
 import app.brokoli5191.selkie.BuildConfig
 import app.brokoli5191.selkie.R
 import app.brokoli5191.selkie.storage.writeAtomically
@@ -102,7 +103,7 @@ suspend fun unpackEngine(
     isDamaged: Boolean = false,
 ) =
     withContext(Dispatchers.IO) {
-        if (isDamaged) deletePackages(runtime)
+        if (isDamaged) forgetPackages(context)
         YoutubeDL.init(context)
         FFmpeg.init(context)
         Aria2c.init(context)
@@ -122,16 +123,20 @@ suspend fun unpackEngine(
     }
 
 /**
- * The library unpacks only what is not there at all, and it looks for that once in each process.
+ * Makes the library unpack everything again. It looks for something to do only once in each
+ * process, and it leaves alone what it has noted as unpacked. With these notes, a folder would stay
+ * half empty for good if Android ends the app in the meantime.
  */
-internal fun deletePackages(runtime: PythonRuntime) {
+internal fun forgetPackages(context: Context) {
+    context.getSharedPreferences("youtubedl-android", Context.MODE_PRIVATE).edit(commit = true) {
+        clear()
+    }
     for (library in listOf(YoutubeDL, FFmpeg, Aria2c)) {
         library.javaClass.getDeclaredField("initialized").run {
             isAccessible = true
             setBoolean(null, false)
         }
     }
-    runtime.packages.deleteRecursively()
 }
 
 /** Whether Python starts. That takes a moment, so it is tried once after each unpacking. */
