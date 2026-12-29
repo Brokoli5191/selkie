@@ -1,6 +1,7 @@
 package app.brokoli5191.selkie.crash
 
 import android.app.Application
+import android.app.NotificationManager
 import android.content.ClipboardManager
 import android.content.ComponentName
 import android.content.Intent
@@ -14,8 +15,13 @@ import androidx.core.content.getSystemService
 import androidx.test.core.app.ActivityScenario
 import androidx.test.core.app.ApplicationProvider
 import app.brokoli5191.selkie.MainActivity
+import app.brokoli5191.selkie.service.DownloadNotifications
+import app.brokoli5191.selkie.service.Interruption
+import app.brokoli5191.selkie.service.InterruptionService
+import app.brokoli5191.selkie.service.video
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
@@ -93,6 +99,17 @@ class CrashReportActivityTest {
         compose.onNode(hasScrollToNodeAction()).performScrollToNode(hasText("Hide report"))
         tap("Hide report")
         compose.waitUntilDoesNotExist(line)
+    }
+
+    @Test
+    fun `whoever sees it does not hear of interrupted downloads as well`() {
+        InterruptionService.schedule(app, InterruptionService.Lead.WhileRunning)
+        DownloadNotifications(app) { true }.showInterrupted(listOf(video()), Interruption.Crash)
+
+        activity.recreate()
+
+        assertFalse(InterruptionService.isScheduled(app))
+        assertEquals(0, shadowOf(app.getSystemService<NotificationManager>()).size())
     }
 
     /** [isForCrashReport] knows it by its name, and then starts nothing that could crash again. */

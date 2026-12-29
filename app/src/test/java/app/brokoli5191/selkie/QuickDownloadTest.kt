@@ -19,6 +19,7 @@ import app.brokoli5191.selkie.gallery.PostLookup
 import app.brokoli5191.selkie.history.FakeHistoryDao
 import app.brokoli5191.selkie.history.History
 import app.brokoli5191.selkie.service.DownloadNotifications
+import app.brokoli5191.selkie.service.InterruptionWatch
 import app.brokoli5191.selkie.service.QueueObserver
 import app.brokoli5191.selkie.service.TestQueue
 import app.brokoli5191.selkie.settings.Behavior
@@ -83,6 +84,7 @@ abstract class QuickDownloadTest {
                     single {
                         QueueObserver(application, queue.downloader, notifications(), {})
                     }
+                    single { InterruptionWatch(application, queue.downloader, notifications()) }
                     viewModel { createViewModel().also { viewModel = it } }
                 },
             )

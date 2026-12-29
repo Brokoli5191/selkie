@@ -23,6 +23,7 @@ import app.brokoli5191.selkie.engine.YtDlpUpdater
 import app.brokoli5191.selkie.history.History
 import app.brokoli5191.selkie.service.DownloadNotifications
 import app.brokoli5191.selkie.service.DownloadService
+import app.brokoli5191.selkie.service.InterruptionWatch
 import app.brokoli5191.selkie.service.QueueObserver
 import app.brokoli5191.selkie.service.video
 import app.brokoli5191.selkie.settings.DownloadSettings
@@ -114,6 +115,7 @@ class AppStartTest {
         koin.get<DownloadSettings>()
         koin.get<DownloadNotifications>()
         koin.get<QueueObserver>()
+        koin.get<InterruptionWatch>()
         koin.get<History>()
         koin.get<AppUpdates>()
         koin.get<UpdateChecks>()

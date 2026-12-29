@@ -3,6 +3,7 @@ package app.brokoli5191.selkie
 import android.os.Bundle
 import app.brokoli5191.selkie.crash.showKeptReport
 import app.brokoli5191.selkie.service.DownloadNotifications
+import app.brokoli5191.selkie.service.InterruptionWatch
 import app.brokoli5191.selkie.service.QueueObserver
 import app.brokoli5191.selkie.settings.Settings
 import app.brokoli5191.selkie.settings.UpdateChecks
@@ -17,6 +18,7 @@ class MainActivity : SelkieActivity() {
     private val sheet: SheetViewModel by viewModel()
     private val settings: Settings by inject()
     private val queueObserver: QueueObserver by inject()
+    private val interruptions: InterruptionWatch by inject()
     private val updateChecks: UpdateChecks by inject()
     private val notifications: DownloadNotifications by inject()
 
@@ -37,6 +39,7 @@ class MainActivity : SelkieActivity() {
     override fun onStart() {
         super.onStart()
         queueObserver.onAppVisible()
+        interruptions.onAppOpened()
         updateChecks.onAppVisible()
     }
 

@@ -74,12 +74,18 @@ private fun isInView(): Boolean {
         state.importance == RunningAppProcessInfo.IMPORTANCE_VISIBLE
 }
 
+/** Whether there was a crash that nobody has seen. */
+internal fun Context.hasKeptReport(): Boolean = keptReport.exists()
+
 /** Whether this is the process that has nothing to do but to show the page. */
-internal fun Application.isForCrashReport(): Boolean {
+internal fun Application.isForCrashReport(): Boolean = isProcess(CrashReportActivity.PROCESS)
+
+/** @param ending what the manifest puts behind the name of the app for this process */
+internal fun Application.isProcess(ending: String): Boolean {
     val name =
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) Application.getProcessName()
         else runCatching { File("/proc/self/cmdline").readText().trim('\u0000') }.getOrDefault("")
-    return name == packageName + CrashReportActivity.PROCESS
+    return name == packageName + ending
 }
 
 private const val CRASHED = 10

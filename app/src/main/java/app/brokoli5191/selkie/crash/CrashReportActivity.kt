@@ -6,6 +6,8 @@ import android.content.Intent
 import android.os.Bundle
 import app.brokoli5191.selkie.MainActivity
 import app.brokoli5191.selkie.SelkieActivity
+import app.brokoli5191.selkie.service.DownloadNotifications
+import app.brokoli5191.selkie.service.InterruptionService
 import app.brokoli5191.selkie.settings.SettingStore
 import app.brokoli5191.selkie.settings.Settings
 import app.brokoli5191.selkie.ui.crash.CrashReportScreen
@@ -18,6 +20,9 @@ import app.brokoli5191.selkie.ui.theme.setSelkieContent
 class CrashReportActivity : SelkieActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        // Whoever sees this page knows that nothing goes on any more.
+        InterruptionService.cancel(this)
+        DownloadNotifications(this) { true }.hideInterrupted()
         val report = intent.getStringExtra(REPORT).orEmpty()
         setSelkieContent(Settings(NothingStored)) {
             CrashReportScreen(report, onStartAgain = ::startAgain)

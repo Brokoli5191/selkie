@@ -26,6 +26,18 @@
     <string name="state_recording">Aufnahme läuft</string>
     <string name="state_almost_done">Fast fertig</string>
     <string name="state_interrupted">Unterbrochen</string>
+    <string name="download_interrupted">Unterbrochen: %s</string>
+    <plurals name="downloads_interrupted">
+        <item quantity="one">%d Download unterbrochen</item>
+        <item quantity="other">%d Downloads unterbrochen</item>
+    </plurals>
+    <string name="interrupted_by_android">Android hat Selkie beendet.</string>
+    <string name="interrupted_by_crash">Selkie ist abgestürzt.</string>
+    <string name="interrupted_by_memory">Android hat Selkie beendet, weil der Arbeitsspeicher voll war.</string>
+    <string name="interrupted_by_power">Android hat Selkie beendet, vermutlich um Strom zu sparen.</string>
+    <string name="interrupted_by_update">Selkie wurde aktualisiert.</string>
+    <string name="nothing_is_lost">Was schon geladen ist, geht nicht verloren.</string>
+    <string name="allow_in_background">Im Hintergrund erlauben</string>
     <string name="speed">%s/s</string>
     <plurals name="missing_count">
         <item quantity="one">%d fehlt</item>

@@ -18,6 +18,10 @@ class TaskActionReceiver : BroadcastReceiver(), KoinComponent {
             ACTION_CANCEL_ALL -> downloader.cancelAll()
             ACTION_USE_MOBILE_DATA -> downloader.allowForAll(Consent.MobileData)
             ACTION_USE_METERED_WIFI -> downloader.allowForAll(Consent.MeteredWifi)
+            ACTION_RESUME -> {
+                notifications.hideInterrupted()
+                intent.getStringArrayExtra(TASK_IDS)?.forEach(downloader::restart)
+            }
         }
         val taskId = intent.data?.schemeSpecificPart ?: return
         when (intent.action) {
@@ -39,7 +43,11 @@ class TaskActionReceiver : BroadcastReceiver(), KoinComponent {
         const val ACTION_CANCEL_ALL = "app.brokoli5191.selkie.action.CANCEL_ALL"
         const val ACTION_USE_MOBILE_DATA = "app.brokoli5191.selkie.action.USE_MOBILE_DATA"
         const val ACTION_USE_METERED_WIFI = "app.brokoli5191.selkie.action.USE_METERED_WIFI"
+        const val ACTION_RESUME = "app.brokoli5191.selkie.action.RESUME"
         const val ACTION_RETRY = "app.brokoli5191.selkie.action.RETRY"
         const val ACTION_UPDATE = "app.brokoli5191.selkie.action.UPDATE"
+
+        /** Which downloads [ACTION_RESUME] is about. Others may have stopped long before. */
+        const val TASK_IDS = "task_ids"
     }
 }

@@ -301,4 +301,16 @@ class DownloadServiceTest {
         assertFalse(service.isStoppedBySelf)
         assertTrue(queue.isRunning(task))
     }
+
+    // Some phones end the app then.
+    @Test
+    fun `whoever swipes the app away does not hear that it has ended`() {
+        queue.add(video())
+        startService()
+        InterruptionService.schedule(context, InterruptionService.Lead.WhileRunning)
+
+        controller.get().onTaskRemoved(null)
+
+        assertFalse(InterruptionService.isScheduled(context))
+    }
 }

@@ -20,6 +20,7 @@ import app.brokoli5191.selkie.errors.Remedy
 import app.brokoli5191.selkie.settings.inChosenLanguage
 import app.brokoli5191.selkie.storage.SavedFiles
 import app.brokoli5191.selkie.storage.storageSettings
+import app.brokoli5191.selkie.ui.settings.backgroundSettings
 
 /**
  * What Selkie shows in the notification area: one notification for everything that is going on, and
@@ -29,7 +30,7 @@ import app.brokoli5191.selkie.storage.storageSettings
  */
 class DownloadNotifications(
     private val context: Context,
-    private val areResultsWanted: () -> Boolean,
+    val areResultsWanted: () -> Boolean,
 ) {
     private val manager = NotificationManagerCompat.from(context)
 
@@ -282,6 +283,42 @@ class DownloadNotifications(
 
     fun hideFullStorage() = manager.cancel(FULL_STORAGE_ID)
 
+    /**
+     * Says that these downloads have ended together with the app. It makes no sound, because
+     * nothing is lost and there is no hurry.
+     */
+    fun showInterrupted(tasks: List<Task>, interruption: Interruption) {
+        if (!areResultsWanted() || tasks.isEmpty()) return
+        val texts = texts
+        val single = tasks.singleOrNull()
+        val title =
+            if (single != null) {
+                texts.getString(R.string.download_interrupted, single.nameFor(texts))
+            } else {
+                texts.resources.getQuantityString(
+                    R.plurals.downloads_interrupted,
+                    tasks.size,
+                    tasks.size,
+                )
+            }
+        val reason = texts.getString(interruption.message)
+        val all = "$reason\n${texts.getString(R.string.nothing_is_lost)}"
+        val button = if (single != null) R.string.resume else R.string.resume_all
+        val builder =
+            result(RUNNING, title)
+                .setContentText(reason)
+                .setStyle(NotificationCompat.BigTextStyle().bigText(all))
+                .setContentIntent(openApp())
+                .addAction(0, texts.getString(button), resume(tasks))
+        if (interruption == Interruption.Power) {
+            val allow = activity(context.backgroundSettings())
+            builder.addAction(0, texts.getString(R.string.allow_in_background), allow)
+        }
+        show(INTERRUPTED_ID, null, builder.build())
+    }
+
+    fun hideInterrupted() = manager.cancel(INTERRUPTED_ID)
+
     /** Android gives every app 50 places and ignores what comes after that. */
     private fun makeRoomForResult() {
         val results = manager.activeNotifications.filter { it.id == RESULT_ID }
@@ -331,16 +368,26 @@ class DownloadNotifications(
             },
         )
 
+    private fun resume(tasks: List<Task>) =
+        broadcast(TaskActionReceiver.ACTION_RESUME) {
+            putExtra(TaskActionReceiver.TASK_IDS, tasks.map(Task::id).toTypedArray())
+        }
+
     private fun retry(task: Task) = broadcast(TaskActionReceiver.ACTION_RETRY, task)
 
     private fun updateAndRetry(task: Task) = broadcast(TaskActionReceiver.ACTION_UPDATE, task)
 
-    private fun broadcast(action: String, task: Task? = null): PendingIntent {
+    private fun broadcast(
+        action: String,
+        task: Task? = null,
+        more: Intent.() -> Unit = {},
+    ): PendingIntent {
         // Without the ID in the data Android would take the intents of all tasks for the same.
         val intent =
             Intent(context, TaskActionReceiver::class.java)
                 .setAction(action)
                 .setData(task?.let { "selkie:${it.id}".toUri() })
+                .apply(more)
         return PendingIntent.getBroadcast(context, 0, intent, FLAGS)
     }
 
@@ -349,6 +396,7 @@ class DownloadNotifications(
         private const val RESULT_ID = 2
         private const val FAILURES_ID = 3
         private const val FULL_STORAGE_ID = 4
+        private const val INTERRUPTED_ID = 5
         private const val MAX_RESULTS = 20
         private const val RUNNING = "running"
         private const val FINISHED = "finished"

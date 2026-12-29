@@ -51,6 +51,13 @@ class DownloadService : LifecycleService() {
         return START_NOT_STICKY
     }
 
+    /**
+     * The downloads go on without a window. But some phones end the app at this moment, and whoever
+     * has done that does not need to hear it. Otherwise [InterruptionWatch] soon looks after them
+     * again.
+     */
+    override fun onTaskRemoved(rootIntent: Intent?) = InterruptionService.cancel(this)
+
     override fun onDestroy() {
         super.onDestroy()
         // A download that came just when the last one ended did not cause a start of its own.

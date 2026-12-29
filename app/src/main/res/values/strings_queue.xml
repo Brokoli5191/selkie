@@ -35,6 +35,23 @@
     <string name="state_recording">Recording</string>
     <string name="state_almost_done">Almost done</string>
     <string name="state_interrupted">Interrupted</string>
+    <!-- A notification after Android has closed Selkie in the middle of a download. %s is its title -->
+    <string name="download_interrupted">Interrupted: %s</string>
+    <!-- The same for more than one. "one" is only for languages in which 21 needs it. -->
+    <plurals name="downloads_interrupted">
+        <item quantity="one">%d download interrupted</item>
+        <item quantity="other">%d downloads interrupted</item>
+    </plurals>
+    <!-- One of these stands below that -->
+    <string name="interrupted_by_android">Android closed Selkie.</string>
+    <string name="interrupted_by_crash">Selkie has crashed.</string>
+    <string name="interrupted_by_memory">Android closed Selkie to free memory.</string>
+    <string name="interrupted_by_power">Android closed Selkie, probably to save power.</string>
+    <string name="interrupted_by_update">Selkie has been updated.</string>
+    <!-- And this below that -->
+    <string name="nothing_is_lost">What has been downloaded is not lost.</string>
+    <!-- A button. Android then asks whether Selkie may always run in the background. -->
+    <string name="allow_in_background">Allow in the background</string>
     <!-- The size of what is transferred within one second, for example "1.2 MB/s" -->
     <string name="speed">%s/s</string>
     <!-- Files of a post, for example behind "Images, 3 MB" -->

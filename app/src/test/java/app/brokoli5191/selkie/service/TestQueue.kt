@@ -1,8 +1,11 @@
 package app.brokoli5191.selkie.service
 
+import android.app.ActivityManager
+import android.app.ApplicationExitInfo
 import android.app.Notification
 import android.content.Context
 import android.os.Looper
+import androidx.core.content.getSystemService
 import app.brokoli5191.selkie.download.DownloadPreferences
 import app.brokoli5191.selkie.download.Downloader
 import app.brokoli5191.selkie.download.FakeToolRepair
@@ -25,6 +28,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestCoroutineScheduler
 import org.robolectric.Shadows.shadowOf
+import org.robolectric.shadows.ShadowActivityManager.ApplicationExitInfoBuilder
 
 /** A real queue with downloads that end when the test says so. */
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -135,6 +139,20 @@ val Notification.bigText: String
 
 val Notification.percent: Int
     get() = extras.getInt(Notification.EXTRA_PROGRESS)
+
+/**
+ * From now on, Android says that this is how a process of the app has ended the last time.
+ *
+ * @param reason one of those in [ApplicationExitInfo]
+ */
+fun Context.addExit(reason: Int, process: String = packageName) =
+    shadowOf(getSystemService<ActivityManager>())
+        .addApplicationExitInfo(
+            ApplicationExitInfoBuilder.newBuilder()
+                .setProcessName(process)
+                .setReason(reason)
+                .build(),
+        )
 
 /** Presses the last button, which can be the only one. */
 fun Notification.press(context: Context) = actions.last().actionIntent.send(context, 0, null)

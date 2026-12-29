@@ -6,6 +6,7 @@ import android.util.Log
 import app.brokoli5191.selkie.cookies.CookieStore
 import app.brokoli5191.selkie.crash.Reports
 import app.brokoli5191.selkie.crash.isForCrashReport
+import app.brokoli5191.selkie.crash.isProcess
 import app.brokoli5191.selkie.crash.reportCrashes
 import app.brokoli5191.selkie.download.CommandRunner
 import app.brokoli5191.selkie.download.Downloader
@@ -17,6 +18,8 @@ import app.brokoli5191.selkie.engine.EngineSetup
 import app.brokoli5191.selkie.engine.PythonYtDlp
 import app.brokoli5191.selkie.gallery.InstalledGalleryDl
 import app.brokoli5191.selkie.service.DownloadNotifications
+import app.brokoli5191.selkie.service.InterruptionService
+import app.brokoli5191.selkie.service.InterruptionWatch
 import app.brokoli5191.selkie.service.QueueObserver
 import app.brokoli5191.selkie.settings.Settings
 import app.brokoli5191.selkie.settings.forgetOtherPhone
@@ -46,13 +49,14 @@ class App : Application(), SingletonImageLoader.Factory {
 
     override fun onCreate() {
         super.onCreate()
-        if (isForCrashReport()) return
+        if (isForCrashReport() || isProcess(InterruptionService.PROCESS)) return
         reportCrashes { e -> reports?.about(e) }
         MMKV.initialize(this)
         val koin = startKoin { modules(appModule(this@App, scope)) }.koin
         DynamicColors.applyToActivitiesIfAvailable(this)
         koin.get<DownloadNotifications>().createChannels()
         koin.get<QueueObserver>().start(scope)
+        koin.get<InterruptionWatch>().start(scope)
         scope.launch(Dispatchers.IO) { prepare(koin) }
         reports = koin.get()
     }

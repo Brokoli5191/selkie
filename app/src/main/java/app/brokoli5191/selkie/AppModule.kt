@@ -56,6 +56,7 @@ import app.brokoli5191.selkie.net.LocalNetwork
 import app.brokoli5191.selkie.net.ProxyCheck
 import app.brokoli5191.selkie.net.networkStates
 import app.brokoli5191.selkie.service.DownloadNotifications
+import app.brokoli5191.selkie.service.InterruptionWatch
 import app.brokoli5191.selkie.service.QueueObserver
 import app.brokoli5191.selkie.settings.Behavior
 import app.brokoli5191.selkie.settings.Connection
@@ -289,7 +290,7 @@ fun appModule(context: Context, scope: CoroutineScope): Module = module {
             temporary = File(context.cacheDir, "commands"),
         )
     }
-    single<TaskStore> { FileTaskStore(File(context.filesDir, "tasks.json")) }
+    single<TaskStore> { FileTaskStore(FileTaskStore.fileIn(context)) }
     single {
         Downloader(
             scope = scope,
@@ -315,6 +316,7 @@ fun appModule(context: Context, scope: CoroutineScope): Module = module {
             onQueueEmpty = { get<UpdateChecks>().onQueueEmpty() },
         )
     }
+    single { InterruptionWatch(context, downloader = get(), notifications = get()) }
 
     // Updates and problems
     single(named(Tool.YtDlp)) {
