@@ -450,4 +450,4 @@ private val String.isInPlaylist: Boolean
     get() = "list=" in substringAfter('?', "")
 
 /** More of them would only be in the way. All of them can be edited as a text. */
-private const val LINKS_IN_VIEW = 20
+internal const val LINKS_IN_VIEW = 20

@@ -64,6 +64,19 @@ class BackupFileTest {
         assertEquals(BackupContent.Problem.NoBackup, read("{}".toByteArray()))
     }
 
+    // Somebody has chosen "Video URL" in Seal to get everything again on another phone.
+    @Test
+    fun `a list of links is one for later`() {
+        val links = listOf("https://example.com/watch?v=2", "http://example.com/a_(b)")
+
+        for (text in listOf(links.joinToString("\n"), links.joinToString("\r\n\r\n", "\n", " \n"))) {
+            assertEquals(Backup(links = links), read(text.toByteArray()).backup)
+        }
+        // Seal has downloaded this one twice.
+        val twice = (links + links).joinToString("\n")
+        assertEquals(links, read(twice.toByteArray()).backup.links)
+    }
+
     @Test
     fun `what was left out stays left out`() {
         val backup = Backup(createdAt = 5, links = emptyList())
@@ -182,8 +195,16 @@ class BackupFileTest {
 
     @Test
     fun `everything else is no backup`() {
-        for (text in
-            listOf("", "S", "SELKI", "SEAL", "{}", "selkie 1 2 3 4 5", "https://example.com")) {
+        val almostLinks =
+            listOf(
+                "https://example.com and more",
+                "https://example.com\nhttps:",
+                "https://example.com\nOtters",
+                "Look: https://example.com",
+                "https",
+            )
+        val others = listOf("", "S", "SELKI", "SEAL", "{}", "selkie 1 2 3 4 5")
+        for (text in others + almostLinks) {
             assertEquals(text, Problem.NoBackup, read(text.toByteArray()))
         }
     }

@@ -44,6 +44,7 @@ import app.brokoli5191.selkie.history.SavedCopy
 import app.brokoli5191.selkie.history.Wanted
 import app.brokoli5191.selkie.media.MediaType
 import app.brokoli5191.selkie.settings.DownloadKind
+import app.brokoli5191.selkie.settings.Memory
 import app.brokoli5191.selkie.ui.Samples
 import app.brokoli5191.selkie.ui.fakeSettings
 import app.brokoli5191.selkie.ui.nobody
@@ -74,6 +75,7 @@ class SheetTest {
     private val fixes = mutableListOf<Remedy>()
     private var downloads = 0
     private var obstacle by mutableStateOf<TaskState.Reason?>(null)
+    private val settings = fakeSettings()
 
     private val actions =
         object : SheetActions by nobody() {
@@ -107,10 +109,10 @@ class SheetTest {
     private fun show(state: SheetState) {
         this.state = state
         restoration.setContent {
-            SelkieTheme(fakeSettings()) {
+            SelkieTheme(settings) {
                 SheetSteps(
                     state = this.state,
-                    settings = fakeSettings(),
+                    settings = settings,
                     templates = emptyList(),
                     willFit = false,
                     isStorageClosed = false,
@@ -127,6 +129,21 @@ class SheetTest {
     }
 
     private fun assertField(text: String) = compose.onNode(hasSetTextAction()).assert(hasText(text))
+
+    // An export of Seal can have hundreds of them.
+    @Test
+    fun `whoever has saved many links can take them all at once`() {
+        val links = List(LINKS_IN_VIEW + 5) { "https://example.com/saved/$it" }
+        settings[Memory.SavedLinks] = links
+        show(SheetState(Step.Links))
+        compose.onNodeWithText("example.com/saved/19").assertExists()
+        compose.onNodeWithText("example.com/saved/20").assertDoesNotExist()
+
+        compose.onNodeWithText("Download 25 links").performScrollTo().assert(hasText("5 more links"))
+        press("Download 25 links")
+
+        assertEquals(listOf(links), taken)
+    }
 
     @Test
     fun `finds several links in a text and shows them as a list`() {

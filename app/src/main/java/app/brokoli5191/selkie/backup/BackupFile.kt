@@ -95,10 +95,14 @@ class BackupFile(private val iterations: Int = 600_000) {
 
     private fun fromSeal(file: ByteArray): BackupContent {
         // Nobody has to read a whole movie to see that it is none.
-        val first = file.firstOrNull { it > ' '.code }?.toInt()?.toChar()
-        if (first != '{' && first != '[') return BackupContent.Problem.NoBackup
-        val backup = SealBackup.read(file.decodeToString()) ?: return BackupContent.Problem.NoBackup
-        return BackupContent.Open(backup.toBackup().checked())
+        val backup =
+            when (file.firstOrNull { it > ' '.code }?.toInt()?.toChar()) {
+                '{',
+                '[' -> SealBackup.read(file.decodeToString())?.toBackup()
+                'h' -> SealBackup.readLinks(file.decodeToString())?.let { Backup(links = it) }
+                else -> null
+            }
+        return backup?.let { BackupContent.Open(it.checked()) } ?: BackupContent.Problem.NoBackup
     }
 
     private fun locked(content: ByteArray): BackupContent {

@@ -16,11 +16,13 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import app.brokoli5191.selkie.R
 import app.brokoli5191.selkie.links.findLinks
+import app.brokoli5191.selkie.ui.component.ActionRow
 import app.brokoli5191.selkie.ui.component.Heading
 import app.brokoli5191.selkie.ui.component.IconAction
 import app.brokoli5191.selkie.ui.component.MainButton
@@ -100,9 +102,22 @@ internal fun LinksStep(
             Column {
                 Heading(stringResource(R.string.saved_urls), Modifier.padding(top = 16.dp))
                 RowGroup {
-                    rows(savedLinks, key = { it }) { link ->
+                    rows(savedLinks.take(LINKS_IN_VIEW), key = { it }) { link ->
                         LinkRow(link, onClick = { actions.take(listOf(link)) }) {
                             actions.forget(link)
+                        }
+                    }
+                    // Whoever moves to a new phone can bring hundreds.
+                    val hidden = savedLinks.size - LINKS_IN_VIEW
+                    if (hidden > 0) {
+                        row("all") {
+                            val count = savedLinks.size
+                            ActionRow(
+                                title = pluralStringResource(R.plurals.download_links, count, count),
+                                onClick = { actions.take(savedLinks) },
+                                text = pluralStringResource(R.plurals.more_links, hidden, hidden),
+                                icon = R.drawable.ic_download,
+                            )
                         }
                     }
                 }

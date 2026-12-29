@@ -79,6 +79,18 @@ data class SealBackup(
                 }
             return backup.takeIf { it != SealBackup() }
         }
+
+        /**
+         * The other way in which Seal exports its history: nothing but the links, one in each line.
+         *
+         * @return null if there is anything else in [text]
+         */
+        fun readLinks(text: String): List<String>? {
+            val lines = text.lineSequence().map(String::trim).filter(String::isNotEmpty)
+            return if (lines.any() && lines.all(LINK::matches)) lines.toList() else null
+        }
+
+        private val LINK = Regex("https?://\\S+")
     }
 }
 
