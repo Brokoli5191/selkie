@@ -100,6 +100,16 @@ class HomeScreenshots(look: Look) : ScreenshotTest(look) {
         )
     }
 
+    @Test
+    fun waiting() =
+        home(
+            "waiting",
+            TaskState.Reason.entries.mapIndexed { index, reason ->
+                val state = TaskState.WaitingForNetwork(reason)
+                Samples.task("Lesson ${index + 1} of twelve", "Dutch for sailors", state)
+            },
+        )
+
     /** The app was closed in the middle of a playlist. */
     @Test
     fun interrupted() {

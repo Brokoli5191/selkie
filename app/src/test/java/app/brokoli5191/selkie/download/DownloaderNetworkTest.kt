@@ -177,6 +177,36 @@ class DownloaderNetworkTest {
     }
 
     @Test
+    fun `a task can have its next chance at once and keeps its place`() = runTest {
+        val queue = TestQueue(this)
+        queue.enqueue(1, 2, 3, 4, 5)
+        getNoAnswer(queue)
+
+        queue.downloader.tryNow("1")
+        runCurrent()
+        assertEquals(TaskState.Queued, queue.stateOf(1))
+        queue.finish(2)
+        assertEquals(listOf("3", "4", "1"), queue.runner.activeIds)
+
+        // The pause is over, so it does not end once more in the middle of the download.
+        advanceTimeBy(1.minutes)
+        assertEquals(TaskState.LookingUp, queue.stateOf(1))
+        assertEquals(0, queue.downloader.tasks.value.first { it.id == "1" }.pauses)
+    }
+
+    @Test
+    fun `only a pause can be cut short`() = runTest {
+        val queue = TestQueue(this)
+        queue.enqueue(1)
+        queue.change(OFFLINE)
+        advanceTimeBy(4.seconds)
+
+        queue.downloader.tryNow("1")
+
+        assertEquals(waiting, queue.stateOf(1))
+    }
+
+    @Test
     fun `whoever starts a task again gives it all its chances back`() = runTest {
         val used = task(1, TaskState.Failed(failure(ErrorCategory.Network).error)).copy(pauses = 3)
         val queue = TestQueue(this, FakeTaskStore(listOf(used)))

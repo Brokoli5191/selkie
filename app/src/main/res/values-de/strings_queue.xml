@@ -37,6 +37,7 @@
     <string name="prefer_original_audio">Originalton bevorzugen</string>
     <string name="prefer_original_audio_desc">Bei Videos, die es auch synchronisiert gibt</string>
     <string name="use_mobile_data">Mobile Daten verwenden</string>
+    <string name="try_now">Jetzt versuchen</string>
     <string name="freed_space">%s freigegeben</string>
     <string name="folder_not_supported">Der Ordner liegt nicht im internen Speicher. Für SD-Karten gibt es einen eigenen Schalter.</string>
 </resources>

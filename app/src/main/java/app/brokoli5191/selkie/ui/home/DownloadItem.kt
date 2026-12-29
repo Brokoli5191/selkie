@@ -95,6 +95,9 @@ interface DownloadActions {
 
     fun allowMobileData(task: Task)
 
+    /** Does not wait any longer for the next attempt. */
+    fun tryNow(task: Task)
+
     /** Does what helps against the error of [task]. */
     fun fix(task: Task, remedy: Remedy)
 }
@@ -250,6 +253,9 @@ private fun Suggestion(task: Task, actions: DownloadActions) {
         when {
             waiting?.reason == TaskState.Reason.MobileData ->
                 R.string.use_mobile_data to { actions.allowMobileData(task) }
+
+            waiting?.reason == TaskState.Reason.NoAnswer ->
+                R.string.try_now to { actions.tryNow(task) }
 
             remedy == null || remedy == Remedy.Retry || remedy == Remedy.ShowDetails -> return
             // They say what will be installed, and how large it is.

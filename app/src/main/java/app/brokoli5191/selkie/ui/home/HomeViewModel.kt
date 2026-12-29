@@ -107,6 +107,8 @@ class HomeViewModel(
 
     fun allowMobileData(task: Task) = downloader.allowMobileData(task.id)
 
+    fun tryNow(task: Task) = downloader.tryNow(task.id)
+
     /**
      * Takes a download out of the list. The user can be gone before the files are.
      *

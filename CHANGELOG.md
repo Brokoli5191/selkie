@@ -111,7 +111,7 @@ All notable changes to Selkie are documented here. The format is based on
 - When YouTube refuses a video, hands out none of the formats or asks for a login because yt-dlp is
   outdated, Selkie now updates it and tries again as well.
 - If a website or your router does not answer for a while, the download tries again by itself after 1, 5
-  and 15 minutes before it counts as failed.
+  and 15 minutes before it counts as failed. "Try now" does it at once.
 - A long list of unfinished downloads no longer holds up the start of the app.
 - If a website only lets browsers in, Selkie says so. On TikTok, gallery-dl tries it then if it is
   installed.

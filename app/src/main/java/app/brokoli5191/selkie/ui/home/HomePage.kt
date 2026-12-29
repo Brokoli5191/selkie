@@ -204,6 +204,8 @@ private class Actions(
 
     override fun allowMobileData(task: Task) = viewModel.allowMobileData(task)
 
+    override fun tryNow(task: Task) = viewModel.tryNow(task)
+
     override fun fix(task: Task, remedy: Remedy) {
         when (remedy) {
             Remedy.SignIn -> navigator.open(Route.SignIn(loginPageOf(task.pageUrl), task.id))

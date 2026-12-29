@@ -152,6 +152,18 @@ class HomePageTest {
     }
 
     @Test
+    fun `nobody has to wait until Selkie tries again by itself`() {
+        val waiting = TaskState.WaitingForNetwork(TaskState.Reason.NoAnswer)
+        val task = queue.add(video("Herons", waiting))
+        assertFalse(queue.isRunning(task))
+        show()
+
+        tap("Try now")
+
+        assertTrue(queue.isRunning(task))
+    }
+
+    @Test
     fun `one tap lets everything go on that was canceled`() {
         val tasks = List(2) { queue.add(video("Herons $it")) }
         queue.downloader.cancelAll()

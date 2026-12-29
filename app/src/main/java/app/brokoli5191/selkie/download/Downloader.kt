@@ -141,6 +141,10 @@ class Downloader(
             it.startedAgain().copy(job = job)
         }
 
+    /** Ends the pause of a task that got no answer. It keeps its place in the queue. */
+    fun tryNow(id: String) =
+        change(id) { if (it.state.isPausing) it.copy(state = TaskState.Queued, pauses = 0) else it }
+
     private fun Task.startedAgain() =
         copy(state = TaskState.Queued, queuedAt = now(), wasRepaired = false, pauses = 0)
 
