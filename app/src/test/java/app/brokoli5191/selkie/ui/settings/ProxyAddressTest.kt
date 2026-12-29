@@ -1,6 +1,8 @@
 package app.brokoli5191.selkie.ui.settings
 
+import app.brokoli5191.selkie.download.withoutSecrets
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Test
 
 class ProxyAddressTest {
@@ -71,6 +73,18 @@ class ProxyAddressTest {
             "http://marta:a?b@proxy.example.com",
             "http://marta:a#b@proxy.example.com",
         )
+
+    @Test
+    fun `a login can always be hidden`() {
+        val address = "socks5://marta:it's a \"secret\"@192.168.1.5:1080".withSafeLogin()
+
+        assertEquals("socks5://marta:it%27s%20a%20%22secret%22@192.168.1.5:1080", address)
+        assertNull(ProxyProblem.of(address))
+        assertEquals("socks5://***@192.168.1.5:1080", address.withoutSecrets())
+        for (other in listOf("", "http://h:80", "http://marta:s%20@h", "http://[::1]:80")) {
+            assertEquals(other, other.withSafeLogin())
+        }
+    }
 
     @Test
     fun `a hidden login comes back when the address is saved`() {

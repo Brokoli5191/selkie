@@ -80,10 +80,11 @@ class TaskLogs(private val folder: File) {
 
         fun add(line: String) {
             // It can be megabytes long, and whoever reads the log should not have to wait for it.
-            val safeLine = line.withoutSecrets()
+            // What Selkie adds itself can be more than one line, as it is in the file.
+            val safeLines = line.withoutSecrets().lines()
             synchronized(content) {
-                if (content.size == MAX_LINES) content.removeFirst()
-                content.addLast(safeLine)
+                content.addAll(safeLines)
+                while (content.size > MAX_LINES) content.removeFirst()
             }
             version.update { it + 1 }
         }
@@ -126,6 +127,22 @@ private val SECRETS =
                 """(?:(?!(?<!\\)\\[rn]).){1,16384}+""",
             RegexOption.IGNORE_CASE,
         ) to "$1$2***",
+        // What else can stand for a login, as a header or in JSON, and as a part of a link.
+        Regex(
+            """((?:(?<=\\n)|(?<![\w-]))[\w-]{0,64}(?:token|api[-_]?key|secret)""" +
+                """['"]?\s{0,9}+:\s{0,9}+['"]?)(?:(?!['"]|\\[rn]).){1,16384}+""",
+            RegexOption.IGNORE_CASE,
+        ) to "$1***",
+        Regex(
+            """((?:(?<=\\n)|(?<![\w-]))[\w-]{0,64}(?:token|api[-_]?key|secret|password)=)""" +
+                """[^\s'",;&\\]{1,16384}+""",
+            RegexOption.IGNORE_CASE,
+        ) to "$1***",
+        // yt-dlp hides its passwords itself when it says how it was started, but not this one.
+        Regex(
+            """(--client-certificate-password(?:['"],\s|[\s=]))""" +
+                """(?:(?!['"][,\]]|\s-).){1,4096}+""",
+        ) to "$1***",
         // The cookies in a command for ffmpeg, one in each line, and those of a format as a text.
         Regex(
             """(?<![^\s;'"])[^\s;'"=]{1,256}+=[^;\n]{0,4096}+""" +

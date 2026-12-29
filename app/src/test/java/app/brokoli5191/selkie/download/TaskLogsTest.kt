@@ -95,6 +95,18 @@ class TaskLogsTest {
     }
 
     @Test
+    fun `is the same while the task runs and afterwards`() {
+        val log = logs.open("1")
+        log.add("one")
+        log.add("two\nthree")
+        val before = logs.read("1")
+        log.close()
+
+        assertEquals(listOf("one", "two", "three"), before)
+        assertEquals(before, logs.read("1"))
+    }
+
+    @Test
     fun `several programs write into the same log until a new attempt begins`() {
         logs.open("1").use { it.add("first") }
 

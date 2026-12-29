@@ -47,6 +47,41 @@ class WithoutSecretsTest {
         assertHidden("{'Cookie': 'SID=secret', 'Authorization': 'Bearer secret'}")
     }
 
+    // Some websites know people by something else than cookies.
+    @Test
+    fun `hides the keys of a website`() {
+        val config = "['--add-headers', 'X-Api-Key: secret', '--retries', '3']"
+        assertEquals(
+            "['--add-headers', 'X-Api-Key: ***', '--retries', '3']",
+            config.withoutSecrets(),
+        )
+        val request =
+            """send: b'GET / HTTP/1.1\r\nX-Auth-Token: Token secret\r\nHost: a.test\r\n'"""
+        assertEquals(
+            """send: b'GET / HTTP/1.1\r\nX-Auth-Token: ***\r\nHost: a.test\r\n'""",
+            request.withoutSecrets(),
+        )
+        assertHidden("""{"access_token": "secret", "expires_in": 3600}""")
+        assertHidden("X-CSRFToken: secret")
+        assertEquals(
+            "HTTP Error 403: https://api.a.test/v1?access_token=***&page=2",
+            "HTTP Error 403: https://api.a.test/v1?access_token=secret&page=2".withoutSecrets(),
+        )
+        assertHidden("['-o', 'extractor.pixiv.refresh-token=secret']")
+        assertHidden("""send: b'username=eva&password=secret&next=%2F'""")
+    }
+
+    @Test
+    fun `hides the password of a certificate`() {
+        assertEquals(
+            "['--client-certificate-password', ***', '--retries', '3']",
+            "['--client-certificate-password', 'my secret', '--retries', '3']".withoutSecrets(),
+        )
+        assertHidden("['--client-certificate-password=my secret', '--retries', '3']")
+        assertHidden("""["--client-certificate-password=it's secret"]""")
+        assertHidden("--client-certificate-password secret -x")
+    }
+
     @Test
     fun `hides the cookies that ffmpeg gets`() {
         // Clips and live streams. The argument has line breaks, so there is a line per cookie.
@@ -80,7 +115,8 @@ class WithoutSecretsTest {
     fun `does not take long for a very long line`() {
         val url = """{"url": "https://a.test/?a=${"x".repeat(200)}", "path": "/"}, """
 
-        for (part in listOf("x", "a=b", "a:b@", "\\", "x=1; ", "Cookie: ", "a://b", url)) {
+        for (part in
+            listOf("x", "a=b", "a:b@", "\\", "x=1; ", "Cookie: ", "a://b", "token", "a-", url)) {
             part.repeat(2_000_000 / part.length).withoutSecrets()
         }
     }
@@ -115,6 +151,10 @@ class WithoutSecretsTest {
                 "[download] Destination: mail@example.com likes cookies [abc].mp4",
                 "ERROR: Use --cookies-from-browser or --cookies for the authentication.",
                 "[debug] Command-line config: ['--cookies', '/data/user/0/cookies.txt', '-v']",
+                "[debug] [youtube] [pot] PO Token Providers: none",
+                "WARNING: This format needs a GVS PO Token which was not provided.",
+                "ERROR: This video is protected by a password, use the --video-password option",
+                "#EXT-X-KEY:METHOD=AES-128,URI=\"https://a.test/key.bin\"",
             )
 
         assertEquals(lines, lines.map(String::withoutSecrets))

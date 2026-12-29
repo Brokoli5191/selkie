@@ -36,6 +36,9 @@ enum class ProxyProblem(@get:StringRes val message: Int) {
 
 private val LOGIN = Regex("""(?<=://)[^/?#]*(?=@)""")
 
+/** Behind these, nobody could tell in a log that there is still a part of the login. */
+private val ENDS_OF_WORDS = Regex("""[\s'"]""")
+
 /**
  * Puts the login of [stored] back where this address has only stars, because it was shown without
  * the login.
@@ -44,3 +47,11 @@ fun String.withLoginOf(stored: String): String {
     val login = LOGIN.find(stored)?.value ?: return this
     return replaceFirst("://***@", "://$login@")
 }
+
+/** The same address with a login that can be hidden, see [ENDS_OF_WORDS]. */
+fun String.withSafeLogin(): String =
+    replace(LOGIN) { login ->
+        login.value.replace(ENDS_OF_WORDS) { char ->
+            char.value.encodeToByteArray().joinToString("") { "%%%02X".format(it) }
+        }
+    }

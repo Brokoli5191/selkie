@@ -268,7 +268,7 @@ private fun ProxyDialog(stored: String, onConfirm: (String) -> Unit, onDismiss: 
     TextDialog(
         title = stringResource(R.string.proxy_address),
         value = shown,
-        onConfirm = { onConfirm(it.trim().withLoginOf(stored)) },
+        onConfirm = { onConfirm(it.trim().withLoginOf(stored).withSafeLogin()) },
         onDismiss = onDismiss,
         hint =
             stringResource(
