@@ -118,9 +118,14 @@ class Downloader(
     /** The same for a task that was skipped because the archive knows it already. */
     fun restartInSpiteOfArchive(id: String) =
         change(id) {
-            val job = it.job
-            if (!it.state.isStopped || job !is Task.Job.Media) return@change it
-            it.startedAgain().copy(job = job.copy(preferences = job.preferences.copy(again = true)))
+            if (!it.state.isStopped) return@change it
+            val job =
+                when (val job = it.job) {
+                    is Task.Job.Media -> job.copy(preferences = job.preferences.copy(again = true))
+                    is Task.Job.Command -> job.copy(again = true)
+                    is Task.Job.Post -> return@change it
+                }
+            it.startedAgain().copy(job = job)
         }
 
     private fun Task.startedAgain() =

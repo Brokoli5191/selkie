@@ -137,6 +137,7 @@ All notable changes to Selkie are documented here. The format is based on
   title as the album.
 - Commands no longer fail with "File name too long", and a template of your own has to limit the ID.
 - The speed limit says that it does not apply to parts of videos and live streams.
+- A command that the download archive blocks can be downloaded anyway.
 
 ### Removed
 

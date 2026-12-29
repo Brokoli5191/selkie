@@ -849,6 +849,27 @@ class RealYtDlpTest {
         assertEquals("Template", server.requests.last().getHeader("User-Agent"))
     }
 
+    @Test
+    fun `a command can be run anyway, whatever archive blocks it`() {
+        val target = File(folder, "archived")
+        val ofSettings = File(folder, "archive.txt")
+        val ofTemplate = File(folder, "own.txt")
+        val connection = ConnectionSettings(archive = ofSettings)
+        for (template in listOf("", "--download-archive \"${ofTemplate.path}\"")) {
+            val first = runCommand(url("small.mp4"), template, connection, target)
+            first.forEach { File(it).delete() }
+            assertEquals(
+                emptyList<String>(),
+                runCommand(url("small.mp4"), template, connection, target),
+            )
+
+            val again = runCommand(url("small.mp4"), template, connection, target, again = true)
+
+            assertEquals(first, again)
+            again.forEach { File(it).delete() }
+        }
+    }
+
     // yt-dlp takes the sound out of the video that it finds, and would then delete it.
     @Test
     fun `a command leaves alone what was there before`() {
@@ -875,14 +896,16 @@ class RealYtDlpTest {
         template: String,
         connection: ConnectionSettings,
         target: File,
+        again: Boolean = false,
     ): List<String> {
         val config = File(folder, "config.txt")
         val results = File(folder, "100% (%(id)s).txt")
         val links = urls.split(' ')
         config.writeText(arguments.commandConfig(links, template, connection, target, false))
-        val output = execute(arguments.command(links, config, results))
+        results.delete()
+        val output = execute(arguments.command(links, config, results, again))
         assertTrue(output.stderr, output.succeeded)
-        return results.readLines()
+        return if (results.exists()) results.readLines() else emptyList()
     }
 
     // Helpers

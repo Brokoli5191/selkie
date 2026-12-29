@@ -379,3 +379,4 @@ Technology
 - Selkie no longer invents an album for a single song. A single song keeps the album that it has, and songs that become an album through their playlist name "Various Artists" as its artist, because players go by both.
 - Commands name files like other downloads unless their template says something else, and an own template needs a limit for the ID as for the title.
 - The speed limit says that it does not apply to parts of videos and live streams. ffmpeg loads them and has no limit for that.
+- "Download anyway" also turns off an archive that the template of a command names. Without that, the button would do nothing for it.

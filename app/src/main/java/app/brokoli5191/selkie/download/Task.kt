@@ -65,7 +65,7 @@ data class Task(
             val remedy = (state as? TaskState.Failed)?.error?.remedy
             val isPossible =
                 when (remedy) {
-                    Remedy.DownloadAnyway -> job is Job.Media
+                    Remedy.DownloadAnyway -> job !is Job.Post
                     Remedy.ChooseFormat,
                     Remedy.ChooseVideos -> job is Job.Media && ownUrl.isNotEmpty()
 
@@ -137,9 +137,16 @@ data class Task(
                 get() = parts.groupBy(PostPart::type).values.all { it.size >= it.first().siblings }
         }
 
-        /** @param incognito whether it shall leave no trace, as of when it was queued */
+        /**
+         * @param incognito whether it shall leave no trace, as of when it was queued
+         * @param again downloads also what the archive knows already
+         */
         @Serializable
-        data class Command(val template: CommandTemplate, val incognito: Boolean = false) : Job
+        data class Command(
+            val template: CommandTemplate,
+            val incognito: Boolean = false,
+            val again: Boolean = false,
+        ) : Job
     }
 }
 

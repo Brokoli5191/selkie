@@ -33,7 +33,9 @@ class CommandRunner(
                     val urls = task.url.split(Regex("\\s+")).filter(String::isNotEmpty)
                     val config = File(own, "config.txt")
                     config.writeText(configFor(task, urls, connection))
-                    run(arguments.command(urls, config, results), task, updates)
+                    val again = (task.job as Task.Job.Command).again
+                    val command = arguments.command(urls, config, results, again)
+                    run(command, task, updates)
                 }
             } finally {
                 if (results.exists()) files = results.readLines().distinct()

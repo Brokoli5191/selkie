@@ -206,10 +206,17 @@ class YtDlpArguments(private val certificates: String, private val decodesAv1: (
      * template can overrule each of them.
      *
      * @param results gets the path of every finished file
+     * @param again downloads also what an archive knows, also one that the template names
      */
-    fun command(urls: List<String>, config: File, results: File): List<String> = buildList {
+    fun command(
+        urls: List<String>,
+        config: File,
+        results: File,
+        again: Boolean = false,
+    ): List<String> = buildList {
         this += "--newline"
         this += listOf("--config-locations", config.path)
+        if (again) this += "--no-download-archive"
         this += listOf("--print-to-file", "after_move:%(filepath)s", results.path.asLiteral())
         this += "--"
         this += urls.map(String::forPrograms)
