@@ -24,6 +24,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.IntSize
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.brokoli5191.selkie.R
 import app.brokoli5191.selkie.cookies.loginPageOf
@@ -40,6 +41,7 @@ import app.brokoli5191.selkie.ui.component.CardDialog
 import app.brokoli5191.selkie.ui.component.PairedAction
 import app.brokoli5191.selkie.ui.component.experimental.Sheet
 import app.brokoli5191.selkie.ui.component.experimental.SheetScope
+import app.brokoli5191.selkie.ui.component.heightMotion
 import app.brokoli5191.selkie.ui.component.openAppSettings
 import app.brokoli5191.selkie.ui.component.openStorageSettings
 import app.brokoli5191.selkie.ui.cookies.SignInPage
@@ -241,13 +243,14 @@ internal fun SheetSteps(
     isSettingUp: Boolean = false,
 ) {
     val motion = MaterialTheme.motionScheme
+    val height = heightMotion<IntSize>()
     AnimatedContent(
         // What disappears keeps what it has shown until then.
         targetState = state,
         transitionSpec = {
             fadeIn(motion.defaultEffectsSpec())
                 .togetherWith(fadeOut(motion.fastEffectsSpec()))
-                .using(SizeTransform(clip = false) { _, _ -> motion.defaultSpatialSpec() })
+                .using(SizeTransform(clip = false) { _, _ -> height })
         },
         // The button is at the same place in all of them.
         contentAlignment = Alignment.BottomCenter,

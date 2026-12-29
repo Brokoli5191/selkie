@@ -20,6 +20,7 @@ import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithContentDescription
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performScrollToIndex
@@ -182,6 +183,26 @@ class SheetTest {
         compose.waitForIdle()
         compose.onNodeWithText("You already have this").assertDoesNotExist()
         compose.onNodeWithText("Download again").assertDoesNotExist()
+    }
+
+    @Test
+    fun `what is behind the link comes out from under the buttons`() {
+        show(SheetState(Step.Options, listOf(link), answer = Answer.Loading))
+        compose.waitForIdle()
+        compose.mainClock.autoAdvance = false
+
+        val info = VideoInfo(title = "How sea caves are made", thumbnail = "https://example.com/1")
+        state = state.copy(answer = Answer.Media(info, DownloadPreferences()))
+        val areApart =
+            List(25) {
+                compose.mainClock.advanceTimeByFrame()
+                val title =
+                    compose.onAllNodesWithText("How sea caves are made").fetchSemanticsNodes()
+                val button = compose.onNodeWithText("Audio").fetchSemanticsNode().boundsInRoot
+                title.firstOrNull()?.boundsInRoot?.bottom?.let { it <= button.top }
+            }
+
+        assertEquals(listOf(true), areApart.filterNotNull().distinct())
     }
 
     @Test

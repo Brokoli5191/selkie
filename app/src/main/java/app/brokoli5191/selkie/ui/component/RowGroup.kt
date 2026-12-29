@@ -1,6 +1,8 @@
 package app.brokoli5191.selkie.ui.component
 
 import androidx.annotation.StringRes
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -11,6 +13,9 @@ import androidx.compose.material3.ListItemShapes
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
@@ -29,13 +34,18 @@ class RowPlace internal constructor(internal val shapes: ListItemShapes, interna
 
 /** Collects the rows of a group. */
 class RowGroupScope internal constructor() {
-    internal class Row(val key: Any?, val content: @Composable RowPlace.() -> Unit)
+    internal class Row(
+        val key: Any?,
+        /** False for a row that has gone and folds up. */
+        val isHere: Boolean = true,
+        val content: @Composable RowPlace.() -> Unit,
+    )
 
     internal val rows = mutableListOf<Row>()
 
     /** @param key lets the row move or fade when the rows of a list change */
     fun row(key: Any? = null, content: @Composable RowPlace.() -> Unit) {
-        rows += Row(key, content)
+        rows += Row(key, content = content)
     }
 
     fun <T> rows(items: List<T>, key: ((T) -> Any)?, content: @Composable RowPlace.(T) -> Unit) {
@@ -64,18 +74,60 @@ private fun keysOf(rows: List<RowGroupScope.Row>): ((Int) -> Any)? =
     if (rows.none { it.key != null }) null
     else { index -> rows[index].key ?: error("Either all rows of a group have a key or none") }
 
-/** The same on a sheet or in a dialog. */
+/** The same on a sheet or in a dialog. A row with a key unfolds there and folds up when it goes. */
 @Composable
 fun RowGroup(modifier: Modifier = Modifier, rows: RowGroupScope.() -> Unit) {
-    val group = RowGroupScope().apply(rows).rows
+    val group = withThoseThatGo(RowGroupScope().apply(rows).rows)
+    val count = group.count { it.isHere }
     Column(modifier) {
-        group.forEachIndexed { index, row ->
-            Column(Modifier.padding(bottom = if (index == group.lastIndex) 0.dp else RowGap)) {
-                RowPlace(SelkieShapes.row(index, group.size), MaterialTheme.colorScheme.inset)
-                    .(row.content)()
+        var index = 0
+        group.forEachIndexed { position, row ->
+            key(row.key ?: position) {
+                val place =
+                    RowPlace(
+                        // What folds up keeps its place among the others.
+                        shapes = SelkieShapes.row(index, if (row.isHere) count else count + 1),
+                        color = MaterialTheme.colorScheme.inset,
+                    )
+                val gap by
+                    animateDpAsState(
+                        if (index == 0) 0.dp else RowGap,
+                        animationSpec = heightMotion(),
+                    )
+                AnimatedVisibility(visible = row.isHere, enter = unfold(), exit = foldUp()) {
+                    Column(Modifier.padding(top = gap.coerceAtLeast(0.dp))) {
+                        place.(row.content)()
+                    }
+                }
             }
+            if (row.isHere) index++
         }
     }
+}
+
+/** Rows that have gone stay at their place, as they were, so somebody can see them fold up. */
+@Composable
+private fun withThoseThatGo(rows: List<RowGroupScope.Row>): List<RowGroupScope.Row> {
+    val last = remember { LastRows() }
+    if (rows.none { it.key == null }) last.rows = rows.withGone(last.rows)
+    return last.rows.ifEmpty { rows }
+}
+
+private class LastRows {
+    var rows = emptyList<RowGroupScope.Row>()
+}
+
+private fun List<RowGroupScope.Row>.withGone(
+    before: List<RowGroupScope.Row>,
+): List<RowGroupScope.Row> {
+    val all = toMutableList()
+    var place = 0
+    before.forEach { row ->
+        val now = all.indexOfFirst { it.key == row.key }
+        if (now == -1) all.add(place, RowGroupScope.Row(row.key, isHere = false, row.content))
+        place = (if (now == -1) place else now) + 1
+    }
+    return all
 }
 
 /** What the rows below it are about. */

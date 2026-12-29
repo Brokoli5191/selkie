@@ -1,10 +1,12 @@
 package app.brokoli5191.selkie.ui.sheet
 
+import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.expandVertically
+import androidx.compose.animation.SizeTransform
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
-import androidx.compose.animation.shrinkVertically
+import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
@@ -19,6 +21,7 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import app.brokoli5191.selkie.R
 import app.brokoli5191.selkie.database.objects.CommandTemplate
@@ -43,8 +46,11 @@ import app.brokoli5191.selkie.ui.component.PickerRow
 import app.brokoli5191.selkie.ui.component.RowGroup
 import app.brokoli5191.selkie.ui.component.RowGroupScope
 import app.brokoli5191.selkie.ui.component.SwitchRow
+import app.brokoli5191.selkie.ui.component.foldUp
+import app.brokoli5191.selkie.ui.component.heightMotion
 import app.brokoli5191.selkie.ui.component.icon
 import app.brokoli5191.selkie.ui.component.isLow
+import app.brokoli5191.selkie.ui.component.unfold
 import app.brokoli5191.selkie.ui.details.ErrorNotice
 import app.brokoli5191.selkie.ui.details.icon
 import app.brokoli5191.selkie.ui.text.addImagesText
@@ -105,19 +111,33 @@ internal fun OptionsStep(
         scroll = scroll,
         notices = { StartNotice(isStorageClosed, obstacle, actions) },
     ) {
-        val link = state.links.singleOrNull()
-        if (link == null) {
-            LinkList(state, actions)
-        } else {
-            LinkPreview(
-                link = link,
-                answer = state.answer,
-                // Otherwise the main button does it.
-                onFix = if (failure == null) actions::fix else null,
-                isOffline = state.isOffline(obstacle),
-                isSettingUp = isSettingUp,
-            )
+        val motion = MaterialTheme.motionScheme
+        val height = heightMotion<IntSize>()
+        AnimatedContent(
+            targetState = state,
+            transitionSpec = {
+                fadeIn(motion.defaultEffectsSpec())
+                    .togetherWith(fadeOut(motion.fastEffectsSpec()))
+                    .using(SizeTransform { _, _ -> height })
+            },
+            // Of several links, all but one can be taken away.
+            contentKey = { it.links.size == 1 },
+        ) { shown ->
+            val link = shown.links.singleOrNull()
+            if (link == null) {
+                Column { LinkList(shown, actions) }
+            } else {
+                LinkPreview(
+                    link = link,
+                    answer = shown.answer,
+                    // Otherwise the main button does it.
+                    onFix = if (failure == null) actions::fix else null,
+                    isOffline = shown.isOffline(obstacle),
+                    isSettingUp = isSettingUp,
+                )
+            }
         }
+        val link = state.links.singleOrNull()
         // It comes and goes with the type, and nothing below it moves because of that.
         SavedHint(state.savedFile, actions::open, Modifier.padding(top = 16.dp))
         if (!isCommand) AboutImages(state, actions)
@@ -127,7 +147,7 @@ internal fun OptionsStep(
         RowGroup(Modifier.padding(top = 12.dp)) {
             if (isCommand) templateRow(settings, templates) else formatRow(state, settings, willFit)
             if (!isCommand && link != null && state.answer.isPost) {
-                row {
+                row(key = "videos") {
                     val post = (state.answer as Answer.Playlist).playlist
                     ActionRow(
                         title = stringResource(R.string.choose_videos),
@@ -140,7 +160,7 @@ internal fun OptionsStep(
                     )
                 }
             } else if (!isCommand && link != null && link.isInPlaylist && !state.isPlaylist) {
-                row {
+                row(key = "playlist") {
                     ActionRow(
                         title = stringResource(R.string.choose_from_playlist),
                         onClick = actions::showPlaylist,
@@ -149,14 +169,7 @@ internal fun OptionsStep(
                 }
             }
         }
-        val motion = MaterialTheme.motionScheme
-        AnimatedVisibility(
-            visible = showsMore,
-            enter =
-                expandVertically(motion.defaultSpatialSpec()) + fadeIn(motion.defaultEffectsSpec()),
-            exit =
-                shrinkVertically(motion.defaultSpatialSpec()) + fadeOut(motion.fastEffectsSpec()),
-        ) {
+        AnimatedVisibility(visible = showsMore, enter = unfold(), exit = foldUp()) {
             RowGroup(Modifier.padding(top = 12.dp)) { moreRows(state, settings, actions) }
         }
     }
@@ -224,7 +237,7 @@ private fun AboutImages(state: SheetState, actions: SheetActions) {
 private fun RowGroupScope.moreRows(state: SheetState, settings: Settings, actions: SheetActions) {
     val isCommand = state.kind == DownloadKind.Command
     if (!isCommand && state.links.size == 1 && state.answer !is Answer.Playlist) {
-        row {
+        row(key = "format") {
             ActionRow(
                 title = stringResource(R.string.choose_format),
                 onClick = actions::showFormats,
@@ -244,7 +257,7 @@ private fun RowGroupScope.moreRows(state: SheetState, settings: Settings, action
 /** What can be done with every link. */
 internal fun RowGroupScope.linkRows(settings: Settings, actions: SheetActions) {
     switch(settings, Connection.Cookies, R.string.use_logins, R.drawable.ic_cookie)
-    row {
+    row(key = "save") {
         ActionRow(
             title = stringResource(R.string.save_link),
             onClick = actions::saveForLater,
@@ -259,7 +272,7 @@ private fun RowGroupScope.switch(
     title: Int,
     icon: Int,
 ) {
-    row {
+    row(key = title) {
         SwitchRow(
             title = stringResource(title),
             checked = settings[setting],
@@ -375,7 +388,7 @@ private fun KindChoice(
 }
 
 private fun RowGroupScope.formatRow(state: SheetState, settings: Settings, willFit: Boolean) {
-    row {
+    row(key = "format") {
         val isVideo = state.kind == DownloadKind.Video
         var isOpen by rememberSaveable { mutableStateOf(false) }
         val suggestion = (state.answer as? Answer.Media)?.takeIf { willFit }?.info?.toMediaInfo()
@@ -396,7 +409,8 @@ private fun RowGroupScope.formatRow(state: SheetState, settings: Settings, willF
 
 private fun RowGroupScope.templateRow(settings: Settings, templates: List<CommandTemplate>) {
     val chosen = templates.chosen(settings) ?: return
-    row {
+    // It takes the place of the format.
+    row(key = "format") {
         PickerRow(
             title = stringResource(R.string.template),
             options = templates,

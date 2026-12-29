@@ -2,12 +2,7 @@ package app.brokoli5191.selkie.ui.component
 
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.updateTransition
-import androidx.compose.animation.expandVertically
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.layout.Box
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
@@ -31,16 +26,9 @@ internal fun Arrival(
     modifier: Modifier = Modifier,
     content: @Composable () -> Unit,
 ) {
-    val motion = MaterialTheme.motionScheme
     val arrival = updateTransition(isHere)
     Box(modifier.announced(arrival.currentState && isHere)) {
-        arrival.AnimatedVisibility(
-            visible = { it },
-            enter =
-                expandVertically(motion.defaultSpatialSpec()) + fadeIn(motion.defaultEffectsSpec()),
-            exit =
-                shrinkVertically(motion.defaultSpatialSpec()) + fadeOut(motion.fastEffectsSpec()),
-        ) {
+        arrival.AnimatedVisibility(visible = { it }, enter = unfold(), exit = foldUp()) {
             content()
         }
     }

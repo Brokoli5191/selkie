@@ -1,6 +1,8 @@
 package app.brokoli5191.selkie.ui.sheet
 
 import androidx.annotation.StringRes
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.input.TextFieldLineLimits
@@ -23,6 +25,8 @@ import app.brokoli5191.selkie.ui.component.IconAction
 import app.brokoli5191.selkie.ui.component.MainButton
 import app.brokoli5191.selkie.ui.component.RowGroup
 import app.brokoli5191.selkie.ui.component.TextInput
+import app.brokoli5191.selkie.ui.component.foldUp
+import app.brokoli5191.selkie.ui.component.unfold
 
 /**
  * Asks for links. As long as nothing is written, the button takes them from the clipboard: that is
@@ -85,11 +89,15 @@ internal fun LinksStep(
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri),
             lineLimits = TextFieldLineLimits.MultiLine(maxHeightInLines = 6),
         )
-        if (savedLinks.isNotEmpty()) {
-            Heading(stringResource(R.string.saved_urls), Modifier.padding(top = 16.dp))
-            RowGroup {
-                rows(savedLinks, key = { it }) { link ->
-                    LinkRow(link, onClick = { actions.take(listOf(link)) }) { actions.forget(link) }
+        AnimatedVisibility(savedLinks.isNotEmpty(), enter = unfold(), exit = foldUp()) {
+            Column {
+                Heading(stringResource(R.string.saved_urls), Modifier.padding(top = 16.dp))
+                RowGroup {
+                    rows(savedLinks, key = { it }) { link ->
+                        LinkRow(link, onClick = { actions.take(listOf(link)) }) {
+                            actions.forget(link)
+                        }
+                    }
                 }
             }
         }

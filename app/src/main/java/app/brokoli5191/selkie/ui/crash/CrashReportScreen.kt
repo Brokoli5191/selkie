@@ -2,10 +2,6 @@ package app.brokoli5191.selkie.ui.crash
 
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.expandVertically
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.text.selection.SelectionContainer
@@ -35,9 +31,11 @@ import app.brokoli5191.selkie.ui.component.LeavesSelkie
 import app.brokoli5191.selkie.ui.component.MainButton
 import app.brokoli5191.selkie.ui.component.Screen
 import app.brokoli5191.selkie.ui.component.countsEveryTap
+import app.brokoli5191.selkie.ui.component.foldUp
 import app.brokoli5191.selkie.ui.component.group
 import app.brokoli5191.selkie.ui.component.rememberCopyMark
 import app.brokoli5191.selkie.ui.component.rememberOtherApps
+import app.brokoli5191.selkie.ui.component.unfold
 import app.brokoli5191.selkie.ui.theme.SelkieShapes
 import app.brokoli5191.selkie.ui.theme.card
 import app.brokoli5191.selkie.ui.theme.codeBlock
@@ -93,16 +91,7 @@ fun CrashReportScreen(report: String, onStartAgain: () -> Unit) {
             }
         }
         item {
-            val motion = MaterialTheme.motionScheme
-            AnimatedVisibility(
-                visible = isOpen,
-                enter =
-                    expandVertically(motion.defaultSpatialSpec()) +
-                        fadeIn(motion.defaultEffectsSpec()),
-                exit =
-                    shrinkVertically(motion.defaultSpatialSpec()) +
-                        fadeOut(motion.fastEffectsSpec()),
-            ) {
+            AnimatedVisibility(visible = isOpen, enter = unfold(), exit = foldUp()) {
                 ReportText(report)
             }
         }

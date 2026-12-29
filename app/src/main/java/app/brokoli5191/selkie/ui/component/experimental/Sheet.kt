@@ -12,6 +12,7 @@ import androidx.compose.material3.SheetState
 import androidx.compose.material3.SheetValue
 import androidx.compose.material3.rememberBottomSheetState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -19,8 +20,10 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.ui.Modifier
 import app.brokoli5191.selkie.ui.component.DoubleTapsCountOnce
+import app.brokoli5191.selkie.ui.component.LocalIsSliding
 import app.brokoli5191.selkie.ui.theme.LocalMotion
 import app.brokoli5191.selkie.ui.theme.Motion
 import app.brokoli5191.selkie.ui.theme.SelkieShapes
@@ -39,6 +42,11 @@ internal constructor(
     /** True from the moment the sheet starts to leave. A second tap must not count then. */
     var isClosing by mutableStateOf(false)
         private set
+
+    /** Whether it is coming or going right now. Nothing is composed again because of that. */
+    internal fun isSliding(): Boolean = Snapshot.withoutReadObservation {
+        state.isAnimationRunning || !state.isVisible
+    }
 
     /** Lets the sheet slide out, then does [after] and tells the owner that it is gone. */
     fun close(after: () -> Unit = {}) {
@@ -82,7 +90,9 @@ fun Sheet(
             shape = SelkieShapes.Sheet,
             containerColor = MaterialTheme.colorScheme.sheet,
         ) {
-            DoubleTapsCountOnce { MaterialTheme(motionScheme = motion) { content(sheet) } }
+            CompositionLocalProvider(LocalIsSliding provides sheet::isSliding) {
+                DoubleTapsCountOnce { MaterialTheme(motionScheme = motion) { content(sheet) } }
+            }
         }
     }
 }

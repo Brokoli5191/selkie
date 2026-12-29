@@ -31,6 +31,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import app.brokoli5191.selkie.R
 import app.brokoli5191.selkie.download.MediaInfo
@@ -44,6 +45,7 @@ import app.brokoli5191.selkie.ui.component.LengthLabel
 import app.brokoli5191.selkie.ui.component.MediaPreview
 import app.brokoli5191.selkie.ui.component.announced
 import app.brokoli5191.selkie.ui.component.experimental.Loading
+import app.brokoli5191.selkie.ui.component.heightMotion
 import app.brokoli5191.selkie.ui.component.isLow
 import app.brokoli5191.selkie.ui.component.isNarrow
 import app.brokoli5191.selkie.ui.details.ErrorNotice
@@ -68,6 +70,7 @@ internal fun LinkPreview(
     isSettingUp: Boolean = false,
 ) {
     val motion = MaterialTheme.motionScheme
+    val height = heightMotion<IntSize>()
     val change = updateTransition(answer)
     val hasArrived = change.currentState == answer
     change.AnimatedContent(
@@ -79,7 +82,8 @@ internal fun LinkPreview(
         transitionSpec = {
             fadeIn(motion.defaultEffectsSpec())
                 .togetherWith(fadeOut(motion.fastEffectsSpec()))
-                .using(SizeTransform(clip = false) { _, _ -> motion.defaultSpatialSpec() })
+                // The picture comes out from behind what is below it.
+                .using(SizeTransform { _, _ -> height })
         },
         // The link stays where it is when the question begins.
         contentKey = { if (it.isOnItsWay) Answer.None::class else it::class },

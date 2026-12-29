@@ -1,5 +1,7 @@
 package app.brokoli5191.selkie.ui.component
 
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
@@ -8,11 +10,16 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.hapticfeedback.HapticFeedback
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.layout.positionInWindow
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.semantics.ProgressBarRangeInfo
 import androidx.compose.ui.semantics.Role
@@ -27,6 +34,7 @@ import androidx.compose.ui.test.assertIsNotSelected
 import androidx.compose.ui.test.assertIsOff
 import androidx.compose.ui.test.assertIsOn
 import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -303,6 +311,99 @@ class ComponentTest {
     @Test
     fun `otherwise a sheet slides out`() {
         assertTrue(framesToClose(Motion.Full) in 10..40)
+    }
+
+    /** What was changed before takes effect in it. */
+    private fun letFramePass() {
+        Snapshot.sendApplyNotifications()
+        compose.mainClock.advanceTimeByFrame()
+    }
+
+    @Test
+    fun `what arrives while a sheet slides in does not hold it up`() {
+        var isOpen by mutableStateOf(false)
+        var hasArrived by mutableStateOf(false)
+        var top = 0f
+        compose.mainClock.autoAdvance = false
+        compose.setContent {
+            SelkieTheme(motion = Motion.Full) {
+                if (isOpen) {
+                    Sheet(onClosed = {}) {
+                        Column(Modifier.onGloballyPositioned { top = it.positionInWindow().y }) {
+                            Box(Modifier.height(300.dp))
+                            Arrival(hasArrived) { Box(Modifier.height(100.dp)) }
+                        }
+                    }
+                }
+            }
+        }
+        fun nextFrame(): Float {
+            letFramePass()
+            return compose.runOnIdle { top }
+        }
+        isOpen = true
+        repeat(5) { nextFrame() }
+        val bottom = top
+        while (nextFrame() == bottom) assertTrue(compose.mainClock.currentTime < 1000)
+
+        hasArrived = true
+        nextFrame()
+        val way = List(8) { nextFrame() }
+
+        // Material sets out anew for each new height, and that costs a frame.
+        val stops = way.zipWithNext().count { (before, after) -> after >= before }
+        assertTrue("$way", stops <= 1)
+    }
+
+    @Test
+    fun `on a sheet that rests, something makes room for itself bit by bit`() {
+        var hasArrived by mutableStateOf(false)
+        var height = 0
+        show {
+            Sheet(onClosed = {}) {
+                Column(Modifier.onSizeChanged { height = it.height }) {
+                    Box(Modifier.height(300.dp))
+                    Arrival(hasArrived) { Box(Modifier.height(100.dp)) }
+                }
+            }
+        }
+        compose.waitForIdle()
+        val before = height
+
+        compose.mainClock.autoAdvance = false
+        hasArrived = true
+        repeat(8) { letFramePass() }
+        val between = compose.runOnIdle { height }
+        compose.mainClock.autoAdvance = true
+        compose.waitForIdle()
+
+        assertTrue("$before, $between, $height", between in before + 1..<height)
+    }
+
+    @Test
+    fun `a row folds up where it was, and the ones below it stay what they are`() {
+        var links by mutableStateOf(listOf("first", "second", "third"))
+        val births = mutableListOf<String>()
+        show {
+            RowGroup {
+                rows(links, key = { it }) { link ->
+                    remember { births += link }
+                    ActionRow(link, onClick = {})
+                }
+            }
+        }
+        val place = compose.onNodeWithText("second").getUnclippedBoundsInRoot().top
+
+        compose.mainClock.autoAdvance = false
+        links = listOf("first", "third")
+        repeat(2) { letFramePass() }
+        assertEquals(place, compose.onNodeWithText("second").getUnclippedBoundsInRoot().top)
+
+        compose.mainClock.autoAdvance = true
+        compose.waitForIdle()
+        compose.onNodeWithText("second").assertDoesNotExist()
+        assertEquals(place, compose.onNodeWithText("third").getUnclippedBoundsInRoot().top)
+        assertEquals(listOf("first", "second", "third"), births)
     }
 
     @Test
