@@ -8,6 +8,7 @@ import app.brokoli5191.selkie.settings.Settings
 import app.brokoli5191.selkie.settings.UpdateChecks
 import app.brokoli5191.selkie.ui.navigation.SelkieApp
 import app.brokoli5191.selkie.ui.sheet.SheetViewModel
+import app.brokoli5191.selkie.ui.theme.StartingWindow
 import app.brokoli5191.selkie.ui.theme.setSelkieContent
 import org.koin.android.ext.android.inject
 import org.koin.androidx.viewmodel.ext.android.viewModel
@@ -24,7 +25,10 @@ class MainActivity : AppCompatActivity() {
         sheet.forgetIfDone()
         // What was written into the sheet comes back if it is there from the start.
         savedInstanceState?.getBundle(SHEET)?.let(sheet::restore)
-        setSelkieContent(settings) { SelkieApp(settings, sheet) }
+        setSelkieContent(settings) {
+            StartingWindow(settings)
+            SelkieApp(settings, sheet)
+        }
     }
 
     override fun onStart() {

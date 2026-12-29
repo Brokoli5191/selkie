@@ -1,0 +1,8 @@
+<resources>
+
+    <!-- The color of a screen without anything on it. Selkie's own colors, and with a newer Android
+         those of the wallpaper. -->
+    <color name="window">#FFEAEFF2</color>
+    <color name="window_pure_black">@color/window</color>
+
+</resources>

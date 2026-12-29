@@ -1,6 +1,14 @@
 <resources>
 
-    <style name="Theme.Selkie" parent="Theme.Material3.DayNight.NoActionBar" />
+    <style name="Theme.Selkie" parent="Theme.Material3.DayNight.NoActionBar">
+        <!-- Android shows a window of this color until the first page is there. -->
+        <item name="android:windowBackground">@color/window</item>
+    </style>
+
+    <!-- Only for the window that Android shows while Selkie starts, see StartingWindow. -->
+    <style name="Theme.Selkie.PureBlack">
+        <item name="android:windowBackground">@color/window_pure_black</item>
+    </style>
 
     <style name="Theme.Selkie.Dialog" parent="Theme.Material3.DayNight.NoActionBar">
         <item name="windowNoTitle">true</item>

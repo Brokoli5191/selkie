@@ -40,9 +40,12 @@ fun ComponentActivity.setSelkieContent(settings: Settings, content: @Composable 
             lifecycle = lifecycle,
         )
     setContent(parent = recomposer) {
-        SelkieTheme(settings) {
-            SystemBars(isDark = settings.isDark())
-            DoubleTapsCountOnce(content)
+        val isDark = settings.isDark()
+        FadingColors(settings.colors(isDark), settings.motion()) { colors ->
+            SelkieTheme(colors, settings.motion(), settings[Appearance.Haptics]) {
+                SystemBars(isDark)
+                DoubleTapsCountOnce(content)
+            }
         }
     }
 }
@@ -52,7 +55,7 @@ fun ComponentActivity.setSelkieContent(settings: Settings, content: @Composable 
 fun SelkieTheme(settings: Settings, content: @Composable () -> Unit) {
     SelkieTheme(
         colors = settings.colors(settings.isDark()),
-        motion = motion(settings[Appearance.Animations], systemAnimationScale()),
+        motion = settings.motion(),
         hasHaptics = settings[Appearance.Haptics],
         content = content,
     )
@@ -78,6 +81,9 @@ fun SelkieTheme(
         )
     }
 }
+
+@Composable
+private fun Settings.motion(): Motion = motion(this[Appearance.Animations], systemAnimationScale())
 
 @Composable
 private fun Settings.isDark(): Boolean =

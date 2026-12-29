@@ -1,0 +1,6 @@
+<resources>
+
+    <!-- The tone that comes closest. Android 14 has the right one. -->
+    <color name="window">@android:color/system_neutral2_50</color>
+
+</resources>

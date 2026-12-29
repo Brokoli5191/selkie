@@ -79,7 +79,10 @@ internal fun Settings.colors(isDark: Boolean): ColorScheme {
     val isPureBlack = this[Appearance.PureBlack] && isDark
     val base =
         if (isDynamic && hasDynamicColor) {
-            if (isDark) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
+            // With another wallpaper, Android starts the whole window anew.
+            remember(context, isDark) {
+                if (isDark) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
+            }
         } else {
             remember(seed, style, isDark) { selkieColors(isDark, seed, style) }
         }

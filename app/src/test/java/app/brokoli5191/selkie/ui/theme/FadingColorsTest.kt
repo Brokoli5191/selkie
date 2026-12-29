@@ -1,0 +1,86 @@
+package app.brokoli5191.selkie.ui.theme
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.graphics.toPixelMap
+import androidx.compose.ui.test.captureToImage
+import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onRoot
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+
+@RunWith(RobolectricTestRunner::class)
+class FadingColorsTest {
+    @get:Rule val compose = createComposeRule()
+
+    private val light = selkieColors(isDark = false)
+    private val dark = selkieColors(isDark = true)
+    private var wanted by mutableStateOf(light)
+
+    private fun show(motion: Motion) {
+        compose.setContent {
+            FadingColors(wanted, motion) { colors ->
+                Box(Modifier.fillMaxSize().background(colors.screen))
+            }
+        }
+        compose.waitForIdle()
+        compose.mainClock.autoAdvance = false
+    }
+
+    private fun color(): Color = compose.onRoot().captureToImage().toPixelMap(0, 0, 8, 8)[4, 4]
+
+    private fun colorsOverTime(): List<Color> =
+        List(60) {
+            compose.mainClock.advanceTimeByFrame()
+            color()
+        }
+
+    @Test
+    fun `the old colors fade into the new ones`() {
+        show(Motion.Full)
+        assertEquals(light.screen, color())
+
+        wanted = dark
+        val seen = colorsOverTime()
+
+        assertEquals(light.screen, seen.first())
+        assertEquals(dark.screen, seen.last())
+        val brightness = seen.map(Color::luminance)
+        assertEquals(brightness.sortedDescending(), brightness)
+        val between = seen.distinct() - setOf(light.screen, dark.screen)
+        assertTrue("Only ${between.size} colors between them", between.size > 5)
+    }
+
+    @Test
+    fun `without animations the colors change at once`() {
+        show(Motion.None)
+
+        wanted = dark
+
+        assertEquals(setOf(light.screen, dark.screen), colorsOverTime().toSet() + light.screen)
+        assertEquals(dark.screen, color())
+    }
+
+    @Test
+    fun `somebody who tries one color after the other ends up with the last one`() {
+        show(Motion.Full)
+
+        for (next in listOf(dark, light, dark, light, dark)) {
+            wanted = next
+            repeat(5) { compose.mainClock.advanceTimeByFrame() }
+        }
+
+        assertEquals(dark.screen, colorsOverTime().last())
+    }
+}
