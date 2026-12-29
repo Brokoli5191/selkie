@@ -881,6 +881,24 @@ class MediaRunnerTest {
     }
 
     @Test
+    fun `what was only a file of unknown size is no recording in the history`() = runTest {
+        val runner = runner {
+            announce(radio)
+            print("selkie-transfer|mpeg|downloading|1024|NA|NA|NA|NA|NA|NA")
+            finish("One.mp3")
+            ProcessOutput(0)
+        }
+
+        runner.run()
+        val folder = library.staging("1", hidden = false).nextRecording().apply { mkdirs() }
+        File(folder, "One.mp3").writeText("before the connection broke")
+        runner.run()
+
+        assertTrue(updates.found.last().isLive)
+        assertEquals("The second time", listOf(false, true), history.map { it.first.isLive })
+    }
+
+    @Test
     fun `whoever goes on with internet radio does not ask whether it is live`() = runTest {
         val calls = mutableListOf<List<String>>()
         val runner = runner {

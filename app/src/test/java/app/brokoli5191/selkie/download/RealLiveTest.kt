@@ -100,6 +100,7 @@ class RealLiveTest {
                     .setBody(manifest())
 
             RADIO -> return radio()
+            SONG -> return song()
             COVER -> return MockResponse().setBody("<html><body>Not found</body></html>")
         }
         val number = name.substringAfterLast('-', "").substringBefore('.').toIntOrNull() ?: 0
@@ -149,15 +150,25 @@ class RealLiveTest {
 
     /** Says neither that it is live nor how long it is, and loses everybody after half a minute. */
     private fun radio(): MockResponse {
-        val answer =
-            MockResponse()
-                .addHeader("Content-Type", "audio/mpeg")
-                .setChunkedBody(Buffer().write(File(videos.root, RADIO).readBytes()), 1000)
-        if (state == State.Ended) return answer
-        return answer
+        val now = begin.elapsedNow().inWholeSeconds * BYTES_PER_SECOND
+        val rest = File(videos.root, SONG).readBytes().drop(now.toInt()).toByteArray()
+        return withoutSize(rest)
             .throttleBody(10_000, 100, TimeUnit.MILLISECONDS)
             .setSocketPolicy(SocketPolicy.DISCONNECT_DURING_RESPONSE_BODY)
     }
+
+    /** A file whose size nobody knows. The connection can break in the middle of it. */
+    private fun song(): MockResponse {
+        val policy =
+            if (state == State.Ended) SocketPolicy.KEEP_OPEN
+            else SocketPolicy.DISCONNECT_DURING_RESPONSE_BODY
+        return withoutSize(File(videos.root, SONG).readBytes()).setSocketPolicy(policy)
+    }
+
+    private fun withoutSize(sound: ByteArray): MockResponse =
+        MockResponse()
+            .addHeader("Content-Type", "audio/mpeg")
+            .setChunkedBody(Buffer().write(sound), 1000)
 
     private val library by lazy {
         FakeMediaLibrary(File(temporary.root, "staging"), File(temporary.root, "saved"))
@@ -215,12 +226,12 @@ class RealLiveTest {
     }
 
     /** What is in the folder of the user in the end. */
-    private suspend fun Deferred<TaskRunner.Result>.files(): List<File> {
+    private suspend fun Deferred<TaskRunner.Result>.files(isLive: Boolean = true): List<File> {
         val result = withTimeout(30.seconds) { await() }
         assertTrue("$result", result is TaskRunner.Result.Completed)
         val files = (result as TaskRunner.Result.Completed).files
         assertEquals(files, history.single().second)
-        assertTrue(history.single().first.isLive)
+        assertEquals("It is only a part of it", isLive, history.single().first.isLive)
         return files.map(::File)
     }
 
@@ -408,7 +419,19 @@ class RealLiveTest {
     fun `a file is whole even if the server does not say how large it is`() = runBlocking {
         state = State.Ended
 
-        val sound = async(Dispatchers.IO) { record(RADIO) }.files().single()
+        val sound = async(Dispatchers.IO) { record(SONG) }.files(isLive = false).single()
+
+        assertEquals(LENGTH.toDouble(), sound.seconds(), 0.5)
+    }
+
+    // It begins anew, and a stream would go on.
+    @Test
+    fun `such a file is there only once if the connection breaks`() = runBlocking {
+        val recording = async(Dispatchers.IO) { record(SONG) }
+        recording.waitUntil("the break") { staging.recordings.isNotEmpty() }
+        state = State.Ended
+
+        val sound = recording.files(isLive = false).single()
 
         assertEquals(LENGTH.toDouble(), sound.seconds(), 0.5)
     }
@@ -419,6 +442,8 @@ class RealLiveTest {
         const val LIST = "live.m3u8"
         const val MANIFEST = "live.mpd"
         const val RADIO = "radio.mp3"
+        const val SONG = "song.mp3"
+        const val BYTES_PER_SECOND = 16_000
         const val COVER = "cover.jpg"
         const val LENGTH = 60
 
@@ -451,7 +476,7 @@ class RealLiveTest {
             start(
                 FFMPEG +
                     listOf("-f", "lavfi", "-i", "sine=d=$LENGTH", "-c:a", "libmp3lame") +
-                    listOf("-b:a", "128k", File(videos.root, RADIO).path),
+                    listOf("-b:a", "128k", File(videos.root, SONG).path),
             )
         }
     }

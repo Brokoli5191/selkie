@@ -8,6 +8,7 @@ import app.brokoli5191.selkie.media.extensionByContent
 import app.brokoli5191.selkie.storage.Staging
 import app.brokoli5191.selkie.storage.files
 import app.brokoli5191.selkie.storage.pathIn
+import java.io.DataInputStream
 import java.io.File
 import java.io.IOException
 import kotlinx.coroutines.Dispatchers
@@ -28,10 +29,11 @@ class Recordings(
      * Puts everything aside that is there, so the next part of the stream does not replace it. The
      * stream goes on meanwhile, so this must not take any time. [finish] does the rest.
      *
-     * @return whether there was anything
+     * @return whether there was anything that is not in the part before
      */
     suspend fun keep(staging: Staging): Boolean =
         withContext(Dispatchers.IO) {
+            val last = staging.recordings.lastOrNull()
             val folder = staging.nextRecording()
             for (file in staging.media.files()) {
                 file.moveTo(File(folder, file.pathIn(staging.media)))
@@ -40,8 +42,49 @@ class Recordings(
                 val path = part.pathIn(staging.parts).removeSuffix(UNFINISHED)
                 part.moveTo(File(folder, path + UNFINISHED))
             }
+            if (last != null) {
+                if (folder.isBeginningOf(last)) folder.deleteRecursively()
+                else if (last.isBeginningOf(folder)) last.deleteRecursively()
+            }
             folder.exists()
         }
+
+    /**
+     * Forgets the last part if the program has all of it in what it has just finished. A file whose
+     * size nobody knows looks like a stream, but if the connection breaks, it begins anew.
+     */
+    fun forgetBeginning(staging: Staging) {
+        staging.recordings
+            .lastOrNull()
+            ?.takeIf { it.isBeginningOf(staging.parts) }
+            ?.deleteRecursively()
+    }
+
+    private fun File.isBeginningOf(folder: File): Boolean {
+        val others = folder.files()
+        return files().all { file -> others.any { it.beginsWith(file) } }
+    }
+
+    /** Two parts of a stream differ from the first bytes on, so this only takes time for files. */
+    private fun File.beginsWith(beginning: File): Boolean {
+        var left = beginning.length()
+        if (left > length()) return false
+        val mine = ByteArray(PIECE)
+        val other = ByteArray(PIECE)
+        DataInputStream(inputStream()).use { file ->
+            DataInputStream(beginning.inputStream()).use {
+                while (left > 0) {
+                    val size = minOf(left, PIECE.toLong()).toInt()
+                    file.readFully(mine, 0, size)
+                    it.readFully(other, 0, size)
+                    // Behind the last piece is still the same as in the one before.
+                    if (!mine.contentEquals(other)) return false
+                    left -= size
+                }
+            }
+        }
+        return true
+    }
 
     private fun File.isPartOfMedium(): Boolean {
         val medium = File(path.removeSuffix(UNFINISHED))
@@ -154,5 +197,8 @@ class Recordings(
 
         /** A broken stream has thousands of them, and the last ones say why ffmpeg gave up. */
         const val LAST_LINES = 10
+
+        /** In bytes, what is compared at once. */
+        const val PIECE = 1 shl 16
     }
 }

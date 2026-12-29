@@ -57,7 +57,7 @@ class LiveRunnerTest {
         /** What there is after a [duration] is not a finished file yet. */
         suspend fun record(duration: Duration) {
             begin()
-            File(staging.parts, "Stream.mp4.part").writeText("part $number")
+            File(staging.parts, "Stream.mp4.part").writeText("part $number\n")
             delay(duration)
         }
 
@@ -67,7 +67,7 @@ class LiveRunnerTest {
 
         suspend fun finish(): TaskRunner.Result {
             File(staging.parts, "Stream.mp4.part").delete()
-            File(staging.media, "Stream.mp4").writeText("part $number")
+            File(staging.media, "Stream.mp4").writeText("part $number\n")
             logs.open("1").use { updates.beforeSaving(it) }
             return library.deliver(staging, false, DownloadPreferences()) {
                 history += stream to it
@@ -134,7 +134,7 @@ class LiveRunnerTest {
         val files = (this as TaskRunner.Result.Completed).files
         assertEquals(listOf(stream to files), history)
         assertTrue("The folder of the task is still there", !staging.root.exists())
-        return files.associate { File(it).name to File(it).readText() }
+        return files.associate { File(it).name to File(it).readText().trim() }
     }
 
     @Test
@@ -405,6 +405,22 @@ class LiveRunnerTest {
         assertEquals(10.0, currentTime / 60_000.0, 1.0)
     }
 
+    // Nobody knows its size, so it looks like a stream. But it begins anew each time.
+    @Test
+    fun `a file that always breaks off ends as well`() = runTest {
+        val result = runStream {
+            check(number < 50) { "It would go on like this for ever" }
+            begin()
+            File(staging.parts, "Stream.mp4.part").writeText("A film".take(3 + number % 2))
+            delay(1.minutes)
+            broken
+        }
+
+        assertEquals(mapOf("Stream.mp4" to "A fi"), result.saved())
+        // The first part has brought something new.
+        assertEquals(11.0, currentTime / 60_000.0, 1.0)
+    }
+
     @Test
     fun `without anything of it nobody waits that long`() = runTest {
         val result = runStream {
@@ -510,7 +526,7 @@ class LiveRunnerTest {
     }
 
     private companion object {
-        /** The size of every file that has "part 1" or the like in it. */
-        const val PART = 6L
+        /** The size of every file that has "part 1" and the end of the line in it. */
+        const val PART = 7L
     }
 }

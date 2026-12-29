@@ -180,8 +180,10 @@ class LiveRunner(
         override fun progress(progress: Progress) {
             val isRecording = isLive && progress.stage == Progress.Stage.Downloading
             updates.progress(if (isRecording) progress.ofAllParts() else progress)
+            val isComplete = isRecording && progress.fraction == 1f
             val isProcessing = isLive && progress.stage == Progress.Stage.Processing
-            isOver = isProcessing || progress.fraction == 1f
+            isOver = isComplete || isProcessing
+            if (isComplete) recordings.forgetBeginning(staging)
             if (isProcessing && staging.parts.files().any { it.changesSound() }) {
                 throw SoundHasChanged()
             }

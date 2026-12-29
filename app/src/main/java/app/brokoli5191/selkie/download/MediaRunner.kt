@@ -67,7 +67,10 @@ class MediaRunner(
         if (images?.error != null) return TaskRunner.Result.Failed(images.error)
         attempt.beforeSaving()
         val missing = images?.missing ?: 0
-        val info = attempt.info ?: attempt.earlierInfo
+        val found = attempt.info ?: attempt.earlierInfo
+        // It had an end after all, so it was only a file whose size nobody knew.
+        val isWhole = found.isEndless && attempt.staging.recordings.isEmpty()
+        val info = if (isWhole) found.copy(isLive = false, isEndless = false) else found
         val result =
             library.deliver(
                 attempt.staging,

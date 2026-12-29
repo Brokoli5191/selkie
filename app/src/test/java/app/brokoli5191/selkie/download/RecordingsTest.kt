@@ -207,6 +207,25 @@ class RecordingsTest {
         assertEquals(emptyList<File>(), staging.media.files())
     }
 
+    // Nobody knows the size of such a file, so it looks like a stream.
+    @Test
+    fun `a file that begins anew is kept only once`() {
+        val recordings = Recordings(FakeProcessRunner { _, _ -> error("too early") }, NO_RUNTIME) {}
+        fun keep(share: Double, name: String = "whole.mp4") = runBlocking {
+            leave("Otters.mp4.part", name, share)
+            recordings.keep(staging)
+        }
+        fun parts() = kept().mapValues { it.value.length() }
+
+        assertTrue(keep(0.5))
+        assertFalse("There is less of it than before", keep(0.4))
+        assertEquals(setOf("1/Otters.mp4.part"), parts().keys)
+        assertTrue(keep(0.6))
+        assertEquals(setOf("2/Otters.mp4.part"), parts().keys)
+        assertTrue("This one is another", keep(0.1, name = "stream.ts"))
+        assertEquals(setOf("2/Otters.mp4.part", "3/Otters.mp4.part"), parts().keys)
+    }
+
     // The stream goes on, and copying hours of it would take minutes.
     @Test
     fun `putting something aside takes no time`() {
