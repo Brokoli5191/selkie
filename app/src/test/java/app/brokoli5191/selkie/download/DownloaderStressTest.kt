@@ -6,6 +6,7 @@ import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.ConcurrentLinkedQueue
 import kotlin.random.Random
 import kotlin.time.Duration.Companion.milliseconds
+import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -75,7 +76,8 @@ class DownloaderStressTest {
 
         queue.networks.value = WIFI
         queue.isHeld.value = false
-        advanceTimeBy(5.seconds)
+        // Until then, everybody has had the next chance after a problem with the network.
+        advanceTimeBy(16.minutes)
         while (runner.active.isNotEmpty()) {
             runner.active.toList().forEach { it.result.complete(DONE) }
             advanceTimeBy(2.seconds)

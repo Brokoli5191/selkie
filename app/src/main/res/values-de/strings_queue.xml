@@ -9,6 +9,7 @@
     </plurals>
     <string name="state_waiting_for_network">Wartet auf Internet</string>
     <string name="state_waiting_for_wifi">Wartet auf WLAN</string>
+    <string name="state_no_answer">Verbindungsproblem, neuer Versuch in Kürze</string>
     <string name="state_waiting_for_stream">Wartet auf den Stream</string>
     <string name="state_recording">Aufnahme läuft</string>
     <string name="state_almost_done">Fast fertig</string>

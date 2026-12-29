@@ -360,6 +360,7 @@ Technology
 - The folder for unfinished files goes away with the last task that needs it, and so does the folder around it if nothing else is in there. Otherwise everybody who saves somewhere else would have an empty folder of Selkie among the downloads.
 - YouTube turns an outdated yt-dlp away in ways that can have other reasons as well: 403 for the video, no format that fits after some were left out, 400 "Precondition check failed", and "Please sign in" after such an answer. These errors keep their words and their button, but they too get an update and a second try. One update a day costs little if it was something else.
 - Some websites only let browsers in. yt-dlp can pass for one, but it needs curl_cffi for that, which the Python in the app does not have. If it says so and then gets a 403 or a page without a video, that is an error of its own. It has no button and causes no update, because neither would help. On TikTok, gallery-dl tries it then, because it reads that website in its own way.
+- If a website or the router does not answer although the phone is online, that is no longer an error at once. The task tries again by itself after 1, 5 and 15 minutes, or as soon as the phone changes the network. In the meantime others take its place, and the phone stays awake, because in its sleep no time goes by for Selkie.
 
 
 ## Milestone 14: bugs that Seal still has

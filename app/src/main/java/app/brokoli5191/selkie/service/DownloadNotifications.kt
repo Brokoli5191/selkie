@@ -114,7 +114,8 @@ class DownloadNotifications(
             waiting.any { it.reason == TaskState.Reason.Offline } ->
                 texts.getString(R.string.state_waiting_for_network)
 
-            waiting.isNotEmpty() -> texts.getString(R.string.state_waiting_for_wifi)
+            waiting.any { it.isWaitingForWifi } -> texts.getString(R.string.state_waiting_for_wifi)
+            waiting.isNotEmpty() -> texts.getString(R.string.state_no_answer)
             else -> texts.getString(R.string.status_enqueued)
         }
     }

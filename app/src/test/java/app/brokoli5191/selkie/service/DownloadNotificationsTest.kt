@@ -179,9 +179,17 @@ class DownloadNotificationsTest {
     fun `says what the downloads wait for`() {
         val offline = TaskState.WaitingForNetwork(TaskState.Reason.Offline)
         val mobile = TaskState.WaitingForNetwork(TaskState.Reason.MobileData)
+        val noAnswer = TaskState.WaitingForNetwork(TaskState.Reason.NoAnswer)
 
         assertEquals("Waiting for internet", ongoing(video(state = offline)).title)
         assertEquals("Waiting for Wi-Fi", ongoing(video(state = mobile)).title)
+        assertEquals(
+            "Connection problem, trying again soon",
+            ongoing(video(state = noAnswer)).title,
+        )
+        // The button for mobile data belongs to this one.
+        val both = ongoing(video(state = noAnswer), video(state = mobile))
+        assertEquals("Waiting for Wi-Fi", both.title)
         assertEquals("Waiting", ongoing(video()).title)
     }
 

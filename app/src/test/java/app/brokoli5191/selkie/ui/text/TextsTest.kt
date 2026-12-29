@@ -99,6 +99,11 @@ class TextsTest {
             "Wartet auf WLAN",
             TaskState.WaitingForNetwork(TaskState.Reason.MobileData),
         )
+        assertStatus(
+            "Connection problem, trying again soon",
+            "Verbindungsproblem, neuer Versuch in Kürze",
+            TaskState.WaitingForNetwork(TaskState.Reason.NoAnswer),
+        )
     }
 
     @Test

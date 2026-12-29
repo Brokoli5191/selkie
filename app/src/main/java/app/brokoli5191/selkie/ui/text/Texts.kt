@@ -165,4 +165,5 @@ val TaskState.Reason.message: Int
         when (this) {
             TaskState.Reason.Offline -> R.string.state_waiting_for_network
             TaskState.Reason.MobileData -> R.string.state_waiting_for_wifi
+            TaskState.Reason.NoAnswer -> R.string.state_no_answer
         }

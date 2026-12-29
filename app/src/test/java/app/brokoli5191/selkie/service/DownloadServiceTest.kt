@@ -10,8 +10,11 @@ import android.os.Looper
 import androidx.core.content.getSystemService
 import androidx.test.core.app.ApplicationProvider
 import app.brokoli5191.selkie.download.Progress
+import app.brokoli5191.selkie.download.TaskError
+import app.brokoli5191.selkie.errors.ErrorCategory
 import app.brokoli5191.selkie.net.NetworkState
 import java.time.Duration
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -231,6 +234,22 @@ class DownloadServiceTest {
         queue.network.value = NetworkState(isConnected = true)
         queue.settle()
         assertTrue(isAwake)
+    }
+
+    // Otherwise the few minutes until the next attempt could become hours.
+    @OptIn(ExperimentalCoroutinesApi::class)
+    @Test
+    fun `keeps the processor awake while a website gets some time`() {
+        val task = queue.add(video())
+        startService()
+
+        queue.fail(task, TaskError(ErrorCategory.Network, "timed out", TaskError.Step.Download))
+        queue.scheduler.advanceTimeBy(2_000)
+        queue.settle()
+
+        assertFalse(queue.isRunning(task))
+        assertTrue(isAwake)
+        assertFalse(service.isStoppedBySelf)
     }
 
     // The queue holds back new downloads while yt-dlp is updated. If the phone falls asleep in that

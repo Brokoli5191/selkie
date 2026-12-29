@@ -9,6 +9,7 @@
     </plurals>
     <string name="state_waiting_for_network">Waiting for internet</string>
     <string name="state_waiting_for_wifi">Waiting for Wi-Fi</string>
+    <string name="state_no_answer">Connection problem, trying again soon</string>
     <string name="state_waiting_for_stream">Waiting for the stream</string>
     <string name="state_recording">Recording</string>
     <string name="state_almost_done">Almost done</string>

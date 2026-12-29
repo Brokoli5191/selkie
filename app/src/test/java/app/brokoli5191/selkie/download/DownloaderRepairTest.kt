@@ -184,7 +184,10 @@ class DownloaderRepairTest {
             queue.finish(1, failure(category))
             testScheduler.advanceTimeBy(5_000)
 
-            assertEquals(TaskState.Failed(failure(category).error), queue.stateOf(1))
+            val state =
+                if (category != ErrorCategory.Network) TaskState.Failed(failure(category).error)
+                else TaskState.WaitingForNetwork(TaskState.Reason.NoAnswer)
+            assertEquals(state, queue.stateOf(1))
             assertEquals(0, queue.repair.updates)
         }
     }

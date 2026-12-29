@@ -33,6 +33,8 @@ data class Task(
     val wasRepaired: Boolean = false,
     /** Null until something of a live stream is there, and for everything else. */
     val recording: Recording? = null,
+    /** How many pauses it has had because of a website that did not answer. */
+    val pauses: Int = 0,
 ) {
     /** Null for a command, which says everything itself. */
     val preferences: DownloadPreferences?
@@ -206,6 +208,10 @@ sealed interface TaskState {
         Offline,
         /** There is only mobile data, and the settings do not allow it. */
         MobileData,
+        /**
+         * The phone is online, but the website or the router does not answer. It gets some time.
+         */
+        NoAnswer,
     }
 
     /** yt-dlp is working on it, or gallery-dl, which can ask yt-dlp for help at any time. */
@@ -224,9 +230,16 @@ sealed interface TaskState {
     val isWaitingForWifi: Boolean
         get() = this is WaitingForNetwork && reason == Reason.MobileData
 
-    /** It cannot go on while the phone sleeps. Waiting for a network can take days. */
+    /** The network is there. It just takes a while until the next attempt. */
+    val isPausing: Boolean
+        get() = this is WaitingForNetwork && reason == Reason.NoAnswer
+
+    /**
+     * It cannot go on while the phone sleeps, and neither does a pause. Waiting for a network can
+     * take days.
+     */
     val keepsAwake: Boolean
-        get() = isActive && this !is WaitingForNetwork
+        get() = isActive && (this !is WaitingForNetwork || isPausing)
 
     /** It can be started again. */
     val isStopped: Boolean

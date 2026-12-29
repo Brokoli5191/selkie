@@ -1,8 +1,11 @@
 package app.brokoli5191.selkie.download
 
 import app.brokoli5191.selkie.errors.ErrorCategory
+import kotlin.time.Duration.Companion.hours
+import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
@@ -14,6 +17,7 @@ import org.junit.Test
 class DownloaderNetworkTest {
     private val waiting = TaskState.WaitingForNetwork(TaskState.Reason.Offline)
     private val waitingForWifi = TaskState.WaitingForNetwork(TaskState.Reason.MobileData)
+    private val noAnswer = TaskState.WaitingForNetwork(TaskState.Reason.NoAnswer)
 
     @Test
     fun `running tasks wait when the connection is gone and go on when it is back`() = runTest {
@@ -98,17 +102,101 @@ class DownloaderNetworkTest {
         assertEquals(listOf("run 1", "stop 1", "run 1"), queue.runner.events)
     }
 
+    /** The website does not answer, or the router has lost its connection. */
+    private fun TestScope.getNoAnswer(queue: TestQueue) {
+        queue.finish(1, failure(ErrorCategory.Network))
+        // Android can be a little later with its message about a lost network.
+        advanceTimeBy(1.seconds)
+        runCurrent()
+    }
+
     @Test
-    fun `a website that does not answer is an error as long as the network is there`() = runTest {
+    fun `a website that does not answer gets three more chances`() = runTest {
         val queue = TestQueue(this)
         queue.enqueue(1)
 
-        queue.finish(1, failure(ErrorCategory.Network))
-        // Android can be a little later with its message about a lost network.
-        advanceTimeBy(2.seconds)
+        for ((runs, pause) in listOf(1 to 1.minutes, 2 to 5.minutes, 3 to 15.minutes)) {
+            getNoAnswer(queue)
+            assertEquals(noAnswer, queue.stateOf(1))
+
+            advanceTimeBy(pause)
+            assertEquals(runs, queue.runner.runs.size)
+            runCurrent()
+            assertEquals(runs + 1, queue.runner.runs.size)
+        }
+        getNoAnswer(queue)
 
         assertTrue(queue.stateOf(1) is TaskState.Failed)
+    }
+
+    @Test
+    fun `others take the place of a task that waits for its next chance`() = runTest {
+        val queue = TestQueue(this)
+        queue.enqueue(1, 2, 3, 4)
+
+        getNoAnswer(queue)
+
+        assertEquals(listOf("2", "3", "4"), queue.runner.activeIds)
+    }
+
+    @Test
+    fun `another network is a chance at once`() = runTest {
+        val queue = TestQueue(this)
+        queue.mobileDataAllowed.value = true
+        queue.enqueue(1)
+
+        getNoAnswer(queue)
+        queue.change(OFFLINE)
+        assertEquals(noAnswer, queue.stateOf(1))
+        advanceTimeBy(1.seconds)
+        queue.change(MOBILE_DATA)
+        assertEquals(TaskState.LookingUp, queue.stateOf(1))
+
+        getNoAnswer(queue)
+        queue.change(OFFLINE)
+        advanceTimeBy(4.seconds)
+        assertEquals(waiting, queue.stateOf(1))
+        queue.change(WIFI)
+        assertEquals(TaskState.LookingUp, queue.stateOf(1))
+    }
+
+    @Test
+    fun `nobody has to wait for the next chance`() = runTest {
+        val queue = TestQueue(this)
+        queue.enqueue(1)
+        getNoAnswer(queue)
+
+        queue.downloader.cancel("1")
+        advanceTimeBy(1.hours)
+        assertTrue(queue.stateOf(1) is TaskState.Canceled)
         assertEquals(1, queue.runner.runs.size)
+
+        queue.downloader.restart("1")
+        runCurrent()
+        assertEquals(TaskState.LookingUp, queue.stateOf(1))
+    }
+
+    @Test
+    fun `whoever starts a task again gives it all its chances back`() = runTest {
+        val used = task(1, TaskState.Failed(failure(ErrorCategory.Network).error)).copy(pauses = 3)
+        val queue = TestQueue(this, FakeTaskStore(listOf(used)))
+
+        queue.downloader.restart("1")
+        runCurrent()
+        getNoAnswer(queue)
+
+        assertEquals(noAnswer, queue.stateOf(1))
+    }
+
+    @Test
+    fun `a task still waits for its next chance after a restart of the app`() = runTest {
+        val queue = TestQueue(this, FakeTaskStore(listOf(task(1, noAnswer).copy(pauses = 1))))
+
+        assertEquals(noAnswer, queue.stateOf(1))
+        advanceTimeBy(5.minutes)
+        runCurrent()
+
+        assertEquals(TaskState.LookingUp, queue.stateOf(1))
     }
 
     @Test

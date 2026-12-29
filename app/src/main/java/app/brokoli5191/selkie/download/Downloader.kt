@@ -7,6 +7,7 @@ import app.brokoli5191.selkie.gallery.PostPart
 import app.brokoli5191.selkie.net.NetworkState
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
+import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
@@ -129,7 +130,7 @@ class Downloader(
         }
 
     private fun Task.startedAgain() =
-        copy(state = TaskState.Queued, queuedAt = now(), wasRepaired = false)
+        copy(state = TaskState.Queued, queuedAt = now(), wasRepaired = false, pauses = 0)
 
     /** Gets the newest version of what a failed task needs, and starts it again. */
     fun updateAndRestart(id: String) =
@@ -205,17 +206,19 @@ class Downloader(
 
         val tasks = mutableTasks.value
         val running = tasks.filter { it.state.isRunning }.mapTo(mutableSetOf(), Task::id)
-        jobs.forEach { (id, job) -> if (id !in running) job.cancel() }
-        tasks
-            .filter { it.state is TaskState.Updating && it.id !in jobs }
-            .forEach { task -> launchFor(task) { updateFor(task) } }
+        val waiting =
+            tasks
+                .filter { it.state is TaskState.Updating || it.state.isPausing }
+                .associateBy(Task::id)
+        jobs.forEach { (id, job) -> if (id !in running && id !in waiting) job.cancel() }
+        (waiting - jobs.keys).values.forEach { task ->
+            launchFor(task) { if (task.state.isPausing) pause(task) else updateFor(task) }
+        }
 
         if (situation.isHeld) return
-        // A canceled job still counts, its programs may need a moment to end. One that waits for a
-        // new yt-dlp has none, and it can wait for hours if a recording is running.
-        val updating =
-            tasks.filter { it.state is TaskState.Updating }.mapTo(mutableSetOf(), Task::id)
-        val free = MAX_RUNNING - jobs.keys.count { it !in updating }
+        // A canceled job still counts, its programs may need a moment to end. One that waits has
+        // none, and for a new yt-dlp that can take hours if a recording is running.
+        val free = MAX_RUNNING - jobs.keys.count { it !in waiting }
         tasks
             .filter { it.state == TaskState.Queued && it.id !in jobs }
             .sortedBy(Task::queuedAt)
@@ -239,7 +242,8 @@ class Downloader(
                 if (state.isRunning && id in situation.processing) this
                 else copy(state = TaskState.WaitingForNetwork(obstacle, update))
 
-            state !is TaskState.WaitingForNetwork -> this
+            // A pause ends by itself.
+            state !is TaskState.WaitingForNetwork || state.isPausing -> this
             update != null -> copy(state = wantedUpdate(update))
             else -> copy(state = TaskState.Queued)
         }
@@ -292,6 +296,7 @@ class Downloader(
                     isInterrupted -> it.copy(state = TaskState.Queued)
                     // The runner was done with it by then, so it has to save what there is.
                     wasStoppedTooLate -> it.copy(state = TaskState.Queued)
+                    result.isNetworkProblem && it.pauses < PAUSES.size -> it.copy(state = PAUSE)
                     else -> it.after(result)
                 }
             }
@@ -355,6 +360,21 @@ class Downloader(
         }
     }
 
+    /**
+     * Gives the website or the router some time. If the phone changes the network, that is over,
+     * because the other one may get through.
+     */
+    private suspend fun pause(task: Task) {
+        val before = networkChanges.value
+        withTimeoutOrNull(PAUSES[task.pauses]) {
+            networkChanges.first { it != before && latestNetwork.isConnected }
+        }
+        change(task.id) {
+            if (it.state.isPausing) it.copy(state = TaskState.Queued, pauses = it.pauses + 1)
+            else it
+        }
+    }
+
     private val TaskRunner.Result.isOutdated: Boolean
         get() = this is TaskRunner.Result.Failed && error.mayBeOutdated
 
@@ -363,7 +383,7 @@ class Downloader(
 
     /**
      * Whether the phone itself is the reason for a problem with the network. If not, it is the
-     * website, and trying again does not help.
+     * website or the router, and trying again at once does not help.
      *
      * @param before [networkChanges] when the task began
      */
@@ -484,5 +504,9 @@ class Downloader(
         private val SAVE_RETRY = 30.seconds
         private val INTERRUPTION = 3.seconds
         private val NOTICE = 1.seconds
+
+        /** How long a website that does not answer is left alone, every time that happens. */
+        private val PAUSES = listOf(1.minutes, 5.minutes, 15.minutes)
+        private val PAUSE = TaskState.WaitingForNetwork(TaskState.Reason.NoAnswer)
     }
 }
