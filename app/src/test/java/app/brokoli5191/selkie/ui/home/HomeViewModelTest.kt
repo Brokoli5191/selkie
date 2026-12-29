@@ -125,7 +125,7 @@ class HomeViewModelTest {
             Thread.sleep(10)
         }
         assertEquals(emptyList<HomeState>(), states)
-        awaitState { true }
+        awaitState { states.isNotEmpty() }
 
         assertEquals(1, states.first().items.size)
     }
