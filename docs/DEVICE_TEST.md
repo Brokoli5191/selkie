@@ -65,6 +65,11 @@ check that items 2 and 3 work all the same.
 - [ ] Start something large, for example a video of two hours in the best quality. Unplug the phone,
       turn the screen off and leave it alone for ten minutes.
 - [ ] The download has gone on in the meantime or is done. It does not say "Interrupted".
+- [ ] Start a large download again and leave Selkie. In Android's settings, open Apps > Special
+      access > All files access and turn it on and off again for Selkie. Android closes an app that
+      loses this, and the notification with the progress is gone. Within 20 minutes, a silent one says
+      "Interrupted". Android does not tell Selkie about the access, so the reason below is only a
+      guess. Tap "Resume". It goes away, and the download goes on from where it was.
 
 ## 7. From Wi-Fi to mobile data
 
