@@ -170,6 +170,39 @@ class MediaLookupTest {
     }
 
     @Test
+    fun `the videos of a channel are in one list and not in one for each tab`() = runTest {
+        fun tab(name: String, vararg ids: String) =
+            """{"id": "UC1", "title": "Mira - $name", "_type": "playlist", "entries": [""" +
+                ids.joinToString {
+                    """{"id": "$it", "title": "Video $it", "_type": "url", "ie_key": "Youtube", """ +
+                        """"url": "https://www.youtube.com/watch?v=$it"}"""
+                } +
+                "]}"
+
+        val channel = playlist(tab("Videos", "a", "b") + ", null, " + tab("Shorts", "c")).playlist
+
+        assertFalse(channel.isPost)
+        assertEquals(listOf("a", "b", null, "c"), channel.entries?.map { it?.id })
+        assertEquals(
+            listOf("a", "c").map { "https://www.youtube.com/watch?v=$it" },
+            channel.toTasks(listOf(1, 4), preferences).map { it.url },
+        )
+    }
+
+    // yt-dlp only finds such a video by its place in the list.
+    @Test
+    fun `a list inside of a page stays a list if its videos have no pages`() = runTest {
+        val songs =
+            """{"id": "s", "title": "Songs", "_type": "playlist", "entries": [""" +
+                """{"id": "1", "title": "One", "formats": []}]}"""
+
+        val page = playlist("""{"id": "v", "title": "Video", "formats": []}, $songs""").playlist
+
+        assertFalse(page.isPost)
+        assertEquals(listOf("Video", "Songs"), page.entries?.map { it?.title })
+    }
+
+    @Test
     fun `a video in several parts can be chosen from like a playlist`() = runTest {
         // BiliBili, SOOP and others. There are no formats for the whole.
         val lookup =

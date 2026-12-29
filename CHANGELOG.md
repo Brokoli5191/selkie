@@ -125,6 +125,8 @@ All notable changes to Selkie are documented here. The format is based on
   cover. Until now, only the last seconds that the website still had were saved.
 - Links with characters such as “汉” or “ä” in them no longer fail on BiliBili and other websites.
 - Links to a mix from the YouTube app open the mix. Until now, yt-dlp could not find it.
+- A link to a channel on YouTube shows its videos, live streams and Shorts, and no longer only the
+  names of these three lists.
 
 ### Removed
 

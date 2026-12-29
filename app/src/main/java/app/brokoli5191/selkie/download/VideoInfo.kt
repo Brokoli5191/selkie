@@ -140,16 +140,36 @@ data class PlaylistResult(
      * every video has a page of its own.
      */
     val isPost: Boolean
-        get() = entries.orEmpty().none { it?.type == "url" || it?.type == "url_transparent" }
+        get() = entries.orEmpty().none { it?.type in LISTED }
 
     /** How many of them are there. In a post, the others are its pictures. */
     val count: Int
         get() = entries.orEmpty().count { it != null }
+
+    /**
+     * The same with everything in one list. A channel on YouTube has a list for each of its tabs,
+     * such as videos and live streams, and people choose from all of them.
+     */
+    fun inOneList(): PlaylistResult {
+        val all =
+            entries.orEmpty().flatMap { if (it?.type == LIST) it.entries.orEmpty() else listOf(it) }
+        // Without a page of its own, a video can only be reached by its place in the list.
+        val hasPages = all.all { it == null || it.pageUrl != null }
+        return if (hasPages) copy(entries = all) else this
+    }
 }
+
+private const val LIST = "playlist"
+
+/** The types of entries that lead somewhere else. */
+private val LISTED = setOf("url", "url_transparent", LIST)
 
 @Serializable
 data class PlaylistEntry(
-    /** `url` for a link to a video that was not looked up, null for a complete one. */
+    /**
+     * `url` for a link to a video that was not looked up, `playlist` for a list inside of the list,
+     * `video` or null for a complete one.
+     */
     @SerialName("_type") val type: String? = null,
     @SerialName("ie_key") val ieKey: String? = null,
     val id: String? = null,
@@ -159,6 +179,7 @@ data class PlaylistEntry(
     val uploader: String? = null,
     val channel: String? = null,
     val thumbnails: List<Thumbnail>? = null,
+    val entries: List<PlaylistEntry?>? = null,
 )
 
 @Serializable

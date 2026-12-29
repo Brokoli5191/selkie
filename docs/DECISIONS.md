@@ -372,3 +372,4 @@ Technology
 - With aria2c, Selkie does not notice that there is no end. aria2c does not say a word about something without a size, and if the connection breaks, it begins anew by itself.
 - Links reach yt-dlp and gallery-dl in ASCII, as browsers send them. yt-dlp puts some of them into headers, and Python refuses anything else there. What somebody sees and what is compared and saved stays the link that was shared.
 - A mix from YouTube that does not name its video is opened next to that video, because YouTube has no page for the mix alone. The last eleven characters of its ID are the video. It is a playlist that people choose from, also with "Start right away".
+- A channel on YouTube has a list for each of its tabs. Selkie puts them into one, so that people choose from videos and not from "Videos", "Live" and "Shorts". Lists stay as they are if their videos have no pages, because yt-dlp only finds those by their place.

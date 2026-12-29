@@ -63,7 +63,9 @@ class MediaLookup(
         // For example the story of somebody on Instagram, if it is a picture.
         if (answer.trim() == "null") return Result.Nothing
         if (YtDlpJson.decodeFromString<Kind>(answer).type in PLAYLISTS) {
-            return Result.Playlist(YtDlpJson.decodeFromString<PlaylistResult>(answer))
+            return Result.Playlist(
+                YtDlpJson.decodeFromString<PlaylistResult>(answer).inOneList(),
+            )
         }
         val info = YtDlpJson.decodeFromString<VideoInfo>(answer)
         val lasting = if (info.isLive == true) withoutTime(answer) else answer
