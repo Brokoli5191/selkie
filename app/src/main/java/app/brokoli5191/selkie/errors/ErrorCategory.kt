@@ -41,6 +41,12 @@ enum class ErrorCategory {
     /** gallery-dl was fetched, but this phone cannot run it. */
     DoesNotStart,
 
+    /**
+     * Android cannot load Python, which runs yt-dlp and gallery-dl. A file of it may be missing or
+     * damaged.
+     */
+    PythonDoesNotStart,
+
     /** The link leads to a playlist, and nobody has chosen from it yet. */
     Playlist,
 

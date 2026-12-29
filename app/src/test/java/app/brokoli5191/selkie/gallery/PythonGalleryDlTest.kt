@@ -42,6 +42,7 @@ class PythonGalleryDlTest {
         ProcessOutput(0)
     }
     private var prepare: suspend () -> Unit = {}
+    private var repair: suspend () -> Unit = {}
 
     private lateinit var installed: InstalledGalleryDl
     private lateinit var packages: File
@@ -51,7 +52,10 @@ class PythonGalleryDlTest {
     fun setUp() = runBlocking {
         installed = InstalledGalleryDl(folder.root)
         installed.replace(listOf(InstalledPackage("gallery-dl", "1.32.23", ""))) { packages = it }
-        galleryDl = PythonGalleryDl(processes, runtime, installed, gate) { prepare() }
+        galleryDl =
+            PythonGalleryDl(processes, runtime, installed, gate, repair = { repair() }) {
+                prepare()
+            }
     }
 
     @Test
@@ -98,6 +102,27 @@ class PythonGalleryDlTest {
         ready.complete(Unit)
         run.join()
         assertEquals(1, processes.commands.size)
+    }
+
+    @Test
+    fun `starts once more after a repair if Android cannot load Python`() = runTest {
+        var isDamaged = true
+        answer = { _, _ ->
+            if (isDamaged)
+                ProcessOutput(
+                    1,
+                    stderr =
+                        "CANNOT LINK EXECUTABLE \"/native/libpython.so\": library " +
+                            "\"libpython3.12.so.1.0\" not found: needed by main executable",
+                )
+            else ProcessOutput(0, "1.32.23")
+        }
+        repair = { isDamaged = false }
+
+        assertEquals("1.32.23", galleryDl.run(listOf("--version")).stdout)
+
+        assertEquals(2, processes.commands.size)
+        assertEquals("The same command", 1, processes.commands.distinct().size)
     }
 
     @Test

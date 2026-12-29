@@ -4,6 +4,7 @@ import app.brokoli5191.selkie.engine.ProcessOutput
 import app.brokoli5191.selkie.engine.ProcessRunner
 import app.brokoli5191.selkie.engine.PythonRuntime
 import app.brokoli5191.selkie.engine.YtDlpGate
+import app.brokoli5191.selkie.engine.runPython
 import app.brokoli5191.selkie.errors.GalleryDlErrors
 import java.io.File
 import java.io.IOException
@@ -47,6 +48,7 @@ class PythonGalleryDl(
     private val installed: InstalledGalleryDl,
     private val gate: YtDlpGate,
     private val patience: Duration = 90.seconds,
+    private val repair: suspend () -> Unit = {},
     private val prepare: suspend () -> Unit,
 ) : GalleryDl, GalleryDlInstaller.Python {
 
@@ -62,7 +64,7 @@ class PythonGalleryDl(
         return installed.use { packages ->
             installed.home.mkdirs()
             // gallery-dl leaves some videos to yt-dlp, which it reads from the file in use.
-            gate.use {
+            gate.runPython(repair) {
                 supervise(limit, onLine) { python(packages, MODULE + arguments, answer, it) }
             }
         }

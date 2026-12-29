@@ -30,6 +30,8 @@
     <string name="problem_not_installed_msg">pypi.org ist gerade nicht erreichbar.</string>
     <string name="problem_does_not_start">gallery-dl läuft auf diesem Handy nicht</string>
     <string name="problem_does_not_start_msg">Videos und Audio funktionieren trotzdem.</string>
+    <string name="problem_python_does_not_start">Ein Teil von Selkie startet nicht</string>
+    <string name="problem_python_does_not_start_msg">Installiere Selkie noch einmal, ohne es vorher zu löschen.</string>
     <string name="problem_playlist">Das ist eine Playlist</string>
     <string name="problem_playlist_msg">Selkie lädt nur die Videos, die du auswählst.</string>
     <string name="problem_archive">Schon einmal heruntergeladen</string>

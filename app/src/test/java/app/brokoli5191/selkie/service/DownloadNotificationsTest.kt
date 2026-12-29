@@ -314,6 +314,7 @@ class DownloadNotificationsTest {
             mapOf(
                 ErrorCategory.ExtractorBroken to "Update and retry",
                 ErrorCategory.Network to "Retry",
+                ErrorCategory.PythonDoesNotStart to "Retry",
                 ErrorCategory.Unknown to "Retry",
             ),
             buttons.filterValues { it != null },

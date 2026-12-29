@@ -41,7 +41,8 @@ val ErrorCategory.remedy: Remedy?
             ErrorCategory.LoginRequired -> Remedy.SignIn
             ErrorCategory.ExtractorBroken -> Remedy.UpdateAndRetry
             ErrorCategory.FormatUnavailable -> Remedy.ChooseFormat
-            ErrorCategory.Network -> Remedy.Retry
+            ErrorCategory.Network,
+            ErrorCategory.PythonDoesNotStart -> Remedy.Retry
             ErrorCategory.LocalNetwork -> Remedy.AllowLocalNetwork
             ErrorCategory.StorageFull -> Remedy.FreeSpace
             ErrorCategory.FolderProblem -> Remedy.ChooseFolder

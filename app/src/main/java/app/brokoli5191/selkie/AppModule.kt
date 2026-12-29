@@ -38,6 +38,7 @@ import app.brokoli5191.selkie.engine.YtDlp
 import app.brokoli5191.selkie.engine.YtDlpGate
 import app.brokoli5191.selkie.engine.YtDlpReleases
 import app.brokoli5191.selkie.engine.YtDlpUpdater
+import app.brokoli5191.selkie.engine.startsPython
 import app.brokoli5191.selkie.engine.unpackEngine
 import app.brokoli5191.selkie.gallery.GalleryDl
 import app.brokoli5191.selkie.gallery.GalleryDlArguments
@@ -127,13 +128,20 @@ fun appModule(context: Context, scope: CoroutineScope): Module = module {
     single<ProcessRunner> { SystemProcessRunner() }
     single { YtDlpGate() }
     single { InstalledYtDlp(get<PythonRuntime>().ytDlp) }
-    single { EngineSetup { unpackEngine(context, get(), get()) } }
+    single {
+        EngineSetup(
+            startsPython = { startsPython(get(), get()) },
+            unpackAgain = { unpackEngine(context, get(), get(), isDamaged = true) },
+            unpack = { unpackEngine(context, get(), get()) },
+        )
+    }
     single {
         PythonYtDlp(
             processes = get(),
             runtime = get(),
             gate = get(),
             cache = File(context.cacheDir, "yt-dlp"),
+            repair = { get<EngineSetup>().repair() },
             prepare = { get<EngineSetup>().ensureReady() },
         )
     }
@@ -157,6 +165,7 @@ fun appModule(context: Context, scope: CoroutineScope): Module = module {
             runtime = get(),
             installed = get(),
             gate = get(),
+            repair = { get<EngineSetup>().repair() },
             prepare = { get<EngineSetup>().ensureReady() },
         )
     }

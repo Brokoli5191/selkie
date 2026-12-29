@@ -1,13 +1,16 @@
 package app.brokoli5191.selkie.engine
 
 import android.content.Context
+import android.util.Log
 import app.brokoli5191.selkie.BuildConfig
 import app.brokoli5191.selkie.R
 import app.brokoli5191.selkie.storage.writeAtomically
 import com.yausername.aria2c.Aria2c
 import com.yausername.ffmpeg.FFmpeg
 import com.yausername.youtubedl_android.YoutubeDL
+import java.io.File
 import kotlin.time.Duration.Companion.milliseconds
+import kotlin.time.Duration.Companion.minutes
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.delay
@@ -18,10 +21,20 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 
-/** Makes sure that the programs are there before something needs them. */
-class EngineSetup(private val unpack: suspend () -> Unit) {
+/**
+ * Makes sure that the programs are there before something needs them.
+ *
+ * @param startsPython whether Python starts with what has been unpacked
+ * @param unpackAgain replaces everything that is there
+ */
+class EngineSetup(
+    private val startsPython: suspend () -> Boolean = { true },
+    private val unpackAgain: suspend () -> Unit = {},
+    private val unpack: suspend () -> Unit,
+) {
     private val mutex = Mutex()
     private var ready = false
+    private var wasRepaired = false
     private val isAtWork = MutableStateFlow(false)
 
     /**
@@ -38,13 +51,36 @@ class EngineSetup(private val unpack: suspend () -> Unit) {
     suspend fun ensureReady() {
         mutex.withLock {
             if (ready) return
-            isAtWork.value = true
-            try {
-                unpack()
-            } finally {
-                isAtWork.value = false
-            }
+            work(unpack)
+            if (!startsPython()) repairOnce()
             ready = true
+        }
+    }
+
+    /**
+     * Unpacks everything again, because Android could not load Python. That it was there before
+     * says nothing: files of it can be missing or damaged. If this does not help, they are not the
+     * reason, so it is done only once.
+     */
+    suspend fun repair() {
+        mutex.withLock { repairOnce() }
+    }
+
+    private suspend fun repairOnce() {
+        if (wasRepaired) return
+        wasRepaired = true
+        // If the phone is full, the next one who needs the programs has to unpack them.
+        ready = false
+        work(unpackAgain)
+        ready = true
+    }
+
+    private suspend fun work(unpack: suspend () -> Unit) {
+        isAtWork.value = true
+        try {
+            unpack()
+        } finally {
+            isAtWork.value = false
         }
     }
 
@@ -56,12 +92,22 @@ class EngineSetup(private val unpack: suspend () -> Unit) {
 /**
  * Unpacks Python, ffmpeg, aria2c and yt-dlp, about 130 MB. There is something to do at the first
  * start and after an update of the app that brings new ones.
+ *
+ * @param isDamaged whether everything has to be replaced that is there already
  */
-suspend fun unpackEngine(context: Context, runtime: PythonRuntime, ytDlp: InstalledYtDlp) =
+suspend fun unpackEngine(
+    context: Context,
+    runtime: PythonRuntime,
+    ytDlp: InstalledYtDlp,
+    isDamaged: Boolean = false,
+) =
     withContext(Dispatchers.IO) {
+        if (isDamaged) deletePackages(runtime)
         YoutubeDL.init(context)
         FFmpeg.init(context)
         Aria2c.init(context)
+        // Otherwise, a phone that cannot run Python would unpack it at every start of the app.
+        if (isDamaged) runtime.markAsTried()
         val starter =
             context.resources.openRawResource(R.raw.start_yt_dlp).use {
                 it.readBytes().decodeToString()
@@ -74,3 +120,41 @@ suspend fun unpackEngine(context: Context, runtime: PythonRuntime, ytDlp: Instal
             context.resources.openRawResource(R.raw.ytdlp)
         }
     }
+
+/**
+ * The library unpacks only what is not there at all, and it looks for that once in each process.
+ */
+internal fun deletePackages(runtime: PythonRuntime) {
+    for (library in listOf(YoutubeDL, FFmpeg, Aria2c)) {
+        library.javaClass.getDeclaredField("initialized").run {
+            isAccessible = true
+            setBoolean(null, false)
+        }
+    }
+    runtime.packages.deleteRecursively()
+}
+
+/** Whether Python starts. That takes a moment, so it is tried once after each unpacking. */
+suspend fun startsPython(runtime: PythonRuntime, processes: ProcessRunner): Boolean {
+    if (runtime.tried.exists()) return true
+    return try {
+        requireStart("Python", 1.minutes) {
+            // This takes its standard library and OpenSSL as well, and yt-dlp needs both.
+            processes.run(listOf(runtime.python, "-c", "import ssl"), runtime.environment)
+        }
+        runtime.markAsTried()
+        true
+    } catch (e: DoesNotStartException) {
+        Log.w("EngineSetup", "Unpacking everything once more", e)
+        false
+    }
+}
+
+/** The library deletes this together with the old Python before it unpacks a new one. */
+private val PythonRuntime.tried: File
+    get() = File(packages, "python/tried")
+
+/** If there is no space for it, Python is only tried once more at the next start. */
+private fun PythonRuntime.markAsTried() {
+    runCatching { tried.createNewFile() }
+}

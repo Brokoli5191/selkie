@@ -13,6 +13,7 @@ import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -89,5 +90,87 @@ class EngineSetupTest {
         testScheduler.advanceUntilIdle()
 
         assertEquals(listOf(false, true, false), seen)
+    }
+
+    /** Everything that a [damagedSetup] has done. */
+    private val done = mutableListOf<String>()
+
+    private fun damagedSetup(
+        startsPython: suspend () -> Boolean = { true },
+        unpackAgain: suspend () -> Unit = {},
+    ) =
+        EngineSetup(
+            startsPython = startsPython,
+            unpackAgain = {
+                done += "again"
+                delay(5.seconds)
+                unpackAgain()
+            },
+            unpack = { done += "unpack" },
+        )
+
+    @Test
+    fun `unpacks everything once more if Python does not start`() = runTest {
+        var isDamaged = true
+        val setup = damagedSetup({ !isDamaged }) { isDamaged = false }
+
+        setup.ensureReady()
+        setup.ensureReady()
+
+        assertEquals(listOf("unpack", "again"), done)
+    }
+
+    @Test
+    fun `if that does not help, it is not done over and over`() = runTest {
+        val setup = damagedSetup(startsPython = { false })
+        setup.ensureReady()
+
+        setup.repair()
+        setup.ensureReady()
+
+        assertEquals(listOf("unpack", "again"), done)
+    }
+
+    @Test
+    fun `files that are damaged later are unpacked once, however many notice it`() = runTest {
+        val setup = damagedSetup()
+        setup.ensureReady()
+        val seen = watch(setup)
+
+        repeat(3) { launch { setup.repair() } }
+        testScheduler.advanceUntilIdle()
+
+        assertEquals(listOf("unpack", "again"), done)
+        assertEquals("It takes longer", listOf(false, true, false), seen)
+    }
+
+    @Test
+    fun `nothing starts while everything is unpacked again`() = runTest {
+        val setup = damagedSetup()
+        setup.ensureReady()
+        launch { setup.repair() }
+        advanceTimeBy(1.seconds)
+
+        var isReady = false
+        launch {
+            setup.ensureReady()
+            isReady = true
+        }
+        advanceTimeBy(1.seconds)
+        assertFalse(isReady)
+
+        testScheduler.advanceUntilIdle()
+        assertTrue(isReady)
+    }
+
+    @Test
+    fun `what could not be unpacked again is there for the next one who needs it`() = runTest {
+        val setup = damagedSetup { throw IOException("No space left on device") }
+        setup.ensureReady()
+
+        assertTrue(runCatching { setup.repair() }.exceptionOrNull() is IOException)
+        setup.ensureReady()
+
+        assertEquals(listOf("unpack", "again", "unpack"), done)
     }
 }

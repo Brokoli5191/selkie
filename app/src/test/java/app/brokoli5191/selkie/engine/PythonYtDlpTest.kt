@@ -2,13 +2,17 @@ package app.brokoli5191.selkie.engine
 
 import java.io.File
 import java.io.IOException
+import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.minutes
+import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.cancelAndJoin
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
@@ -26,9 +30,20 @@ class PythonYtDlpTest {
 
     private var answer: suspend (command: List<String>) -> ProcessOutput = { ProcessOutput(0) }
     private var prepare: suspend () -> Unit = {}
+    private var repair: suspend () -> Unit = {}
 
     private val ytDlp =
-        PythonYtDlp(processes, runtime, gate, File("/data/cache/yt-dlp")) { prepare() }
+        PythonYtDlp(processes, runtime, gate, File("/data/cache/yt-dlp"), { repair() }) {
+            prepare()
+        }
+
+    private val notLoaded =
+        ProcessOutput(
+            exitCode = 1,
+            stderr =
+                "CANNOT LINK EXECUTABLE \"/native/libpython.so\": library " +
+                    "\"libandroid-support.so\" not found: needed by main executable",
+        )
 
     /** The value that follows an option on the command line. */
     private fun List<String>.valueOf(option: String): String {
@@ -148,6 +163,98 @@ class PythonYtDlpTest {
 
         assertTrue(processes.commands.isEmpty())
         assertEquals("replaced", gate.replace { "replaced" })
+    }
+
+    @Test
+    fun `starts once more after a repair if Android cannot load Python`() = runTest {
+        var isDamaged = true
+        answer = { if (isDamaged) notLoaded else ProcessOutput(0, "2026.12.12") }
+        repair = { isDamaged = false }
+
+        assertEquals("2026.12.12", ytDlp.run(listOf("--version")).stdout)
+
+        assertEquals(2, processes.commands.size)
+        assertEquals("The same command", 1, processes.commands.distinct().size)
+    }
+
+    @Test
+    fun `a repair that does not help is no reason to go on trying`() = runTest {
+        var repairs = 0
+        answer = { notLoaded }
+        repair = { repairs++ }
+
+        assertEquals(notLoaded, ytDlp.run(emptyList()))
+
+        assertEquals(1, repairs)
+        assertEquals(2, processes.commands.size)
+    }
+
+    @Test
+    fun `downloads that fail together also go on together`() = runTest {
+        var isDamaged = true
+        answer = {
+            if (isDamaged) {
+                delay(10.milliseconds)
+                notLoaded
+            } else awaitCancellation()
+        }
+        repair = {
+            if (isDamaged) delay(5.seconds)
+            isDamaged = false
+        }
+
+        val downloads = List(3) { launch { ytDlp.run(emptyList()) } }
+        advanceTimeBy(6.seconds)
+
+        assertEquals("Each of them has started twice", 6, processes.commands.size)
+        downloads.forEach { it.cancel() }
+    }
+
+    @Test
+    fun `the files of Python stay while another process needs them`() = runTest {
+        val download = CompletableDeferred<ProcessOutput>()
+        var isDamaged = false
+        answer = {
+            if ("--version" !in it) download.await()
+            else if (isDamaged) notLoaded else ProcessOutput(0)
+        }
+        repair = { isDamaged = false }
+        launch { ytDlp.run(listOf("https://example.invalid")) }
+        runCurrent()
+
+        isDamaged = true
+        val version = async { ytDlp.run(listOf("--version")) }
+        runCurrent()
+        assertTrue("Nothing is repaired yet", isDamaged)
+
+        download.complete(ProcessOutput(0))
+        assertTrue(version.await().succeeded)
+    }
+
+    @Test
+    fun `only Python itself is worth a repair`() = runTest {
+        var repairs = 0
+        repair = { repairs++ }
+        val others =
+            listOf(
+                ProcessOutput(0, stderr = notLoaded.stderr),
+                ProcessOutput(1, stderr = "ERROR: [youtube] abc: Video unavailable"),
+                // Python runs, and it has done something already.
+                ProcessOutput(
+                    1,
+                    stderr =
+                        notLoaded.stderr.replace("libpython", "libaria2c") +
+                            "\n\nERROR: aria2c exited with code 1",
+                ),
+            )
+
+        for (output in others) {
+            answer = { output }
+            assertEquals(output, ytDlp.run(emptyList()))
+        }
+
+        assertEquals(0, repairs)
+        assertEquals(others.size, processes.commands.size)
     }
 
     @Test

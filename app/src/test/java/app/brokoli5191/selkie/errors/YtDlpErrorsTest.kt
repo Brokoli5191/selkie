@@ -388,6 +388,7 @@ class YtDlpErrorsTest {
                 "ERROR: unable to download video data: HTTP Error 404: Not Found",
                 "ERROR: unable to download video data: The read operation timed out",
                 "$forbidden\nERROR: [youtube] b: Video unavailable",
+                "ImportError: dlopen failed: library \"libssl.so.3\" not found: needed by _ssl.so",
             )
 
         assertEquals(emptyList<String>(), others.filter(YtDlpErrors::mayBeOutdated))

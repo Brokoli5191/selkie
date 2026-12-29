@@ -1,5 +1,6 @@
 package app.brokoli5191.selkie.engine
 
+import app.brokoli5191.selkie.errors.PythonErrors
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
@@ -31,4 +32,19 @@ class YtDlpGate {
             mutex.withLock { if (users.value == 0) return block() }
         }
     }
+}
+
+/**
+ * Runs yt-dlp or gallery-dl. If Android cannot load Python for it, nothing has happened yet. Then
+ * [repair] replaces the files of Python while nobody uses them, and the program starts once more.
+ */
+internal suspend fun YtDlpGate.runPython(
+    repair: suspend () -> Unit,
+    start: suspend () -> ProcessOutput,
+): ProcessOutput {
+    val output = use(start)
+    if (output.succeeded || !PythonErrors.areIn(output.stderr)) return output
+    replace(repair)
+    // Also if there was nothing left to do, because somebody else has repaired it already.
+    return use(start)
 }

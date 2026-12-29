@@ -31,6 +31,8 @@
     <string name="problem_not_installed_msg">pypi.org cannot be reached right now.</string>
     <string name="problem_does_not_start">gallery-dl does not run on this phone</string>
     <string name="problem_does_not_start_msg">Videos and audio still work.</string>
+    <string name="problem_python_does_not_start">A part of Selkie does not start</string>
+    <string name="problem_python_does_not_start_msg">Install Selkie again without deleting it first.</string>
     <string name="problem_playlist">This is a playlist</string>
     <string name="problem_playlist_msg">Selkie only downloads the videos you choose.</string>
     <string name="problem_archive">Downloaded before</string>

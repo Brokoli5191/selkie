@@ -10,7 +10,7 @@ import java.io.File
  * like libraries. [EngineSetup] unpacks the files that belong to them. The environment is the one
  * that `YoutubeDL.executeImpl` of the library sets up.
  */
-class PythonRuntime(nativeLibraries: File, packages: File, val ytDlp: File, temporary: File) {
+class PythonRuntime(nativeLibraries: File, val packages: File, val ytDlp: File, temporary: File) {
 
     constructor(
         context: Context,

@@ -22,6 +22,7 @@ class PythonYtDlp(
     private val runtime: PythonRuntime,
     private val gate: YtDlpGate,
     val cache: File,
+    private val repair: suspend () -> Unit = {},
     private val prepare: suspend () -> Unit,
 ) : YtDlp {
 
@@ -32,7 +33,7 @@ class PythonYtDlp(
     ): ProcessOutput {
         prepare()
         val command = start(runtime.ytDlp) + helpers() + arguments
-        return gate.use {
+        return gate.runPython(repair) {
             processes.run(command, runtime.environment, directory = directory, onLine = onLine)
         }
     }

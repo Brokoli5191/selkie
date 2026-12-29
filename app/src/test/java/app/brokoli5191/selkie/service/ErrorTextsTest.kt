@@ -50,6 +50,7 @@ class ErrorTextsTest {
                 ErrorCategory.NoVideoInPost to null,
                 ErrorCategory.ComponentMissing to Remedy.InstallComponent,
                 ErrorCategory.DoesNotStart to null,
+                ErrorCategory.PythonDoesNotStart to Remedy.Retry,
                 ErrorCategory.Playlist to Remedy.ChooseVideos,
                 ErrorCategory.AlreadyInArchive to Remedy.DownloadAnyway,
                 ErrorCategory.AlreadySaved to Remedy.DownloadAnyway,

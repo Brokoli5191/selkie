@@ -21,10 +21,17 @@ import org.robolectric.RobolectricTestRunner
 class PythonRuntimeTest {
     @get:Rule val nativeLibraries = TemporaryFolder()
 
-    /** Stands for Python: prints its arguments and the part of its environment that matters. */
+    /**
+     * Stands for Python: prints its arguments and the part of its environment that matters. If the
+     * file that was packed with it is missing, it ends like a program that Android cannot load.
+     */
     private val script =
         """
         #!/bin/sh
+        if [ ! -e "${'$'}{PYTHONHOME%/usr}/empty" ]; then
+          echo "CANNOT LINK EXECUTABLE \"${'$'}0\": library \"libandroid-support.so\" not found" >&2
+          exit 1
+        fi
         for argument; do echo "${'$'}argument"; done
         for name in LD_LIBRARY_PATH SSL_CERT_FILE PATH PYTHONHOME HOME TMPDIR; do
           eval "echo ${'$'}name=\${'$'}${'$'}name"
@@ -32,8 +39,10 @@ class PythonRuntimeTest {
         """
             .trimIndent()
 
-    private fun installFakePython(context: Context) {
+    private fun installFakePython(context: Context, script: String = this.script) {
         context.applicationInfo.nativeLibraryDir = nativeLibraries.root.path
+        // The library remembers what another test has done.
+        deletePackages(PythonRuntime(context))
         nativeLibraries.newFile("libpython.so").run {
             writeText(script)
             setExecutable(true)
@@ -90,5 +99,75 @@ class PythonRuntimeTest {
         assertEquals(expected.takeLast(6), actual.takeLast(6))
         // Selkie adds options of its own, but leaves none out.
         assertEquals(emptyList<String>(), expected - actual.toSet())
+    }
+
+    /** The app after a start, with everything that it needs to run yt-dlp. */
+    private class Start(context: Context) {
+        val runtime = PythonRuntime(context)
+        private val installed = InstalledYtDlp(runtime.ytDlp)
+        val processes = FakeProcessRunner { command, onLine ->
+            SystemProcessRunner().run(command, runtime.environment, onLine = onLine)
+        }
+        val setup =
+            EngineSetup(
+                startsPython = { startsPython(runtime, processes) },
+                unpackAgain = { unpackEngine(context, runtime, installed, isDamaged = true) },
+                unpack = { unpackEngine(context, runtime, installed) },
+            )
+        val ytDlp =
+            PythonYtDlp(
+                processes,
+                runtime,
+                YtDlpGate(),
+                File(context.cacheDir, "yt-dlp"),
+                setup::repair,
+                setup::ensureReady,
+            )
+        val part = File(runtime.packages, "python/empty")
+    }
+
+    @Test
+    fun `finds out right after unpacking that a file is missing`() = runBlocking {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        installFakePython(context)
+        YoutubeDL.init(context)
+        val first = Start(context)
+        assertTrue(first.part.delete())
+
+        first.setup.ensureReady()
+
+        assertTrue(first.part.exists())
+        assertEquals(1, first.processes.commands.size)
+        // It takes a moment, and nothing has changed at the next start of the app.
+        val second = Start(context).apply { setup.ensureReady() }
+        assertEquals(emptyList<List<String>>(), second.processes.commands)
+    }
+
+    @Test
+    fun `unpacks a file that goes missing later`() = runBlocking {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        installFakePython(context)
+        val app = Start(context)
+        assertTrue(app.ytDlp.run(listOf("--version")).succeeded)
+        assertTrue(app.part.delete())
+
+        val output = app.ytDlp.run(listOf("--version"))
+
+        assertEquals("", output.stderr)
+        assertTrue(output.succeeded)
+        assertTrue(app.part.exists())
+    }
+
+    @Test
+    fun `a phone that cannot run Python does not unpack it at every start`() = runBlocking {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        installFakePython(context, script = "#!/bin/sh\nexit 1")
+        Start(context).setup.ensureReady()
+        val mark = File(PythonRuntime(context).packages, "python/mark").apply { createNewFile() }
+
+        val second = Start(context).apply { setup.ensureReady() }
+
+        assertEquals(emptyList<List<String>>(), second.processes.commands)
+        assertTrue(mark.exists())
     }
 }
