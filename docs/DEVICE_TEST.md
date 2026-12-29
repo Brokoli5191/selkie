@@ -202,6 +202,18 @@ instead of websites:
 - A double tap on buttons, rows, dialogs and "Back" counted once.
 - The language changed while the app was running, and most pages of the settings have been opened.
 - A newer build was installed over an older one, and the history was still there.
+- "Back" closed a sheet or a dialog first and only then the page below it.
+- Android ended the app in the background. The page was still open afterwards, and a link that was only
+  typed was still in the sheet.
+- The names of the notification channels followed when the language changed.
+
+In an emulator with Android 8, also with the release build:
+
+- Selkie asked for the storage permission before the first download. The phone was turned while the
+  question was open, and after "Allow" the download began without another tap. After "Deny", the sheet
+  said why nothing is saved and led to the settings.
+- A video and a song were saved, and an entry was removed together with its file.
+- The buttons of Android at the bottom could be read on every light page.
 
 On a computer, the code of the app has downloaded parts of videos and songs from X, SoundCloud, CNN,
 TED and Bluesky, a photo post with its music from TikTok, a post with a video and two pictures from X,
