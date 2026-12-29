@@ -82,7 +82,7 @@ class Downloader(
     private val mutableTasks = MutableStateFlow(emptyList<Task>())
     private val mutableProgress = MutableStateFlow(emptyMap<String, Progress>())
 
-    private val hasRead = CompletableDeferred<Unit>()
+    private val hasRead = CompletableDeferred<Set<String>>()
     private val earlyChanges = mutableListOf<(List<Task>) -> List<Task>>()
 
     /**
@@ -107,8 +107,10 @@ class Downloader(
     /**
      * Waits until the tasks of the last session are among [tasks]. Before that, nobody can say that
      * something is not in the queue.
+     *
+     * @return the IDs of those that were still active when that session ended
      */
-    suspend fun awaitTasks() = hasRead.await()
+    suspend fun awaitTasks(): Set<String> = hasRead.await()
 
     fun enqueue(vararg tasks: Task) = enqueue(tasks.asList())
 
@@ -314,7 +316,9 @@ class Downloader(
             val tasks = stored.map { it.afterRestart() }
             mutableTasks.value = earlyChanges.fold(tasks) { all, change -> change(all) }
             earlyChanges.clear()
-            hasRead.complete(Unit)
+            hasRead.complete(
+                stored.filter { it.state.isActive }.mapTo(mutableSetOf(), Task::id),
+            )
         }
         return stored
     }

@@ -1,5 +1,6 @@
 package app.brokoli5191.selkie.download
 
+import android.content.Context
 import app.brokoli5191.selkie.storage.writeAtomically
 import java.io.File
 import java.io.IOException
@@ -65,4 +66,12 @@ class FileTaskStore(private val file: File) : TaskStore {
     }
 
     override fun save(tasks: List<Task>) = file.writeAtomically(json.encodeToString(tasks))
+
+    /** Only looks. The file belongs to the process of the app, and this is for another one. */
+    fun peek(): List<Task> = read(file).orEmpty()
+
+    companion object {
+        /** Where the queue of this phone is. */
+        fun fileIn(context: Context) = File(context.filesDir, "tasks.json")
+    }
 }

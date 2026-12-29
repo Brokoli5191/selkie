@@ -32,6 +32,21 @@ class DownloaderStorageTest {
     }
 
     @Test
+    fun `knows what was still going on when the app ended`() = runTest {
+        val offline = TaskState.WaitingForNetwork(TaskState.Reason.Offline)
+        val canceled = TaskState.Canceled(isInterrupted = true)
+        val store =
+            FakeTaskStore(
+                listOf(task(1, TaskState.Downloading), task(2, canceled), task(3, offline)),
+            )
+
+        val queue = TestQueue(this, store)
+
+        assertEquals(setOf("1", "3"), queue.downloader.awaitTasks())
+        assertEquals(listOf(true, true, false), (1..3).map { queue.stateOf(it)!!.wasInterrupted })
+    }
+
+    @Test
     fun `what somebody wants before that happens right after it`() = runTest {
         val failed = TaskState.Failed(failure(ErrorCategory.Drm).error)
         val waiting = TaskState.WaitingForNetwork(TaskState.Reason.Offline)

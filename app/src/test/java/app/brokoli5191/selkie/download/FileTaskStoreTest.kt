@@ -118,6 +118,19 @@ class FileTaskStoreTest {
         assertEquals(listOf(task(3)) + lost, FileTaskStore(file).load())
     }
 
+    // The process of the app may be about to do something with it.
+    @Test
+    fun `whoever only looks changes nothing`() {
+        assertEquals(emptyList<Task>(), store.peek())
+        store.save(listOf(task(1)))
+        assertEquals(listOf(task(1)), store.peek())
+
+        file.writeText("[{")
+        assertEquals(emptyList<Task>(), store.peek())
+        assertEquals("[{", file.readText())
+        assertEquals(listOf("tasks.json"), folder.root.list()?.asList())
+    }
+
     @Test
     fun `it has lost something only if none of the tasks makes sense`() {
         store.load()

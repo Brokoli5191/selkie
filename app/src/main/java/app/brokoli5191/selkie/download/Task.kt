@@ -312,6 +312,10 @@ sealed interface TaskState {
     /** It can be started again. */
     val isStopped: Boolean
         get() = this is Canceled || this is Failed
+
+    /** It has stopped, but nobody has canceled it. */
+    val wasInterrupted: Boolean
+        get() = this is Canceled && isInterrupted
 }
 
 /** What somebody can allow for single downloads if the settings do not allow mobile data. */
