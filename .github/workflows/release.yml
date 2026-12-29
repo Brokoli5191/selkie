@@ -82,6 +82,8 @@ jobs:
         with:
           cache-provider: basic
           cache-read-only: true
+      - name: Take the libraries from a copy of Maven Central
+        run: mkdir -p ~/.gradle/init.d && cp .github/central-copy.init.gradle ~/.gradle/init.d/
       # CI fills it. Robolectric would download 224 MB otherwise and gives up after one attempt.
       - name: Take the Android version that the tests run on from the cache
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
