@@ -67,7 +67,9 @@ class QuickDownloadActivity : AppCompatActivity() {
 
     override fun onSaveInstanceState(outState: Bundle) {
         super.onSaveInstanceState(outState)
-        outState.putStringArrayList(LINKS, links?.let { ArrayList(it) })
+        // What the sheet has taken care of must not be offered again.
+        val left = if (sheet.state.value.isDone) emptyList() else links
+        outState.putStringArrayList(LINKS, left?.let { ArrayList(it) })
     }
 
     private fun take(intent: Intent) {

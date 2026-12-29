@@ -214,6 +214,21 @@ class SharedLinkTest : QuickDownloadTest() {
         assertEquals(1, queued.size)
     }
 
+    @Test
+    fun `does not offer again what was started from the sheet`() {
+        val state = Bundle()
+        val controller = open(share("https://example.com/a")).start().resume().visible()
+        settle()
+        viewModel!!.download()
+        settle()
+        controller.pause().stop().saveInstanceState(state)
+
+        open(share("https://example.com/a"), state)
+        settle()
+
+        assertEquals(null, offered)
+    }
+
     // The question comes only once, and it should come when there is something to tell.
     @Test
     fun `asks nothing if a link is only kept for later`() {
