@@ -148,6 +148,11 @@ This needs two releases, so it is for another day. A preview cannot be updated.
       one makes a sound.
 - [ ] Download a live stream, best a news channel. Turn on airplane mode for half a minute, let it go
       on for a while and tap "Stop recording". There are two videos, and both play to their end.
+- [ ] Share the page of a channel on YouTube, for example `https://www.youtube.com/@NASA`. You choose from
+      its videos, and each of them has a title and a length.
+- [ ] Open a website where you are signed in with Firefox on this phone, save its cookies with the
+      extension "cookies.txt", and tap Settings > Logins > "Load from a file". The website is on the list,
+      and a video that only members can see downloads.
 - [ ] Set the font size to the largest in Android's settings and look at the start page, the sheet
       and the settings. No text is cut off.
 - [ ] Turn on TalkBack and add a link with your eyes closed.
