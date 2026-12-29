@@ -351,6 +351,24 @@ class CookieStoreTest {
     }
 
     @Test
+    fun `a folder of a website can have another cookie of the same name`() = runTest {
+        hiddenBrowser().createDatabase {
+            add(".example.com", "id", "abc")
+            add("www.example.com", "id", "def", path = "/account")
+        }
+
+        val cookies = store.export(listOf("https://www.example.com/account/settings"))
+
+        assertEquals(
+            setOf(
+                Cookie(".example.com", "id", "abc"),
+                Cookie("www.example.com", "id", "def", path = "/account"),
+            ),
+            cookies.toSet(),
+        )
+    }
+
+    @Test
     fun `asks the browser for cookies that are encrypted in its database`() = runTest {
         browser.createDatabase { add(".example.com", "id", "abc") }
         browser.change { execSQL("UPDATE cookies SET encrypted_value = x'0102'") }

@@ -29,7 +29,7 @@ internal fun CookieManager.cookiesFor(address: String): List<Cookie> {
             val forAll = cookiesAt("${url.scheme}://selkie.$website$path")
             cookiesAt("${url.scheme}://${url.host}$path").map { (name, value) ->
                 Cookie(
-                    host = if (name in forAll) ".$website" else url.host,
+                    host = if (forAll[name] == value) ".$website" else url.host,
                     name = name,
                     value = value,
                     path = path,
@@ -37,7 +37,8 @@ internal fun CookieManager.cookiesFor(address: String): List<Cookie> {
                 )
             }
         }
-        .distinctBy { it.name }
+        // It comes back with every longer path. With another value it is another cookie.
+        .distinctBy { it.name to it.value }
 }
 
 /** Where the cookies for this [path] can come from, the shortest one first. */
