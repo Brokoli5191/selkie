@@ -309,7 +309,7 @@ class YtDlpArgumentsTest {
         assertFalse("--embed-thumbnail" in none)
         for (command in listOf(asItIs, none)) {
             assertFalse("--convert-thumbnails" in command)
-            assertFalse("Only a conversion can crop", "--postprocessor-args" in command)
+            assertFalse("Only a conversion can crop", command.any { "crop=" in it })
             assertTrue("--embed-metadata" in command)
             assertTrue("--write-thumbnail" in command)
         }

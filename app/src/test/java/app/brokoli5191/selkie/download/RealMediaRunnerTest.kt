@@ -75,6 +75,15 @@ class RealMediaRunnerTest {
         }
     }
 
+    /** What yt-dlp says about a [page] if somebody looks at it first. */
+    private fun lookUp(page: String): File {
+        val arguments =
+            YtDlpArguments("") { false }
+                .lookUp(url(page), DownloadPreferences(), ConnectionSettings(), false)
+        val answer = runBlocking { realProcesses().run(YT_DLP + arguments, ENVIRONMENT) }
+        return temporary.newFile().apply { writeText(answer.stdout) }
+    }
+
     /** Returns what is in the folder of the user in the end. */
     private fun save(
         known: File?,
@@ -99,8 +108,7 @@ class RealMediaRunnerTest {
         val runner =
             MediaRunner(
                 FakeYtDlp { arguments, onLine ->
-                    val environment = WITHOUT_PROXY + ("PYTHONPATH" to files.root.path)
-                    realProcesses().run(YT_DLP + arguments, environment, onLine = onLine)
+                    realProcesses().run(YT_DLP + arguments, ENVIRONMENT, onLine = onLine)
                 },
                 YtDlpArguments("") { false },
                 connections,
@@ -183,13 +191,19 @@ class RealMediaRunnerTest {
         for (file in chapters + clip) assertEquals(file.name, "eac3", codecs(file).first())
     }
 
+    // With an answer from before, yt-dlp ends in another way.
     @Test
     fun `the parts of a video are saved one by one if they do not fit together`() {
-        val parts = save(known = null, page = "show/video.mp4+silent.mp4")
+        val page = "show/video.mp4+silent.mp4"
 
-        assertEquals(listOf("Part 1 [1].mp4", "Part 2 [2].mp4"), parts.map(File::getName))
-        assertEquals(listOf("mpeg4", "aac", "mpeg4"), parts.flatMap(::codecs))
-        assertEquals("They are there already", requests.distinct(), requests)
+        for (known in listOf(null, lookUp(page))) {
+            requests.clear()
+            val parts = save(known, page = page)
+
+            assertEquals(listOf("Part 1 [1].mp4", "Part 2 [2].mp4"), parts.map(File::getName))
+            assertEquals(listOf("mpeg4", "aac", "mpeg4"), parts.flatMap(::codecs))
+            assertEquals("They are there already", listOf("video.mp4", "silent.mp4"), requests)
+        }
     }
 
     @Test
@@ -198,6 +212,31 @@ class RealMediaRunnerTest {
 
         assertEquals("Show [show].mp4", video.name)
         assertEquals(4.0, probe(video, "format=duration").single().toDouble(), 0.3)
+    }
+
+    // Each of them has a cover by then.
+    @Test
+    fun `the parts of a song become one as well`() {
+        val music = DownloadPreferences(type = MediaType.Audio)
+
+        for (parts in listOf("sound.m4a+sound.m4a", "video.mp4+video.mp4")) {
+            val song = save(known = null, music, page = "show/$parts").single()
+
+            assertEquals("Show [show].m4a", song.name)
+            assertEquals(listOf("aac", "mjpeg"), codecs(song))
+            assertEquals(4.0, probe(song, "format=duration").single().toDouble(), 0.3)
+        }
+    }
+
+    // yt-dlp can embed a cover in an .opus file, but ffmpeg can not.
+    @Test
+    fun `the parts are saved one by one if ffmpeg cannot join them`() {
+        val music = DownloadPreferences(type = MediaType.Audio)
+
+        val songs = save(known = null, music, page = "show/sound.opus+sound.opus")
+
+        assertEquals(listOf("Part 1 [1].opus", "Part 2 [2].opus"), songs.map(File::getName))
+        assertEquals(listOf("opus", "mjpeg", "opus", "mjpeg"), songs.flatMap(::codecs))
     }
 
     @Test
@@ -238,11 +277,15 @@ class SelkieShowIE(InfoExtractor):
             'id': str(number),
             'title': f'Part {number}',
             'url': f'{server}/{file}',
+            'thumbnail': f'{server}/cover.jpg',
         } for number, file in enumerate(files.split('+'), 1)]
         return self.playlist_result(parts, 'show', 'Show', multi_video=True)
 """
 
         @ClassRule @JvmField val files = TemporaryFolder()
+
+        /** yt-dlp finds the [SHOW] in there. */
+        val ENVIRONMENT by lazy { WITHOUT_PROXY + ("PYTHONPATH" to files.root.path) }
 
         @BeforeClass
         @JvmStatic
@@ -256,6 +299,7 @@ class SelkieShowIE(InfoExtractor):
             generate("video.mp4", picture + sound + listOf("-c:v", "mpeg4"))
             generate("silent.mp4", picture + listOf("-c:v", "mpeg4"))
             generate("sound.m4a", sound)
+            generate("sound.opus", sound)
             generate("dolby.m4a", sound + listOf("-c:a", "eac3", "-f", "mp4"))
             generate("cover.jpg", picture + listOf("-frames:v", "1"))
             File(files.root, "cover.jpg").copyTo(File(files.root, "jpeg.png"))

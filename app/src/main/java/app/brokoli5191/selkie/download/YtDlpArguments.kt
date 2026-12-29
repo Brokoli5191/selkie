@@ -328,7 +328,11 @@ class YtDlpArguments(private val certificates: String, private val decodesAv1: (
         if (!preferences.embedsCover) return
 
         this += "--embed-metadata"
-        if (OptionalStep.EmbedCover !in without) this += "--embed-thumbnail"
+        if (OptionalStep.EmbedCover !in without) {
+            this += "--embed-thumbnail"
+            // A song can have several parts, and each of them has a cover when they are joined.
+            this += listOf("--postprocessor-args", "Concat+ffmpeg_o:-disposition:v attached_pic")
+        }
         if (!hasChapters) this += "--no-embed-chapters"
         if (OptionalStep.ConvertCover !in without) {
             // Cropping is a part of it, and yt-dlp skips it if there is a JPEG already.

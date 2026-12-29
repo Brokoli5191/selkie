@@ -9,6 +9,7 @@ import app.brokoli5191.selkie.media.MediaType
 import app.brokoli5191.selkie.storage.MediaLibrary
 import app.brokoli5191.selkie.storage.StagedFile
 import app.brokoli5191.selkie.storage.Staging
+import app.brokoli5191.selkie.storage.files
 import java.io.File
 import java.io.IOException
 
@@ -317,9 +318,18 @@ class MediaRunner(
          * Whether yt-dlp has finished all parts of a video and only cannot make one file of them.
          */
         fun hasLooseParts(): Boolean {
-            val step = openSteps.singleOrNull()?.step
-            if (step != "Concat" || DO_NOT_FIT !in output.stderr) return false
-            log.add("[selkie] The parts of the video do not fit together, saving them one by one")
+            if (openSteps.singleOrNull()?.step != "Concat") return false
+            // The names of the parts. yt-dlp leaves them there if ffmpeg fails.
+            val list = staging.media.files().find { it.extension == LIST_OF_PARTS }
+            if (list == null && DO_NOT_FIT !in output.stderr) return false
+            // As soon as there is more space, the next attempt can join them.
+            if (category.orFullStorage(staging) == ErrorCategory.StorageFull) return false
+            list?.run {
+                // What ffmpeg has written so far.
+                resolveSibling(nameWithoutExtension).delete()
+                delete()
+            }
+            log.add("[selkie] The parts of the video cannot be joined, saving them one by one")
             return true
         }
 
@@ -361,6 +371,7 @@ class MediaRunner(
         const val SPONSORBLOCK_IS_DOWN = "Unable to communicate with SponsorBlock API"
         const val ARIA2C_HAS_FAILED = "ERROR: aria2c exited with code "
         const val DO_NOT_FIT = "different streams/codecs and cannot be concatenated"
+        const val LIST_OF_PARTS = "concat"
 
         // Around the error, which can be about anything.
         const val ASKS_AGAIN = "WARNING: The info failed to download: "

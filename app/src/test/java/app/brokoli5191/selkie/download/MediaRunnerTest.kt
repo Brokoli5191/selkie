@@ -617,6 +617,24 @@ class MediaRunnerTest {
         assertTrue(history.isEmpty())
     }
 
+    // One file of them needs as much space as all of them together.
+    @Test
+    fun `the parts wait for more space to be joined`() = runTest {
+        var error = "[Errno 28] No space left on device"
+        val media = library.staging("1", hidden = false).media
+        val runner = runner {
+            File(media, "One.mp4").writeText("half of it")
+            File(media, "One.mp4.concat").writeText("file 'Part 1.mp4'")
+            failAtJoining(parts = 2, error)
+        }
+
+        assertEquals(ErrorCategory.StorageFull, runner.run().error().category)
+        assertTrue(media.list()!!.toList().containsAll(listOf("Part 1.mp4", "Part 2.mp4")))
+
+        error = "Error opening output files: Invalid argument"
+        assertEquals(listOf("Part 1.mp4", "Part 2.mp4"), runner.run().names())
+    }
+
     /** An unfinished file, as yt-dlp leaves it behind. */
     private fun leaveParts() {
         File(library.staging("1", hidden = false).parts, "One.mp4.part").writeText("On")

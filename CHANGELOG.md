@@ -117,8 +117,8 @@ All notable changes to Selkie are documented here. The format is based on
   download starts. A sound always comes in the language that you have picked: YouTube numbers its
   languages anew each time, and another one could arrive without a word.
 - If a website has a video in several parts that cannot be joined, each part is saved as a file. Until
-  now nothing was saved. A part that is picked by itself has its own name, not the one of the whole
-  video.
+  now nothing was saved, and neither was the sound of such a video if it has a cover. A part that is
+  picked by itself has its own name, not the one of the whole video.
 - Internet radio and other streams that no website calls live can be stopped and saved as well. If the
   connection breaks, the recording goes on in another file and no longer begins anew in the same one.
 - Live streams that are downloaded at once, without a look at the link, can always be played. With
