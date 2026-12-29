@@ -27,7 +27,7 @@ import kotlinx.serialization.json.longOrNull
 data class SealBackup(
     val templates: List<CommandTemplate>? = null,
     val shortcuts: List<OptionShortcut>? = null,
-    /** The latest one first. */
+    /** The oldest first, but all songs before all videos. */
     val downloadHistory: List<SealDownload>? = null,
 ) {
     fun write(): String = Format.encodeToString(this)
@@ -42,7 +42,11 @@ data class SealBackup(
     fun toBackup(): Backup =
         Backup(
             commands = commands,
-            history = downloadHistory?.let { all -> SavedHistory(all.map { it.toEntry() }) },
+            // Only the IDs tell which one is the latest. Seal counts them upwards.
+            history =
+                downloadHistory?.let { all ->
+                    SavedHistory(all.sortedByDescending { it.id }.map { it.toEntry() })
+                },
         )
 
     companion object {

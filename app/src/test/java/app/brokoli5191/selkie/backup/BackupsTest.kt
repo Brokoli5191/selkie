@@ -262,6 +262,21 @@ class BackupsTest : BackupTest() {
         assertEquals("socks5://you:pw@example.com:1080", settings[Connection.Proxy])
     }
 
+    // The history puts what has no date in the order in which it came in.
+    @Test
+    fun `the latest download of Seal comes first as well`() = runTest {
+        fun download(id: Int) = SealDownload(id, "$id", "", "https://example.com/$id", "", "")
+        val export = SealBackup(downloadHistory = listOf(2, 1, 3, 4).map(::download))
+
+        for (mode in RestoreMode.entries) {
+            history.replaceWith(emptyList())
+            backups.restore(export.toBackup(), mode)
+
+            assertEquals(listOf("4", "3", "2", "1"), history.entries.first().map { it.title })
+            assertEquals("4", history.latest(1).first().single().title)
+        }
+    }
+
     @Test
     fun `the latest download stays the latest`() = runTest {
         val entries =

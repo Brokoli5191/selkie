@@ -44,18 +44,18 @@ class SealBackupTest {
         """
             .trimIndent()
 
-    /** Written by Seal 1.13 with "Export" on the page with the history. */
+    /** As Seal 1.13 writes it with "Export" on the page with the history. */
     private val historyExport =
         """
         {
             "downloadHistory": [
                 {
                     "id": 12,
-                    "videoTitle": "First snow",
-                    "videoAuthor": "Marta Holub",
+                    "videoTitle": "Lanterns",
+                    "videoAuthor": "The Low Tides",
                     "videoUrl": "https://example.com/watch?v=2",
                     "thumbnailUrl": "https://example.com/2.jpg",
-                    "videoPath": "/storage/emulated/0/Download/Seal/First snow [2].mp4",
+                    "videoPath": "/storage/emulated/0/Download/Seal/Audio/Lanterns [2].m4a",
                     "extractor": "Example"
                 },
                 {
@@ -65,6 +65,15 @@ class SealBackupTest {
                     "videoUrl": "https://example.com/watch?v=1",
                     "thumbnailUrl": "",
                     "videoPath": "content://com.android.externalstorage.documents/document/1"
+                },
+                {
+                    "id": 13,
+                    "videoTitle": "First snow",
+                    "videoAuthor": "Marta Holub",
+                    "videoUrl": "https://example.com/watch?v=3",
+                    "thumbnailUrl": "https://example.com/3.jpg",
+                    "videoPath": "/storage/emulated/0/Download/Seal/First snow [3].mp4",
+                    "extractor": "Example"
                 }
             ]
         }
@@ -87,11 +96,11 @@ class SealBackupTest {
                 listOf(
                     SealDownload(
                         id = 12,
-                        videoTitle = "First snow",
-                        videoAuthor = "Marta Holub",
+                        videoTitle = "Lanterns",
+                        videoAuthor = "The Low Tides",
                         videoUrl = "https://example.com/watch?v=2",
                         thumbnailUrl = "https://example.com/2.jpg",
-                        videoPath = "/storage/emulated/0/Download/Seal/First snow [2].mp4",
+                        videoPath = "/storage/emulated/0/Download/Seal/Audio/Lanterns [2].m4a",
                         extractor = "Example",
                     ),
                     SealDownload(
@@ -102,6 +111,15 @@ class SealBackupTest {
                         thumbnailUrl = "",
                         videoPath = "content://com.android.externalstorage.documents/document/1",
                         extractor = "Unknown",
+                    ),
+                    SealDownload(
+                        id = 13,
+                        videoTitle = "First snow",
+                        videoAuthor = "Marta Holub",
+                        videoUrl = "https://example.com/watch?v=3",
+                        thumbnailUrl = "https://example.com/3.jpg",
+                        videoPath = "/storage/emulated/0/Download/Seal/First snow [3].mp4",
+                        extractor = "Example",
                     ),
                 ),
         )
@@ -265,6 +283,7 @@ class SealBackupTest {
         assertEquals(listOf(OptionShortcut(0, "-k")), commands.newShortcuts(emptyList()))
     }
 
+    // Selkie puts the latest first, and Seal does not.
     @Test
     fun `can be restored like one of Selkie's own backups`() {
         assertEquals(
@@ -279,14 +298,28 @@ class SealBackupTest {
                             HistoryEntry(
                                 title = "First snow",
                                 uploader = "Marta Holub",
+                                url = "https://example.com/watch?v=3",
+                                thumbnailUrl = "https://example.com/3.jpg",
+                                website = "Example",
+                                files =
+                                    listOf(
+                                        HistoryFile(
+                                            "/storage/emulated/0/Download/Seal/First snow [3].mp4",
+                                            MediaType.Video,
+                                        ),
+                                    ),
+                            ),
+                            HistoryEntry(
+                                title = "Lanterns",
+                                uploader = "The Low Tides",
                                 url = "https://example.com/watch?v=2",
                                 thumbnailUrl = "https://example.com/2.jpg",
                                 website = "Example",
                                 files =
                                     listOf(
                                         HistoryFile(
-                                            "/storage/emulated/0/Download/Seal/First snow [2].mp4",
-                                            MediaType.Video,
+                                            "/storage/emulated/0/Download/Seal/Audio/Lanterns [2].m4a",
+                                            MediaType.Audio,
                                         ),
                                     ),
                             ),
@@ -308,6 +341,16 @@ class SealBackupTest {
             ),
             history.toBackup(),
         )
+    }
+
+    // Nobody writes such an export any more, but nobody should lose the order in one either.
+    @Test
+    fun `downloads without a number stay in their order`() {
+        val all = listOf("One", "Two", "Three").map { SealDownload(0, it, "", "", "", "") }
+
+        val entries = SealBackup(downloadHistory = all).toBackup().history!!.entries
+
+        assertEquals(listOf("One", "Two", "Three"), entries.map { it.title })
     }
 
     @Test
