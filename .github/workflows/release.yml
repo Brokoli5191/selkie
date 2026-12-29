@@ -93,6 +93,15 @@ jobs:
         run: scripts/install-test-tools.sh
       - name: Lint and tests
         run: ./gradlew ktfmtCheck :app:lintGenericDebug :app:verifyRoborazziGenericDebug
+      - name: Keep the reports of failed checks
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: reports
+          path: |
+            app/build/reports
+            app/build/outputs/roborazzi
+          retention-days: 7
 
       - name: Decode the keystore outside of the checkout
         if: ${{ !inputs.preview }}
