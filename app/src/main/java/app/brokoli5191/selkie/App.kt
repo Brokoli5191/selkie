@@ -9,6 +9,7 @@ import app.brokoli5191.selkie.crash.isForCrashReport
 import app.brokoli5191.selkie.crash.reportCrashes
 import app.brokoli5191.selkie.download.CommandRunner
 import app.brokoli5191.selkie.download.Downloader
+import app.brokoli5191.selkie.download.MediaLookup
 import app.brokoli5191.selkie.download.Task
 import app.brokoli5191.selkie.download.TaskLogs
 import app.brokoli5191.selkie.engine.EngineSetup
@@ -78,6 +79,7 @@ class App : Application(), SingletonImageLoader.Factory {
             koin.get<Settings>().forgetOtherPhone(File(noBackupFilesDir, "this-phone"))
         }
         attempt("delete old logs") { koin.get<TaskLogs>().deleteAllBut(taskIds) }
+        attempt("delete old answers") { koin.get<MediaLookup>().deleteOld() }
         attempt("delete old parts") { koin.get<MediaLibrary>().deleteStagingAllBut(taskIds) }
         attempt("delete old cookies") { koin.get<CookieStore>().deleteOldCopies() }
         attempt("delete old commands") { koin.get<CommandRunner>().deleteLeftovers(activeIds) }

@@ -102,19 +102,22 @@ class MediaLookup(
      * @param isSignedIn whether cookies are used now. If they were used for the lookup, they are in
      *   the answer as well, and yt-dlp would send them again.
      */
-    fun find(url: String, preferences: DownloadPreferences, isSignedIn: Boolean): File? =
-        fileFor(url, preferences, isSignedIn).takeIf {
-            now() - it.lastModified() < MAX_AGE.inWholeMilliseconds
-        }
+    fun find(url: String, preferences: DownloadPreferences, isSignedIn: Boolean): File? {
+        deleteOld()
+        return fileFor(url, preferences, isSignedIn).takeIf(File::exists)
+    }
+
+    /** Nobody needs them any more, and they say who has looked at what. */
+    fun deleteOld() = folder.listFiles().orEmpty().filter(::isOld).forEach(File::delete)
+
+    /** Also if it comes from the future, because then the clock was wrong. */
+    private fun isOld(answer: File): Boolean =
+        now() - answer.lastModified() !in 0 until MAX_AGE.inWholeMilliseconds
 
     private fun remember(file: File, isSignedIn: Boolean, answer: String) {
         // Somebody has signed out in the meantime, see CookieStore.
         if (isSignedIn && !folder.exists()) return
-        folder
-            .listFiles()
-            .orEmpty()
-            .filter { now() - it.lastModified() >= MAX_AGE.inWholeMilliseconds }
-            .forEach(File::delete)
+        deleteOld()
         file.writeAtomically(answer)
     }
 

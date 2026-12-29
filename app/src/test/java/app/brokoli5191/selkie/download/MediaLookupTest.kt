@@ -4,6 +4,7 @@ import app.brokoli5191.selkie.engine.ProcessOutput
 import app.brokoli5191.selkie.errors.ErrorCategory
 import java.io.File
 import java.io.IOException
+import kotlin.time.Duration
 import kotlin.time.Duration.Companion.minutes
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -29,7 +30,7 @@ class MediaLookupTest {
     private val url = "https://odd.test/x1"
     private val preferences = DownloadPreferences()
     private val connections = FakeConnections()
-    private var now = System.currentTimeMillis()
+    private var passed = Duration.ZERO
     private var attempts = 0
 
     private fun lookup(folder: File = File(temporary.root, "lookups"), ytDlp: FakeYtDlp) =
@@ -41,7 +42,7 @@ class MediaLookupTest {
             folder,
             Dispatchers.Unconfined,
         ) {
-            now
+            System.currentTimeMillis() + passed.inWholeMilliseconds
         }
 
     private fun answering(answer: String) =
@@ -156,16 +157,44 @@ class MediaLookupTest {
         assertFalse(folder.exists())
     }
 
+    // Its links are dead, and it says who has looked at what, sometimes with their cookies.
     @Test
-    fun `an old answer is not used any more`() = runTest {
+    fun `nothing stays of an old answer`() = runTest {
+        val folder = File(temporary.root, "lookups")
+        val lookup = answering("""{"id": "x1", "title": "T", "_type": "video"}""")
+        val other = "https://odd.test/other"
+        val ways =
+            listOf<suspend () -> Unit>(
+                { assertNull(lookup.find(url, preferences, isSignedIn = false)) },
+                { lookup.lookUp(other, preferences) },
+                { lookup.deleteOld() },
+            )
+        // The clock was wrong before it.
+        for (time in listOf(31.minutes, (-1).minutes)) {
+            for (way in ways) {
+                passed = Duration.ZERO
+                lookup.lookUp(url, preferences)
+                val answer = lookup.find(url, preferences, isSignedIn = false)!!
+
+                passed = time
+                way()
+
+                assertFalse(answer.exists())
+                folder.deleteRecursively()
+            }
+        }
+    }
+
+    @Test
+    fun `an answer that somebody can still use stays`() = runTest {
         val lookup = answering("""{"id": "x1", "title": "T", "_type": "video"}""")
         lookup.lookUp(url, preferences)
 
-        now += 31.minutes.inWholeMilliseconds
-        assertNull(lookup.find(url, preferences, isSignedIn = false))
-
+        passed = 29.minutes
         lookup.lookUp("https://odd.test/other", preferences)
-        assertEquals(1, File(temporary.root, "lookups").listFiles()?.size)
+        lookup.deleteOld()
+
+        assertTrue(lookup.find(url, preferences, isSignedIn = false)!!.exists())
     }
 
     @Test

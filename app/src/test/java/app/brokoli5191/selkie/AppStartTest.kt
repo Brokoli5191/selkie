@@ -153,6 +153,8 @@ class AppStartTest {
             )
         val logs = File(application.filesDir, "task-logs").apply { mkdirs() }
         for (name in listOf("1.log", "gone.log")) File(logs, name).writeText("one")
+        val answers = MediaLookup.folderIn(application).apply { mkdirs() }
+        File(answers, "yesterday.json").apply { writeText("{}") }.setLastModified(1)
 
         val cleaning = scope.launch(Dispatchers.IO) { App().prepare(koin) }
         delay(500)
@@ -161,6 +163,7 @@ class AppStartTest {
         cleaning.join()
 
         assertEquals(listOf("1.log"), logs.list()?.asList())
+        assertEquals(emptyList<String>(), answers.list()?.asList())
         koin.close()
     }
 
