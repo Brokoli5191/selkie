@@ -39,6 +39,7 @@ One line per decision, with its reason. The milestones are in the order in which
 - An update of yt-dlp holds back new tasks for ten minutes at most. A recording can run for hours, and the rest of the queue does not have to wait for it. The files are then swapped at the next moment in which no yt-dlp process runs.
 - The automatic update of yt-dlp only begins while nothing is running. Whoever presses "Update now" can do it at any time.
 - Selkie looks for updates whenever somebody comes back to it, and for those of yt-dlp and gallery-dl also after the last download. Its window can stay in the background for days, and whoever only shares links never opens it. An automatic update that has failed is tried again a day later.
+- yt-dlp comes from its nightly channel unless somebody chooses the other one, as in Seal. yt-dlp recommends that to everybody who uses it regularly, because what repairs a website is there first. A stable release can be a month old.
 - A nightly build never replaces a newer release, because there are days without one. Going back from nightly to stable installs the release, even if it is older.
 - `--cache-dir` leads to the cache of the app. On a computer it made no difference that could be measured, so nothing in the app promises more speed.
 - What Python makes of yt-dlp is kept in the same place (`start_yt_dlp.py`). yt-dlp is an archive, and Python keeps nothing for what is in one. So it compiled everything that yt-dlp needs at every start, and each module twice, the first time only to find out in which file it is. On a computer, yt-dlp now starts in a third of the time. Each file has a checksum, because Python crashes on compiled code that is damaged. Another yt-dlp or another Python begins with an empty folder.
@@ -424,7 +425,7 @@ Technology
 - On a full phone, the file with the logins stays as it was. Only if it still holds one that somebody has signed out of, it goes away as a whole, because no login is better than one that should be gone.
 - Restoring goes on when somebody leaves the page, because half a backup is worse than none.
 - Links without encryption are opened with it, and some pages load themselves again without it. So the second time counts as refused, unless somebody has tapped the link.
-- Home shows the latest 40 downloads, also if more were finished since the start of the app. The rest is on the page for all of them.
+- Home shows the latest 40 downloads, also if more were finished since the start of the app. The rest is on the page for all of them. Private downloads and those of a command are on no other page, so they stay until the app is closed.
 - Whether there is a new version of Selkie is also asked over mobile data, because the answer is small. The download of it is up to the one who taps on it.
 - The vivid style of the color library counted the hue of the seed twice for its second and third color. `:color` differs from the original there.
 - Whatever somebody touches lights up, and Material cuts that light to a rectangle if nobody gives it a shape. No picture shows it, so the picture tests also move a mouse over everything that can be tapped and compare the corners.
