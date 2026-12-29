@@ -253,6 +253,20 @@ class PlaylistScreenTest {
     }
 
     @Test
+    fun `the dialog knows that the pictures in a post have numbers as well`() {
+        val videos = playlist(7).entries.orEmpty().map { it?.copy(type = null) }
+        show(PlaylistResult(title = "Low tide", entries = listOf(null, null, null) + videos))
+        pressRow("range", "Select a range")
+        compose.onNodeWithText("The last video has the number 10").assertExists()
+
+        enter("To", "9")
+        compose.onNodeWithText("Select videos").assertDoesNotExist()
+        enter("To", "11")
+        compose.onNodeWithText("Select videos").assertIsNotEnabled()
+        compose.onNodeWithText("The last video has the number 10").assertExists()
+    }
+
+    @Test
     fun `only a long playlist can be searched`() {
         show(playlist(20))
 

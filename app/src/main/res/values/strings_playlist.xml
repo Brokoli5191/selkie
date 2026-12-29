@@ -30,6 +30,8 @@
         <item quantity="other">The playlist only has %d\u00A0videos</item>
     </plurals>
     <string name="playlist_first_is_one">The first video has the number 1</string>
+    <!-- For a post in which there are pictures between the videos, and they have numbers as well -->
+    <string name="playlist_last_number">The last video has the number %d</string>
     <string name="playlist_range_reversed">This number is smaller than the first one</string>
     <string name="playlist_range_missing">None of these videos is available</string>
     <string name="playlist_keep_others">Keep what is already selected</string>

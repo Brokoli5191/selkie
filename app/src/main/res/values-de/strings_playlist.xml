@@ -30,6 +30,7 @@
         <item quantity="other">Die Playlist hat nur %d\u00A0Videos</item>
     </plurals>
     <string name="playlist_first_is_one">Das erste Video hat die Nummer 1</string>
+    <string name="playlist_last_number">Das letzte Video hat die Nummer %d</string>
     <string name="playlist_range_reversed">Diese Zahl ist kleiner als die erste</string>
     <string name="playlist_range_missing">Keines dieser Videos ist verfügbar</string>
     <string name="playlist_keep_others">Bisherige Auswahl behalten</string>

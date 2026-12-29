@@ -74,7 +74,10 @@ internal fun RangeDialog(
             ),
     ) {
         val count = videos.all.size
-        val tooLarge = pluralStringResource(R.plurals.playlist_only_has, count, count)
+        val last = videos.lastPosition
+        // In a post, the number of videos says nothing about the last one.
+        val ofPost = if (last > count) stringResource(R.string.playlist_last_number, last) else null
+        val tooLarge = ofPost ?: pluralStringResource(R.plurals.playlist_only_has, count, count)
         Column(Modifier.verticalScroll(rememberScrollState())) {
             NumberInput(
                 state = start,
@@ -104,7 +107,7 @@ internal fun RangeDialog(
                 action = ImeAction.Done,
                 onAction = { if (range.isNotEmpty()) confirm() },
                 modifier = Modifier.padding(top = 8.dp),
-                hint = pluralStringResource(R.plurals.playlist_has, count, count),
+                hint = ofPost ?: pluralStringResource(R.plurals.playlist_has, count, count),
             )
             // If everything is chosen, a range can only mean less.
             if (chosen.isNotEmpty() && chosen.size < videos.available.size) {
