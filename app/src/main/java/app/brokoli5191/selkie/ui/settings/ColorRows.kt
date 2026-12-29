@@ -3,6 +3,7 @@ package app.brokoli5191.selkie.ui.settings
 import androidx.annotation.StringRes
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.EnterExitState
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.fadeIn
@@ -282,7 +283,8 @@ private fun ColorDisc(colors: ColorScheme, isChosen: Boolean, modifier: Modifier
                     interactions = null,
                     modifier = Modifier.fillMaxSize(0.75f),
                     tint = colors.onPrimaryContainer,
-                    isNew = true,
+                    // The color that was chosen before the page came up is no news.
+                    isNew = remember { transition.currentState == EnterExitState.PreEnter },
                 )
             }
         }

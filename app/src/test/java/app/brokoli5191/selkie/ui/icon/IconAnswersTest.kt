@@ -48,6 +48,15 @@ class IconAnswersTest {
         assertEquals(emptyMap<String, Float>(), jumps.filterValues { it > 0.04f })
     }
 
+    // Whoever taps it sees it already.
+    @Test
+    fun `every icon starts as it was before`() {
+        val jumps = icons.mapValues { (_, icon) ->
+            difference(picture(icon, Still, at = 0f), picture(icon, answerOf(icon), at = 0f))
+        }
+        assertEquals(emptyMap<String, Float>(), jumps.filterValues { it > 0.04f })
+    }
+
     @Test
     fun `every icon moves in between`() {
         val moves = icons.mapValues { (_, icon) ->

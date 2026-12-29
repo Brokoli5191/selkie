@@ -6,6 +6,7 @@ import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.LinearOutSlowInEasing
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.geometry.lerp
 import androidx.compose.ui.graphics.ClipOp
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
@@ -230,19 +231,21 @@ internal class IconStage(
         return 0f
     }
 
-    /**
-     * A bar that is written once more: it goes away in front of the pen and comes back behind it.
-     */
+    /** A bar that is written once more. */
     fun write(contour: Int, at: Float) {
         val bar = bounds(contour)
         val y = bar.center.y
         val start = Offset(bar.left + bar.height / 2, y)
         val end = Offset(bar.right - bar.height / 2, y)
-        fun point(share: Float) = Offset(start.x + (end.x - start.x) * share, y)
+        write(listOf(start, end), at, bar.height)
+    }
+
+    /** A line that goes away in front of the pen and comes back behind it. */
+    fun write(line: List<Offset>, at: Float, width: Float = LINE) {
         val gone = share(at, at + 0.14f)
         val back = share(at + 0.1f, at + 0.3f)
-        if (gone < 1f) line(point(gone), end, bar.height)
-        if (back > 0f) line(start, point(back), bar.height)
+        if (gone < 1f) lines(line.part(gone, 1f), width)
+        if (back > 0f) lines(line.part(0f, back), width)
     }
 
     private fun add(points: FloatArray) {
@@ -255,6 +258,25 @@ internal class IconStage(
 
 /** How thick the lines of an icon are. */
 internal const val LINE = 92f
+
+/** What of a line lies between two shares of its length. */
+internal fun List<Offset>.part(from: Float, to: Float): Path {
+    val lengths = zipWithNext { start, end -> (end - start).getDistance() }
+    val start = from * lengths.sum()
+    val end = to * lengths.sum()
+    val path = Path()
+    var passed = 0f
+    lengths.forEachIndexed { index, length ->
+        fun point(way: Float) =
+            lerp(this[index], this[index + 1], ((way - passed) / length).coerceIn(0f, 1f))
+        if (start <= passed + length && end >= passed) {
+            if (path.isEmpty) point(start).let { path.moveTo(it.x, it.y) }
+            point(end).let { path.lineTo(it.x, it.y) }
+        }
+        passed += length
+    }
+    return path
+}
 
 internal fun circle(center: Offset, radius: Float): Path =
     Path().apply { addOval(Rect(center, radius)) }

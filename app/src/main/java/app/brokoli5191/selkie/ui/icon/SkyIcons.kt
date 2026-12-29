@@ -69,13 +69,14 @@ internal object SkyIcons {
             }
         }
 
-    /** It strikes, and there is a short flicker. */
+    /** It runs into the ground, the next one strikes, and there is a short flicker. */
     val Bolt =
-        IconAnswer(0.5f) {
-            val isDark = time in 0.22f..0.27f || time in 0.33f..0.36f
-            if (!isDark) {
-                inside(bottom = IconSize * share(0.05f, 0.16f, FastOutLinearInEasing)) { drawAll() }
-            }
+        IconAnswer(0.52f) {
+            val gone = share(0f, 0.09f, FastOutLinearInEasing)
+            val struck = share(0.09f, 0.19f, FastOutLinearInEasing)
+            val isDark = time in 0.25f..0.3f || time in 0.36f..0.39f
+            if (gone < 1f) inside(top = IconSize * gone) { drawAll() }
+            else if (!isDark) inside(bottom = IconSize * struck) { drawAll() }
         }
 
     /** The sun comes up behind the mountains, and then they do so as well. */
@@ -104,7 +105,7 @@ internal object SkyIcons {
     /** It crawls, with its legs one after the other. */
     val BugReport =
         IconAnswer(0.75f) {
-            val calm = 1f - share(0.45f, 0.72f)
+            val calm = share(0f, 0.05f) - share(0.45f, 0.72f)
             val step = time * 2 * PI.toFloat() * 5.5f
             val up = 80f * bump(0f, 0.72f)
             drawBent(0, 1, 2, 3) { contour, x, y ->

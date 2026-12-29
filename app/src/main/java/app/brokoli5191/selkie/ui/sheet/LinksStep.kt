@@ -14,6 +14,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardType
@@ -27,6 +28,7 @@ import app.brokoli5191.selkie.ui.component.RowGroup
 import app.brokoli5191.selkie.ui.component.TextInput
 import app.brokoli5191.selkie.ui.component.foldUp
 import app.brokoli5191.selkie.ui.component.unfold
+import kotlinx.coroutines.flow.drop
 
 /**
  * Asks for links. As long as nothing is written, the button takes them from the clipboard: that is
@@ -43,7 +45,10 @@ internal fun LinksStep(
 ) {
     val field = rememberTextFieldState(links.joinToString("\n"))
     var problem by rememberSaveable { mutableStateOf<Int?>(null) }
-    LaunchedEffect(field.text) { problem = null }
+    // Turning the phone changes nothing about the text.
+    LaunchedEffect(field) {
+        snapshotFlow { field.text.toString() }.drop(1).collect { problem = null }
+    }
     fun goOnWith(found: List<String>, @StringRes otherwise: Int) {
         if (found.isEmpty()) {
             problem = otherwise

@@ -27,10 +27,9 @@ internal fun Modifier.shaking(isWrong: Boolean): Modifier {
     LaunchedEffect(isWrong) {
         val isNew = isWrong && !wasWrong
         wasWrong = isWrong
-        if (isNew) {
-            haptics.performHapticFeedback(HapticFeedbackType.Reject)
-            if (canShake) aside.animateTo(0f, Shake, initialVelocity = 500f)
-        }
+        if (isNew) haptics.performHapticFeedback(HapticFeedbackType.Reject)
+        // Whoever corrects it at once interrupts this, and then the rest of the way is left.
+        aside.animateTo(0f, Shake, initialVelocity = if (isNew && canShake) 500f else 0f)
     }
     return graphicsLayer { translationX = aside.value.dp.toPx() }
 }

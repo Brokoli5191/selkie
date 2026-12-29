@@ -2,7 +2,6 @@ package app.brokoli5191.selkie.ui.icon
 
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.Path
 import kotlin.math.PI
 import kotlin.math.sin
 
@@ -103,7 +102,7 @@ internal object WritingIcons {
         IconAnswer(0.8f) {
             draw(0, 1)
             draw(2) { translate(40f * sway(0f), 0f) }
-            val isDark = time < 0.16f || time in 0.34f..0.52f
+            val isDark = time in 0.01f..0.17f || time in 0.35f..0.53f
             if (!isDark) draw(3)
         }
 
@@ -140,21 +139,20 @@ internal object WritingIcons {
             draw(0, 2) { translate(0f, -90f * bounce(0.09f)) }
         }
 
-    val Check =
+    val Check = IconAnswer(0.32f) { if (time < 0.31f) write(Tick, at = 0f) else draw(0) }
+
+    /** Where there was none before. */
+    val NewCheck =
         IconAnswer(0.36f) {
             val way = share(0.03f, 0.34f)
-            if (way >= 1f) draw(0) else if (way > 0f) lines(tick(way))
+            if (way >= 1f) draw(0) else if (way > 0f) lines(Tick.part(0f, way))
         }
 
-    /** Crossed out with two strokes. */
+    /** Crossed out once more, with two strokes. */
     val Close =
-        IconAnswer(0.36f) {
-            val first = share(0f, 0.16f)
-            val second = share(0.14f, 0.32f)
-            line(Offset(257f, 257f), Offset(257f + 446f * first, 257f + 446f * first))
-            if (second > 0f) {
-                line(Offset(703f, 257f), Offset(703f - 446f * second, 257f + 446f * second))
-            }
+        IconAnswer(0.42f) {
+            write(listOf(Offset(257f, 257f), Offset(703f, 703f)), at = 0f)
+            write(listOf(Offset(703f, 257f), Offset(257f, 703f)), at = 0.1f)
         }
 
     val Add =
@@ -166,21 +164,5 @@ internal object WritingIcons {
         }
 }
 
-/** The first [share] of a check mark, along the middle of its line. */
-private fun tick(share: Float): Path {
-    val start = Offset(211f, 491f)
-    val corner = Offset(382f, 663f)
-    val end = Offset(749f, 295f)
-    val down = (corner - start).getDistance()
-    val up = (end - corner).getDistance()
-    val way = share * (down + up)
-    return Path().apply {
-        moveTo(start.x, start.y)
-        val first = start + (corner - start) * (way / down).coerceAtMost(1f)
-        lineTo(first.x, first.y)
-        if (way > down) {
-            val second = corner + (end - corner) * ((way - down) / up)
-            lineTo(second.x, second.y)
-        }
-    }
-}
+/** The middle of the line of a check mark. */
+private val Tick = listOf(Offset(211f, 491f), Offset(382f, 663f), Offset(749f, 295f))

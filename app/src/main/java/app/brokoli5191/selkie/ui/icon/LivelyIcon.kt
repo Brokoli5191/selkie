@@ -98,7 +98,7 @@ private class AnswerNode(private var look: AnswerElement) :
 
     override fun onAttach() {
         follow()
-        if (look.isNew) play(arrivalOf(look.icon))
+        if (look.isNew && !isForAnother) play(arrivalOf(look.icon))
     }
 
     override fun onReset() {
@@ -111,9 +111,10 @@ private class AnswerNode(private var look: AnswerElement) :
         val before = look
         look = next
         if (next.interactions != before.interactions) follow()
-        if (!isForAnother) {
-            if (next.icon != before.icon) play(arrivalOf(next.icon))
-            else if (next.about != before.about) play(answerOf(next.icon))
+        when {
+            isForAnother -> if (next.isNew) play(arrivalOf(next.icon))
+            next.icon != before.icon -> play(arrivalOf(next.icon))
+            next.about != before.about -> play(answerOf(next.icon))
         }
         isForAnother = false
     }
@@ -144,6 +145,8 @@ private class AnswerNode(private var look: AnswerElement) :
     }
 
     override fun ContentDrawScope.draw() {
+        // The other row can look just the same. Then there was nothing to update.
+        isForAnother = false
         val scene = scene ?: return drawContent()
         val isMirrored = look.canBeMirrored && layoutDirection == LayoutDirection.Rtl
         scale(if (isMirrored) -1f else 1f, 1f) {

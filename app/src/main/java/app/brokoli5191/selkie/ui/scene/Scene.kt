@@ -97,12 +97,16 @@ private fun rememberSceneColors(): State<SceneColors> {
     return shown
 }
 
-/** How long the picture has been moving. It stands still if the user does not want animations. */
+/**
+ * How long the picture has been moving. If the user does not want animations, it stands still as it
+ * was drawn.
+ */
 @Composable
 private fun rememberSeconds(): FloatState {
     val seconds = remember { mutableFloatStateOf(0f) }
     if (LocalMotion.current == Motion.Full) {
         LaunchedEffect(seconds) {
+            seconds.floatValue = 0f
             var last = withInfiniteAnimationFrameMillis { it }
             while (true) {
                 delay(PAUSE_MILLIS)
@@ -112,9 +116,12 @@ private fun rememberSeconds(): FloatState {
                 }
             }
         }
+        return seconds
     }
-    return seconds
+    return Still
 }
+
+private val Still = mutableFloatStateOf(0f)
 
 /**
  * Between two frames. Slow waves look the same with 30 of them in a second as with 120, and the

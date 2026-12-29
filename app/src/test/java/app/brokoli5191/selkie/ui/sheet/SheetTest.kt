@@ -18,6 +18,7 @@ import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.hasScrollToNodeAction
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.junit4.StateRestorationTester
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onAllNodesWithText
@@ -98,9 +99,11 @@ class SheetTest {
             }
         }
 
+    private val restoration by lazy { StateRestorationTester(compose) }
+
     private fun show(state: SheetState) {
         this.state = state
-        compose.setContent {
+        restoration.setContent {
             SelkieTheme(fakeSettings()) {
                 SheetSteps(
                     state = this.state,
@@ -157,6 +160,19 @@ class SheetTest {
 
         assertEquals(emptyList<List<String>>(), taken)
         compose.onNodeWithText("There is no link in this text").assertIsDisplayed()
+    }
+
+    @Test
+    fun `it goes on saying so when somebody turns the phone`() {
+        show(SheetState(Step.Links))
+        compose.onNode(hasSetTextAction()).performTextInput("hello")
+        press("Continue")
+
+        restoration.emulateSavedInstanceStateRestore()
+        compose.onNodeWithText("There is no link in this text").assertExists()
+
+        compose.onNode(hasSetTextAction()).performTextInput(" again")
+        compose.onNodeWithText("There is no link in this text").assertDoesNotExist()
     }
 
     @Test

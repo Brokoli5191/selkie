@@ -3,6 +3,7 @@ package app.brokoli5191.selkie.ui.component
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.material3.Text
@@ -21,6 +22,7 @@ import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.layout.positionInWindow
 import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.ProgressBarRangeInfo
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.SemanticsActions
@@ -38,6 +40,7 @@ import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performImeAction
@@ -54,6 +57,7 @@ import app.brokoli5191.selkie.ui.theme.SelkieTheme
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -201,6 +205,26 @@ class ComponentTest {
         compose.onNode(hasSetTextAction()).performImeAction()
         assertEquals("250", saved)
         compose.onNodeWithText("Speed").assertDoesNotExist()
+    }
+
+    @Test
+    fun `a field that is right again at once stands where it was`() {
+        var isWrong by mutableStateOf(false)
+        show { Box(Modifier.shaking(isWrong).testTag("field").size(100.dp)) }
+        fun left() = compose.onNodeWithTag("field").getUnclippedBoundsInRoot().left
+        compose.waitForIdle()
+        compose.mainClock.autoAdvance = false
+
+        isWrong = true
+        Snapshot.sendApplyNotifications()
+        compose.mainClock.advanceTimeBy(60)
+        assertNotEquals(0.dp, left())
+
+        isWrong = false
+        Snapshot.sendApplyNotifications()
+        compose.mainClock.advanceTimeBy(3_000)
+        assertEquals(0.dp, left())
+        assertEquals(listOf(HapticFeedbackType.Reject), pulses)
     }
 
     @Test

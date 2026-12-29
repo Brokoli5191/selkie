@@ -82,7 +82,7 @@ fun MainButton(
                 .springy(interactions)
                 .heightIn(min = MainHeight),
         enabled = enabled && !isBusy,
-        colors = mainColors(),
+        colors = mainColors(isBusy),
         contentPadding =
             PaddingValues(
                 start = side,
@@ -265,7 +265,7 @@ private fun Coin(
  * @param isBusy whether it cannot be pressed only because it is already doing what it says
  */
 @Composable
-private fun mainColors(isBusy: Boolean = false): ButtonColors {
+private fun mainColors(isBusy: Boolean): ButtonColors {
     val colors = MaterialTheme.colorScheme
     if (isBusy) {
         return ButtonDefaults.buttonColors(

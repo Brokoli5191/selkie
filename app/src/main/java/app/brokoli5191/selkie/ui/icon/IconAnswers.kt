@@ -117,8 +117,9 @@ private val Answers: Map<Int, IconAnswer> by lazy {
 /** Some draw themselves, and an eye opens. All others jump in. */
 private val Arrivals: Map<Int, IconAnswer> by lazy {
     mapOf(
-        R.drawable.ic_check to WritingIcons.Check,
+        R.drawable.ic_check to WritingIcons.NewCheck,
         R.drawable.ic_visibility to SignIcons.Visibility,
-        R.drawable.ic_visibility_off to SignIcons.VisibilityOff,
+        R.drawable.ic_visibility_off to SignIcons.NewVisibilityOff,
+        R.drawable.ic_wifi_off to SignIcons.NewWifiOff,
     )
 }

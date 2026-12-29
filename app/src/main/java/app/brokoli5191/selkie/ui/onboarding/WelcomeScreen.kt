@@ -18,7 +18,11 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
@@ -189,6 +193,10 @@ private fun LazyListScope.decisions(
 
 @Composable
 private fun RowPlace.PermissionRow(permission: Permission, modifier: Modifier) {
+    val isAllowed = permission.answer == Permission.Answer.Allowed
+    // The check mark is drawn when Android has just said yes, and not when the row comes back.
+    var isNews by remember { mutableStateOf(!isAllowed) }
+    LaunchedEffect(isAllowed) { if (!isAllowed) isNews = true }
     ActionRow(
         title = stringResource(permission.title),
         onClick = permission.onClick,
@@ -203,13 +211,13 @@ private fun RowPlace.PermissionRow(permission: Permission, modifier: Modifier) {
             ),
         icon = permission.icon,
         trailing =
-            if (permission.answer == Permission.Answer.Allowed) {
+            if (isAllowed) {
                 {
                     LivelyIcon(
                         icon = R.drawable.ic_check,
                         interactions = null,
                         tint = MaterialTheme.colorScheme.primary,
-                        isNew = true,
+                        isNew = isNews,
                     )
                 }
             } else {

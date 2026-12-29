@@ -119,9 +119,13 @@ internal object SignIcons {
             if (shut < 0.98f) inside(eye) { draw(0, 1) }
         }
 
-    val VisibilityOff = crossingOut(R.drawable.ic_visibility)
+    val VisibilityOff = crossedAgain(R.drawable.ic_visibility)
 
-    val WifiOff = crossingOut(R.drawable.ic_wifi)
+    val NewVisibilityOff = crossingOut(R.drawable.ic_visibility)
+
+    val WifiOff = crossedAgain(R.drawable.ic_wifi)
+
+    val NewWifiOff = crossingOut(R.drawable.ic_wifi)
 }
 
 /** A line goes from the upper left to the lower right over what was there [before]. */
@@ -130,6 +134,16 @@ private fun crossingOut(@DrawableRes before: Int) =
         val way = -700f + 1400f * share(0f, 0.3f)
         outside(half(1f, 1f, way)) { drawBefore() }
         inside(half(1f, 1f, way)) { drawAll() }
+    }
+
+/** The line goes away in front of the pen and comes back behind it. */
+private fun crossedAgain(@DrawableRes before: Int) =
+    IconAnswer(0.46f, before) {
+        val gone = half(1f, 1f, -700f + 1400f * share(0f, 0.2f))
+        val back = half(1f, 1f, -700f + 1400f * share(0.12f, 0.42f))
+        outside(gone) { drawAll() }
+        inside(gone) { outside(back) { drawBefore() } }
+        inside(back) { drawAll() }
     }
 
 /** Everything that lies less than [distance] from the middle in the direction of [x] and [y]. */
