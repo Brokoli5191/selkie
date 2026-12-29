@@ -230,7 +230,7 @@ private fun LazyItemScope.Download(
     val id = row.entry.id
     HistoryItem(
         entry = row.entry,
-        corners = SelkieShapes.restingRow(row.index, row.count),
+        corners = SelkieShapes.row(row.index, row.count).resting,
         isFileGone = id in state.withoutFiles,
         isChosen = if (state.chosen.isEmpty()) null else id in state.chosen,
         showsUploader = state.list.filter.words.isNotBlank(),

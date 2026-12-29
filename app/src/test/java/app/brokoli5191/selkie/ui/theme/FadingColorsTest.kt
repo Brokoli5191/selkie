@@ -78,7 +78,7 @@ class FadingColorsTest {
         assertEquals(dark.screen, color())
     }
 
-    /** Material lets them fade by themselves, and then they are late. */
+    /** Material lets them fade by themselves, and then they would come in much later. */
     @Test
     fun `rows change together with what is around them`() {
         compose.setContent {

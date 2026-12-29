@@ -4,7 +4,6 @@ import androidx.annotation.StringRes
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.EnterExitState
-import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -45,8 +44,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.clipPath
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.stringResource
@@ -66,12 +67,16 @@ import app.brokoli5191.selkie.ui.component.animatedShape
 import app.brokoli5191.selkie.ui.component.springy
 import app.brokoli5191.selkie.ui.icon.LivelyIcon
 import app.brokoli5191.selkie.ui.theme.CardGap
+import app.brokoli5191.selkie.ui.theme.LocalMotion
 import app.brokoli5191.selkie.ui.theme.RowGap
 import app.brokoli5191.selkie.ui.theme.SelkieShapes
 import app.brokoli5191.selkie.ui.theme.becomeCookie
+import app.brokoli5191.selkie.ui.theme.fadingColor
 import app.brokoli5191.selkie.ui.theme.inset
 import app.brokoli5191.selkie.ui.theme.isDark
+import app.brokoli5191.selkie.ui.theme.nextColors
 import app.brokoli5191.selkie.ui.theme.selkieColors
+import app.brokoli5191.selkie.ui.theme.turnedInto
 
 /**
  * All colors of Selkie, a few of them at a time.
@@ -84,7 +89,7 @@ internal fun RowPlace.SeedColorRow(
     style: ColorStyle,
     onSelect: (SeedColor) -> Unit,
 ) {
-    val isDark = MaterialTheme.colorScheme.isDark
+    val isDark = nextColors.isDark
     PlainRow(padding = PaddingValues(vertical = CardGap)) {
         Column {
             ColorTitle(R.string.color, selected?.label)
@@ -135,7 +140,7 @@ internal fun RowPlace.ColorStyleRow(
     seed: SeedColor,
     onSelect: (ColorStyle) -> Unit,
 ) {
-    val isDark = MaterialTheme.colorScheme.isDark
+    val isDark = nextColors.isDark
     PlainRow(padding = PaddingValues(vertical = CardGap)) {
         Column {
             ColorTitle(R.string.color_style, selected.label)
@@ -214,12 +219,11 @@ private fun ColorTile(
     val haptics = LocalHapticFeedback.current
     val interactions = remember { MutableInteractionSource() }
     val isPressed by interactions.collectIsPressedAsState()
-    val background by
-        animateColorAsState(
-            targetValue =
-                if (isSelected) MaterialTheme.colorScheme.secondaryContainer
-                else MaterialTheme.colorScheme.inset,
-            animationSpec = MaterialTheme.motionScheme.defaultEffectsSpec(),
+    val background =
+        fadingColor(
+            isOn = isSelected,
+            on = MaterialTheme.colorScheme.secondaryContainer,
+            off = MaterialTheme.colorScheme.inset,
         )
     val shape =
         when {
@@ -254,41 +258,67 @@ private fun ColorTile(
 @Composable
 private fun ColorDisc(colors: ColorScheme, isChosen: Boolean, modifier: Modifier = Modifier) {
     val motion = MaterialTheme.motionScheme
+    val sample by turnedInto(remember(colors) { DiscColors(colors) }, mix = DiscColors::mixedWith)
     val waves by animateFloatAsState(if (isChosen) 1f else 0f, motion.slowSpatialSpec())
     val outline = remember { Path() }
     Box(
         modifier.drawBehind {
             outline.becomeCookie(center, size.minDimension / 2, waves)
             clipPath(outline) {
-                drawRect(colors.primary)
-                drawRect(colors.secondary, topLeft = Offset(0f, center.y), size = size / 2f)
-                drawRect(colors.tertiary, topLeft = center, size = size / 2f)
+                drawRect(sample.upper)
+                drawRect(sample.start, topLeft = Offset(0f, center.y), size = size / 2f)
+                drawRect(sample.end, topLeft = center, size = size / 2f)
             }
         },
         contentAlignment = Alignment.Center,
     ) {
         AnimatedVisibility(
             visible = isChosen,
-            enter = scaleIn(motion.defaultSpatialSpec()) + fadeIn(motion.fastEffectsSpec()),
+            enter = scaleIn(LocalMotion.current.jumping()) + fadeIn(motion.fastEffectsSpec()),
             exit = scaleOut(motion.fastSpatialSpec()) + fadeOut(motion.fastEffectsSpec()),
         ) {
             Box(
-                modifier =
-                    Modifier.fillMaxSize(0.5f)
-                        .background(colors.primaryContainer, SelkieShapes.Pill),
+                modifier = Modifier.fillMaxSize(0.5f).background(sample.coin, SelkieShapes.Pill),
                 contentAlignment = Alignment.Center,
             ) {
                 LivelyIcon(
                     icon = R.drawable.ic_check,
                     interactions = null,
                     modifier = Modifier.fillMaxSize(0.75f),
-                    tint = colors.onPrimaryContainer,
+                    tint = sample.mark,
                     // The color that was chosen before the page came up is no news.
                     isNew = remember { transition.currentState == EnterExitState.PreEnter },
                 )
             }
         }
     }
+}
+
+private class DiscColors(
+    val upper: Color,
+    val start: Color,
+    val end: Color,
+    val coin: Color,
+    val mark: Color,
+) {
+    constructor(
+        theme: ColorScheme,
+    ) : this(
+        upper = theme.primary,
+        start = theme.secondary,
+        end = theme.tertiary,
+        coin = theme.primaryContainer,
+        mark = theme.onPrimaryContainer,
+    )
+
+    fun mixedWith(other: DiscColors, share: Float) =
+        DiscColors(
+            upper = lerp(upper, other.upper, share),
+            start = lerp(start, other.start, share),
+            end = lerp(end, other.end, share),
+            coin = lerp(coin, other.coin, share),
+            mark = lerp(mark, other.mark, share),
+        )
 }
 
 @get:StringRes

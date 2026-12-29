@@ -5,7 +5,6 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.FabPosition
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.SegmentedListItem
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -13,7 +12,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
@@ -28,6 +26,7 @@ import app.brokoli5191.selkie.settings.Behavior
 import app.brokoli5191.selkie.settings.Settings
 import app.brokoli5191.selkie.ui.component.ActionRow
 import app.brokoli5191.selkie.ui.component.BackAction
+import app.brokoli5191.selkie.ui.component.BasicRow
 import app.brokoli5191.selkie.ui.component.CheckCircle
 import app.brokoli5191.selkie.ui.component.EndSelectionAction
 import app.brokoli5191.selkie.ui.component.Exchange
@@ -38,8 +37,8 @@ import app.brokoli5191.selkie.ui.component.PickerRow
 import app.brokoli5191.selkie.ui.component.PlainRow
 import app.brokoli5191.selkie.ui.component.QuietButton
 import app.brokoli5191.selkie.ui.component.RowGroupScope
-import app.brokoli5191.selkie.ui.component.RowPadding
 import app.brokoli5191.selkie.ui.component.RowPlace
+import app.brokoli5191.selkie.ui.component.RowTap
 import app.brokoli5191.selkie.ui.component.Screen
 import app.brokoli5191.selkie.ui.component.SelectionToolbar
 import app.brokoli5191.selkie.ui.component.SwitchRow
@@ -48,7 +47,6 @@ import app.brokoli5191.selkie.ui.component.TextRow
 import app.brokoli5191.selkie.ui.component.group
 import app.brokoli5191.selkie.ui.component.heading
 import app.brokoli5191.selkie.ui.component.rememberCopyMark
-import app.brokoli5191.selkie.ui.component.rowColors
 import app.brokoli5191.selkie.ui.sheet.chosen
 import app.brokoli5191.selkie.ui.theme.code
 
@@ -292,15 +290,11 @@ private fun RowPlace.TemplateRow(
         )
     }
     if (selected.isEmpty()) {
-        SegmentedListItem(
-            onClick = { actions.edit(template) },
-            shapes = shapes,
-            supportingContent = options,
-            verticalAlignment = Alignment.CenterVertically,
+        BasicRow(
+            tap = RowTap.Open { actions.edit(template) },
+            text = options,
             onLongClick = { actions.select(setOf(template.id)) },
-            onLongClickLabel = stringResource(R.string.select),
-            colors = rowColors(color),
-            contentPadding = RowPadding,
+            longClickLabel = stringResource(R.string.select),
         ) {
             Text(template.name)
         }
@@ -308,18 +302,14 @@ private fun RowPlace.TemplateRow(
     }
     val haptics = LocalHapticFeedback.current
     val isSelected = template.id in selected
-    SegmentedListItem(
-        checked = isSelected,
-        onCheckedChange = {
-            haptics.performHapticFeedback(HapticFeedbackType.SegmentTick)
-            actions.select(if (it) selected + template.id else selected - template.id)
-        },
-        shapes = shapes,
-        trailingContent = { CheckCircle(isSelected) },
-        supportingContent = options,
-        verticalAlignment = Alignment.CenterVertically,
-        colors = rowColors(color),
-        contentPadding = RowPadding,
+    BasicRow(
+        tap =
+            RowTap.Check(isSelected) {
+                haptics.performHapticFeedback(HapticFeedbackType.SegmentTick)
+                actions.select(if (it) selected + template.id else selected - template.id)
+            },
+        trailing = { CheckCircle(isSelected) },
+        text = options,
     ) {
         Text(template.name)
     }
@@ -327,19 +317,16 @@ private fun RowPlace.TemplateRow(
 
 @Composable
 private fun RowPlace.ShortcutRow(shortcut: OptionShortcut, actions: CommandsActions) {
-    SegmentedListItem(
-        shapes = shapes,
-        trailingContent = {
+    BasicRow(
+        trailing = {
             IconAction(
                 icon = R.drawable.ic_close,
                 label = stringResource(R.string.remove_named, shortcut.option),
                 onClick = { actions.remove(shortcut) },
             )
         },
-        verticalAlignment = Alignment.CenterVertically,
-        colors = rowColors(color),
         // The icon brings its own free space.
-        contentPadding = PaddingValues(start = 20.dp, top = 4.dp, end = 8.dp, bottom = 4.dp),
+        padding = PaddingValues(start = 20.dp, top = 4.dp, end = 8.dp, bottom = 4.dp),
     ) {
         Text(shortcut.option, style = MaterialTheme.typography.bodyMedium.code())
     }

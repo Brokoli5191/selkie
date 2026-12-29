@@ -33,6 +33,7 @@ import androidx.compose.ui.unit.dp
 import app.brokoli5191.selkie.ui.icon.LivelyIcon
 import app.brokoli5191.selkie.ui.theme.RowGap
 import app.brokoli5191.selkie.ui.theme.SelkieShapes
+import app.brokoli5191.selkie.ui.theme.fadingColor
 import app.brokoli5191.selkie.ui.theme.inset
 
 /**
@@ -105,6 +106,9 @@ private fun Option(
 ) {
     val haptics = LocalHapticFeedback.current
     val colors = MaterialTheme.colorScheme
+    // Material changes them at once, while the corners are still on their way.
+    val container = fadingColor(isSelected, on = colors.secondary, off = colors.inset)
+    val content = fadingColor(isSelected, on = colors.onSecondary, off = colors.onSurface)
     val interactions = remember { MutableInteractionSource() }
     ToggleButton(
         checked = isSelected,
@@ -128,10 +132,10 @@ private fun Option(
         shapes = shapes,
         colors =
             ToggleButtonDefaults.colors(
-                containerColor = colors.inset,
-                contentColor = colors.onSurface,
-                checkedContainerColor = colors.secondary,
-                checkedContentColor = colors.onSecondary,
+                containerColor = container,
+                contentColor = content,
+                checkedContainerColor = container,
+                checkedContentColor = content,
             ),
         contentPadding =
             PaddingValues(horizontal = SidePadding, vertical = if (isIconAbove) 12.dp else 8.dp),

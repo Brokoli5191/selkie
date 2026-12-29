@@ -48,7 +48,7 @@ class ShapesTest {
                     }
                 buttons.flatMap { listOf(it.shape, it.pressedShape) } +
                     MoreActions.run { listOfNotNull(shape, pressedShape, checkedShape) } +
-                    rows.flatMap { listOf(it.shape, it.pressedShape, it.selectedShape) } +
+                    rows.flatMap { listOf(it.resting, it.pressed, it.chosen) } +
                     choices.flatMap { listOf(it.shape, it.pressedShape, it.checkedShape) }
             }
 
@@ -111,7 +111,7 @@ class ShapesTest {
     @Test
     fun `rows are rounder at the ends of their group`() {
         fun corners(index: Int, count: Int) =
-            (SelkieShapes.row(index, count).shape as CornerBasedShape).run {
+            SelkieShapes.row(index, count).resting.run {
                 listOf(topStart, topEnd, bottomEnd, bottomStart).map { it.toPx(size, Density(1f)) }
             }
 

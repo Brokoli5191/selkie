@@ -1,20 +1,19 @@
 package app.brokoli5191.selkie.ui.scene
 
 import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.EaseInOut
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.core.withInfiniteAnimationFrameMillis
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.FloatState
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
@@ -31,6 +30,8 @@ import androidx.compose.ui.platform.LocalResources
 import app.brokoli5191.selkie.ui.theme.LocalMotion
 import app.brokoli5191.selkie.ui.theme.Motion
 import app.brokoli5191.selkie.ui.theme.SelkieShapes
+import app.brokoli5191.selkie.ui.theme.nextColors
+import app.brokoli5191.selkie.ui.theme.turnedInto
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
@@ -80,21 +81,12 @@ fun Scene(
     )
 }
 
-/** Goes from the old colors to the new ones when the theme changes, about as fast as a cloud. */
+/** The sun does not go down as fast as the rest of a page gets dark. */
 @Composable
 private fun rememberSceneColors(): State<SceneColors> {
-    val scheme = MaterialTheme.colorScheme
+    val scheme = nextColors
     val target = remember(scheme) { scheme.sceneColors() }
-    val shown = remember { mutableStateOf(target) }
-    LaunchedEffect(target) {
-        val start = shown.value
-        if (start !== target) {
-            Animatable(0f).animateTo(1f, tween(FADE_MILLIS)) {
-                shown.value = start.fadeTo(target, value)
-            }
-        }
-    }
-    return shown
+    return turnedInto(target, tween(FADE_MILLIS, easing = EaseInOut), SceneColors::fadeTo)
 }
 
 /**

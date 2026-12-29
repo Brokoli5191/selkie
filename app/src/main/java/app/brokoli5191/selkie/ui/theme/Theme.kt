@@ -17,7 +17,6 @@ import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.MaterialExpressiveTheme
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.MotionScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -48,10 +47,16 @@ fun ComponentActivity.setSelkieContent(settings: Settings, content: @Composable 
             lifecycle = lifecycle,
         )
     setContent(parent = recomposer) {
-        val isDark = settings.isDark()
-        FadingColors(settings.colors(isDark), settings.motion()) { colors, scheme ->
-            SelkieTheme(colors, settings.motion(), settings[Appearance.Haptics], scheme) {
-                SystemBars(isDark)
+        val wanted = settings.colors(settings.isDark())
+        FadingColors(wanted, settings.motion()) { colors, scheme ->
+            SelkieTheme(
+                colors = colors,
+                motion = settings.motion(),
+                hasHaptics = settings[Appearance.Haptics],
+                motionScheme = scheme,
+                nextColors = wanted,
+            ) {
+                SystemBars(colors.isDark)
                 DoubleTapsCountOnce(content)
             }
         }
@@ -69,16 +74,19 @@ fun SelkieTheme(settings: Settings, content: @Composable () -> Unit) {
     )
 }
 
+/** @param nextColors what the [colors] are about to turn into */
 @Composable
 fun SelkieTheme(
     colors: ColorScheme = selkieColors(isSystemInDarkTheme()),
     motion: Motion = Motion.Full,
     hasHaptics: Boolean = true,
     motionScheme: MotionScheme = motion.scheme,
+    nextColors: ColorScheme = colors,
     content: @Composable () -> Unit,
 ) {
     CompositionLocalProvider(
         LocalMotion provides motion,
+        LocalNextColors provides nextColors,
         LocalHapticFeedback provides if (hasHaptics) LocalHapticFeedback.current else NoHaptics,
     ) {
         MaterialExpressiveTheme(
@@ -106,7 +114,7 @@ private fun Settings.isDark(): Boolean =
 @Composable
 internal fun SystemBars(isDark: Boolean) {
     val activity = LocalActivity.current as? ComponentActivity ?: return
-    val page = MaterialTheme.colorScheme.screen.copy(alpha = 0.9f).toArgb()
+    val page = nextColors.screen.copy(alpha = 0.9f).toArgb()
     // Whenever something about the phone changes, the library does again what it was told first.
     val configuration = LocalConfiguration.current
     LaunchedEffect(activity, isDark, page, configuration) {

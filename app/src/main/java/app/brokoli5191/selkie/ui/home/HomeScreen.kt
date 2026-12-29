@@ -261,7 +261,7 @@ private fun LazyItemScope.Download(
                 else -> ItemForm.Card
             },
         corners =
-            if (isRunning) SelkieShapes.Card else SelkieShapes.restingRow(row.index, row.count),
+            if (isRunning) SelkieShapes.Card else SelkieShapes.row(row.index, row.count).resting,
         isFileGone = isFileGone,
         progress = progress,
         actions = actions,

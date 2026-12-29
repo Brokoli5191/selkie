@@ -8,13 +8,10 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.Icon
-import androidx.compose.material3.ListItemColors
-import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.RadioButton
-import androidx.compose.material3.SegmentedListItem
 import androidx.compose.material3.Slider
 import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Switch
@@ -72,27 +69,23 @@ fun RowPlace.ActionRow(
     trailing: (@Composable () -> Unit)? = null,
 ) {
     val interactions = remember { MutableInteractionSource() }
-    SegmentedListItem(
-        onClick = onClick,
-        shapes = shapes,
-        modifier = modifier.springy(interactions),
+    BasicRow(
+        modifier = modifier,
+        tap = RowTap.Open(onClick),
         enabled = enabled,
-        leadingContent =
+        leading =
             icon?.let {
                 {
                     if (tint == null) LivelyIcon(it, interactions)
                     else RoundIcon(it, tint, interactions = interactions)
                 }
             },
-        trailingContent = trailing,
-        supportingContent =
-            text?.let { { if (isCounting) CountingText(it) else DividingText(it) } },
-        verticalAlignment = Alignment.CenterVertically,
-        colors = rowColors(color),
-        contentPadding = if (tint == null) RowPadding else CoinRowPadding,
-        interactionSource = interactions,
+        trailing = trailing,
+        text = text?.let { { if (isCounting) CountingText(it) else ChangingText(it) } },
+        padding = if (tint == null) RowPadding else CoinRowPadding,
+        interactions = interactions,
     ) {
-        DividingText(title)
+        ChangingText(title)
     }
 }
 
@@ -178,24 +171,18 @@ fun RowPlace.ChoiceRow(
     longClickLabel: String? = null,
 ) {
     val haptics = LocalHapticFeedback.current
-    val interactions = remember { MutableInteractionSource() }
-    SegmentedListItem(
-        selected = selected,
-        onClick = {
-            haptics.performHapticFeedback(HapticFeedbackType.SegmentTick)
-            onClick()
-        },
-        shapes = shapes,
-        modifier = modifier.springy(interactions),
+    BasicRow(
+        modifier = modifier,
+        tap =
+            RowTap.Choose(selected) {
+                haptics.performHapticFeedback(HapticFeedbackType.SegmentTick)
+                onClick()
+            },
         enabled = enabled,
-        leadingContent = { RadioButton(selected, onClick = null, enabled = enabled) },
-        supportingContent = text?.let { { DividingText(it) } },
-        verticalAlignment = Alignment.CenterVertically,
+        leading = { RadioButton(selected, onClick = null, enabled = enabled) },
+        text = text?.let { { ChangingText(it) } },
         onLongClick = onLongClick,
-        onLongClickLabel = longClickLabel,
-        colors = rowColors(color),
-        contentPadding = RowPadding,
-        interactionSource = interactions,
+        longClickLabel = longClickLabel,
     ) {
         DividingText(title)
     }
@@ -222,30 +209,24 @@ fun RowPlace.CheckRow(
     longClickLabel: String? = null,
 ) {
     val haptics = LocalHapticFeedback.current
-    val interactions = remember { MutableInteractionSource() }
-    SegmentedListItem(
-        checked = checked,
-        onCheckedChange = {
-            haptics.performHapticFeedback(HapticFeedbackType.SegmentTick)
-            onCheckedChange(it)
-        },
-        shapes =
-            if (icon == null) shapes
-            else remember(shapes) { shapes.copy(selectedShape = shapes.shape) },
-        modifier = modifier.springy(interactions),
+    BasicRow(
+        modifier = modifier,
+        tap =
+            RowTap.Check(checked) {
+                haptics.performHapticFeedback(HapticFeedbackType.SegmentTick)
+                onCheckedChange(it)
+            },
         enabled = enabled,
-        leadingContent = {
+        staysPlain = icon != null,
+        leading = {
             if (icon == null) CheckCircle(checked, enabled = enabled)
             else RoundIcon(icon, tint, isOn = checked)
         },
-        trailingContent = if (icon == null) null else ({ CheckCircle(checked, enabled = enabled) }),
-        supportingContent = text?.let { { DividingText(it) } },
-        verticalAlignment = Alignment.CenterVertically,
+        trailing = if (icon == null) null else ({ CheckCircle(checked, enabled = enabled) }),
+        text = text?.let { { ChangingText(it) } },
         onLongClick = onLongClick,
-        onLongClickLabel = longClickLabel,
-        colors = if (icon == null) rowColors(color) else rowColors(color, chosen = color),
-        contentPadding = if (icon == null) RowPadding else CoinRowPadding,
-        interactionSource = interactions,
+        longClickLabel = longClickLabel,
+        padding = if (icon == null) RowPadding else CoinRowPadding,
     ) {
         DividingText(title)
     }
@@ -456,15 +437,7 @@ fun RowPlace.PlainRow(
     padding: PaddingValues = RowPadding,
     content: @Composable () -> Unit,
 ) {
-    SegmentedListItem(
-        shapes = shapes,
-        modifier = modifier,
-        enabled = enabled,
-        verticalAlignment = Alignment.CenterVertically,
-        colors = rowColors(color),
-        contentPadding = padding,
-        content = content,
-    )
+    BasicRow(modifier, enabled = enabled, padding = padding, title = content)
 }
 
 /** At the end of a row that leads to another app. */
@@ -527,10 +500,10 @@ private fun RowTitle(
             )
         }
         Column {
-            DividingText(title)
-            if (text != null) {
-                DividingText(
-                    text = text,
+            ChangingText(title)
+            Unfolding(text) {
+                ChangingText(
+                    text = it,
                     modifier = Modifier.padding(top = 2.dp),
                     color = quiet,
                     style = MaterialTheme.typography.bodyMedium,
@@ -539,31 +512,6 @@ private fun RowTitle(
         }
     }
 }
-
-@Composable
-internal fun rowColors(container: Color): ListItemColors =
-    ListItemDefaults.segmentedColors(
-        containerColor = container,
-        disabledContainerColor = container,
-        disabledContentColor = MaterialTheme.colorScheme.off,
-        disabledSupportingContentColor = MaterialTheme.colorScheme.off,
-    )
-
-/** The same for a row in which something else shows that it is [chosen]. */
-@Composable
-internal fun rowColors(container: Color, chosen: Color): ListItemColors {
-    val colors = rowColors(container)
-    return colors.copy(
-        selectedContainerColor = chosen,
-        selectedContentColor = colors.contentColor,
-        selectedLeadingContentColor = colors.leadingContentColor,
-        selectedTrailingContentColor = colors.trailingContentColor,
-        selectedOverlineContentColor = colors.overlineContentColor,
-        selectedSupportingContentColor = colors.supportingContentColor,
-    )
-}
-
-internal val RowPadding = PaddingValues(horizontal = 20.dp, vertical = 14.dp)
 
 /** A coin is wider than an icon, and it follows the round end of the row. */
 private val CoinRowPadding = PaddingValues(start = 14.dp, top = 12.dp, end = 20.dp, bottom = 12.dp)

@@ -128,28 +128,43 @@ object SelkieShapes {
     /** The same if they fill a card. */
     val ChoiceInCard = ChoiceShapes(InCard.topStart)
 
-    private val restingRows = groups { isFirst, isLast ->
+    private val rows = groups { isFirst, isLast ->
         val top = if (isFirst) Outer else Inner
         val bottom = if (isLast) Outer else Inner
-        SelkieShape(topStart = top, topEnd = top, bottomEnd = bottom, bottomStart = bottom)
-    }
-
-    private val rows = restingRows.map {
-        ListItemShapes(
-            shape = it,
-            selectedShape = Card,
-            pressedShape = CardPressed,
-            focusedShape = it,
-            hoveredShape = it,
-            draggedShape = Card,
+        RowShapes(
+            resting =
+                SelkieShape(topStart = top, topEnd = top, bottomEnd = bottom, bottomStart = bottom),
+            chosen = Card,
+            pressed = CardPressed,
         )
     }
 
     /** One of several rows that belong together: rounder outside than inside. */
-    fun row(index: Int, count: Int): ListItemShapes = rows[groupIndex(index, count)]
+    fun row(index: Int, count: Int): RowShapes = rows[groupIndex(index, count)]
+}
 
-    /** The same for something that is not one of Material's list items. */
-    fun restingRow(index: Int, count: Int): SelkieShape = restingRows[groupIndex(index, count)]
+/** @param pressed while a finger is on the row */
+class RowShapes
+internal constructor(
+    val resting: SelkieShape,
+    val chosen: SelkieShape,
+    val pressed: SelkieShape,
+) {
+    /** Material cuts the light below a finger to these. */
+    internal val changing = forMaterial(chosen)
+
+    /** The same for a row that looks like the others when it is chosen. */
+    internal val plain = forMaterial(resting)
+
+    private fun forMaterial(chosen: SelkieShape) =
+        ListItemShapes(
+            shape = resting,
+            selectedShape = chosen,
+            pressedShape = pressed,
+            focusedShape = resting,
+            hoveredShape = resting,
+            draggedShape = chosen,
+        )
 }
 
 /** Two buttons that are less round where they meet. */

@@ -1,7 +1,6 @@
 package app.brokoli5191.selkie.ui.component
 
 import androidx.annotation.DrawableRes
-import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.interaction.InteractionSource
 import androidx.compose.foundation.layout.Box
@@ -20,7 +19,9 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import app.brokoli5191.selkie.ui.icon.LivelyIcon
+import app.brokoli5191.selkie.ui.theme.LocalMotion
 import app.brokoli5191.selkie.ui.theme.SelkieShapes
+import app.brokoli5191.selkie.ui.theme.fadingColor
 import app.brokoli5191.selkie.ui.theme.inset
 
 /** The three colors of a theme, for things of the same kind that somebody has to tell apart. */
@@ -50,13 +51,8 @@ fun RoundIcon(
     isOn: Boolean = true,
 ) {
     val colors = MaterialTheme.colorScheme
-    val motion = MaterialTheme.motionScheme
-    val container by
-        animateColorAsState(
-            targetValue = if (isOn) tint.container(colors) else colors.inset,
-            animationSpec = motion.defaultEffectsSpec(),
-        )
-    val scale by animateFloatAsState(if (isOn) 1f else 0.9f, motion.defaultSpatialSpec())
+    val container = fadingColor(isOn, on = tint.container(colors), off = colors.inset)
+    val scale by animateFloatAsState(if (isOn) 1f else 0.9f, LocalMotion.current.jumping())
     Box(
         modifier =
             modifier
@@ -73,7 +69,7 @@ fun RoundIcon(
             icon = icon,
             interactions = interactions,
             modifier = Modifier.size(size * 0.55f),
-            tint = if (isOn) tint.content(colors) else LocalContentColor.current,
+            tint = fadingColor(isOn, on = tint.content(colors), off = LocalContentColor.current),
             room = size * 0.225f,
             about = isOn,
         )

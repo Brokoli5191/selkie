@@ -282,7 +282,7 @@ class FormatScreenTest {
         press("Done")
         // Away from the main action, which lies above the end of the list.
         compose.onNode(hasScrollToKeyAction()).performSemanticsAction(SemanticsActions.ScrollBy) {
-            it(0f, Float.MAX_VALUE)
+            it(0f, 10_000f)
         }
         val finger = Finger(compose)
         finger.letPass(400)

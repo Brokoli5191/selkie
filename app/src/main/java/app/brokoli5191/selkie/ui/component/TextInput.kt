@@ -1,6 +1,9 @@
 package app.brokoli5191.selkie.ui.component
 
 import androidx.annotation.DrawableRes
+import androidx.compose.foundation.interaction.InteractionSource
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsFocusedAsState
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.input.InputTransformation
@@ -14,11 +17,14 @@ import androidx.compose.material3.TextField
 import androidx.compose.material3.TextFieldColors
 import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.TextStyle
 import app.brokoli5191.selkie.ui.theme.SelkieShapes
+import app.brokoli5191.selkie.ui.theme.fadingColor
 import app.brokoli5191.selkie.ui.theme.inset
 import app.brokoli5191.selkie.ui.theme.problem
 
@@ -49,12 +55,13 @@ fun TextInput(
     onKeyboardAction: KeyboardActionHandler? = null,
     lineLimits: TextFieldLineLimits = TextFieldLineLimits.SingleLine,
 ) {
+    val interactions = remember { MutableInteractionSource() }
     TextField(
         state = state,
         modifier = modifier.fillMaxWidth().shaking(problem != null),
         enabled = enabled,
         textStyle = textStyle,
-        label = label?.let { { Text(it) } },
+        label = label?.let { { FieldLabel(it, interactions, enabled, problem != null) } },
         placeholder = placeholder?.let { { Text(it) } },
         leadingIcon = icon?.let { { Icon(painterResource(it), contentDescription = null) } },
         trailingIcon = trailing,
@@ -66,6 +73,32 @@ fun TextInput(
         lineLimits = lineLimits,
         shape = SelkieShapes.Field,
         colors = fieldColors(container),
+        interactionSource = interactions,
+    )
+}
+
+/**
+ * It has the colors that Material would give it. But Material lets them fade by itself, and while
+ * the theme turns dark, the label would stay behind.
+ */
+@Composable
+internal fun FieldLabel(
+    text: String,
+    interactions: InteractionSource,
+    isEnabled: Boolean,
+    isWrong: Boolean,
+) {
+    val colors = MaterialTheme.colorScheme
+    val isFocused by interactions.collectIsFocusedAsState()
+    val usual = fadingColor(isFocused, on = colors.primary, off = colors.onSurfaceVariant)
+    Text(
+        text,
+        color =
+            when {
+                !isEnabled -> colors.onSurface.copy(alpha = 0.38f)
+                isWrong -> colors.onErrorContainer
+                else -> usual
+            },
     )
 }
 

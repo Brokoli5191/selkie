@@ -1,7 +1,6 @@
 package app.brokoli5191.selkie.ui.format
 
 import androidx.annotation.StringRes
-import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyListScope
@@ -21,12 +20,14 @@ import app.brokoli5191.selkie.download.VideoInfo
 import app.brokoli5191.selkie.settings.DownloadKind
 import app.brokoli5191.selkie.settings.Settings
 import app.brokoli5191.selkie.ui.component.ActionRow
+import app.brokoli5191.selkie.ui.component.ChangingText
 import app.brokoli5191.selkie.ui.component.CheckRow
 import app.brokoli5191.selkie.ui.component.ChoiceRow
 import app.brokoli5191.selkie.ui.component.Heading
 import app.brokoli5191.selkie.ui.component.PlainRow
 import app.brokoli5191.selkie.ui.component.RowPlace
 import app.brokoli5191.selkie.ui.component.TextRow
+import app.brokoli5191.selkie.ui.component.Unfolding
 import app.brokoli5191.selkie.ui.component.animatedItem
 import app.brokoli5191.selkie.ui.component.group
 import app.brokoli5191.selkie.ui.text.audioFormatText
@@ -205,12 +206,11 @@ private fun RowPlace.FormatRow(
  */
 internal fun LazyListScope.groupHeading(@StringRes name: Int, @StringRes hint: Int? = null) {
     item(key = name, contentType = "heading") {
-        val motion = MaterialTheme.motionScheme
-        Column(animatedItem().animateContentSize(motion.defaultSpatialSpec())) {
+        Column(animatedItem()) {
             Heading(stringResource(name))
-            if (hint != null) {
-                Text(
-                    text = stringResource(hint),
+            Unfolding(hint) {
+                ChangingText(
+                    text = stringResource(it),
                     modifier =
                         Modifier.padding(start = 8.dp, end = 8.dp, bottom = 12.dp).semantics {
                             liveRegion = LiveRegionMode.Polite

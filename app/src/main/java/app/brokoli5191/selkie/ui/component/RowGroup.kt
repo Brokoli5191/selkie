@@ -9,7 +9,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyItemScope
 import androidx.compose.foundation.lazy.LazyListScope
-import androidx.compose.material3.ListItemShapes
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
@@ -18,11 +17,15 @@ import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
+import app.brokoli5191.selkie.ui.theme.LocalMotion
 import app.brokoli5191.selkie.ui.theme.RowGap
+import app.brokoli5191.selkie.ui.theme.RowShapes
 import app.brokoli5191.selkie.ui.theme.SelkieShapes
 import app.brokoli5191.selkie.ui.theme.card
 import app.brokoli5191.selkie.ui.theme.hasLargeText
@@ -30,7 +33,7 @@ import app.brokoli5191.selkie.ui.theme.inset
 
 /** A place in a group of rows. The rows in `Rows.kt` take their shape and color from it. */
 @Immutable
-class RowPlace internal constructor(internal val shapes: ListItemShapes, internal val color: Color)
+class RowPlace internal constructor(internal val shapes: RowShapes, internal val color: Color)
 
 /** Collects the rows of a group. */
 class RowGroupScope internal constructor() {
@@ -98,7 +101,7 @@ fun RowGroup(modifier: Modifier = Modifier, rows: RowGroupScope.() -> Unit) {
                         animationSpec = heightMotion(),
                     )
                 AnimatedVisibility(visible = row.isHere, enter = unfold(), exit = foldUp()) {
-                    Column(Modifier.padding(top = gap.coerceAtLeast(0.dp))) {
+                    Column(Modifier.padding(top = gap)) {
                         place.(row.content)()
                     }
                 }
@@ -177,16 +180,21 @@ fun Heading(text: String, action: String, onAction: () -> Unit, modifier: Modifi
     }
 }
 
-/** Fades in and out and moves with the springs of the theme. */
+/** Fades in and out, and moves aside when others come or go. */
 @Composable
 fun LazyItemScope.animatedItem(): Modifier {
     val motion = MaterialTheme.motionScheme
+    val rearranging = LocalMotion.current.rearranging<IntOffset>()
+    val step = with(LocalDensity.current) { LargestStep.roundToPx() }
     return Modifier.animateItem(
         fadeInSpec = motion.defaultEffectsSpec(),
-        placementSpec = motion.defaultSpatialSpec(),
+        placementSpec = remember(rearranging, step) { GoingAlong(rearranging, step) },
         fadeOutSpec = motion.fastEffectsSpec(),
     )
 }
+
+/** Less than the height of anything that can come or go. */
+private val LargestStep = 36.dp
 
 private const val Heading = "heading"
 private val GroupGap = 20.dp

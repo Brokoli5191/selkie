@@ -5,13 +5,9 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
-import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.SegmentedListItem
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.remember
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
@@ -19,11 +15,13 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import app.brokoli5191.selkie.R
 import app.brokoli5191.selkie.media.MediaType
+import app.brokoli5191.selkie.ui.component.BasicRow
 import app.brokoli5191.selkie.ui.component.CheckCircle
 import app.brokoli5191.selkie.ui.component.LengthLabel
 import app.brokoli5191.selkie.ui.component.MediaPreview
 import app.brokoli5191.selkie.ui.component.PictureGap
 import app.brokoli5191.selkie.ui.component.RowPlace
+import app.brokoli5191.selkie.ui.component.RowTap
 import app.brokoli5191.selkie.ui.component.SmallPicture
 import app.brokoli5191.selkie.ui.component.isNarrow
 import app.brokoli5191.selkie.ui.text.joined
@@ -31,7 +29,6 @@ import app.brokoli5191.selkie.ui.text.lengthText
 import app.brokoli5191.selkie.ui.text.numberText
 import app.brokoli5191.selkie.ui.theme.counting
 import app.brokoli5191.selkie.ui.theme.hasLargeText
-import app.brokoli5191.selkie.ui.theme.off
 
 internal val PictureWidth = 96.dp
 
@@ -74,35 +71,24 @@ internal fun RowPlace.VideoRow(
             if (!hasLargeText) LengthLabel(video.length)
         }
     }
-    SegmentedListItem(
-        checked = isChosen,
-        onCheckedChange = {
-            haptics.performHapticFeedback(HapticFeedbackType.SegmentTick)
-            onToggle()
-        },
-        shapes = remember(shapes) { shapes.copy(selectedShape = shapes.shape) },
+    BasicRow(
+        tap =
+            RowTap.Check(isChosen) {
+                haptics.performHapticFeedback(HapticFeedbackType.SegmentTick)
+                onToggle()
+            },
         enabled = isAvailable,
-        leadingContent = if (isStacked) null else picture,
-        trailingContent = { CheckCircle(isChosen, enabled = isAvailable) },
-        overlineContent = {
+        staysPlain = true,
+        leading = if (isStacked) null else picture,
+        trailing = { CheckCircle(isChosen, enabled = isAvailable) },
+        above = {
             Text(
                 text = numberText(video.position),
                 style = MaterialTheme.typography.labelMedium.counting(),
             )
         },
-        supportingContent = if (lines.isEmpty()) null else ({ Text(lines.joinToString("\n")) }),
-        verticalAlignment = Alignment.CenterVertically,
-        colors =
-            ListItemDefaults.segmentedColors(
-                containerColor = color,
-                disabledContainerColor = color,
-                disabledContentColor = MaterialTheme.colorScheme.off,
-                disabledOverlineContentColor = MaterialTheme.colorScheme.off,
-                disabledSupportingContentColor = MaterialTheme.colorScheme.off,
-                selectedContainerColor = color,
-                selectedContentColor = MaterialTheme.colorScheme.onSurface,
-            ),
-        contentPadding =
+        text = if (lines.isEmpty()) null else ({ Text(lines.joinToString("\n")) }),
+        padding =
             PaddingValues(start = PictureGap, top = PictureGap, end = 20.dp, bottom = PictureGap),
     ) {
         Column {

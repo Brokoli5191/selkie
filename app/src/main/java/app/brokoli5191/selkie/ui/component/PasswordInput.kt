@@ -1,5 +1,6 @@
 package app.brokoli5191.selkie.ui.component
 
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.input.KeyboardActionHandler
@@ -9,6 +10,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SecureTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.autofill.ContentType
 import androidx.compose.ui.res.stringResource
@@ -42,12 +44,13 @@ fun PasswordInput(
     onKeyboardAction: KeyboardActionHandler? = null,
 ) {
     val type = if (isNew) ContentType.NewPassword else ContentType.Password
+    val interactions = remember { MutableInteractionSource() }
     SecureTextField(
         state = state,
         modifier =
             modifier.fillMaxWidth().shaking(problem != null).semantics { contentType = type },
         enabled = enabled,
-        label = { Text(label) },
+        label = { FieldLabel(label, interactions, enabled, problem != null) },
         trailingIcon =
             onVisibleChange?.let { onChange -> { Eye(isVisible) { onChange(!isVisible) } } },
         supportingText = problem?.let { { Text(it) } },
@@ -63,6 +66,7 @@ fun PasswordInput(
         onKeyboardAction = onKeyboardAction,
         shape = SelkieShapes.Field,
         colors = fieldColors(MaterialTheme.colorScheme.inset),
+        interactionSource = interactions,
     )
 }
 

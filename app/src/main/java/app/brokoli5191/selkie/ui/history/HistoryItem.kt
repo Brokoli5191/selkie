@@ -1,6 +1,5 @@
 package app.brokoli5191.selkie.ui.history
 
-import androidx.compose.animation.animateColorAsState
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
@@ -39,6 +38,7 @@ import app.brokoli5191.selkie.ui.text.summary
 import app.brokoli5191.selkie.ui.theme.SelkieShape
 import app.brokoli5191.selkie.ui.theme.SelkieShapes
 import app.brokoli5191.selkie.ui.theme.card
+import app.brokoli5191.selkie.ui.theme.fadingColor
 
 /**
  * One download in the history. A tap opens it, or chooses it as soon as another one is chosen.
@@ -59,11 +59,6 @@ internal fun HistoryItem(
     val interactions = remember { MutableInteractionSource() }
     val isPressed by interactions.collectIsPressedAsState()
     val colors = MaterialTheme.colorScheme
-    val color by
-        animateColorAsState(
-            targetValue = if (isChosen == true) colors.secondaryContainer else colors.card,
-            animationSpec = MaterialTheme.motionScheme.fastEffectsSpec(),
-        )
     Surface(
         modifier = modifier.springy(interactions).fillMaxWidth(),
         shape =
@@ -74,7 +69,7 @@ internal fun HistoryItem(
                     else -> corners
                 },
             ),
-        color = color,
+        color = fadingColor(isChosen == true, on = colors.secondaryContainer, off = colors.card),
         contentColor = colors.onSurface,
     ) {
         MediaRow(
