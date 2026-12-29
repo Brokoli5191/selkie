@@ -6,6 +6,7 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -13,15 +14,16 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.ReadOnlyComposable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
@@ -36,6 +38,7 @@ import app.brokoli5191.selkie.ui.component.Emblem
 import app.brokoli5191.selkie.ui.component.IconAction
 import app.brokoli5191.selkie.ui.component.PairedAction
 import app.brokoli5191.selkie.ui.component.isNarrow
+import app.brokoli5191.selkie.ui.icon.LivelyIcon
 import app.brokoli5191.selkie.ui.text.percentText
 import app.brokoli5191.selkie.ui.text.sizeText
 import app.brokoli5191.selkie.ui.theme.CardGap
@@ -195,18 +198,28 @@ private fun text(app: AppUpdateState, offer: AppStatus.Outdated, step: Step): St
 @Composable
 private fun Head(title: String, text: String, onNews: (() -> Unit)?) {
     val news = stringResource(R.string.app_update_whats_new)
+    val interactions = remember { MutableInteractionSource() }
     val click =
         if (onNews == null) Modifier
-        else Modifier.clickable(onClickLabel = news, role = Role.Button, onClick = onNews)
+        else
+            Modifier.clip(SelkieShapes.InCard)
+                .clickable(
+                    interactionSource = interactions,
+                    indication = ripple(),
+                    onClickLabel = news,
+                    role = Role.Button,
+                    onClick = onNews,
+                )
     Row(
         modifier =
-            click
+            Modifier.padding(start = CardGap, top = CardGap, end = CardGap)
+                .then(click)
                 .fillMaxWidth()
                 .semantics(mergeDescendants = true) {
                     heading()
                     liveRegion = LiveRegionMode.Polite
                 }
-                .padding(start = 16.dp, top = 16.dp, end = 16.dp, bottom = 10.dp),
+                .padding(start = 8.dp, top = 8.dp, end = 8.dp, bottom = 10.dp),
         horizontalArrangement = Arrangement.spacedBy(14.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -219,9 +232,7 @@ private fun Head(title: String, text: String, onNews: (() -> Unit)?) {
                 style = MaterialTheme.typography.bodyMedium,
             )
         }
-        if (onNews != null) {
-            Icon(painterResource(R.drawable.ic_chevron_right), contentDescription = null)
-        }
+        if (onNews != null) LivelyIcon(R.drawable.ic_chevron_right, interactions)
     }
 }
 
