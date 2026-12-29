@@ -189,9 +189,11 @@ class RealLiveTest {
     private suspend fun record(
         name: String = LIST,
         preferences: DownloadPreferences = DownloadPreferences(),
+        url: String = url(name),
+        proxy: String = "",
         knownInfo: (String, DownloadPreferences, Boolean) -> File? = { _, _, _ -> null },
     ): TaskRunner.Result {
-        val connections = FakeConnections()
+        val connections = FakeConnections(ConnectionSettings(proxy = proxy))
         val logs = TaskLogs(File(temporary.root, "logs"))
         val remember: Remember = { _, info, files, _ -> history += info to files }
         val media =
@@ -211,7 +213,7 @@ class RealLiveTest {
                 knownInfo,
                 remember,
             )
-        val task = Task(url(name), Task.Job.Media(preferences), id = "1")
+        val task = Task(url, Task.Job.Media(preferences), id = "1")
         return LiveRunner(media, realRecordings(), library, logs, { true }, remember)
             .run(task, updates)
     }
@@ -397,6 +399,28 @@ class RealLiveTest {
 
         val pictures = recording.files().single().pictures()
         assertTrue("$pictures of ${seconds()} s", pictures >= 50)
+    }
+
+    // ffmpeg does not know such a proxy, and nobody else finds this website.
+    @Test
+    fun `a stream comes through a SOCKS proxy and can end at any time`() = runBlocking {
+        SocksProxy().use { proxy ->
+            val recording =
+                async(Dispatchers.IO) {
+                    record(
+                        url = "http://live.example:${server.port}/$LIST",
+                        proxy = "socks5://${proxy.address}",
+                    )
+                }
+            recording.waitUntil("the recording") { sent.size >= 8 }
+
+            updates.stop()
+
+            val pictures = recording.files().single().pictures()
+            // The last fragment may be on its way, and ffmpeg can hold back a few pictures.
+            assertTrue("$pictures of ${sent.size} s", pictures >= sent.size * 10 - 20)
+            assertEquals(setOf("live.example:${server.port}"), proxy.destinations.toSet())
+        }
     }
 
     // yt-dlp would begin anew in the same file.

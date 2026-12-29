@@ -42,8 +42,8 @@ once more.
 The Python in the app was built for Termux and looks for the shell there. So this gives --exec the
 shell of Android, and the programs that it starts get Android's own libraries.
 
-ffmpeg does not know SOCKS proxies. For live streams and clips it would go around one and not say a
-word. So this opens an HTTP proxy for it, which passes everything on to the other one.
+ffmpeg does not know SOCKS proxies. For clips and live streams, it would go around one and not say a
+word. So this opens an HTTP proxy for it that passes everything on to the other one.
 
 yt-dlp comes as an archive, and Python compiles what is in there at every start, each module even
 twice. That is most of the time until yt-dlp begins. So this keeps what Python has made of it, in the
@@ -82,6 +82,9 @@ INDEXES = '+frag_keyframe+empty_moov+delay_moov'
 # For ffmpeg: a copied part of a FLAC file says that it is as long as the whole. FLAC loses nothing
 # when it is encoded anew.
 ENCODE_FLAC = ['-c:a', 'flac']
+
+# The app knows these words.
+NO_WAY = 'ffmpeg cannot use this proxy'
 
 # Stands in the name of subtitles that are still those of the whole video.
 WHOLE = '.selkie-whole'
@@ -523,7 +526,7 @@ def write_headers(downloader):
     downloader.real_download = real_download
 
 
-def open_relay(proxy, warn):
+def open_relay(proxy, own_address, warn):
     """Opens an HTTP proxy that leads through a SOCKS proxy, and returns its address.
 
     Every app on the phone can reach it, so it wants a password that only ffmpeg knows.
@@ -539,12 +542,12 @@ def open_relay(proxy, warn):
 
     from yt_dlp.networking._urllib import make_socks_conn_class
 
-    connect_to = make_socks_conn_class(http.client.HTTPConnection, proxy)
+    connection_to = make_socks_conn_class(http.client.HTTPConnection, proxy)
     login = f'ffmpeg:{secrets.token_hex(16)}'
     key = b'Basic ' + b64encode(login.encode())
 
     class Relay(StreamRequestHandler):
-        # ffmpeg gives up earlier if nothing arrives any more, and then the other side ends as well.
+        # For sides that say nothing at all. ffmpeg gives up earlier, and then both are gone.
         timeout = 120
         # Whatever comes behind a request belongs to the website.
         rbufsize = 0
@@ -554,21 +557,26 @@ def open_relay(proxy, warn):
             self.wfile.write('\r\n'.join(lines).encode())
 
         def handle(self):
-            # Somebody has gone, or another app has said something else.
+            # Either side can be gone at any time, and other apps can say anything.
             with suppress(OSError, ValueError):
-                method, address, version = self.rfile.readline(9999).split()
-                headers = {}
-                while line := self.rfile.readline(9999).strip():
+                method, address, version = self.rfile.readline(65536).split()
+                headers, given = [], b''
+                while line := self.rfile.readline(65536).strip():
                     name, _, value = line.partition(b':')
-                    headers[name.lower()] = value.strip()
-                if not hmac.compare_digest(headers.pop(b'proxy-authorization', b''), key):
+                    if name.lower() == b'proxy-authorization':
+                        given = value.strip()
+                    elif name.lower() != b'connection':
+                        headers.append(line)
+                if not hmac.compare_digest(given, key):
                     self.answer(
-                        '407 Proxy Authentication Required', 'Proxy-Authenticate: Basic realm="Selkie"',
-                        'Content-Length: 0', 'Connection: close')
+                        '407 Proxy Authentication Required',
+                        'Proxy-Authenticate: Basic realm="Selkie"', 'Content-Length: 0',
+                        'Connection: close')
                     return
-                is_tunnel = method == b'CONNECT'
-                host = urlsplit(('//' if is_tunnel else '') + address.decode())
-                website = connect_to(host.hostname, host.port or 80, timeout=20)
+                place, path = re.fullmatch(rb'(?:http://)?([^/?#]*)(.*)', address).groups()
+                host = urlsplit(f'//{place.decode()}')
+                website = connection_to(
+                    host.hostname, host.port or 80, timeout=20, source_address=own_address)
                 try:
                     website.connect()
                 except Exception as error:
@@ -577,15 +585,15 @@ def open_relay(proxy, warn):
                     return
                 with website.sock as website:
                     website.settimeout(self.timeout)
-                    if is_tunnel:
+                    if method == b'CONNECT':
                         self.answer('200 Connection established')
                     else:
                         # The next request may be for another website, so it gets a new connection.
-                        headers[b'connection'] = b'close'
-                        path = b'/' + address.split(b'/', 3)[-1]
-                        request = [b' '.join([method, path, version])]
-                        request += [b': '.join(header) for header in headers.items()]
-                        website.sendall(b'\r\n'.join([*request, b'', b'']))
+                        path = path if path.startswith(b'/') else b'/' + path
+                        lines = [b' '.join([method, path, version]), *headers, b'Connection: close']
+                        website.sendall(b'\r\n'.join([*lines, b'', b'']))
+                    # It can have more than enough in advance and read nothing for minutes.
+                    self.connection.settimeout(None)
                     self.pass_on(website)
 
         def pass_on(self, website):
@@ -599,42 +607,80 @@ def open_relay(proxy, warn):
                     others[side].sendall(data)
 
     server = ThreadingTCPServer(('127.0.0.1', 0), Relay)
-    # Nobody waits for these when yt-dlp is done.
+    # Nobody waits for them when yt-dlp is done.
     server.daemon_threads = True
     Thread(target=server.serve_forever, daemon=True).start()
     return f'http://{login}@127.0.0.1:{server.server_address[1]}'
 
 
-def respect_proxy(downloader):
-    """Leads ffmpeg through the proxy, or ends the download. It would go around some of them."""
+def lead_through_proxy(downloader):
+    """Gives ffmpeg a way through the proxy, or no way at all."""
     call = downloader._call_downloader
     relays = {}
 
+    def proxy_for(self, streams):
+        from yt_dlp.utils.networking import clean_proxies
+
+        for stream in streams:
+            kind = stream['url'].partition(':')[0]
+            if kind not in ('http', 'https', 'file', 'pipe', '-'):
+                raise ValueError(f'nothing leads {kind} through one')
+        # So it is the same for ffmpeg as for yt-dlp. For example, the proxy finds the websites.
+        proxies = {'all': self.params['proxy']}
+        clean_proxies(proxies, {})
+        proxy = proxies['all']
+        kind, _, place = proxy.partition('://')
+        if kind.lower() == 'http':
+            return f'http://{place}'
+        if proxy not in relays:
+            own_address = self.params.get('source_address')
+            relays[proxy] = open_relay(
+                proxy, own_address and (own_address, 0), self.report_warning)
+        return relays[proxy]
+
     def _call_downloader(self, filename, info_dict):
-        proxy = self.params.get('proxy')
-        if not proxy:
-            return call(self, filename, info_dict)
-        streams = info_dict.get('requested_formats') or [info_dict]
-        try:
-            for stream in streams:
-                kind = stream['url'].partition(':')[0]
-                if kind not in ('http', 'https', 'file', 'pipe', '-'):
-                    raise ValueError(f'nobody can lead {kind} through it')
-            if proxy.lower().startswith('socks'):
-                if proxy not in relays:
-                    relays[proxy] = open_relay(proxy, self.report_warning)
-                proxy = relays[proxy]
-        except Exception as error:
-            self.report_error(f'ffmpeg cannot use this proxy: {error}')
-            return 1
         params = self.params
-        self.params = {**params, 'proxy': proxy}
+        if params.get('proxy'):
+            try:
+                proxy = proxy_for(self, info_dict.get('requested_formats') or [info_dict])
+            except Exception as error:
+                self.report_error(f'{NO_WAY}: {error}')
+                return 1
+            # Others have the same ones.
+            self.params = {**params, 'proxy': proxy}
         try:
             return call(self, filename, info_dict)
         finally:
             self.params = params
 
     downloader._call_downloader = _call_downloader
+
+
+def name_wrong_logins(connection, error):
+    """yt-dlp has words for a login that a SOCKS5 proxy refuses, but it does not use them."""
+    log_in = connection._socks5_auth
+
+    def _socks5_auth(self):
+        try:
+            log_in(self)
+        except error as reason:
+            # 1 stands for whatever else is wrong with the proxy.
+            raise error(254) if reason.errno == 1 else reason
+
+    connection._socks5_auth = _socks5_auth
+
+
+def refuse_bypass(popen):
+    """If yt-dlp does something new one day, no program goes around the proxy because of that."""
+    init = popen.__init__
+
+    def __init__(self, *args, **options):
+        # ffmpeg ignores any other proxy.
+        if not ((options.get('env') or {}).get('http_proxy') or 'http://').startswith('http://'):
+            raise OSError(NO_WAY)
+        init(self, *args, **options)
+
+    popen.__init__ = __init__
 
 
 def has_end(loader, info):
@@ -782,7 +828,14 @@ if __name__ == '__main__':
 
         download_clips(FFmpegFD, HlsFD)
         write_headers(FFmpegFD)
-        respect_proxy(FFmpegFD)
+    with suppress(ImportError, AttributeError):
+        from yt_dlp.downloader.external import FFmpegFD
+
+        lead_through_proxy(FFmpegFD)
+    with suppress(ImportError, AttributeError):
+        from yt_dlp.socks import Socks5Error, sockssocket
+
+        name_wrong_logins(sockssocket, Socks5Error)
     with suppress(ImportError, AttributeError):
         from yt_dlp.postprocessor.ffmpeg import FFmpegPostProcessor
 
@@ -812,4 +865,5 @@ if __name__ == '__main__':
     with suppress(AttributeError):
         keep_limits(yt_dlp.YoutubeDL)
     use_shell(subprocess.Popen, '/system/bin/sh')
+    refuse_bypass(subprocess.Popen)
     yt_dlp.main()

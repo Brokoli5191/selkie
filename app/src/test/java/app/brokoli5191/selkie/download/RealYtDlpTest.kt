@@ -593,6 +593,78 @@ class RealYtDlpTest {
         assertEquals(3.0, duration("small [3-6].mp4"), 0.3)
     }
 
+    /** Only a [SocksProxy] leads there. */
+    private fun hiddenUrl(name: String) = "http://videos.example:${server.port}/$name"
+
+    /** ffmpeg downloads a clip itself, and it always asks for the names of songs. */
+    private val requestsOfFfmpeg
+        get() = server.requests.filter { it.getHeader("Icy-MetaData") != null }
+
+    // ffmpeg does not know such proxies. It would go around them, and nobody would hear about it.
+    @Test
+    fun `a clip comes through a SOCKS proxy that wants a login`() {
+        val clip = DownloadPreferences(clips = listOf(VideoClip(1, 4)))
+        for (kind in listOf("socks5", "SOCKS5h")) {
+            staging = newStaging(kind)
+            server.reset()
+            SocksProxy(login = "mira:p@ss").use { proxy ->
+                val connection = ConnectionSettings(proxy = "$kind://mira:p%40ss@${proxy.address}")
+
+                val result = download(hiddenUrl("small.mp4"), clip, connection = connection)
+
+                assertEquals(result.output.stderr, listOf("small [1-4].mp4"), result.media)
+                assertEquals(3.0, duration("small [1-4].mp4"), 0.3)
+                assertTrue("ffmpeg was there", requestsOfFfmpeg.isNotEmpty())
+                assertEquals(setOf("videos.example:${server.port}"), proxy.destinations.toSet())
+            }
+        }
+    }
+
+    @Test
+    fun `nothing goes around a proxy that refuses the login`() {
+        val clip = DownloadPreferences(clips = listOf(VideoClip(1, 4)))
+        val known = info(video("1", 360, "mp4v").replace(url("large.mp4"), hiddenUrl("large.mp4")))
+        SocksProxy(login = "mira:p@ss").use { proxy ->
+            val connection = ConnectionSettings(proxy = "socks5://mira:wrong@${proxy.address}")
+            // With the known video, ffmpeg is the first who needs the proxy.
+            for (file in listOf(null, known)) {
+                val page = if (file == null) hiddenUrl("small.mp4") else url("page")
+                val result = download(page, clip, connection = connection, known = file)
+
+                assertEquals(emptyList<String>(), result.media)
+                assertEquals(
+                    result.output.stderr,
+                    ErrorCategory.ProxyRefused,
+                    YtDlpErrors.categoryOf(result.output.stderr),
+                )
+            }
+            assertEquals(emptyList<String>(), proxy.destinations)
+        }
+        assertEquals(emptyList<RecordedRequest>(), requestsOfFfmpeg)
+    }
+
+    // Every app on the phone can reach the one that leads ffmpeg there.
+    @Test
+    fun `the way to a SOCKS proxy has a password that is in no log`() {
+        SocksProxy().use { proxy ->
+            val target = File(folder, "Command").apply { mkdirs() }
+            val config = File(folder, "config.txt")
+            val connection = ConnectionSettings(proxy = "socks5://${proxy.address}")
+            val template = "--verbose --download-sections *1-4"
+            val link = hiddenUrl("small.mp4")
+            config.writeText(
+                arguments.commandConfig(listOf(link), template, connection, target, false),
+            )
+
+            val output = execute(arguments.command(listOf(link), config, File(folder, "a"), false))
+
+            assertTrue(output.stderr, output.succeeded)
+            assertTrue("ffmpeg says what it does", "@ 0x" in output.stderr)
+            val password = Regex("ffmpeg:[0-9a-f]{8}|Basic [A-Za-z0-9+/]{8}")
+            assertFalse(password.containsMatchIn(output.stderr + output.stdout))
+        }
+    }
+
     @Test
     fun `a clip does not get the chapters of the whole video`() {
         for (type in listOf(MediaType.Video, MediaType.Audio)) {
