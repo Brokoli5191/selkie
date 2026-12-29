@@ -142,6 +142,21 @@ class AppUpdatesTest {
     }
 
     @Test
+    fun `whoever turns them on while it looks gets them as well`() = runBlocking {
+        github.publish("1.1.0-rc1")
+        settings[Updates.AppPreReleases] = false
+        val job = scope.launch { updates.check(1.seconds) }
+        updates.check.await { it == Check.Running }
+
+        settings[Updates.AppPreReleases] = true
+        updates.check(1.seconds)
+
+        withTimeout(20.seconds) { job.join() }
+        assertEquals("1.1.0-rc1", availableVersion())
+        assertEquals(Check.Done, updates.check.value)
+    }
+
+    @Test
     fun `says why it could not look, and keeps what it knows`() {
         github.publish("1.1.0")
         check()

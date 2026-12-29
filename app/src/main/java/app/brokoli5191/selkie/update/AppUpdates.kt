@@ -87,7 +87,11 @@ class AppUpdates(
         if (before == Check.Running || !mutableCheck.compareAndSet(before, Check.Running)) return
         mutableCheck.value =
             try {
-                offer(lasting(least) { newest() })
+                do {
+                    val withPreReleases = settings[Updates.AppPreReleases]
+                    offer(lasting(least) { newest(withPreReleases) })
+                    // Somebody may have turned them on or off in the meantime.
+                } while (withPreReleases != settings[Updates.AppPreReleases])
                 Check.Done
             } catch (e: CancellationException) {
                 mutableCheck.value = before
@@ -137,11 +141,11 @@ class AppUpdates(
     }
 
     /** Null if the app is up to date or nothing has been released yet. */
-    private suspend fun newest(): AvailableUpdate? = installed?.let {
+    private suspend fun newest(withPreReleases: Boolean): AvailableUpdate? = installed?.let {
         ReleaseSelector.select(
             releases = client.releases(),
             installed = it,
-            includePreReleases = settings[Updates.AppPreReleases],
+            includePreReleases = withPreReleases,
             supportedAbis = Build.SUPPORTED_ABIS.asList(),
         )
     }
