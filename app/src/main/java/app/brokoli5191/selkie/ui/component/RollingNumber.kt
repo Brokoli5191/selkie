@@ -5,13 +5,14 @@ import androidx.compose.animation.core.MutableTransitionState
 import androidx.compose.animation.core.rememberTransition
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.text
@@ -21,6 +22,7 @@ import androidx.compose.ui.unit.LayoutDirection
 import app.brokoli5191.selkie.ui.theme.LocalMotion
 import app.brokoli5191.selkie.ui.theme.Motion
 import app.brokoli5191.selkie.ui.theme.counting
+import app.brokoli5191.selkie.ui.theme.curves
 import java.text.BreakIterator
 
 /**
@@ -89,12 +91,21 @@ private fun Signs(text: String, meter: Meter, color: Color, style: TextStyle, wr
 private fun Sign(sign: String, meter: Meter, color: Color, style: TextStyle, wraps: Boolean) {
     val shown = remember { MutableTransitionState(if (meter.hasChanged) EMPTY else sign) }
     shown.targetState = sign
-    val motion = MaterialTheme.motionScheme
+    val motion = curves
     rememberTransition(shown).AnimatedContent(
+        modifier = Modifier.inItsWindow(),
         transitionSpec = { rolls(motion, meter.isGrowing) },
     ) {
         Text(it, color = color, softWrap = wraps, style = style)
     }
+}
+
+/**
+ * Nobody sees a digit above or below its line, like on a meter. To the sides there is no edge,
+ * because a word can get longer.
+ */
+private fun Modifier.inItsWindow() = drawWithContent {
+    clipRect(left = -size.width, right = 2 * size.width) { this@drawWithContent.drawContent() }
 }
 
 /** Remembers the last number to tell where the digits have to go. */
