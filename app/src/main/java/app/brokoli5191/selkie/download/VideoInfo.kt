@@ -101,10 +101,6 @@ data class Format(
     fun isAudioOnly(): Boolean = vcodec == null || vcodec == "none"
 
     fun isVideoOnly(): Boolean = acodec == null || acodec == "none"
-
-    fun containsVideo(): Boolean = !isAudioOnly()
-
-    fun containsAudio(): Boolean = !isVideoOnly()
 }
 
 @Serializable
