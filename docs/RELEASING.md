@@ -48,8 +48,8 @@ safe place outside of this repository.
 
 The workflow checks the code format, runs lint and the tests of the app, and builds and signs the five APKs. It
 checks the package name, version, processor and signature of each APK, and only then creates the tag and the
-release. The fingerprint of the key is in the log. If one of the secrets is missing, the workflow stops before it
-builds anything.
+release. The fingerprint of the key is in the log. If one of the secrets is missing or wrong, the workflow stops
+before it builds anything and says which one.
 
 Don't push changes to `.github/workflows` while it is running. GitHub only lets it create the tag if the workflow
 files of its commit are also at the end of a branch. If the last job fails with "Resource not accessible by

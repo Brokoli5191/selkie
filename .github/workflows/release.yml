@@ -66,7 +66,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-          fetch-depth: 0 # The release notes list the commits since the last tag.
+          fetch-depth: 0 # The release notes need the last tag, and the next step all of them.
       - name: Check that the version is new
         run: |
           if git rev-parse --quiet --verify "refs/tags/$TAG" > /dev/null; then
@@ -78,6 +78,15 @@ jobs:
         with:
           distribution: temurin
           java-version: 21
+      # Signing comes last. A wrong password would only show after half an hour.
+      - name: Check that the secrets fit together
+        if: ${{ !inputs.preview }}
+        env:
+          SIGNING_KEYSTORE_B64: ${{ secrets.SIGNING_KEYSTORE_B64 }}
+          SIGNING_STORE_PASSWORD: ${{ secrets.SIGNING_STORE_PASSWORD }}
+          SIGNING_KEY_ALIAS: ${{ secrets.SIGNING_KEY_ALIAS }}
+          SIGNING_KEY_PASSWORD: ${{ secrets.SIGNING_KEY_PASSWORD }}
+        run: scripts/check-key.sh
       - uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
         with:
           cache-provider: basic
@@ -110,20 +119,10 @@ jobs:
         if: ${{ !inputs.preview }}
         env:
           SIGNING_KEYSTORE_B64: ${{ secrets.SIGNING_KEYSTORE_B64 }}
-          SIGNING_STORE_PASSWORD: ${{ secrets.SIGNING_STORE_PASSWORD }}
-          SIGNING_KEY_ALIAS: ${{ secrets.SIGNING_KEY_ALIAS }}
         run: |
           umask 077
           mkdir -p "$RUNNER_TEMP/signing"
-          keystore="$RUNNER_TEMP/signing/release.keystore"
-          if ! base64 --decode <<< "$SIGNING_KEYSTORE_B64" > "$keystore"; then
-            echo "::error::SIGNING_KEYSTORE_B64 is not valid Base64."
-            exit 1
-          fi
-          if ! keytool -list -keystore "$keystore" -storepass:env SIGNING_STORE_PASSWORD -alias "$SIGNING_KEY_ALIAS" > /dev/null; then
-            echo "::error::The keystore does not open with SIGNING_STORE_PASSWORD, or it has no key with the name in SIGNING_KEY_ALIAS."
-            exit 1
-          fi
+          base64 --decode <<< "$SIGNING_KEYSTORE_B64" > "$RUNNER_TEMP/signing/release.keystore"
       - name: Create a key for this preview
         if: inputs.preview
         run: |

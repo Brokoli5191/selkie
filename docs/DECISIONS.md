@@ -83,7 +83,7 @@ One line per decision, with its reason. What was decided later stands next to th
 - Phones update yt-dlp and gallery-dl by themselves, so a run once a week tests the newest versions. CI keeps fixed ones, so that no change fails because of what somebody else has published.
 - The release job that builds may only read the repository. A second job that runs no project code gets the write permission and publishes the files.
 - The signing key reaches Gradle through environment variables, never through a file in the workspace or an argument that shows up in the log.
-- A release that already has a tag is refused before anything is built.
+- A release that already has a tag is refused before anything is built. So is one whose secrets do not fit together: `scripts/check-key.sh` signs a small file with them. The APKs are only signed at the end, half an hour later.
 - A preview for testing does not need the owner's key. The release workflow makes one, uses it once and throws it away. The app has a name and an application ID of its own, because nobody could install the real Selkie over one with another key. Tags of previews begin with `preview-`, so the updater does not offer them.
 - `scripts/check-release.sh` checks package, version, processor and signature of every APK before anything is published. It does not know the right key, but it refuses the one for debug builds.
 - Zeros in front of a number, `1.08.0` for example, are no version. Two names would have the same version code.
