@@ -8,8 +8,8 @@ All notable changes to Selkie are documented here. The format is based on
 
 ## [1.0.0] - 2026-12-30
 
-The first release of Selkie, an Android app that saves videos, audio and pictures. It is a fork of
-Seal, and everything below is compared with Seal 2.0.0-alpha.5, the version it started from.
+The first release of Selkie, an Android app that downloads videos, music and pictures. It is a fork
+of Seal, and everything below is compared with Seal 2.0.0-alpha.5, the version it started from.
 
 ### Added
 
@@ -52,6 +52,7 @@ Seal, and everything below is compared with Seal 2.0.0-alpha.5, the version it s
 - A folder for images. Selkie also checks whether it can save to the folders you choose.
 - One notification for everything that is running. Android 16 and later can show it in the status
   bar. Only failed downloads make a sound.
+- QuickJS, the JavaScript engine that yt-dlp needs for YouTube.
 - Three levels of contrast, and settings for animations and vibration.
 - One page for updates of Selkie, yt-dlp and gallery-dl. It shows what is new in Selkie, and you
   can skip a version.
