@@ -21,6 +21,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.unit.dp
 import app.brokoli5191.selkie.R
+import app.brokoli5191.selkie.download.roundedTimeLeft
 import app.brokoli5191.selkie.ui.component.MediaTitle
 import app.brokoli5191.selkie.ui.component.RollingNumber
 import app.brokoli5191.selkie.ui.component.SealProgress
@@ -108,7 +109,7 @@ private class RunningDownload {
     /** In whole percents. */
     val share: Float by derivedStateOf { tenths * 100 / TENTHS / 100f }
 
-    val secondsLeft: Int by derivedStateOf { (TENTHS - tenths) / 10 }
+    val secondsLeft: Int by derivedStateOf { roundedTimeLeft((TENTHS - tenths) / 10) }
 
     fun goOn() {
         tenths = (tenths + 1) % TENTHS

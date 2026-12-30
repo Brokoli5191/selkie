@@ -71,8 +71,8 @@ import app.brokoli5191.selkie.ui.component.ScreenFrame
 import app.brokoli5191.selkie.ui.component.StopButton
 import app.brokoli5191.selkie.ui.component.StrongButton
 import app.brokoli5191.selkie.ui.component.contentMargin
-import app.brokoli5191.selkie.ui.component.countingDown
 import app.brokoli5191.selkie.ui.component.countsEveryTap
+import app.brokoli5191.selkie.ui.component.paced
 import app.brokoli5191.selkie.ui.component.rememberCopyMark
 import app.brokoli5191.selkie.ui.text.joined
 import app.brokoli5191.selkie.ui.text.lengthText
@@ -234,9 +234,10 @@ private fun TaskProgress(task: Task, progress: () -> Progress?, modifier: Modifi
             )
         }
         if (state.isRunning) {
-            val secondsLeft = countingDown(current?.secondsLeft, news = current)
+            // Words do not wait until somebody has read the last number.
+            val numbers = paced(current).takeIf { current != null && stage == null }
             RollingNumber(
-                text = if (stage != null) "" else current?.numbers(secondsLeft).orEmpty(),
+                text = numbers?.numbersText().orEmpty(),
                 color = colors.onSurfaceVariant,
                 style = MaterialTheme.typography.bodyMedium,
                 wraps = true,
@@ -264,7 +265,7 @@ private fun LineIcon(@DrawableRes icon: Int, style: TextStyle, tint: Color) {
 
 /** For example "64 %, 3.4 MB/s, 2 min left", or "1:23:45, 1.2 GB" for a recording. */
 @Composable
-private fun Progress.numbers(secondsLeft: Int?): String =
+private fun Progress.numbersText(): String =
     listOfNotNull(
             secondsRecorded?.let { lengthText(it) },
             bytesRecorded?.let { sizeText(it) },

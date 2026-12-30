@@ -718,9 +718,11 @@ class Downloader(
             }
 
         @Volatile private var hasBegun = false
+        private val numbers = SteadyNumbers()
 
         override fun progress(progress: Progress) {
-            mutableProgress.update { it + (id to progress) }
+            val shown = numbers.steady(progress)
+            mutableProgress.update { it + (id to shown) }
             if (hasBegun || !progress.hasBegun) return
             hasBegun = true
             update { it.afterGettingThrough(id) }

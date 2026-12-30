@@ -68,7 +68,7 @@ import app.brokoli5191.selkie.ui.component.StopAction
 import app.brokoli5191.selkie.ui.component.Succession
 import app.brokoli5191.selkie.ui.component.animatedShape
 import app.brokoli5191.selkie.ui.component.canBeStopped
-import app.brokoli5191.selkie.ui.component.countingDown
+import app.brokoli5191.selkie.ui.component.paced
 import app.brokoli5191.selkie.ui.component.picture
 import app.brokoli5191.selkie.ui.component.smallPictureWidth
 import app.brokoli5191.selkie.ui.component.springy
@@ -412,15 +412,16 @@ private fun RunningDownload(
 @Composable
 private fun RunningStatus(task: Task, isLarge: Boolean, progress: () -> Progress?) {
     val current = remember(task.state) { LastProgress() }.update(progress())
-    val fraction = current?.fraction
     val stage = current?.text
-    val recorded = current?.secondsRecorded?.let { lengthText(it) }
+    // Words do not wait until somebody has read the last number.
+    val numbers = paced(current).takeIf { current != null && stage == null }
+    val recorded = numbers?.secondsRecorded?.let { lengthText(it) }
     FlowRow(
         modifier = Modifier.fillMaxWidth().padding(top = 6.dp),
         horizontalArrangement = Arrangement.SpaceBetween,
         itemVerticalAlignment = Alignment.Bottom,
     ) {
-        val number = recorded ?: fraction?.let { percentText(it) }
+        val number = recorded ?: numbers?.fraction?.let { percentText(it) }
         val shown =
             when {
                 stage != null -> Headline.Words(stringResource(stage))
@@ -454,12 +455,14 @@ private fun RunningStatus(task: Task, isLarge: Boolean, progress: () -> Progress
             horizontalAlignment = Alignment.End,
         ) {
             if (recorded != null) Fact(task.status())
-            current?.bytesRecorded?.let { Fact(sizeText(it), it) }
-            current?.bytesPerSecond?.let { Fact(stringResource(R.string.speed, sizeText(it)), it) }
-            val secondsLeft = countingDown(current?.secondsLeft, news = current)
-            secondsLeft?.let { timeLeftText(it) }?.let { Fact(it, secondsLeft.toLong()) }
+            numbers?.bytesRecorded?.let { Fact(sizeText(it), it) }
+            numbers?.bytesPerSecond?.let { Fact(stringResource(R.string.speed, sizeText(it)), it) }
+            numbers?.secondsLeft?.let { seconds ->
+                timeLeftText(seconds)?.let { Fact(it, seconds.toLong()) }
+            }
         }
     }
+    val fraction = current?.fraction
     val isFinishing = current?.isFinishing == true
     if (isLarge) {
         SealProgress(fraction, isFinishing = isFinishing)

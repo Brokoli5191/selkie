@@ -40,6 +40,7 @@ import app.brokoli5191.selkie.ui.component.IconAction
 import app.brokoli5191.selkie.ui.component.PairedAction
 import app.brokoli5191.selkie.ui.component.RollingNumber
 import app.brokoli5191.selkie.ui.component.isNarrow
+import app.brokoli5191.selkie.ui.component.paced
 import app.brokoli5191.selkie.ui.icon.LivelyIcon
 import app.brokoli5191.selkie.ui.text.percentText
 import app.brokoli5191.selkie.ui.text.sizeText
@@ -247,7 +248,7 @@ private fun LoadingApk(fraction: Float, isMain: Boolean, onCancel: () -> Unit) {
         else MaterialTheme.typography.headlineSmall
     Column(Modifier.padding(start = 20.dp, end = 20.dp, bottom = 20.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            RollingNumber(percentText(fraction), Modifier.weight(1f), style = style)
+            RollingNumber(percentText(paced(fraction)), Modifier.weight(1f), style = style)
             IconAction(
                 icon = R.drawable.ic_close,
                 label = stringResource(R.string.cancel),
