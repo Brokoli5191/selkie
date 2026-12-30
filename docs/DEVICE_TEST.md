@@ -228,6 +228,10 @@ instead of websites:
 - Android ended the app in the background. The page was still open afterwards, and a link that was only
   typed was still in the sheet.
 - The names of the notification channels followed when the language changed.
+- "Plays everywhere" on the first page counted for the next download.
+- The app was ended twice in the middle of a download. A silent notification said "Interrupted" and why,
+  the second time by itself after eight minutes. A script did what "Resume" in it does, and the app went
+  on with the download.
 
 In an emulator with Android 8, also with the release build:
 
