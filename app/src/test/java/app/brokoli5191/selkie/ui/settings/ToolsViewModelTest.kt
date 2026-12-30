@@ -18,6 +18,7 @@ import app.brokoli5191.selkie.gallery.InstalledPackage
 import app.brokoli5191.selkie.settings.ToolUpdates
 import app.brokoli5191.selkie.settings.UpdateInterval
 import app.brokoli5191.selkie.settings.Updates
+import app.brokoli5191.selkie.ui.end
 import app.brokoli5191.selkie.ui.fakeSettings
 import app.brokoli5191.selkie.update.UpdateProblem
 import java.io.File
@@ -113,6 +114,7 @@ class ToolsViewModelTest {
 
     @After
     fun tearDown() {
+        viewModel.end()
         scope.cancel()
         Dispatchers.resetMain()
     }

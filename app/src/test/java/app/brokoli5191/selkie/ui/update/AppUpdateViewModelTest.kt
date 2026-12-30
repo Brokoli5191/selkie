@@ -5,6 +5,7 @@ import androidx.test.core.app.ApplicationProvider
 import app.brokoli5191.selkie.download.TestQueue
 import app.brokoli5191.selkie.settings.Memory
 import app.brokoli5191.selkie.settings.Updates
+import app.brokoli5191.selkie.ui.end
 import app.brokoli5191.selkie.ui.fakeSettings
 import app.brokoli5191.selkie.update.AppUpdates
 import app.brokoli5191.selkie.update.AppUpdates.Apk
@@ -47,11 +48,13 @@ class AppUpdateViewModelTest {
     private val settings = fakeSettings()
     private val scope = CoroutineScope(Dispatchers.Default)
     private val queue = TestQueue(TestScope())
+    private val pages = mutableListOf<AppUpdateViewModel>()
 
     @Before fun setUp() = Dispatchers.setMain(Dispatchers.Unconfined)
 
     @After
     fun tearDown() {
+        pages.forEach { it.end() }
         scope.cancel()
         Dispatchers.resetMain()
     }
@@ -70,7 +73,10 @@ class AppUpdateViewModelTest {
                 appScope = scope,
                 downloader = queue.downloader,
             )
-            .also { it.lookOnce() }
+            .also {
+                pages += it
+                it.lookOnce()
+            }
 
     private fun AppUpdateViewModel.await(fits: (AppStatus) -> Boolean): AppUpdateState =
         runBlocking {
