@@ -12,8 +12,13 @@ import kotlin.time.TimeSource
  * yt-dlp measures that as well, but it begins anew with each part that a website hands out, and
  * YouTube hands out 10 MB at a time. In a fast network, its speed climbs from nothing several times
  * in a second, and the time that is left falls from hours to seconds.
+ *
+ * @param average the longer it is, the calmer is the speed, and the later it follows the real one
  */
-internal class SpeedMeter(private val time: TimeSource.WithComparableMarks) {
+internal class SpeedMeter(
+    private val time: TimeSource.WithComparableMarks,
+    private val average: Duration,
+) {
     private class Moment(val time: ComparableTimeMark, val received: Long)
 
     private val moments = ArrayDeque<Moment>()
@@ -32,7 +37,7 @@ internal class SpeedMeter(private val time: TimeSource.WithComparableMarks) {
         moments += Moment(time.markNow(), received)
         val now = moments.last()
         // The first one is where the average begins.
-        while (moments.size > 1 && now.time - moments[1].time >= AVERAGE) moments.removeFirst()
+        while (moments.size > 1 && now.time - moments[1].time >= average) moments.removeFirst()
         val start = moments.first()
         val duration = now.time - start.time
         if (duration < ENOUGH) return null
@@ -40,7 +45,6 @@ internal class SpeedMeter(private val time: TimeSource.WithComparableMarks) {
     }
 
     private companion object {
-        val AVERAGE: Duration = 5.seconds
         val ENOUGH: Duration = 1.seconds
     }
 }

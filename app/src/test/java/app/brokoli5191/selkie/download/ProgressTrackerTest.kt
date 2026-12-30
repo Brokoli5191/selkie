@@ -85,8 +85,8 @@ class ProgressTrackerTest {
         val tracker = ProgressTracker(time = time).apply { begin(AnnouncedMedia(merged)) }
 
         // Half of the video has taken ten seconds, and all of the sound is a tenth of everything.
-        assertEquals(13, tracker.goOn(transfer("v", 0), transfer("v", 50))?.secondsLeft)
-        assertEquals(3, tracker.update(finished("v"))?.secondsLeft)
+        assertEquals(12, tracker.goOn(transfer("v", 0), transfer("v", 50))?.secondsLeft)
+        assertEquals(2, tracker.update(finished("v"))?.secondsLeft)
     }
 
     /** What the last of the [lines] says if there are ten seconds between them. */
@@ -101,6 +101,32 @@ class ProgressTrackerTest {
         val progress = tracker.goOn(transfer("c", 0), transfer("c", 50))
 
         assertEquals(10 + 2 * 20, progress?.secondsLeft)
+    }
+
+    @Test
+    fun `aria2c only knows about the file that it downloads`() {
+        val tracker = ProgressTracker()
+        tracker.begin(AnnouncedMedia(single, position = 1, count = 4))
+
+        val progress = tracker.update("[#2089b0 40MiB/80MiB(50%) CN:1 DL:2.0MiB ETA:20s]")
+
+        assertEquals(20 + 3 * 40, progress?.secondsLeft)
+    }
+
+    @Test
+    fun `a moment without a signal hardly changes the time that is left`() {
+        val tracker = ProgressTracker(time = time).apply { begin(AnnouncedMedia(single)) }
+        fun line(kilobytes: Int) = "selkie-transfer|c|downloading|${kilobytes}000|100000|NA|NA|NA"
+        for (kilobytes in 0..40) {
+            tracker.update(line(kilobytes))
+            time += 1.seconds
+        }
+
+        time += 4.seconds
+        val progress = tracker.update(line(41))
+
+        assertEquals(200L, progress?.bytesPerSecond)
+        assertEquals("It would be 295 seconds with that speed", 74, progress?.secondsLeft)
     }
 
     @Test
@@ -146,7 +172,7 @@ class ProgressTrackerTest {
         assertNeverGoesBack(progress)
         assertEquals(1f, progress.last().fraction)
         // 113 for the video, and the sound takes as long as its size tells.
-        assertEquals(125, progress.first().secondsLeft)
+        assertEquals(126, progress.first().secondsLeft)
     }
 
     @Test

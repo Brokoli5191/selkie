@@ -69,7 +69,8 @@ All notable changes to Selkie are documented here. The format is based on
 - Pages slide in from the side. When you go back, the page follows your finger and slides out there
   again.
 - The title of a page moves into the bar at the top while you scroll.
-- The progress of a download moves evenly, and the time left counts down second by second.
+- The progress of a download moves evenly, and its numbers stay long enough to be read. Selkie measures
+  the speed by itself, because that of yt-dlp jumps up and down on YouTube.
 - Buttons, icons, switches and numbers move when you touch them or when something has happened. The
   arrow of "Download" falls into its tray, the land goes round on the globe, and a small seal swims
   along with the download. Under "Animations" you can have fewer of them or none.

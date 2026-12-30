@@ -1,6 +1,7 @@
 package app.brokoli5191.selkie.download
 
-import kotlin.math.ceil
+import kotlin.math.roundToInt
+import kotlin.time.Duration.Companion.seconds
 import kotlin.time.TimeSource
 
 /** How far a running task is. Changes several times a second and is never stored. */
@@ -193,7 +194,10 @@ class ProgressTracker(
 
     private var streams = emptyMap<String, Stream>()
     private val aria2cStreams = mutableMapOf<String, Stream>()
-    private var meter = SpeedMeter(time)
+
+    /** What somebody wants to know now, and what the rest will probably be like. */
+    private var speed = SpeedMeter(time, NOW)
+    private var pace = SpeedMeter(time, LATELY)
 
     /** aria2c downloads the pieces of a stream like files, and the lines are about one of them. */
     private var isInPieces = false
@@ -226,7 +230,8 @@ class ProgressTracker(
         isLive = media.info.isLive
         streams = weigh(media.info.streams)
         aria2cStreams.clear()
-        meter = SpeedMeter(time)
+        speed = SpeedMeter(time, NOW)
+        pace = SpeedMeter(time, LATELY)
         isInPieces = false
         latest = Progress()
     }
@@ -251,15 +256,13 @@ class ProgressTracker(
     private fun transfer(line: ProgressLine.Transfer): Progress? {
         val isPiece = isInPieces && line.aria2cId != null
         val fraction = line.fraction.takeUnless { isPiece }
-        val speed = speedOf(line)
-        val secondsLeft = line.secondsLeft.takeUnless { isPiece }
         // Only aria2c leaves the last line about a file to yt-dlp.
         if (line.aria2cId == null && line.fraction == 1f) isInPieces = false
         if (streams.isEmpty()) {
             return Progress(
                 fraction = fraction?.let(::inPost),
-                bytesPerSecond = speed,
-                secondsLeft = secondsLeft ?: secondsLeft(line, speed, stream = null),
+                bytesPerSecond = speedOf(line),
+                secondsLeft = if (isPiece) null else secondsLeft(line, stream = null),
             )
         }
         val stream = streamOf(line) ?: return null
@@ -268,14 +271,13 @@ class ProgressTracker(
         val total = streams.values.sumOf { it.weight * it.fraction }.toFloat()
         return Progress(
             fraction = inPost(total).takeIf { fraction != null || total > 0 },
-            bytesPerSecond = speed,
-            secondsLeft =
-                secondsLeft?.let { secondsLeft(it, stream) } ?: secondsLeft(line, speed, stream),
+            bytesPerSecond = speedOf(line),
+            secondsLeft = if (isPiece) null else secondsLeft(line, stream),
         )
     }
 
     private fun speedOf(line: ProgressLine.Transfer): Long? =
-        if (line.bytes == null) line.bytesPerSecond else meter.measure(line.formatId, line.bytes)
+        if (line.bytes == null) line.bytesPerSecond else speed.measure(line.formatId, line.bytes)
 
     private fun streamOf(line: ProgressLine.Transfer): Stream? {
         // Subtitles are transferred as well, but they are too small to be counted.
@@ -289,29 +291,31 @@ class ProgressTracker(
             }
     }
 
-    /** The speed stays about the same, so the other streams take as long as their size tells. */
-    private fun secondsLeft(ofStream: Int, stream: Stream): Int {
-        val left = stream.weight * (1 - stream.fraction)
-        if (left <= 0) return ofStream
-        val others = streams.values.filter { it !== stream }.sumOf { it.weight * (1 - it.fraction) }
-        return (ofStream * (left + others) / left).toInt()
-    }
-
     /**
-     * The same from what is still to come. The other streams are as large as their weight says, and
-     * the other parts of a post as large as this one.
+     * The speed stays about the same, so whatever comes after this file takes as long as its size
+     * tells. The other streams are as large as their weight says, and the other parts of a post as
+     * large as this one.
      *
      * @return null if nobody knows how large the file is, or as long as nothing arrives
      */
-    private fun secondsLeft(line: ProgressLine.Transfer, speed: Long?, stream: Stream?): Int? {
-        val bytes = line.bytes ?: return null
-        val fraction = line.fraction?.toDouble()?.takeIf { it > 0 } ?: return null
-        if (speed == null || speed <= 0) return null
-        val size = bytes / fraction
-        val part = size / (stream?.weight ?: 1.0)
+    private fun secondsLeft(line: ProgressLine.Transfer, stream: Stream?): Int? {
+        val file = secondsForAll(line) ?: return null
+        val left = 1.0 - (line.fraction ?: return null)
+        val part = file / (stream?.weight ?: 1.0)
         val others = streams.values.filter { it !== stream }.sumOf { it.weight * (1 - it.fraction) }
-        val left = size * (1 - fraction) + part * (others + count - position)
-        return ceil(left / speed).toInt()
+        return (file * left + part * (others + count - position)).roundToInt()
+    }
+
+    /** How long the whole file takes. aria2c has its own idea of that. */
+    private fun secondsForAll(line: ProgressLine.Transfer): Double? {
+        val fraction = line.fraction?.toDouble()
+        if (line.bytes == null) {
+            val left = line.secondsLeft ?: return null
+            return if (fraction == null || fraction >= 1) null else left / (1 - fraction)
+        }
+        val bytesPerSecond = pace.measure(line.formatId, line.bytes) ?: return null
+        return if (fraction == null || fraction <= 0 || bytesPerSecond <= 0) null
+        else line.bytes / fraction / bytesPerSecond
     }
 
     /**
@@ -386,5 +390,11 @@ class ProgressTracker(
         /** `[hlsnative] Total fragments: 8` stands right before the download of such a stream. */
         const val TOTAL_FRAGMENTS = "] Total fragments: "
         const val SUBTITLES = "NA"
+
+        /**
+         * Averages of the speed. A short moment without a signal shall not double the time left.
+         */
+        val NOW = 5.seconds
+        val LATELY = 20.seconds
     }
 }

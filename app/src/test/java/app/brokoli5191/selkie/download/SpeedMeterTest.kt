@@ -12,7 +12,7 @@ import org.junit.Test
 
 class SpeedMeterTest {
     private val time = TestTimeSource()
-    private val meter = SpeedMeter(time)
+    private val meter = SpeedMeter(time, average = 5.seconds)
 
     @Test
     fun `does not begin anew with each part of a file`() {
