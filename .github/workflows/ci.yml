@@ -48,6 +48,9 @@ jobs:
       - name: Shell scripts
         if: ${{ !cancelled() }}
         run: shellcheck scripts/*.sh
+      - name: Drawings of the READMEs
+        if: ${{ !cancelled() }}
+        run: scripts/draw-readme.py && git diff --exit-code docs/readme
       - name: Tests of the build logic
         if: ${{ !cancelled() }}
         run: ./gradlew -p buildSrc test
