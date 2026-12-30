@@ -36,6 +36,7 @@ import app.brokoli5191.selkie.media.MediaType
 import app.brokoli5191.selkie.ui.icon.LivelyIcon
 import app.brokoli5191.selkie.ui.text.lengthText
 import app.brokoli5191.selkie.ui.theme.LocalMotion
+import app.brokoli5191.selkie.ui.theme.Motion
 import app.brokoli5191.selkie.ui.theme.SelkieShapes
 import app.brokoli5191.selkie.ui.theme.counting
 import app.brokoli5191.selkie.ui.theme.curves
@@ -118,7 +119,8 @@ fun PictureScope.DoneMark(isHere: Boolean) {
         exit = scaleOut(motion.fastSpatialSpec()) + fadeOut(motion.fastEffectsSpec()),
     ) {
         val colors = MaterialTheme.colorScheme
-        val wave = remember { Animatable(0f) }
+        val hasWave = LocalMotion.current == Motion.Full
+        val wave = remember { Animatable(if (hasWave) 0f else 1f) }
         LaunchedEffect(wave) { wave.animateTo(1f, tween(durationMillis = 700, easing = EaseOut)) }
         Box(
             modifier =
