@@ -371,7 +371,8 @@ class DoubleTapTest(animations: AnimationLevel) {
     // The button of Home lies below the right end of this one.
     @Test
     fun `downloading does not open a new sheet`() = atAnySpeed { pause ->
-        open("https://example.com/1")
+        // For a link that is still on its way, the button would say something else.
+        open("https://example.com/$pause")
         val button = finger.boundsOf(compose.onNodeWithText("Download"))
         val link = finger.boundsOf(compose.onNodeWithText("Add link"))
         val both = button.intersect(link)
