@@ -6,10 +6,13 @@ All notable changes to Selkie are documented here. The format is based on
 
 ## [Unreleased]
 
+## [1.0.1] - 2026-12-30
+
 ### Fixed
 
-- With a gray color palette on a Samsung phone, Selkie is gray too. It used to be blue or turquoise.
-- With a gray palette or more contrast in Android's settings, the pictures show day in the light
+- If the color palette of your phone is gray, Selkie is gray too. On some Samsung phones it was blue
+  or turquoise.
+- With a gray palette or a higher contrast in Android's settings, the pictures show day in the light
   theme and night in the dark one, and you can see the check mark on a switch.
 
 ## [1.0.0] - 2026-12-30
@@ -187,7 +190,8 @@ of Seal, and everything below is compared with Seal 2.0.0-alpha.5, the version i
 - Sponsor page and sponsor hints, links to Seal's Telegram channel, Matrix space and Weblate
   project, and the F-Droid build variant.
 
-[Unreleased]: https://github.com/Brokoli5191/selkie/compare/v1.0.0...main
+[Unreleased]: https://github.com/Brokoli5191/selkie/compare/v1.0.1...main
+[1.0.1]: https://github.com/Brokoli5191/selkie/releases/tag/v1.0.1
 [1.0.0]: https://github.com/Brokoli5191/selkie/releases/tag/v1.0.0
 
 ---
