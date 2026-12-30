@@ -55,6 +55,17 @@ val ColorScheme.off: Color
 val ColorScheme.problem: Color
     get() = if (isDark) errorContainer.copy(alpha = 0.55f).compositeOver(card) else errorContainer
 
+/**
+ * Behind something small on a picture. It is dark in both themes, because a picture is the same in
+ * both of them.
+ */
+val ColorScheme.veil: Color
+    get() = scrim.copy(alpha = 0.7f)
+
+/** What stands on a [veil]. */
+val ColorScheme.onVeil: Color
+    get() = Color.White
+
 /** While one theme turns into the other, this changes halfway. */
 internal val ColorScheme.isDark: Boolean
     get() = onSurface.luminance() > MIDDLE_GRAY

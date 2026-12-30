@@ -17,18 +17,31 @@ import androidx.compose.ui.unit.dp
 import app.brokoli5191.selkie.ui.theme.LocalMotion
 import app.brokoli5191.selkie.ui.theme.card
 import app.brokoli5191.selkie.ui.theme.curves
+import app.brokoli5191.selkie.ui.theme.onVeil
+import app.brokoli5191.selkie.ui.theme.veil
 
 /**
  * Whether something is chosen. The circle fills from its middle, and then the check mark is written
  * into it. It only shows that, and what it stands on answers to a tap.
+ *
+ * @param isOnPicture it can be seen on every picture, whether that is light or dark
  */
 @Composable
-fun CheckCircle(isChecked: Boolean, modifier: Modifier = Modifier, enabled: Boolean = true) =
-    CheckCircle(ToggleableState(isChecked), modifier, enabled)
+fun CheckCircle(
+    isChecked: Boolean,
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true,
+    isOnPicture: Boolean = false,
+) = CheckCircle(ToggleableState(isChecked), modifier, enabled, isOnPicture)
 
 /** The same for several things of which only some may be chosen. Then there is a line in it. */
 @Composable
-fun CheckCircle(state: ToggleableState, modifier: Modifier = Modifier, enabled: Boolean = true) {
+fun CheckCircle(
+    state: ToggleableState,
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true,
+    isOnPicture: Boolean = false,
+) {
     val colors = MaterialTheme.colorScheme
     val motion = curves
     val isEmpty = state == ToggleableState.Off
@@ -40,14 +53,25 @@ fun CheckCircle(state: ToggleableState, modifier: Modifier = Modifier, enabled: 
             animationSpec = LocalMotion.current.rearranging(),
         )
     val pale = colors.onSurface.copy(alpha = 0.38f)
-    val ring = if (enabled) colors.onSurfaceVariant else pale
+    val ring =
+        when {
+            isOnPicture -> colors.onVeil
+            enabled -> colors.onSurfaceVariant
+            else -> pale
+        }
     val circle = if (enabled) colors.primary else pale
     val mark = if (enabled) colors.onPrimary else colors.card
     Spacer(
         modifier.size(24.dp).drawBehind {
             val radius = 11.dp.toPx()
             val width = 2.dp.toPx()
-            if (filled < 1f) drawCircle(ring, radius - width / 2, style = Stroke(width))
+            if (filled < 1f) {
+                // Lighter than behind a text, or else the empty circle would look like a full one.
+                // On a
+                // white picture, the ring still has a contrast of 3 to 1.
+                if (isOnPicture) drawCircle(colors.veil.copy(alpha = 0.45f), radius)
+                drawCircle(ring, radius - width / 2, style = Stroke(width))
+            }
             if (filled > 0f) drawCircle(circle, radius * filled)
             val start = lerp(Tick.start, Dash.start, flat) * size.width
             val corner = lerp(Tick.corner, Dash.corner, flat) * size.width

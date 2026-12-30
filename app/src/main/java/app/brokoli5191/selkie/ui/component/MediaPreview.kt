@@ -40,6 +40,8 @@ import app.brokoli5191.selkie.ui.theme.SelkieShapes
 import app.brokoli5191.selkie.ui.theme.counting
 import app.brokoli5191.selkie.ui.theme.curves
 import app.brokoli5191.selkie.ui.theme.inset
+import app.brokoli5191.selkie.ui.theme.onVeil
+import app.brokoli5191.selkie.ui.theme.veil
 import coil3.compose.AsyncImage
 import kotlin.math.roundToInt
 
@@ -94,9 +96,9 @@ fun PictureScope.LengthLabel(seconds: Int?) {
         modifier =
             Modifier.align(Alignment.BottomEnd)
                 .inCornerOf(shape)
-                .background(colors.inverseSurface, SelkieShapes.Pill)
+                .background(colors.veil, SelkieShapes.Pill)
                 .padding(horizontal = 8.dp, vertical = 2.dp),
-        color = colors.inverseOnSurface,
+        color = colors.onVeil,
         style = MaterialTheme.typography.labelMedium.counting(),
     )
 }

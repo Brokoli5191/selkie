@@ -132,9 +132,10 @@ fun FilterToggle(
             FilterChipDefaults.filterChipColors(
                 containerColor = container,
                 labelColor = colors.onSurface,
-                selectedContainerColor = colors.inverseSurface,
-                selectedLabelColor = colors.inverseOnSurface,
-                selectedLeadingIconColor = colors.inverseOnSurface,
+                // The same as in a ConnectedChoice, which can stand right next to it.
+                selectedContainerColor = colors.secondary,
+                selectedLabelColor = colors.onSecondary,
+                selectedLeadingIconColor = colors.onSecondary,
             ),
         border = null,
         interactionSource = interactions,

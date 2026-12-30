@@ -2,6 +2,7 @@ package app.brokoli5191.selkie.ui.theme
 
 import androidx.compose.material3.ColorScheme
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.toArgb
 import app.brokoli5191.selkie.color.withContrast
@@ -50,7 +51,8 @@ class ColorsTest {
                 "main button" to (onPrimary to primary),
                 "chosen button" to (onSecondary to secondary),
                 "chosen row" to (onSecondaryContainer to secondaryContainer),
-                "chosen filter" to (inverseOnSurface to inverseSurface),
+                "short message" to (inverseOnSurface to inverseSurface),
+                "sign on a white picture" to (onVeil to veil.compositeOver(Color.White)),
                 "problem" to (onErrorContainer to errorContainer),
                 "button of a problem" to (onError to error),
             )

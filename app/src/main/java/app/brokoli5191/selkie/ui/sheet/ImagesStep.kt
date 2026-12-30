@@ -1,13 +1,6 @@
 package app.brokoli5191.selkie.ui.sheet
 
-import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.EnterExitState
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.scaleIn
-import androidx.compose.animation.scaleOut
-import androidx.compose.foundation.background
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -57,6 +50,7 @@ import app.brokoli5191.selkie.gallery.PostPart
 import app.brokoli5191.selkie.media.MediaType
 import app.brokoli5191.selkie.settings.Settings
 import app.brokoli5191.selkie.ui.component.AllRow
+import app.brokoli5191.selkie.ui.component.CheckCircle
 import app.brokoli5191.selkie.ui.component.CheckRow
 import app.brokoli5191.selkie.ui.component.LengthLabel
 import app.brokoli5191.selkie.ui.component.MainSplitButton
@@ -68,7 +62,6 @@ import app.brokoli5191.selkie.ui.component.inCornerOf
 import app.brokoli5191.selkie.ui.component.isLow
 import app.brokoli5191.selkie.ui.component.roundEnds
 import app.brokoli5191.selkie.ui.component.springy
-import app.brokoli5191.selkie.ui.icon.LivelyIcon
 import app.brokoli5191.selkie.ui.text.lengthText
 import app.brokoli5191.selkie.ui.theme.LocalMotion
 import app.brokoli5191.selkie.ui.theme.SelkieShapes
@@ -225,7 +218,9 @@ private fun LazyGridScope.parts(answer: Answer.Images, actions: SheetActions) {
     }
 }
 
-/** An image or a video. Those that nobody wants fade into the background. */
+/**
+ * An image or a video. Those that nobody wants fade, but they still show that they can be taken.
+ */
 @Composable
 private fun PartTile(part: PostPart, isChosen: Boolean, onToggle: () -> Unit) {
     val haptics = LocalHapticFeedback.current
@@ -241,7 +236,7 @@ private fun PartTile(part: PostPart, isChosen: Boolean, onToggle: () -> Unit) {
         }
     val strength by
         animateFloatAsState(
-            targetValue = if (isChosen) 1f else 0.35f,
+            targetValue = if (isChosen) 1f else 0.5f,
             animationSpec = curves.defaultEffectsSpec(),
         )
     val interactions = remember { MutableInteractionSource() }
@@ -270,30 +265,12 @@ private fun PartTile(part: PostPart, isChosen: Boolean, onToggle: () -> Unit) {
                 LengthLabel(part.duration)
             }
         }
-        val motion = curves
-        AnimatedVisibility(
-            visible = isChosen,
+        CheckCircle(
+            isChecked = isChosen,
             modifier = Modifier.align(Alignment.TopEnd).inCornerOf(SelkieShapes.Media),
-            enter = scaleIn(LocalMotion.current.jumping()) + fadeIn(motion.fastEffectsSpec()),
-            exit = scaleOut(motion.fastSpatialSpec()) + fadeOut(motion.fastEffectsSpec()),
-        ) {
-            // Not while somebody only scrolls through a post in which everything is chosen.
-            ChosenMark(isNew = remember { transition.currentState == EnterExitState.PreEnter })
-        }
+            isOnPicture = true,
+        )
     }
-}
-
-@Composable
-private fun ChosenMark(isNew: Boolean) {
-    val colors = MaterialTheme.colorScheme
-    LivelyIcon(
-        icon = R.drawable.ic_check,
-        interactions = null,
-        modifier = Modifier.background(colors.primary, SelkieShapes.Pill).padding(3.dp).size(18.dp),
-        tint = colors.onPrimary,
-        room = 3.dp,
-        isNew = isNew,
-    )
 }
 
 @Composable
