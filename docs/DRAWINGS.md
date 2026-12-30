@@ -79,7 +79,6 @@ What swings (`bob`, `drift`, `tilt`, `pulse`, `stretch`) can say two more things
 | Tap | What it does |
 | --- | --- |
 | `hop` | jumps |
-| `dodge` | gets out of the way of somebody who jumps, and comes back |
 | `burst`, `bang` | a bubble is gone at once and grows again later, and what can only be seen while it bursts |
 | `asleep`, `awake` | eyes that are closed until somebody is woken up, and those that are open then |
 
@@ -89,4 +88,5 @@ What to look for:
   the file, and so do the screenshot tests.
 - Nobody moves all the time. Whoever waves, claps or flaps rests in between, and only the sea and the breath go on.
 - Slow and small movements are enough, and not all of them with the same period. One wind goes through a whole picture.
-- Nothing stands in the air. A drop falls, and a gull beats its wings.
+- Nothing stands in the air. A drop falls, and a gull beats its wings or glides on the wind.
+- Something large glides. A body that goes up and down every two seconds seems to hop.

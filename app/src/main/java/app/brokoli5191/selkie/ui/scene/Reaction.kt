@@ -11,14 +11,6 @@ internal enum class Reaction {
         }
     },
 
-    /** Gets out of the way of somebody who jumps at it, and comes back when nothing happens. */
-    Dodge {
-        override fun move(part: PartMove, clock: Clock, hop: HopMove) {
-            val seconds = clock.sinceTap
-            part.y -= 5f * smooth(seconds / 0.35f) * (1f - smooth((seconds - 0.6f) / 1.6f))
-        }
-    },
-
     /** Is gone at once, like a bubble, and another one grows later. */
     Burst {
         override fun move(part: PartMove, clock: Clock, hop: HopMove) {

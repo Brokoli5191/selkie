@@ -369,7 +369,7 @@ Technology
 
 - Seal's page about the look was the measure: it shows what it changes. Selkie does that where there is something to show, and all other pages stay calm.
 - Five places have a picture, and those are the ones that would be empty or that show something. There was one on every page for a while, and it only pushed down what somebody was looking for.
-- Whoever waves, claps or flaps in a picture rests in between, and everything sets out slowly. It looked like clockwork as long as all parts swung without an end. A tap on the picture wakes everybody up. Pictures move 60 times a second, also on screens that show 120: with 30, the wings of a gull jerk, and more only needs power.
+- Whoever waves, claps or flaps in a picture rests in between, and everything sets out slowly. It looked like clockwork as long as all parts swung without an end. A tap on the picture wakes everybody up. The gull on Home glides, because it seemed to hop with every beat of its wings.
 - Pictures are SVG files whose shapes have roles such as `water` or `fur`, and the theme gives each role its color. So it is day in the light theme and night in the dark one, with every wallpaper. A picture in fixed colors would look like a sticker.
 - The rows of a group have round corners of their own and 4 dp between them. Material gives neighbors small corners and only the chosen row round ones, and then sharp corners stood right next to it.
 - A list that goes on behind the bar or a button ends in a curve there (`RoundEnds.kt`). It was the third place where cards had sharp corners, after the rows of a group and the light under a finger. The curve is only as deep as what is hidden, because the first card can still stand right at the edge.
