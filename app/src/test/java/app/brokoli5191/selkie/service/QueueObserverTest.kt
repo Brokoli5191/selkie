@@ -1,6 +1,7 @@
 package app.brokoli5191.selkie.service
 
 import android.app.Application
+import android.app.BackgroundServiceStartNotAllowedException
 import android.app.ForegroundServiceStartNotAllowedException
 import android.app.NotificationManager
 import android.content.ComponentName
@@ -47,6 +48,11 @@ class QueueObserverTest {
     /** Android 12 and later refuse to start a service while the app is in the background. */
     private class MoodyContext(base: Context) : ContextWrapper(base) {
         var isInBackground = false
+
+        override fun startService(service: Intent): ComponentName? {
+            if (isInBackground) throw BackgroundServiceStartNotAllowedException("no")
+            return super.startService(service)
+        }
 
         override fun startForegroundService(service: Intent): ComponentName? {
             if (isInBackground) throw ForegroundServiceStartNotAllowedException("no")

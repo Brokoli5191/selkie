@@ -1,13 +1,12 @@
 package app.brokoli5191.selkie.crash
 
-import android.app.ActivityManager
-import android.app.ActivityManager.RunningAppProcessInfo
 import android.app.Application
 import android.content.Context
 import android.os.Build
 import android.os.Process
 import android.util.Log
 import app.brokoli5191.selkie.download.withoutSecrets
+import app.brokoli5191.selkie.util.isInView
 import java.io.File
 import kotlin.system.exitProcess
 
@@ -43,6 +42,10 @@ private fun endProcess() {
 /** Android cuts off what is too long, so every line gets its own entry. */
 private fun log(text: String) = text.withoutSecrets().lineSequence().forEach { Log.e("Selkie", it) }
 
+/**
+ * Android does not let an app open a page while the user is doing something else, and does not say
+ * so either.
+ */
 private fun Application.showOrKeep(report: String) =
     if (isInView()) show(report) else keptReport.writeText(report)
 
@@ -61,18 +64,6 @@ private fun Context.show(report: String) = startActivity(CrashReportActivity.int
 
 private val Context.keptReport: File
     get() = File(noBackupFilesDir, "crash.txt")
-
-/**
- * Android does not let an app open a page while the user is doing something else, and does not say
- * so either. That is also the case for an app that downloads something in the background, although
- * Android ranks it above one that can only be seen.
- */
-private fun isInView(): Boolean {
-    val state = RunningAppProcessInfo()
-    ActivityManager.getMyMemoryState(state)
-    return state.importance == RunningAppProcessInfo.IMPORTANCE_FOREGROUND ||
-        state.importance == RunningAppProcessInfo.IMPORTANCE_VISIBLE
-}
 
 /** Whether there was a crash that nobody has seen. */
 internal fun Context.hasKeptReport(): Boolean = keptReport.exists()

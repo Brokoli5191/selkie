@@ -36,6 +36,7 @@ One line per decision, with its reason. The milestones are in the order in which
 ## Milestone 3: fixes
 
 - The processor is kept awake while a task runs or waits for its turn, but not while the queue only waits for a network. The foreground service stays in both cases, otherwise Android could close the app before the network is back.
+- While somebody looks at Selkie, the service starts without the promise to be in the foreground within seconds. Android 8 gives it five of them and ends the app if a slow phone needs longer. In the background, Android only allows the start with the promise.
 - An update of yt-dlp holds back new tasks for ten minutes at most. A recording can run for hours, and the rest of the queue does not have to wait for it. The files are then swapped at the next moment in which no yt-dlp process runs.
 - The automatic update of yt-dlp only begins while nothing is running. Whoever presses "Update now" can do it at any time.
 - Selkie looks for updates whenever somebody comes back to it, and for those of yt-dlp and gallery-dl also after the last download. Its window can stay in the background for days, and whoever only shares links never opens it. An automatic update that has failed is tried again a day later.

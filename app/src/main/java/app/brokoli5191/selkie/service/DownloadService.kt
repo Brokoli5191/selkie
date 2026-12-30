@@ -10,6 +10,7 @@ import androidx.core.content.ContextCompat
 import androidx.lifecycle.LifecycleService
 import androidx.lifecycle.lifecycleScope
 import app.brokoli5191.selkie.download.Downloader
+import app.brokoli5191.selkie.util.isInView
 import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.combine
@@ -122,11 +123,19 @@ class DownloadService : LifecycleService() {
     companion object {
         private const val TAG = "DownloadService"
 
-        /** @return false if Android does not allow it, because the app is in the background */
+        /**
+         * In the background, Android only lets a service start that promises to be in the
+         * foreground within seconds, and ends the app if it is late. A slow phone can be busy with
+         * a page of Selkie for that long. But as long as somebody looks at it, there is no need for
+         * a promise.
+         *
+         * @return false if Android does not allow it, because the app is in the background
+         */
         fun start(context: Context): Boolean =
             try {
                 val intent = Intent(context, DownloadService::class.java)
-                ContextCompat.startForegroundService(context, intent)
+                if (isInView()) context.startService(intent)
+                else ContextCompat.startForegroundService(context, intent)
                 true
             } catch (e: IllegalStateException) {
                 Log.w(TAG, "Not allowed to start", e)

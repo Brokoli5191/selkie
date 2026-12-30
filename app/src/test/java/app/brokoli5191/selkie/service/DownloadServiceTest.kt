@@ -1,12 +1,18 @@
 package app.brokoli5191.selkie.service
 
+import android.app.ActivityManager
+import android.app.ActivityManager.RunningAppProcessInfo
 import android.app.Application
 import android.app.ForegroundServiceStartNotAllowedException
 import android.app.NotificationManager
 import android.app.Service
+import android.content.ComponentName
 import android.content.Context
+import android.content.ContextWrapper
+import android.content.Intent
 import android.content.pm.ServiceInfo
 import android.os.Looper
+import android.os.Process
 import androidx.core.content.getSystemService
 import androidx.test.core.app.ApplicationProvider
 import app.brokoli5191.selkie.download.Progress
@@ -67,6 +73,33 @@ class DownloadServiceTest {
     }
 
     private fun waitFor(time: Duration) = shadowOf(Looper.getMainLooper()).idleFor(time)
+
+    /** @param importance what Selkie is to Android in this moment */
+    private fun promisesToHurry(importance: Int): Boolean {
+        val process = RunningAppProcessInfo(context.packageName, Process.myPid(), emptyArray())
+        process.importance = importance
+        shadowOf(context.getSystemService<ActivityManager>()).setProcesses(listOf(process))
+        var isPromised = false
+        val phone =
+            object : ContextWrapper(context) {
+                override fun startForegroundService(service: Intent): ComponentName? {
+                    isPromised = true
+                    return super.startForegroundService(service)
+                }
+            }
+        assertTrue(DownloadService.start(phone))
+        assertNotNull(shadowOf(context as Application).nextStartedService)
+        return isPromised
+    }
+
+    // Android 8 ends the app if the service is not in the foreground five seconds after that.
+    @Test
+    fun `promises to hurry only if nobody looks at Selkie`() {
+        assertFalse(promisesToHurry(RunningAppProcessInfo.IMPORTANCE_FOREGROUND))
+        assertFalse(promisesToHurry(RunningAppProcessInfo.IMPORTANCE_VISIBLE))
+        assertTrue(promisesToHurry(RunningAppProcessInfo.IMPORTANCE_FOREGROUND_SERVICE))
+        assertTrue(promisesToHurry(RunningAppProcessInfo.IMPORTANCE_CACHED))
+    }
 
     @Test
     fun `runs in the foreground while something downloads`() {
