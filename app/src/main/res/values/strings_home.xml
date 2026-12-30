@@ -10,7 +10,7 @@
     <!-- Heading above the downloads that wait. Without a text of its own, a language says the same as for one of them. -->
     <string name="waiting_downloads">@string/status_enqueued</string>
     <string name="filter_stopped">Stopped</string>
-    <string name="filter_done">Done</string>
+    <string name="filter_done">Finished</string>
     <string name="resume_all">Resume all</string>
     <string name="remove_all">Remove all</string>
     <string name="images">Images</string>
