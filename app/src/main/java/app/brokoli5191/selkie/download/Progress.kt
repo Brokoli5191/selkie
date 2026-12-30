@@ -1,5 +1,8 @@
 package app.brokoli5191.selkie.download
 
+import kotlin.math.ceil
+import kotlin.time.TimeSource
+
 /** How far a running task is. Changes several times a second and is never stored. */
 data class Progress(
     val stage: Stage = Stage.Downloading,
@@ -41,6 +44,8 @@ sealed interface ProgressLine {
         val isFinished: Boolean = false,
         /** What aria2c calls the file, null if the line is not from there. */
         val aria2cId: String? = null,
+        /** How much of it is there. Only yt-dlp says that as a number that somebody can measure. */
+        val bytes: Long? = null,
     ) : ProgressLine
 
     /** ffmpeg says how much of the video is done, not how much of the file. */
@@ -63,8 +68,7 @@ object ProgressParser {
     const val TEMPLATE =
         "$TRANSFER|%(info.format_id)s|%(progress.status)s|%(progress.downloaded_bytes)s|" +
             "%(progress.total_bytes)s|%(progress.total_bytes_estimate)s|" +
-            "%(progress.fragment_index)s|%(progress.fragment_count)s|" +
-            "%(progress.speed)s|%(progress.eta)s"
+            "%(progress.fragment_index)s|%(progress.fragment_count)s"
 
     /** For `--progress-template` with the type `postprocess`. */
     const val PROCESSING_TEMPLATE =
@@ -106,7 +110,7 @@ object ProgressParser {
         }
 
     private fun parseTransfer(fields: List<String>): ProgressLine? {
-        if (fields.size != 10) return null
+        if (fields.size != 8) return null
         val isFinished = fields[2] == "finished"
         val downloaded = fields[3].toDoubleOrNull()
         val total = fields[4].toDoubleOrNull() ?: fields[5].toDoubleOrNull()
@@ -116,9 +120,8 @@ object ProgressParser {
             formatId = fields[1],
             fraction =
                 if (isFinished) 1f else share(downloaded, total) ?: share(fragment, fragments),
-            bytesPerSecond = fields[8].toDoubleOrNull()?.toLong(),
-            secondsLeft = fields[9].toDoubleOrNull()?.toInt(),
             isFinished = isFinished,
+            bytes = downloaded?.toLong(),
         )
     }
 
@@ -182,11 +185,15 @@ object ProgressParser {
  *
  * @param clips the length of every clip in seconds, empty to download everything
  */
-class ProgressTracker(private val clips: List<Int> = emptyList()) {
+class ProgressTracker(
+    private val clips: List<Int> = emptyList(),
+    private val time: TimeSource.WithComparableMarks = TimeSource.Monotonic,
+) {
     private class Stream(val weight: Double, var fraction: Float = 0f)
 
     private var streams = emptyMap<String, Stream>()
     private val aria2cStreams = mutableMapOf<String, Stream>()
+    private var meter = SpeedMeter(time)
 
     /** aria2c downloads the pieces of a stream like files, and the lines are about one of them. */
     private var isInPieces = false
@@ -219,6 +226,7 @@ class ProgressTracker(private val clips: List<Int> = emptyList()) {
         isLive = media.info.isLive
         streams = weigh(media.info.streams)
         aria2cStreams.clear()
+        meter = SpeedMeter(time)
         isInPieces = false
         latest = Progress()
     }
@@ -243,14 +251,15 @@ class ProgressTracker(private val clips: List<Int> = emptyList()) {
     private fun transfer(line: ProgressLine.Transfer): Progress? {
         val isPiece = isInPieces && line.aria2cId != null
         val fraction = line.fraction.takeUnless { isPiece }
+        val speed = speedOf(line)
         val secondsLeft = line.secondsLeft.takeUnless { isPiece }
         // Only aria2c leaves the last line about a file to yt-dlp.
         if (line.aria2cId == null && line.fraction == 1f) isInPieces = false
         if (streams.isEmpty()) {
             return Progress(
                 fraction = fraction?.let(::inPost),
-                bytesPerSecond = line.bytesPerSecond,
-                secondsLeft = secondsLeft,
+                bytesPerSecond = speed,
+                secondsLeft = secondsLeft ?: secondsLeft(line, speed, stream = null),
             )
         }
         val stream = streamOf(line) ?: return null
@@ -259,10 +268,14 @@ class ProgressTracker(private val clips: List<Int> = emptyList()) {
         val total = streams.values.sumOf { it.weight * it.fraction }.toFloat()
         return Progress(
             fraction = inPost(total).takeIf { fraction != null || total > 0 },
-            bytesPerSecond = line.bytesPerSecond,
-            secondsLeft = secondsLeft?.let { secondsLeft(it, stream) },
+            bytesPerSecond = speed,
+            secondsLeft =
+                secondsLeft?.let { secondsLeft(it, stream) } ?: secondsLeft(line, speed, stream),
         )
     }
+
+    private fun speedOf(line: ProgressLine.Transfer): Long? =
+        if (line.bytes == null) line.bytesPerSecond else meter.measure(line.formatId, line.bytes)
 
     private fun streamOf(line: ProgressLine.Transfer): Stream? {
         // Subtitles are transferred as well, but they are too small to be counted.
@@ -285,6 +298,23 @@ class ProgressTracker(private val clips: List<Int> = emptyList()) {
     }
 
     /**
+     * The same from what is still to come. The other streams are as large as their weight says, and
+     * the other parts of a post as large as this one.
+     *
+     * @return null if nobody knows how large the file is, or as long as nothing arrives
+     */
+    private fun secondsLeft(line: ProgressLine.Transfer, speed: Long?, stream: Stream?): Int? {
+        val bytes = line.bytes ?: return null
+        val fraction = line.fraction?.toDouble()?.takeIf { it > 0 } ?: return null
+        if (speed == null || speed <= 0) return null
+        val size = bytes / fraction
+        val part = size / (stream?.weight ?: 1.0)
+        val others = streams.values.filter { it !== stream }.sumOf { it.weight * (1 - it.fraction) }
+        val left = size * (1 - fraction) + part * (others + count - position)
+        return ceil(left / speed).toInt()
+    }
+
+    /**
      * Mostly ffmpeg downloads the clips, and yt-dlp has only something to say when one is complete.
      * It downloads the fragments of others by itself, and then ffmpeg only cuts them.
      */
@@ -300,8 +330,7 @@ class ProgressTracker(private val clips: List<Int> = emptyList()) {
         isClipFinished = streams.values.all { it.fraction >= 1f }
         if (isClipFinished) return inClips(Float.MAX_VALUE)
         val fraction = streams.values.sumOf { it.weight * it.fraction }.toFloat()
-        return inClips(fraction * clips.getOrElse(clip) { 0 })
-            ?.copy(bytesPerSecond = line.bytesPerSecond)
+        return inClips(fraction * clips.getOrElse(clip) { 0 })?.copy(bytesPerSecond = speedOf(line))
     }
 
     private fun played(seconds: Float): Progress? =

@@ -12,44 +12,47 @@ class ProgressParserTest {
 
     @Test
     fun `reads a line of our own template`() {
-        val line = "selkie-transfer|v|downloading|28210|112840|NA|NA|NA|13224472.206595153|7"
+        val line = "selkie-transfer|v|downloading|28210|112840|NA|NA|NA"
 
-        assertEquals(Transfer("v", 0.25f, 13224472, 7), ProgressParser.parse(line))
+        assertEquals(Transfer("v", 0.25f, bytes = 28210), ProgressParser.parse(line))
     }
 
     @Test
     fun `uses the estimate if the size is not known`() {
-        val line = "selkie-transfer|hls-720|downloading|50|NA|200.5|1|8|NA|NA"
+        val line = "selkie-transfer|hls-720|downloading|50|NA|200.5|1|8"
 
         assertEquals(50 / 200.5f, transfer(line).fraction!!, 0.001f)
     }
 
     @Test
     fun `counts the fragments if there is no size at all`() {
-        val line = "selkie-transfer|hls-720|downloading|50|NA|NA|2|8|NA|NA"
+        val line = "selkie-transfer|hls-720|downloading|50|NA|NA|2|8"
 
-        assertEquals(Transfer("hls-720", 0.25f), ProgressParser.parse(line))
+        assertEquals(Transfer("hls-720", 0.25f, bytes = 50), ProgressParser.parse(line))
     }
 
     @Test
     fun `an estimate that was too low does not lead beyond the end`() {
-        val line = "selkie-transfer|hls-720|downloading|300|NA|200|7|8|NA|NA"
+        val line = "selkie-transfer|hls-720|downloading|300|NA|200|7|8"
 
         assertEquals(1f, transfer(line).fraction)
     }
 
     @Test
-    fun `knows the speed of a live stream but not how far it is`() {
-        val line = "selkie-transfer|mp4|downloading|130048|NA|NA|NA|NA|648542.0686017714|NA"
+    fun `knows how much there is of a live stream but not how far it is`() {
+        val line = "selkie-transfer|mp4|downloading|130048|NA|NA|NA|NA"
 
-        assertEquals(Transfer("mp4", null, 648542), ProgressParser.parse(line))
+        assertEquals(Transfer("mp4", null, bytes = 130048), ProgressParser.parse(line))
     }
 
     @Test
     fun `an empty file that is finished is complete`() {
-        val line = "selkie-transfer|NA|finished|0|0|NA|NA|NA|NA|NA"
+        val line = "selkie-transfer|NA|finished|0|0|NA|NA|NA"
 
-        assertEquals(Transfer("NA", 1f, isFinished = true), ProgressParser.parse(line))
+        assertEquals(
+            Transfer("NA", 1f, isFinished = true, bytes = 0),
+            ProgressParser.parse(line),
+        )
     }
 
     @Test

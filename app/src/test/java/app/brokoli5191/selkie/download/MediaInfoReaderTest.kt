@@ -77,7 +77,7 @@ class MediaInfoReaderTest {
             total: String = "NA|NA|NA|NA",
             stream: String = "mpeg",
         ): Boolean {
-            val line = ProgressParser.parse("selkie-transfer|$stream|downloading|9|$total|NA|NA")
+            val line = ProgressParser.parse("selkie-transfer|$stream|downloading|9|$total")
             val media = """{"info":{"id": "1", $fields},"post":{},"formats":[]}"""
             return MediaInfoReader.parse(media).isEndless(line as ProgressLine.Transfer)
         }

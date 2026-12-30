@@ -73,7 +73,7 @@ class MediaRunnerTest {
         fun finish(name: String) {
             print("[download] Destination: ${staging.parts}/$name")
             print(
-                "selkie-transfer|0|finished|1|1|NA|NA|NA|NA|NA",
+                "selkie-transfer|0|finished|1|1|NA|NA|NA",
                 "selkie-processing|MoveFiles|started|mp4",
             )
             File(staging.media, name).writeText(name)
@@ -942,8 +942,8 @@ class MediaRunnerTest {
             announce(radio)
             leaveParts()
             print(
-                "selkie-transfer|mpeg|downloading|1024|NA|NA|NA|NA|NA|NA",
-                "selkie-transfer|mpeg|downloading|3072|NA|NA|NA|NA|16283.03|NA",
+                "selkie-transfer|mpeg|downloading|1024|NA|NA|NA|NA",
+                "selkie-transfer|mpeg|downloading|3072|NA|NA|NA|NA",
                 "[download] Got error: The read operation timed out. Retrying (1/10)...",
             )
             finish("One.mp3")
@@ -961,7 +961,7 @@ class MediaRunnerTest {
         val runner = runner {
             announce(radio)
             print(
-                "selkie-transfer|mpeg|downloading|1024|73732|NA|NA|NA|NA|NA",
+                "selkie-transfer|mpeg|downloading|1024|73732|NA|NA|NA",
                 "[download] Got error: The read operation timed out. Retrying (1/10)...",
             )
             finish("One.mp3")
@@ -977,7 +977,7 @@ class MediaRunnerTest {
     fun `what was only a file of unknown size is no recording in the history`() = runTest {
         val runner = runner {
             announce(radio)
-            print("selkie-transfer|mpeg|downloading|1024|NA|NA|NA|NA|NA|NA")
+            print("selkie-transfer|mpeg|downloading|1024|NA|NA|NA|NA")
             finish("One.mp3")
             ProcessOutput(0)
         }

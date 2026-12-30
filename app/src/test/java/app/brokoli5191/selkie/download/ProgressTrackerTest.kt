@@ -1,6 +1,8 @@
 package app.brokoli5191.selkie.download
 
 import app.brokoli5191.selkie.download.Progress.Stage
+import kotlin.time.Duration.Companion.seconds
+import kotlin.time.TestTimeSource
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -16,11 +18,12 @@ class ProgressTrackerTest {
                 ),
         )
     private val single = MediaInfo(streams = listOf(MediaStream("c", "mp4", "avc1", "mp4a")))
+    private val time = TestTimeSource()
 
-    private fun transfer(format: String, percent: Int, eta: String = "NA") =
-        "selkie-transfer|$format|downloading|$percent|100|NA|NA|NA|NA|$eta"
+    private fun transfer(format: String, percent: Int) =
+        "selkie-transfer|$format|downloading|$percent|100|NA|NA|NA"
 
-    private fun finished(format: String) = "selkie-transfer|$format|finished|100|100|NA|NA|NA|NA|NA"
+    private fun finished(format: String) = "selkie-transfer|$format|finished|100|100|NA|NA|NA"
 
     private fun processing(step: String) = "selkie-processing|$step|started|mp4"
 
@@ -79,12 +82,45 @@ class ProgressTrackerTest {
 
     @Test
     fun `the time that is left includes the sound`() {
-        val tracker = ProgressTracker().apply { begin(AnnouncedMedia(merged)) }
+        val tracker = ProgressTracker(time = time).apply { begin(AnnouncedMedia(merged)) }
 
-        val progress = tracker.update(transfer("v", 50, eta = "9"))
+        // Half of the video has taken ten seconds, and all of the sound is a tenth of everything.
+        assertEquals(13, tracker.goOn(transfer("v", 0), transfer("v", 50))?.secondsLeft)
+        assertEquals(3, tracker.update(finished("v"))?.secondsLeft)
+    }
 
-        // 450 of the video in 9 seconds, and 100 of the sound.
-        assertEquals(11, progress?.secondsLeft)
+    /** What the last of the [lines] says if there are ten seconds between them. */
+    private fun ProgressTracker.goOn(vararg lines: String): Progress? =
+        lines.map { line -> update(line).also { time += 10.seconds } }.last()
+
+    @Test
+    fun `the time that is left includes the other parts of a post`() {
+        val tracker = ProgressTracker(time = time)
+        tracker.begin(AnnouncedMedia(single, position = 2, count = 4))
+
+        val progress = tracker.goOn(transfer("c", 0), transfer("c", 50))
+
+        assertEquals(10 + 2 * 20, progress?.secondsLeft)
+    }
+
+    @Test
+    fun `what was there already has not just arrived`() {
+        val tracker = ProgressTracker(time = time).apply { begin(AnnouncedMedia(single)) }
+
+        val progress = tracker.goOn(transfer("c", 40), transfer("c", 50))
+
+        assertEquals(1L, progress?.bytesPerSecond)
+        assertEquals(50, progress?.secondsLeft)
+    }
+
+    @Test
+    fun `nobody knows how long it takes without a size`() {
+        val tracker = ProgressTracker(time = time).apply { begin(AnnouncedMedia(single)) }
+        fun line(bytes: Int) = "selkie-transfer|c|downloading|$bytes|NA|NA|NA|NA"
+
+        val progress = tracker.goOn(line(0), line(5_000))
+
+        assertEquals(Progress(bytesPerSecond = 500), progress)
     }
 
     @Test
@@ -109,6 +145,8 @@ class ProgressTrackerTest {
 
         assertNeverGoesBack(progress)
         assertEquals(1f, progress.last().fraction)
+        // 113 for the video, and the sound takes as long as its size tells.
+        assertEquals(125, progress.first().secondsLeft)
     }
 
     @Test
