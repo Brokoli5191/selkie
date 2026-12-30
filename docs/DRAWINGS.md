@@ -1,26 +1,26 @@
 # Drawings
 
-Five places have a picture: the page that welcomes somebody, Home and the list of all downloads as long as they are
-empty, the preview of the look, and the page about Selkie. That is on purpose. On a page with settings, a picture would
-only push down what somebody is looking for.
+Five places have a picture: the welcome page, Home and the list of all downloads while they are empty, the preview of the
+look, and the page about Selkie. There are no more on purpose. On a page with settings, a picture would only push down
+what people are looking for.
 
 The files are `app/src/main/res/raw/scene_<name>.svg`, `Picture` lists them, and `Scene` draws them.
 
-A drawing has no colors of its own. Every shape says what it is, and the theme says what color that has. So the
-pictures go with every wallpaper, and it is day in the light theme and night in the dark one.
+A drawing has no colors of its own. Every shape says what it is, and the theme decides which color that has. So the
+pictures match every wallpaper, and it is day in the light theme and night in the dark one.
 
 ## Style
 
 - Flat shapes in few tones, like a screen print of the fifties. No gradients, shadows, outlines or transparency.
-- Few large and calm shapes, one thing to look at, and two or three details that somebody discovers later.
+- A few large, calm shapes, one thing to look at, and two or three details to discover later.
 - The seal is always the same animal: a round body, a short muzzle, a large dark eye, no ears.
 - No text and no logos. Words come from the app, because they need a translation.
 - Nothing important lies within 14 units of an edge. The corners of the card are round.
 
 ## File
 
-`viewBox="0 0 320 180"`. The first shape fills everything. These elements are understood, and anything else stops the
-tests:
+The file has `viewBox="0 0 320 180"`, and the first shape fills everything. These are the elements the app understands.
+Anything else fails the tests.
 
 | Element | Attributes |
 | --- | --- |
@@ -28,7 +28,7 @@ tests:
 | `circle` | `cx`, `cy`, `r` |
 | `ellipse` | `cx`, `cy`, `rx`, `ry` |
 | `rect` | `x`, `y`, `width`, `height`, `rx` |
-| `g` | `transform` with `translate`, `rotate` and `scale`, and what stands below |
+| `g` | `transform` with `translate`, `rotate` and `scale`, and the attributes under "What moves" |
 
 Each shape has one `class`:
 
@@ -43,7 +43,7 @@ Each shape has one `class`:
 | `accent`, `accentSoft` | the one thing that catches the eye, and a quiet area of the same color |
 | `wood`, `woodDark` | crates, stones, devices |
 
-With `line-` in front of it, for example `class="line-ink"`, a path is a line and needs `stroke-width` and
+With `line-` in front, for example `class="line-ink"`, a path becomes a line and needs `stroke-width` and
 `stroke-linecap="round"`.
 
 ## What moves
@@ -52,9 +52,9 @@ A `g` with one of these attributes is a part of its own. It has no `transform`, 
 inside of it. All points and lengths are in the units of the whole picture.
 
 - `id="seal"`: the app can move or hide this part (`Scene(move = …)`).
-- `data-time="night"` or `"day"`: is only there in the dark or in the light theme.
-- `data-motion="bob 3 4s"`: moves by itself. Several movements are separated by `;`.
-- `data-tap="hop"`: does something when somebody taps the picture.
+- `data-time="night"` or `"day"`: the part is only there in the dark or in the light theme.
+- `data-motion="bob 3 4s"`: the part moves by itself. Several movements are separated by `;`.
+- `data-tap="hop"`: the part does something when the picture is tapped.
 
 | Movement | What it does |
 | --- | --- |
@@ -73,8 +73,8 @@ inside of it. All points and lengths are in the units of the whole picture.
 
 What swings (`bob`, `drift`, `tilt`, `pulse`, `stretch`) can say two more things:
 
-- `@0.2`: it is a fifth of the period late. What hangs on something follows it, for example the hand of a wing.
-- `x3 8s`: it swings three times and rests until 8 seconds are over. A tap on the picture sets it going as well.
+- `@0.2`: it is a fifth of the period late. That is for parts that follow another one, for example the outer half of a wing.
+- `x3 8s`: it swings three times and then rests until 8 seconds are over. A tap on the picture starts it as well.
 
 | Tap | What it does |
 | --- | --- |
@@ -84,10 +84,10 @@ What swings (`bob`, `drift`, `tilt`, `pulse`, `stretch`) can say two more things
 
 What to look for:
 
-- Every movement begins where the part was drawn, and slowly. Whoever turns animations off sees the picture as it is in
-  the file, and so do the screenshot tests.
-- Nobody moves all the time. Whoever waves, claps or flaps rests in between, and only the sea and the breath go on.
-- Slow and small movements are enough, and not all of them with the same period. One wind goes through a whole picture.
+- Every movement begins slowly, from where the part was drawn. With animations turned off, the picture looks as it does in
+  the file, and the screenshot tests see it like that too.
+- Nobody moves all the time. Animals that wave, clap or flap rest in between, and only the sea and their breath go on.
+- Slow and small movements are enough, and they don't all have the same period. One wind goes through the whole picture.
 - Nothing stands in the air. A drop falls, and a gull beats its wings or glides on the wind.
 - Something large glides. A body that goes up and down every two seconds seems to hop.
-- Whoever lies or sits has something below the whole body that could carry it.
+- An animal that lies or sits has something under its whole body that could carry it.

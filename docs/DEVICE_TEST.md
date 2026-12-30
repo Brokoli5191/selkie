@@ -1,16 +1,14 @@
 # Checklist for a real phone
 
-Selkie is built without a phone at hand, so this list covers what tests on a computer cannot show. It is
-written for a Galaxy S23 and takes about an hour. The most important items come first, so it is fine to
-stop somewhere in the middle.
+The automated tests run on a computer. This list covers what they can't show and is meant for the time before
+a release. It takes about an hour. The most important items come first, so you can stop anywhere.
 
-You need the `arm64-v8a` APK of the newest release or preview, Wi-Fi, mobile data, and an Instagram
-account that you could do without. Instagram sometimes blocks accounts that are used with programs like
-these.
+You need the APK of the latest release or preview, Wi-Fi, mobile data, and an Instagram account that you could
+do without. Instagram sometimes blocks accounts that are used with programs like these.
 
-If a download fails and it should not, tap it and then "Copy report". The report has the versions, the
-link and the output of the program, but no passwords and no cookies. If it already fails in the sheet,
-copy the details and the link. Put that into an [issue](https://github.com/Brokoli5191/selkie/issues).
+If a download fails and it shouldn't, tap it and then "Copy report". The report has the versions, the link and
+the output of the program, but no passwords and no cookies. If the link already fails in the sheet, copy the
+details and the link. Put that into an [issue](https://github.com/Brokoli5191/selkie/issues).
 
 ## 0. The first start
 
@@ -23,8 +21,7 @@ copy the details and the link. Put that into an [issue](https://github.com/Broko
 
 ## 1. gallery-dl starts
 
-This is the biggest unknown. Everything about pictures depends on it, and Python has never run
-gallery-dl on an ARM phone here.
+Everything about pictures depends on this.
 
 - [ ] Open Settings > Updates and tap "Install" under "Images need gallery-dl". After less than a
       minute it says "gallery-dl is installed", with a version below.
@@ -68,8 +65,8 @@ check that items 2 and 3 work all the same.
 - [ ] Start a large download again and leave Selkie. In Android's settings, open Apps > Special
       access > All files access and turn it on and off again for Selkie. Android closes an app that
       loses this, and the notification with the progress is gone. Within 20 minutes, a silent one says
-      "Interrupted". Android does not tell Selkie about the access, so the reason below is only a
-      guess. Tap "Resume". It goes away, and the download goes on from where it was.
+      "Interrupted". Android doesn't tell Selkie about the access, so the reason below is only a guess.
+      Tap "Resume". The notification goes away, and the download goes on from where it was.
 
 ## 7. From Wi-Fi to mobile data
 
@@ -119,22 +116,21 @@ the words of the program behind "Details".
 | [ ] | Any link, with airplane mode turned on | You are offline | Download, with "Retry" in the message |
 | [ ] | The link from item 4, after Settings > Updates > Remove gallery-dl | Images need gallery-dl | Install |
 
-The other errors are hard to provoke. Their texts come from yt-dlp and gallery-dl and are covered by
-tests: a website that has changed, a video that is blocked in your country, a format that is gone, a
-full phone and a folder that is gone.
+The other errors are hard to provoke and are covered by tests: a website that has changed, a video that is
+blocked in your country, a format that is gone, a full phone and a folder that is gone.
 
 ## 11. From one release to the next
 
-This needs two releases, so it is for another day. A preview cannot be updated.
+This needs a phone with an older release. Previews can't be updated.
 
-- [ ] With `1.0.0-rc1` on the phone, publish `1.0.0-rc2`. Selkie offers it under Settings > Updates with
-      "Skip" and "Download", at the latest after a tap on "Check for updates".
+- [ ] Selkie offers the new version under Settings > Updates with "Skip" and "Download", at the latest
+      after a tap on "Check for updates".
 - [ ] Tap "Skip". The card is gone, and "Check for updates" brings it back.
 - [ ] Tap "Download", let Selkie install apps if it asks for that, and tap "Install".
 - [ ] The new version starts, and your settings, the list of all downloads, the logins and gallery-dl are
       still there.
 
-## If you still feel like it
+## If you have more time
 
 - [ ] Scroll slowly through the settings. The title moves past the arrow into the bar and becomes smaller
       on the way, and it is never cut off. Let go halfway: it goes on by itself.
@@ -184,70 +180,7 @@ This needs two releases, so it is for another day. A preview cannot be updated.
       seal drawn with lines looks out of the water.
 - [ ] Look at the status bar during a download. The head of the seal is easy to make out.
 
-## What an S23 cannot show
+## What needs another phone
 
-An S23 has no slot for an SD card, so that mode needs another phone. The same goes for Android 10 and
-earlier, where Selkie asks for the storage permission, and for phones with 32-bit processors.
-
-## What has been checked without a phone
-
-In an emulator with Android 17, with the release build on an x86_64 processor and a test server
-instead of websites:
-
-- Selkie unpacked Python, installed gallery-dl from pypi.org and saved pictures and videos. They were
-  in Android's media library afterwards, and the wake lock was held only as long as something was
-  running.
-- A video that was canceled in the middle went on at the same byte. In the end it was the same as the
-  original, picture for picture. So was a video that aria2c had downloaded.
-- The entries of a feed became a playlist, and the files got the titles from the feed.
-- On mobile data, a download waited for Wi-Fi and then began by itself.
-- Without a connection, two links went into the queue and were downloaded later without a tap.
-- Selkie cut a part out of a video, turned sound into MP3 and recorded a live stream until "Stop
-  recording".
-- An internet radio that goes on for ever and does not say so was recorded until "Stop recording" as
-  well. The file has 1.9 MB and 120.8 seconds and plays from beginning to end.
-- "You already have this" came up for a video that was saved, but not for its sound.
-- A download in Incognito left nothing in the list of all downloads. Another entry was deleted there
-  together with its file, and a third one came back with "Undo".
-- A command was written, chosen in the sheet and followed in its log. A video that had been saved
-  before was still there after a command had made sound out of the same link.
-- Selkie was installed anew and got everything back from a backup with a password: the settings, the
-  language, the list of downloads, the commands and the cookies of five websites. They were the same as
-  before, and yt-dlp downloaded a video that this test server only gives to members. A script had made
-  these cookies, because the browser of this emulator crashes as soon as it draws a page.
-- A link that was shared while the sheet for the last one was closing got a sheet of its own.
-- Notifications were still in the language of Selkie after its last window was closed.
-- This emulator has no quick settings and nothing to pull down. So a script did what the tile and "Use
-  mobile data" in a notification do: the link came from the clipboard, and the download started.
-- Selkie asked for access to the local network when a link led there. The emulator has no such network,
-  so nothing could be downloaded from it.
-- A double tap on buttons, rows, dialogs and "Back" counted once.
-- The language changed while the app was running, and most pages of the settings have been opened.
-- A newer build was installed over an older one, and the list of all downloads was still there.
-- "Back" closed a sheet or a dialog first and only then the page below it.
-- Android ended the app in the background. The page was still open afterwards, and a link that was only
-  typed was still in the sheet.
-- The names of the notification channels followed when the language changed.
-- "Plays everywhere" on the first page counted for the next download.
-- The app was ended twice in the middle of a download. A silent notification said "Interrupted" and why,
-  the second time by itself after eight minutes. A script did what "Resume" in it does, and the app went
-  on with the download.
-
-In an emulator with Android 8, also with the release build:
-
-- Selkie asked for the storage permission before the first download. The phone was turned while the
-  question was open, and after "Allow" the download began without another tap. After "Deny", the sheet
-  said why nothing is saved and led to the settings.
-- A video and a song were saved, and an entry was removed together with its file.
-- The buttons of Android at the bottom could be read on every light page.
-- The app was ended in the middle of a download. After a script had started the job that looks for this,
-  a silent notification said "Interrupted". A tap on "Resume" in it brought the download back.
-
-On a computer, the code of the app has downloaded parts of videos and songs from X, SoundCloud, CNN,
-TED and Bluesky, a photo post with its music from TikTok, a post with a video and two pictures from X,
-a post with a picture and a quoted video from Bluesky, and a picture from Imgur. It has also turned ten
-recordings from Twitch into videos. The unit tests and the screenshot tests run on a computer as well,
-and some of them start the real yt-dlp and the real gallery-dl.
-
-YouTube and Instagram refuse the data center in which Selkie is built, so nothing in this section came
-from them. None of it has run on an ARM processor either.
+Many phones have no slot for an SD card, so saving to one needs a phone that has it. The same goes for
+Android 10 and earlier, where Selkie asks for the storage permission, and for processors with 32 bits.

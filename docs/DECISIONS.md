@@ -1,8 +1,8 @@
 # Decisions
 
-One line per decision, with its reason. The milestones are in the order in which the app was built, and what was decided later stands next to the lines about the same thing.
+One line per decision, with its reason. What was decided later stands next to the lines about the same thing.
 
-## Milestone 1: import and rename
+## Coming from Seal
 
 - Upstream's workflows, fastlane store texts, translated READMEs, `.idea` folder and code of conduct (its contact is Seal's author) are gone. Selkie writes its own where it needs them.
 - The `fdroid` flavor is gone, because Selkie is only published on GitHub. `githubPreview` stays as `preview`, so a preview can be installed next to the release.
@@ -13,10 +13,10 @@ One line per decision, with its reason. The milestones are in the order in which
 - Whoever runs a release candidate gets the pre-release channel by default, otherwise a tester would never hear about the next candidate.
 - The link to help translate is gone together with Weblate. Selkie has no translation platform yet.
 
-## Milestone 2: toolchain, yt-dlp library, one download engine
+## yt-dlp and the queue
 
 - `targetSdk` is 37. The behavior changes that matter here (edge-to-edge, foreground service types, the permission for the local network, resizable windows) are covered or do not apply.
-- The Gradle heap is 3 GB. With 4 GB a build and its tests did not fit into a machine with 16 GB.
+- The Gradle heap is 3 GB, so that a build and its tests fit on a computer with 16 GB.
 - The old `Downloader` object and `DownloaderV2` are both gone. One new `Downloader` holds the queue, and videos, playlists, shared links and custom commands all go through it.
 - Selkie starts yt-dlp itself instead of through `YoutubeDL.execute()`. The library reads the output character by character without telling the two streams apart, and it kills only its own child, so ffmpeg and aria2c would go on after a cancel. The command line and the environment are the same as in the library.
 - A yt-dlp release is bundled at build time with a fixed version and SHA-256 and replaces the one inside the library. The version from the library is from November 2025, and it cannot solve YouTube's current JavaScript challenges.
@@ -33,7 +33,7 @@ One line per decision, with its reason. The milestones are in the order in which
 - Whether the phone decodes AV1 is asked when it matters and no longer stored as a setting.
 - `accompanist-permissions` stayed until the redesign. Since then, Android's own calls do the same in a few lines.
 
-## Milestone 3: fixes
+## Downloads that arrive complete
 
 - The processor is kept awake while a task runs or waits for its turn, but not while the queue only waits for a network. The foreground service stays in both cases, otherwise Android could close the app before the network is back.
 - While somebody looks at Selkie, the service starts without the promise to be in the foreground within seconds. Android 8 gives it five of them and ends the app if a slow phone needs longer. In the background, Android only allows the start with the promise.
@@ -74,7 +74,7 @@ One line per decision, with its reason. The milestones are in the order in which
 - An exported `cookies.txt` stays as it is if WebView's database cannot be read, so nobody is logged out by that.
 - The arguments for yt-dlp are tested with the bundled yt-dlp against a local server. These tests are skipped on computers without Python, mutagen or ffmpeg, but not on GitHub.
 
-## Milestone 4: CI and releases
+## CI and releases
 
 - The workflows use the `basic` cache of `gradle/actions`. The default one is closed source and has its own terms of use.
 - CI runs for pushes to `main` and for pull requests. A branch with a pull request would otherwise be checked twice.
@@ -87,8 +87,9 @@ One line per decision, with its reason. The milestones are in the order in which
 - A preview for testing does not need the owner's key. The release workflow makes one, uses it once and throws it away. The app has a name and an application ID of its own, because nobody could install the real Selkie over one with another key. Tags of previews begin with `preview-`, so the updater does not offer them.
 - `scripts/check-release.sh` checks package, version, processor and signature of every APK before anything is published. It does not know the right key, but it refuses the one for debug builds.
 - Zeros in front of a number, `1.08.0` for example, are no version. Two names would have the same version code.
+- A release links to its commits instead of listing them. The first one has more than six hundred, and nobody would find the files below them.
 
-## Milestone 5: Design system
+## Design system
 
 - Every corner is round. The first design had one cut-off corner on the main action, like the dog-ear on a file icon, but on a phone it only looked like a mistake.
 - All corners are tokens in `SelkieShapes`. The shapes are a class of our own, because the ones in Compose do not know what fits into them, and a spring that swings too far breaks them.
@@ -104,7 +105,7 @@ One line per decision, with its reason. The milestones are in the order in which
 - The picture at the top of the READMEs is drawn by `ReadmeScreenshots` as well, out of the icon and three other screenshots. It never shows an old state of the app that way.
 - The badges in the READMEs come from shields.io. Versions are read out of `gradle/libs.versions.toml` on `main`, so nobody has to remember them. The building instructions are in `CONTRIBUTING.md`, because whoever wants the app does not need them.
 
-## Milestone 6: redesign
+## Pages
 
 General
 
@@ -208,11 +209,11 @@ Technology
 - Files of a history entry got a table of their own (database version 6), because one post can have many.
 - Every group of pages has its own file for strings, and names of strings are unique in the whole app.
 
-## Milestone 7: folders by type, errors in plain language, self-healing
+## Errors in plain language, and what repairs itself
 
 - An error offers one button, the one that helps. Everything else, also trying again, is a row below it. Without anything that helps there is no button. With copy protection there is no other try either, also not on the page with the log, because that ends the same way.
 - The patterns that recognize an error come from the sources of yt-dlp. If it reports several errors with different causes, the result is "unknown". Only a full storage or an unusable folder counts for the whole download, and a connection problem does, because trying again gets at least a part of it.
-- Six categories are not in the list of the task: no access to the own network, a post without a video, a playlist, a program that does not start, and things that are on the phone or in the download archive already. Each of them would otherwise be unknown although Selkie knows better.
+- Some categories are not errors of a website: no access to the own network, a post without a video, a playlist, a program that does not start, and things that are on the phone or in the download archive already. Each of them would otherwise be unknown although Selkie knows better.
 - "Not available" does not say whether a video is private or deleted, because websites answer both with the same words.
 - Self-healing also works for looking up a link, not only for downloads. Otherwise somebody would see an error in the sheet that the download would have repaired by itself.
 - Whether an update was tried is remembered for the whole app and not for each task, so ten failed downloads cause one update. All of them wait for it and then try once more. An automatic update that has failed does not count for that, because Android may only have stopped the app in the background.
@@ -223,7 +224,7 @@ Technology
 - After signing in because of an error, the download that needed the login starts again by itself, together with all others that have failed for want of the same one.
 - On an SD card all types share the one folder that was chosen there, because Android gives access folder by folder.
 
-## Milestone 8: images with gallery-dl
+## Pictures with gallery-dl
 
 - gallery-dl is asked without yt-dlp only for links that are certainly posts with pictures, such as `tiktok.com/@user/photo/…`. Everywhere else yt-dlp comes first.
 - The one exception is Flickr, where photos and videos have the same kind of address. gallery-dl gets both. yt-dlp fails for all of them in December 2026, and its error reads like a problem with the connection.
@@ -264,7 +265,7 @@ Technology
 - A picture that arrives in place of a video does not count, the video is missing. If a video on Pinterest fails, gallery-dl takes the picture before it a second time and reports that as a success.
 - The tests run a pinned gallery-dl, whose packages are checked by their SHA-256.
 
-## Milestone 9: backup and restore
+## Backup and restore
 
 - A backup is one file in a format of its own (`.selkie`): a short header, JSON in gzip and a checksum. `BackupFile` describes every byte, so other programs can read it.
 - With a password, the file is encrypted with AES-256-GCM. The key comes from PBKDF2-HMAC-SHA256 with 600,000 iterations, which is what OWASP recommends. Android 7 only has this function with SHA-1, so Selkie has a loop of its own there, checked with the examples of RFC 7914.
@@ -284,7 +285,7 @@ Technology
 - A history that Seal has saved to a file can be restored on the same page as Selkie's own backups. Commands and shortcuts come in on the page for commands, because Seal only copies them to the clipboard.
 - The download archive takes entries from the clipboard as well. In Seal it was a text that people could copy and edit. Lines that yt-dlp would never write are left out.
 
-## Milestone 10: tile, several links, what is there already
+## The tile, several links, and what is there already
 
 - The tile opens the activity of the sheet, which reads the clipboard once it has the focus. Android shows everybody else an empty clipboard. The activity keeps the links, so that turning the phone does not read them twice.
 - It is not an "active tile", because those stay grey after a restart on Android 7 to 11 until somebody opens Selkie.
@@ -299,9 +300,9 @@ Technology
 - In lists and playlists everything stays chosen, and a second line marks what is there already. "Select only new ones" leaves it out of a playlist.
 - "Start right away" opens the sheet if one of the links is there already. Nobody would see the hint otherwise.
 
-## Milestone 11: final pass
+## Lists, names and languages
 
-- Pictures have round corners. The plan had crisp ones, but between everything else that is round they looked like a mistake.
+- Pictures have round corners. Crisp ones looked like a mistake between everything else that is round.
 - What fills a card follows its corners: the inner radius is the outer one less the space between the two (`SelkieShape.within`). Otherwise the space gets wider in the bend. This is why a large picture and the buttons in a card lie 8 dp from its edges and not 20 dp like the text.
 - Buttons and chips that do not fill a card stay pills and line up with the text.
 - A direct link to a picture has the name of its file, and the name of the website is its address. "Directlink", as gallery-dl calls it, says nothing to anybody.
@@ -335,7 +336,7 @@ Technology
 - If the phone has no connection, the sheet says so and does not blame the website.
 - A screen reader says what is new on a page 150 ms after it has arrived. Compose reports movements up to 100 ms late, and two places that spoke at the same time were read twice.
 
-## Milestone 12: things that move
+## Things that move
 
 - The icon that Android colors with the wallpaper is a drawing of its own, made of lines. A launcher draws it in one color, dark on light or light on dark, and the filled head of the usual icon turned into a negative in one of the two.
 - Pages have a host of our own, the `PagePile`. The one of the navigation library lets an animation run on at a fixed pace as soon as the finger lets go. Here a page keeps the speed of the finger and slows down from there. The library still knows which pages there are, and it keeps their view models and what they remember.
@@ -366,7 +367,7 @@ Technology
 - What arrives while a sheet slides in is there at once, for example the notice that downloads wait for Wi-Fi. Material sets out anew for each new height, so the sheet stood still at the bottom for as long as something on it unfolded.
 - The field to search in grows out of the magnifier and goes back into it. The title comes back only when the list has made room for it, or both would lie on top of each other.
 
-## Milestone 13: pages with care
+## Pictures of the app, lists and buttons
 
 - Seal's page about the look was the measure: it shows what it changes. Selkie does that where there is something to show, and all other pages stay calm.
 - Five places have a picture, and those are the ones that would be empty or that show something. There was one on every page for a while, and it only pushed down what somebody was looking for.
@@ -381,7 +382,7 @@ Technology
 - The switch for updates says "Check automatically". That it is once a day at most helps nobody to decide.
 - What was called "Cookies" is now called "Logins", because this is what somebody looks for who cannot see a video. The cookie is still the icon, for those who know the word.
 
-## Milestone 14: bugs that Seal still has
+## Clips, subtitles, sound and difficult websites
 
 - If aria2c fails and the connection is not the reason, yt-dlp downloads the file itself, and the log says so. aria2c is there to be faster and not to decide whether there is a video, and yt-dlp also says why a website refuses something.
 - aria2c gets no option for finding the addresses of servers. Its builds for Android ask the system by default, and only `--async-dns=true` would make it look for DNS servers in a file that no phone has. The program from the app was tried with both.
@@ -432,7 +433,7 @@ Technology
 - yt-dlp makes SRT of TTML and then forgets the new file, so it never reached the folder. `start_yt_dlp.py` puts it on the list.
 - A name of your own can have every sign, for example a colon between title and channel. Android allows none of `"*:<>?|` in a name, so they become the wide signs that yt-dlp also uses in titles. `--windows-filenames` would do that as well, but it writes `#` for them and also changes a folder that ends in a dot, such as "Apple Inc.".
 
-## Milestone 15: a search through the whole app
+## Names and formats
 
 - "Plays everywhere" no longer prefers a file in one piece. Seal did, and on YouTube the only such file is often the one with 360p. H.264 and MP4 still come first, then the resolution.
 - yt-dlp cuts a title to 160 bytes and only then replaces the characters that Android does not allow in a name, each by one with three bytes. So `start_yt_dlp.py` cuts what became longer a second time.
@@ -447,7 +448,7 @@ Technology
 - The vivid style of the color library counted the hue of the seed twice for its second and third color. `:color` differs from the original there.
 - Whatever somebody touches lights up, and Material cuts that light to a rectangle if nobody gives it a shape. No picture shows it, so the picture tests also move a mouse over everything that can be tapped and compare the corners.
 
-## Milestone 16: downloads that know when to wait
+## Downloads that know when to wait
 
 Space
 
