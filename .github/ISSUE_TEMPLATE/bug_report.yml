@@ -1,16 +1,16 @@
 name: Bug report
-description: Something in Selkie does not work the way it should
+description: Something in Selkie doesn't work the way it should
 labels: [bug]
 body:
   - type: checkboxes
     attributes:
       label: Before you send this
       options:
-        - label: I use the [latest version](https://github.com/Brokoli5191/selkie/releases) of Selkie.
+        - label: I use the [latest version](https://github.com/Brokoli5191/selkie/releases/latest) of Selkie.
           required: true
         - label: I searched the existing issues.
           required: true
-        - label: "If a download fails: I have updated yt-dlp in the app and tried again."
+        - label: "If a download fails: I updated yt-dlp in the app and tried again."
   - type: textarea
     id: what
     attributes:
@@ -30,12 +30,12 @@ body:
     id: log
     attributes:
       label: Error log
-      description: Tap the failed download, then "Copy report", and paste it here. If the link fails before a download starts, tap "Details" there and copy the text. Check it for private links first.
+      description: Tap the failed download, then "Copy report", and paste it here. If the link already fails before the download starts, tap "Details" and copy that text. Check it for private links before you post it.
       render: text
   - type: input
     id: version
     attributes:
       label: Version and device
-      description: Settings, About, tap the version to copy it.
+      description: In Selkie, open Settings > About and tap the version to copy it.
     validations:
       required: true

@@ -2,4 +2,4 @@ blank_issues_enabled: false
 contact_links:
   - name: A website stopped working
     url: https://github.com/yt-dlp/yt-dlp/issues
-    about: Update yt-dlp in the app first. If the same link fails with yt-dlp on a computer as well, the report belongs here.
+    about: Update yt-dlp in the app first. If the same link also fails with yt-dlp on a computer, report it there.

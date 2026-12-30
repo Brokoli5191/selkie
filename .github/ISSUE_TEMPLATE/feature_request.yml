@@ -6,7 +6,7 @@ body:
     id: problem
     attributes:
       label: What would you like to do?
-      description: Describe the situation, not only the button you have in mind.
+      description: Describe the situation you are in, not just the button you have in mind.
     validations:
       required: true
   - type: textarea
