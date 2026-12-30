@@ -75,12 +75,14 @@ import coil3.request.ImageRequest
  * Shows everything that is in a post and asks what of it somebody wants.
  *
  * @param savedFile from an earlier download of the same
+ * @param isUnderWay whether an earlier download of the same has not ended yet
  * @param shortage what there is not enough room for
  */
 @Composable
 internal fun ImagesStep(
     answer: Answer.Images,
     savedFile: String?,
+    isUnderWay: Boolean,
     settings: Settings,
     isStorageClosed: Boolean,
     actions: SheetActions,
@@ -106,6 +108,7 @@ internal fun ImagesStep(
             StartNotice(isStorageClosed, canAskAgain, obstacle, actions)
             SpaceNotice(shortage, actions)
             SavedHint(savedFile, actions::open, Modifier.padding(bottom = 16.dp))
+            UnderWayHint(savedFile == null && isUnderWay, Modifier.padding(bottom = 16.dp))
         }
     val title = answer.post.toMediaInfo().title
     SheetFrame(
@@ -114,7 +117,7 @@ internal fun ImagesStep(
                 if (!areNoticesAbove) notices()
                 DownloadButton(
                     answer = answer,
-                    isSaved = savedFile != null,
+                    isAgain = savedFile != null || isUnderWay,
                     showsMore = showsMore,
                     onShowMore = {
                         showsMore = it
@@ -276,7 +279,7 @@ private fun PartTile(part: PostPart, isChosen: Boolean, onToggle: () -> Unit) {
 @Composable
 private fun DownloadButton(
     answer: Answer.Images,
-    isSaved: Boolean,
+    isAgain: Boolean,
     showsMore: Boolean,
     onShowMore: (Boolean) -> Unit,
     actions: SheetActions,
@@ -285,7 +288,7 @@ private fun DownloadButton(
     val hasOnlyImages = answer.chosen.all { it.type == MediaType.Image }
     MainSplitButton(
         text =
-            if (isSaved) stringResource(R.string.download_again)
+            if (isAgain) stringResource(R.string.download_again)
             else if (count == 0 || answer.post.parts.size == 1) stringResource(R.string.download)
             else if (hasOnlyImages) pluralStringResource(R.plurals.download_images, count, count)
             else pluralStringResource(R.plurals.download_files, count, count),

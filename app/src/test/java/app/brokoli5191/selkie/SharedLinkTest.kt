@@ -130,9 +130,12 @@ class SharedLinkTest : QuickDownloadTest() {
         assertEquals(1, queued.size)
     }
 
-    private fun downloadAtOnce(state: Bundle? = null): ActivityController<QuickDownloadActivity> {
+    private fun downloadAtOnce(
+        link: String = "https://example.com/a",
+        state: Bundle? = null,
+    ): ActivityController<QuickDownloadActivity> {
         settings[Behavior.AskFirst] = false
-        val controller = open(share("https://example.com/a"), state).start().resume().visible()
+        val controller = open(share(link), state).start().resume().visible()
         settle()
         return controller
     }
@@ -157,16 +160,27 @@ class SharedLinkTest : QuickDownloadTest() {
         assertEquals("Downloads wait for Wi-Fi.", ShadowToast.getTextOfLatestToast())
 
         queue.network.value = NetworkState(isConnected = false, isWifi = true, wantsLogin = true)
-        downloadAtOnce()
+        downloadAtOnce("https://example.com/b")
         assertEquals(
             "Downloads wait until you have signed in to the Wi-Fi.",
             ShadowToast.getTextOfLatestToast(),
         )
 
         queue.network.value = NetworkState.Offline
-        downloadAtOnce()
+        downloadAtOnce("https://example.com/c")
         assertEquals("Waiting for internet", ShadowToast.getTextOfLatestToast())
         assertEquals(3, queued.size)
+    }
+
+    @Test
+    fun `asks first if the same is on its way`() {
+        settings[Memory.AskedForNotifications] = true
+        downloadAtOnce()
+
+        val again = downloadAtOnce()
+
+        assertEquals(1, queued.size)
+        assertFalse(again.get().isFinishing)
     }
 
     // Android shows no dialog for a window that is closing.

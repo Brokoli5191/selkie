@@ -157,6 +157,7 @@ internal fun OptionsStep(
         val link = state.links.singleOrNull()
         // It comes and goes with the type, and nothing below it moves because of that.
         SavedHint(state.savedFile, actions::open, Modifier.padding(top = 16.dp))
+        UnderWayHint(state.savedFile == null && state.isUnderWay, Modifier.padding(top = 16.dp))
         if (!isCommand) AboutImages(state, actions)
 
         val hasCommands = settings[Behavior.Commands] && templates.isNotEmpty()
@@ -343,7 +344,9 @@ private fun StartButton(
                 state.isPlaylist -> stringResource(R.string.choose_videos)
                 count > 1 -> pluralStringResource(R.plurals.download_links, count, count)
                 videos != null -> pluralStringResource(R.plurals.playlist_download, videos, videos)
-                state.savedFile != null -> stringResource(R.string.download_again)
+                state.savedFile != null || state.isUnderWay ->
+                    stringResource(R.string.download_again)
+
                 else -> stringResource(R.string.download)
             },
         onClick = {
@@ -378,7 +381,10 @@ private fun LinkList(state: SheetState, actions: SheetActions) {
             LinkRow(
                 link = link,
                 onClick = actions::editLinks,
-                isSaved = state.isSaved(link),
+                note =
+                    if (state.isSaved(link)) stringResource(R.string.already_saved)
+                    else if (state.isUnderWay(link)) stringResource(R.string.already_under_way)
+                    else null,
                 onRemove = { actions.remove(link) },
             )
         }

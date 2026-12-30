@@ -11,19 +11,19 @@ import app.brokoli5191.selkie.ui.component.RowPlace
 /**
  * A link that can be taken out of the list.
  *
- * @param isSaved whether there is a file from it already
+ * @param note what there is to know about it, for example that it was downloaded before
  */
 @Composable
 internal fun RowPlace.LinkRow(
     link: String,
     onClick: () -> Unit,
-    isSaved: Boolean = false,
+    note: String? = null,
     onRemove: () -> Unit,
 ) {
     ActionRow(
         title = link.forDisplay,
         onClick = onClick,
-        text = if (isSaved) stringResource(R.string.already_saved) else null,
+        text = note,
         trailing = {
             IconAction(R.drawable.ic_close, stringResource(R.string.remove_link), onRemove)
         },

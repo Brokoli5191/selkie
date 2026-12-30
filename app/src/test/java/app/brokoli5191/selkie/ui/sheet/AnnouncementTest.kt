@@ -164,6 +164,13 @@ class AnnouncementTest(animations: AnimationLevel) {
     }
 
     @Test
+    fun `that the same is on its way`() =
+        assertEquals(
+            listOf("This is already on its way"),
+            heardAfter { copy(underWay = mapOf(link to setOf(MediaType.Video))) },
+        )
+
+    @Test
     fun `that the images are missing`() {
         val music = video.copy(withoutImages = failed(ErrorCategory.ComponentMissing))
 

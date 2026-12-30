@@ -18,8 +18,8 @@ All notable changes to Selkie are documented here. The format is based on
   and tries the download once more.
 - Share or paste any text, and Selkie finds all the links in it. Until now, it only took several of
   them from the clipboard.
-- Selkie says if you already have something, and opens it or downloads it again. In a playlist, one tap
-  leaves out what you have.
+- Selkie says if you already have something, and opens it or downloads it again. It also says if the same
+  is still on its way. In a playlist, one tap leaves out what you have.
 - A quick settings tile that downloads the link in the clipboard. Android 13 and later can add it
   from the settings.
 - The first page asks whether videos get the best quality or play everywhere, for example in WhatsApp.

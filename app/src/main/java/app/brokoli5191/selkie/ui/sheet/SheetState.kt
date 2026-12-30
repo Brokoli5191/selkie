@@ -35,6 +35,8 @@ data class SheetState(
      * What of this was downloaded before and is still there. Whatever is missing is not known yet.
      */
     val copies: Map<Wanted, List<SavedCopy>> = emptyMap(),
+    /** What was on its way for each of the [links] when somebody came with them. */
+    val underWay: Map<String, Set<MediaType>> = emptyMap(),
     /** Whether what begins here may use mobile data, even if the settings do not allow it. */
     val allowsMobileData: Boolean = false,
     /** The same for a Wi-Fi that counts as mobile data. */

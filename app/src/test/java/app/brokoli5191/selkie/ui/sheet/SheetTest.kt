@@ -232,6 +232,22 @@ class SheetTest {
     }
 
     @Test
+    fun `says once that there is an earlier download`() {
+        val underWay = mapOf(link to setOf(MediaType.Video))
+        show(SheetState(Step.Options, listOf(link), DownloadKind.Video, underWay = underWay))
+
+        compose.onNodeWithText("This is already on its way").assertIsDisplayed()
+        compose.onNodeWithText("Download again").assertIsDisplayed()
+
+        // It is done while somebody still looks at the sheet.
+        state = state.copy(copies = mapOf(Wanted(link) to listOf(copy(MediaType.Video))))
+        compose.waitForIdle()
+        compose.onNodeWithText("You already have this").assertIsDisplayed()
+        compose.onNodeWithText("This is already on its way").assertDoesNotExist()
+        compose.onNodeWithText("Download again").assertIsDisplayed()
+    }
+
+    @Test
     fun `what is behind the link comes out from under the buttons`() {
         show(SheetState(Step.Options, listOf(link), answer = Answer.Loading))
         compose.waitForIdle()

@@ -296,6 +296,7 @@ internal fun SheetSteps(
                 ImagesStep(
                     answer = shown.answer as Answer.Images,
                     savedFile = shown.savedFile,
+                    isUnderWay = shown.isUnderWay,
                     settings = settings,
                     isStorageClosed = isStorageClosed,
                     actions = actions,

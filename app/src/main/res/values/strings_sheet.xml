@@ -32,6 +32,7 @@
     <string name="link_saved">Saved for later</string>
     <string name="download_started">Download started</string>
     <string name="already_saved">You already have this</string>
+    <string name="already_under_way">This is already on its way</string>
     <string name="downloads_wait_for_wifi">Downloads wait for Wi-Fi.</string>
     <string name="downloads_wait_for_wifi_login">Downloads wait until you have signed in to the Wi-Fi.</string>
     <string name="downloads_wait_in_metered_wifi">Downloads wait because this Wi-Fi counts as mobile data.</string>

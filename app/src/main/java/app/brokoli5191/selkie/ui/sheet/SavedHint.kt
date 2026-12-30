@@ -24,6 +24,7 @@ import app.brokoli5191.selkie.ui.component.Arrival
 import app.brokoli5191.selkie.ui.component.CardDialog
 import app.brokoli5191.selkie.ui.component.PairedAction
 import app.brokoli5191.selkie.ui.component.RowGroup
+import app.brokoli5191.selkie.ui.component.TextRow
 import app.brokoli5191.selkie.ui.component.rememberOtherApps
 
 /**
@@ -48,6 +49,22 @@ internal fun SavedHint(file: String?, onOpen: (String) -> Unit, modifier: Modifi
                             style = MaterialTheme.typography.titleSmall,
                         )
                     },
+                )
+            }
+        }
+    }
+}
+
+/** Says that Selkie is downloading the same already, in the same place as [SavedHint]. */
+@Composable
+internal fun UnderWayHint(isHere: Boolean, modifier: Modifier = Modifier) {
+    Arrival(isHere) {
+        RowGroup(modifier) {
+            row {
+                TextRow(
+                    title = stringResource(R.string.already_under_way),
+                    text = null,
+                    icon = R.drawable.ic_download,
                 )
             }
         }

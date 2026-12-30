@@ -239,6 +239,7 @@ class SheetViewModel(
                     links = links,
                     kind = it.chosenKind,
                     copies = it.copies,
+                    underWay = typesUnderWay(links, downloader.tasks.value),
                     allowsMobileData = it.allowsMobileData,
                     allowsMeteredWifi = it.allowsMeteredWifi,
                     opening = it.opening,
@@ -548,8 +549,8 @@ class SheetViewModel(
     }
 
     /**
-     * The same for somebody who does not want to be asked. But if some of it is on the phone
-     * already, the sheet says so first.
+     * The same for somebody who does not want to be asked. But if some of it is on the phone or on
+     * its way already, the sheet says so first.
      *
      * @return whether the downloads have started
      */
@@ -563,9 +564,10 @@ class SheetViewModel(
                 links = links,
                 kind = firstKind(templates),
                 copies = copies,
+                underWay = typesUnderWay(links, downloader.tasks.value),
                 opening = ++openings,
             )
-        if (links.any(state.value::isSaved)) {
+        if (links.any { state.value.isSaved(it) || state.value.isUnderWay(it) }) {
             askIfUseful()
             return false
         }

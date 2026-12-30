@@ -24,6 +24,7 @@ import app.brokoli5191.selkie.download.Shortage
 import app.brokoli5191.selkie.download.Task
 import app.brokoli5191.selkie.download.TaskState
 import app.brokoli5191.selkie.download.TestQueue
+import app.brokoli5191.selkie.download.VideoClip
 import app.brokoli5191.selkie.download.WIFI
 import app.brokoli5191.selkie.download.YtDlpArguments
 import app.brokoli5191.selkie.download.failure
@@ -2078,6 +2079,62 @@ class SheetViewModelTest {
         assertEquals(Step.Options, state.step)
         assertEquals(listOf(link, otherLink), state.links)
         assertTrue(state.isSaved(link))
+    }
+
+    @Test
+    fun `says that the same is on its way already`() = runSheetTest {
+        open(link)
+        viewModel.download()
+        assertFalse("Nobody has to hear that about what begins here", state.isUnderWay)
+
+        open("$link?utm_source=share")
+        assertTrue(state.isUnderWay)
+        viewModel.choose(DownloadKind.Audio)
+        assertFalse(state.isUnderWay)
+
+        viewModel.take(listOf(otherLink, link))
+        assertFalse(state.isUnderWay)
+        viewModel.choose(DownloadKind.Video)
+        assertEquals(listOf(false, true), state.links.map(state::isUnderWay))
+    }
+
+    @Test
+    fun `asks first if the same is on its way although it should download at once`() =
+        runSheetTest {
+            assertTrue(viewModel.downloadAtOnce(listOf(link)))
+            runCurrent()
+
+            assertFalse(viewModel.downloadAtOnce(listOf(link)))
+            runCurrent()
+            assertEquals(1, tasks.size)
+            assertEquals(Step.Options, state.step)
+
+            queue.downloader.cancelAll()
+            runCurrent()
+            assertTrue("Now it is not any more", viewModel.downloadAtOnce(listOf(link)))
+        }
+
+    @Test
+    fun `a part of a video, a live stream and a command are something else`() {
+        val whole = Task(link, Task.Job.Media(DownloadPreferences()))
+        val part = DownloadPreferences(clips = listOf(VideoClip(1, 2)))
+        val others =
+            listOf(
+                whole.copy(job = Task.Job.Media(part)),
+                whole.copy(info = MediaInfo(isLive = true)),
+                whole.copy(job = Task.Job.Command(songs)),
+                whole.copy(state = TaskState.Canceled()),
+                whole.copy(url = otherLink),
+            )
+
+        assertEquals(
+            mapOf(link to emptySet<MediaType>()),
+            typesUnderWay(listOf(link), others),
+        )
+        assertEquals(
+            mapOf(link to setOf(MediaType.Video)),
+            typesUnderWay(listOf(link), others + whole),
+        )
     }
 
     @Test

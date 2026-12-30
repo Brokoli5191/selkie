@@ -403,7 +403,19 @@ class SheetScreenshots(look: Look) : ScreenshotTest(look) {
         val links = listOf("https://example.net/3", link, "https://example.org/a/very/long/address")
         val state = SheetState(Step.Options, links)
         val copy = SavedCopy(listOf(HistoryFile("file", MediaType.Video)))
-        sheet("savedLinks", state.copy(copies = mapOf(Wanted(link) to listOf(copy))))
+        sheet(
+            "savedLinks",
+            state.copy(
+                copies = mapOf(Wanted(link) to listOf(copy)),
+                underWay = mapOf(links.first() to setOf(MediaType.Video)),
+            ),
+        )
+    }
+
+    @Test
+    fun underWay() {
+        val state = options(Answer.Media(video, DownloadPreferences()))
+        sheet("underWay", state.copy(underWay = mapOf(link to setOf(MediaType.Video))))
     }
 
     @Test
