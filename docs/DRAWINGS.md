@@ -90,3 +90,4 @@ What to look for:
 - Slow and small movements are enough, and not all of them with the same period. One wind goes through a whole picture.
 - Nothing stands in the air. A drop falls, and a gull beats its wings or glides on the wind.
 - Something large glides. A body that goes up and down every two seconds seems to hop.
+- Whoever lies or sits has something below the whole body that could carry it.
