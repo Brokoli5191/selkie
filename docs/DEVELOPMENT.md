@@ -125,8 +125,9 @@ program gets a second try: once by itself until the app is closed, and whenever 
 - Text can be twice as large: no fixed heights around text, no `fontSize`, dialogs scroll.
 - `rememberSaveable` finds its values through the hash codes of all keys around it. So `key()` gets a text, a
   number or an enum, or a turned phone forgets everything below it.
-- The pictures in the READMEs come from `ReadmeScreenshots` and are recorded and compared like all
-  the others.
+- The tiles in the READMEs come from `ReadmeScreenshots` and are recorded and compared like all the others.
+  `scripts/draw-readme.py` makes the other pictures out of `scene_home.svg` and `scene_about.svg`. Run it
+  again when they change.
 - Icons are Material Symbols (Rounded, weight 500) as `ic_<name>.xml`, with one path of absolute `M`, `L`, `Q`
   and `Z` and rounded coordinates, because `ui/icon` takes them apart.
 - Strings: English in `values`, German in `values-de` with Austrian wording and "du", one file for

@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 248 64" width="248" height="64">
+<style>
+@keyframes drop{0%,88%{transform:translateY(0)}92%{transform:translateY(-90px)}96%{transform:translateY(50px)}100%{transform:translateY(0)}}
+.arrow{animation:drop 6s cubic-bezier(.37,0,.63,1) infinite}
+@media (prefers-reduced-motion:reduce){.arrow{animation:none}}
+</style>
+<rect width="248" height="64" rx="32" fill="#F0AE3A"/>
+<circle cx="32" cy="32" r="24" fill="#23363F"/><g transform="translate(18 18) scale(.02917)" fill="#F0AE3A"><path class="arrow" d="M480,618Q471,618 463,615Q455,612 448,605L300,457Q287,444 287,426Q288,407 300,394Q314,380 333,380Q351,379 365,393L434,463L434,197Q434,178 448,165Q461,152 480,152Q499,152 512,165Q526,178 526,197L526,463L595,393Q608,379 627,380Q646,380 659,394Q672,407 673,426Q673,444 659,457L512,605Q505,612 497,615Q489,618 480,618Z"/><path d="M243,808Q205,808 178,782Q152,755 152,717L152,643Q152,623 165,610Q178,597 197,597Q217,597 230,610Q243,623 243,643L243,717Q243,717 243,717Q243,717 243,717L717,717Q717,717 717,717Q717,717 717,717L717,643Q717,623 730,610Q743,597 763,597Q782,597 795,610Q808,623 808,643L808,717Q808,755 782,782Q755,808 717,808L243,808Z"/></g>
+<text x="142" y="39.5" text-anchor="middle" font-family="Roboto,'Segoe UI',system-ui,-apple-system,'Helvetica Neue',Arial,sans-serif" font-weight="700" font-size="21" fill="#23363F">Herunterladen</text>
+</svg>

@@ -102,8 +102,10 @@ One line per decision, with its reason. What was decided later stands next to th
 - `LoadingIndicator`, bottom sheets and tooltips are still experimental in Material 3 1.5.0. Each has one wrapper in `ui/component/experimental`. `MaterialShapes` is not used.
 - New strings go into one file for each area, such as `strings_appearance.xml`.
 - Screenshot tests draw their sample pictures themselves, so no picture in the repository belongs to somebody else.
-- The picture at the top of the READMEs is drawn by `ReadmeScreenshots` as well, out of the icon and three other screenshots. It never shows an old state of the app that way.
-- The badges in the READMEs come from shields.io. Versions are read out of `gradle/libs.versions.toml` on `main`, so nobody has to remember them. The building instructions are in `CONTRIBUTING.md`, because whoever wants the app does not need them.
+- The slogan is "Throw me a link.", because that is what the seal on Home is waiting for. In German it is "Her mit dem Link."
+- The READMEs begin with the drawing of Home, one sentence, two buttons and eight badges from shields.io. There are no badges for the programming language, for libraries or for what Selkie does not do. The building instructions are in `CONTRIBUTING.md`, because whoever wants the app does not need them.
+- The tiles in the READMEs are drawn by `ReadmeScreenshots`, each one in a color that the app offers. They never show an old state of the app that way.
+- The other pictures in the READMEs are made out of the drawings of the app by `scripts/draw-readme.py`. They are SVG files that move by themselves, with a day and a night for the two themes of GitHub.
 
 ## Pages
 

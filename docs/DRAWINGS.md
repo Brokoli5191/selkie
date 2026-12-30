@@ -4,7 +4,9 @@ Five places have a picture: the welcome page, Home and the list of all downloads
 look, and the page about Selkie. There are no more on purpose. On a page with settings, a picture would only push down
 what people are looking for.
 
-The files are `app/src/main/res/raw/scene_<name>.svg`, `Picture` lists them, and `Scene` draws them.
+The files are `app/src/main/res/raw/scene_<name>.svg`, `Picture` lists them, and `Scene` draws them. The READMEs show
+two of them as well: `scripts/draw-readme.py` turns the pictures of Home and of the page about Selkie into the files in
+`docs/readme`. Run it again after a change to one of them.
 
 A drawing has no colors of its own. Every shape says what it is, and the theme decides which color that has. So the
 pictures match every wallpaper, and it is day in the light theme and night in the dark one.

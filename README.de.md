@@ -1,63 +1,32 @@
 <p align="center">
-  <img src="docs/screenshots/de/title.png" alt="Die Robbe aus dem Icon und drei Seiten der App schauen aus dem Wasser: ein laufender Download, die Auswahl für ein Video und die Liste aller Downloads">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/readme/header.de.dark.svg">
+    <img src="docs/readme/header.de.svg" width="100%" alt="Selkie: Her mit dem Link. Eine Möwe trägt ein Stück Kette übers Meer, und eine Robbe schaut zu ihr hinauf.">
+  </picture>
 </p>
 
-<h1 align="center">Selkie speichert Videos, Audio und Bilder</h1>
+<p align="center">Selkie lädt Videos, Musik und Bilder auf dein Android-Handy.</p>
 
 <p align="center">
-  Du teilst einen Link mit der Android-App und suchst dir aus, was du haben willst.<br>
-  Danach liegen die Dateien in deiner Galerie oder Musik-App.
-</p>
-
-<p align="center">
-  <a href="https://github.com/Brokoli5191/selkie/releases/latest"><img src="https://img.shields.io/badge/APK%20herunterladen-136682?style=for-the-badge&amp;logo=android&amp;logoColor=white" alt="APK herunterladen"></a>
-  <a href="README.md"><img src="https://img.shields.io/badge/Read%20this%20in%20English-23363F?style=for-the-badge&amp;logo=googletranslate&amp;logoColor=white" alt="Read this in English"></a>
+  <a href="https://github.com/Brokoli5191/selkie/releases/latest"><img src="docs/readme/download.de.svg" height="52" alt="Herunterladen"></a>&nbsp;
+  <a href="README.md"><img src="docs/readme/language.de.svg" height="52" alt="In English"></a>
 </p>
 
 <p align="center">
-  <a href="https://github.com/Brokoli5191/selkie/releases/latest"><img src="https://img.shields.io/github/v/release/Brokoli5191/selkie?label=Release&amp;style=flat-square&amp;labelColor=23363F&amp;color=F0AE3A&amp;logo=github&amp;logoColor=white" alt="Release"></a>
-  <a href="https://github.com/Brokoli5191/selkie/releases"><img src="https://img.shields.io/github/downloads/Brokoli5191/selkie/total?label=Downloads&amp;style=flat-square&amp;labelColor=23363F&amp;color=F0AE3A&amp;logo=github&amp;logoColor=white" alt="Downloads"></a>
-  <a href="https://github.com/Brokoli5191/selkie/actions/workflows/ci.yml"><img src="https://img.shields.io/github/actions/workflow/status/Brokoli5191/selkie/ci.yml?branch=main&amp;label=CI&amp;style=flat-square&amp;labelColor=23363F&amp;logo=githubactions&amp;logoColor=white" alt="CI"></a>
-  <a href="https://github.com/Brokoli5191/selkie/commits/main"><img src="https://img.shields.io/github/last-commit/Brokoli5191/selkie?label=Letzter%20Commit&amp;style=flat-square&amp;labelColor=23363F&amp;color=F0AE3A&amp;logo=git&amp;logoColor=white" alt="Letzter Commit"></a>
-  <a href="LICENSE"><img src="https://img.shields.io/badge/Lizenz-GPL--3.0-F0AE3A?style=flat-square&amp;labelColor=23363F&amp;logo=gnu&amp;logoColor=white" alt="Lizenz"></a>
+  <a href="https://github.com/Brokoli5191/selkie/releases/latest"><img src="https://img.shields.io/github/v/release/Brokoli5191/selkie?label=Release&amp;style=flat&amp;labelColor=23363F&amp;color=F0AE3A&amp;logo=github&amp;logoColor=white" alt="Release"></a>
+  <a href="https://github.com/Brokoli5191/selkie/releases"><img src="https://img.shields.io/github/downloads/Brokoli5191/selkie/total?label=Downloads&amp;style=flat&amp;labelColor=23363F&amp;color=F0AE3A&amp;logo=github&amp;logoColor=white" alt="Downloads"></a>
+  <a href="#installation"><img src="https://img.shields.io/badge/Android-7.0%2B-F0AE3A?style=flat&amp;labelColor=23363F&amp;logo=android&amp;logoColor=white" alt="Android 7.0+"></a>
+  <a href="docs/TRANSLATING.md"><img src="https://img.shields.io/badge/Sprachen-Deutsch%2C%20Englisch-F0AE3A?style=flat&amp;labelColor=23363F&amp;logo=googletranslate&amp;logoColor=white" alt="Sprachen"></a>
   <br>
-  <a href="#installation"><img src="https://img.shields.io/badge/Android-7.0%2B-F0AE3A?style=flat-square&amp;labelColor=23363F&amp;logo=android&amp;logoColor=white" alt="Android 7.0+"></a>
-  <a href="https://kotlinlang.org"><img src="https://img.shields.io/badge/dynamic/toml?url=https%3A%2F%2Fraw.githubusercontent.com%2FBrokoli5191%2Fselkie%2Fmain%2Fgradle%2Flibs.versions.toml&amp;query=%24.versions.kotlin&amp;label=Kotlin&amp;style=flat-square&amp;labelColor=23363F&amp;color=F0AE3A&amp;logo=kotlin&amp;logoColor=white" alt="Kotlin"></a>
-  <a href="https://developer.android.com/compose"><img src="https://img.shields.io/badge/dynamic/toml?url=https%3A%2F%2Fraw.githubusercontent.com%2FBrokoli5191%2Fselkie%2Fmain%2Fgradle%2Flibs.versions.toml&amp;query=%24.versions.androidxComposeBom&amp;label=Jetpack%20Compose&amp;style=flat-square&amp;labelColor=23363F&amp;color=F0AE3A&amp;logo=jetpackcompose&amp;logoColor=white" alt="Jetpack Compose"></a>
-  <a href="https://m3.material.io"><img src="https://img.shields.io/badge/Material%203-Expressive-F0AE3A?style=flat-square&amp;labelColor=23363F&amp;logo=materialdesign&amp;logoColor=white" alt="Material 3 Expressive"></a>
-  <a href="https://github.com/yt-dlp/yt-dlp"><img src="https://img.shields.io/badge/dynamic/toml?url=https%3A%2F%2Fraw.githubusercontent.com%2FBrokoli5191%2Fselkie%2Fmain%2Fgradle%2Flibs.versions.toml&amp;query=%24.versions.ytDlp&amp;label=yt-dlp&amp;style=flat-square&amp;labelColor=23363F&amp;color=F0AE3A&amp;logo=python&amp;logoColor=white" alt="yt-dlp"></a>
-  <br>
-  <a href="#was-selkie-kann"><img src="https://img.shields.io/badge/Werbung-keine-F0AE3A?style=flat-square&amp;labelColor=23363F&amp;logo=adblock&amp;logoColor=white" alt="Werbung: keine"></a>
-  <a href="#was-selkie-kann"><img src="https://img.shields.io/badge/Tracking-keines-F0AE3A?style=flat-square&amp;labelColor=23363F&amp;logo=torbrowser&amp;logoColor=white" alt="Tracking: keines"></a>
-  <a href="docs/TRANSLATING.md"><img src="https://img.shields.io/badge/Sprachen-Deutsch%2C%20Englisch-F0AE3A?style=flat-square&amp;labelColor=23363F&amp;logo=googletranslate&amp;logoColor=white" alt="Sprachen"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/Lizenz-GPL--3.0-F0AE3A?style=flat&amp;labelColor=23363F&amp;logo=gnu&amp;logoColor=white" alt="Lizenz"></a>
+  <a href="https://github.com/Brokoli5191/selkie/actions/workflows/ci.yml"><img src="https://img.shields.io/github/actions/workflow/status/Brokoli5191/selkie/ci.yml?branch=main&amp;label=CI&amp;style=flat&amp;labelColor=23363F&amp;logo=githubactions&amp;logoColor=white" alt="CI"></a>
+  <a href="https://github.com/Brokoli5191/selkie/commits/main"><img src="https://img.shields.io/github/last-commit/Brokoli5191/selkie?label=Letzter%20Commit&amp;style=flat&amp;labelColor=23363F&amp;color=F0AE3A&amp;logo=git&amp;logoColor=white" alt="Letzter Commit"></a>
+  <a href="https://m3.material.io"><img src="https://img.shields.io/badge/Material%203-Expressive-F0AE3A?style=flat&amp;labelColor=23363F&amp;logo=materialdesign&amp;logoColor=white" alt="Material 3 Expressive"></a>
 </p>
 
-<table>
-  <tr>
-    <th nowrap>Bilder aus Beiträgen</th>
-    <th nowrap>Videos aus Playlists</th>
-    <th nowrap>Formate von Hand</th>
-    <th nowrap>Verständliche Fehler</th>
-  </tr>
-  <tr>
-    <td><img src="docs/screenshots/de/images.png" width="178" alt="Ein Beitrag mit acht Bildern, alle sind ausgewählt"></td>
-    <td><img src="docs/screenshots/de/playlist.png" width="178" alt="Eine Playlist, in der einige Videos ausgewählt sind"></td>
-    <td><img src="docs/screenshots/de/format.png" width="178" alt="Eine Liste von Formaten mit Codecs und Größen"></td>
-    <td><img src="docs/screenshots/de/error.png" width="178" alt="Ein gescheiterter Download, der einen Login braucht, mit dem Knopf dafür"></td>
-  </tr>
-  <tr>
-    <th nowrap>Viele Links auf einmal</th>
-    <th nowrap>Ein Ordner je Typ</th>
-    <th nowrap>Deine Farben</th>
-    <th nowrap>Alles in einem Backup</th>
-  </tr>
-  <tr>
-    <td><img src="docs/screenshots/de/links.png" width="178" alt="Drei Links mit einer gemeinsamen Auswahl"></td>
-    <td><img src="docs/screenshots/de/folders.png" width="178" alt="Die Ordner für Videos, Audio und Bilder"></td>
-    <td><img src="docs/screenshots/de/appearance.png" width="178" alt="Die Seite für Design und Farben in Bernstein"></td>
-    <td><img src="docs/screenshots/de/backup.png" width="178" alt="Die Seite für ein Backup mit Einstellungen, Befehlen, Links und der Liste der Downloads"></td>
-  </tr>
-</table>
+<p align="center">
+  <img src="docs/screenshots/de/tiles.png" width="100%" alt="Sechs Seiten der App: ein laufender Download, die Bilder eines Beitrags, eine Playlist, die Formate eines Videos, ein Fehler mit dem passenden Button und die Seite für die Farben">
+</p>
 
 ## Was Selkie kann
 
@@ -107,9 +76,14 @@ solche Speicherseiten in den Entwickleroptionen einschalten.
 
 ## Selkie und Seal
 
-Selkie ist ein unabhängiger Fork von [Seal](https://github.com/JunkFood02/Seal) und steht in keiner
-Verbindung zu Seal oder dessen Autor. Es ist aus Seals Code vom Dezember 2026 entstanden, samt der ganzen
-History.
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/readme/land.dark.svg">
+  <img src="docs/readme/land.svg" align="right" width="300" alt="Am Strand hängt ein Regenmantel, daneben stehen Stiefel und eine Laterne. Die Fußspuren enden bei einer Robbe.">
+</picture>
+
+In schottischen Sagen sind Selkies Robben, die an Land ihr Fell ablegen und zu Menschen werden. Dieses Selkie
+ist ein unabhängiger Fork von [Seal](https://github.com/JunkFood02/Seal) und steht in keiner Verbindung zu
+Seal oder dessen Autor. Es ist aus Seals Code vom Dezember 2026 entstanden, samt der ganzen History.
 
 Seither wurden alle Seiten neu gestaltet. Neu sind auch Bilder aus Beiträgen, Aufnahmen von Livestreams,
 verständliche Fehlermeldungen, die Kachel und Backups mit Einstellungen und Logins. Außerdem bringt die
