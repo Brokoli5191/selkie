@@ -78,6 +78,21 @@ class MovementTest {
         }
     }
 
+    // A frame that is missing now and then is seen at once.
+    @Test
+    fun `pictures move evenly on every screen`() {
+        for ((screen, picture) in mapOf(60 to 60, 90 to 90, 120 to 60, 144 to 72)) {
+            var last = 0L
+            val moves =
+                (1..screen).count {
+                    val now = it * 1000L / screen
+                    isWorthAFrame(now - last).also { isNew -> if (isNew) last = now }
+                }
+
+            assertEquals("$screen frames in a second", picture, moves)
+        }
+    }
+
     // It would look as if somebody had pushed it otherwise.
     @Test
     fun `what swings or flows sets out slowly`() {

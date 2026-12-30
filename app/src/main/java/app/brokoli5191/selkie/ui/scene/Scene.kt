@@ -30,7 +30,6 @@ import app.brokoli5191.selkie.ui.theme.Motion
 import app.brokoli5191.selkie.ui.theme.SelkieShapes
 import app.brokoli5191.selkie.ui.theme.nextColors
 import app.brokoli5191.selkie.ui.theme.turnedInto
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
 /**
@@ -99,10 +98,11 @@ private fun rememberClock(moves: Boolean): Clock {
         LaunchedEffect(clock) {
             var last = withInfiniteAnimationFrameMillis { it }
             while (true) {
-                delay(PAUSE_MILLIS)
                 withInfiniteAnimationFrameMillis {
-                    clock.goOn((it - last) / 1000f)
-                    last = it
+                    if (isWorthAFrame(it - last)) {
+                        clock.goOn((it - last) / 1000f)
+                        last = it
+                    }
                 }
             }
         }
@@ -111,10 +111,11 @@ private fun rememberClock(moves: Boolean): Clock {
 }
 
 /**
- * Between two frames, which makes 60 of them in a second also on a screen that shows 120. Nobody
- * sees a difference, and the phone needs less power.
+ * Whether a picture moves on after so many milliseconds. A screen that shows 120 frames in a second
+ * gets something new with every second one. Nobody sees a difference, and the phone needs less
+ * power. A pause of its own would miss a frame now and then, and the picture would jerk.
  */
-private const val PAUSE_MILLIS = 12L
+internal fun isWorthAFrame(milliseconds: Long): Boolean = milliseconds >= 10
 
 private const val FADE_MILLIS = 700
 
