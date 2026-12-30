@@ -140,8 +140,9 @@ du eine Sprache hinzufügst, in [docs/TRANSLATING.md](docs/TRANSLATING.md). Beid
 
 ## Dank und Lizenz
 
-Ohne [Seal](https://github.com/JunkFood02/Seal) von [JunkFood02](https://github.com/JunkFood02) und allen,
-die daran mitgearbeitet haben, gäbe es Selkie nicht. Das Herunterladen übernehmen
+Selkie ist von [Brokoli5191](https://github.com/Brokoli5191). Ohne
+[Seal](https://github.com/JunkFood02/Seal) von [JunkFood02](https://github.com/JunkFood02) und allen,
+die daran mitgearbeitet haben, gäbe es die App nicht. Das Herunterladen übernehmen
 [yt-dlp](https://github.com/yt-dlp/yt-dlp) und [gallery-dl](https://github.com/mikf/gallery-dl).
 [youtubedl-android](https://github.com/yausername/youtubedl-android) bringt Python,
 [FFmpeg](https://ffmpeg.org/), [aria2](https://aria2.github.io/) und

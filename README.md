@@ -134,10 +134,11 @@ You can install both apps at the same time.
 
 ## Credits and license
 
-There would be no Selkie without [Seal](https://github.com/JunkFood02/Seal) by
-[JunkFood02](https://github.com/JunkFood02) and its contributors.
-[yt-dlp](https://github.com/yt-dlp/yt-dlp) and [gallery-dl](https://github.com/mikf/gallery-dl) do the
-downloading. [youtubedl-android](https://github.com/yausername/youtubedl-android) brings Python,
+Selkie is made by [Brokoli5191](https://github.com/Brokoli5191). It would not exist without
+[Seal](https://github.com/JunkFood02/Seal) by [JunkFood02](https://github.com/JunkFood02) and its
+contributors. [yt-dlp](https://github.com/yt-dlp/yt-dlp) and
+[gallery-dl](https://github.com/mikf/gallery-dl) do the downloading.
+[youtubedl-android](https://github.com/yausername/youtubedl-android) brings Python,
 [FFmpeg](https://ffmpeg.org/), [aria2](https://aria2.github.io/) and
 [QuickJS](https://bellard.org/quickjs/) to Android. The colors come from
 [Monet](https://github.com/Kyant0/Monet) by Kyant and the icons from
