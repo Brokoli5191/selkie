@@ -8,8 +8,8 @@
 <p align="center">Selkie downloads videos, music and pictures to your Android phone.</p>
 
 <p align="center">
-  <a href="https://github.com/Brokoli5191/selkie/releases/latest"><img src="docs/readme/download.en.svg" height="52" alt="Download"></a>&nbsp;
-  <a href="README.de.md"><img src="docs/readme/language.en.svg" height="52" alt="Auf Deutsch"></a>
+  <a href="https://github.com/Brokoli5191/selkie/releases/latest"><img src="docs/readme/download.en.svg" height="46" alt="Download"></a>&nbsp;
+  <a href="README.de.md"><img src="docs/readme/language.en.svg" height="46" alt="Auf Deutsch"></a>
 </p>
 
 <p align="center">
