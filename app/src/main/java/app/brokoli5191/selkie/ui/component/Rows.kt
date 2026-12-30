@@ -46,6 +46,8 @@ import app.brokoli5191.selkie.R
 import app.brokoli5191.selkie.ui.icon.LivelyIcon
 import app.brokoli5191.selkie.ui.theme.CardGap
 import app.brokoli5191.selkie.ui.theme.hasLargeText
+import app.brokoli5191.selkie.ui.theme.hasTurnedContainers
+import app.brokoli5191.selkie.ui.theme.nextColors
 import app.brokoli5191.selkie.ui.theme.off
 import kotlin.math.roundToInt
 
@@ -138,15 +140,19 @@ fun RowPlace.SwitchRow(
 
 /**
  * Material mixes the colors of a switch that is off for something as dark as the screen. On a row
- * in the dark theme, nothing would be left of it.
+ * in the dark theme, nothing would be left of it. The check mark has the color for a container, but
+ * it is on something else, where it could not be seen with a gray palette.
  */
 @Composable
 private fun switchColors(row: Color): SwitchColors {
-    val pale = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.3f).compositeOver(row)
+    val colors = MaterialTheme.colorScheme
+    val pale = colors.onSurface.copy(alpha = 0.3f).compositeOver(row)
     return SwitchDefaults.colors(
+        checkedIconColor =
+            if (nextColors.hasTurnedContainers) colors.primary else colors.onPrimaryContainer,
         disabledCheckedThumbColor = row,
         disabledCheckedTrackColor = pale,
-        disabledCheckedIconColor = MaterialTheme.colorScheme.off,
+        disabledCheckedIconColor = colors.off,
         disabledUncheckedThumbColor = pale,
         disabledUncheckedTrackColor = row,
         disabledUncheckedBorderColor = pale,

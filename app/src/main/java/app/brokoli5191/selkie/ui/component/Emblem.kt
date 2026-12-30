@@ -1,8 +1,9 @@
 package app.brokoli5191.selkie.ui.component
 
 import androidx.compose.foundation.Image
-import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ColorScheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -18,22 +19,40 @@ import androidx.compose.ui.graphics.vector.PathParser
 import androidx.compose.ui.graphics.vector.addPathNodes
 import androidx.compose.ui.unit.dp
 import app.brokoli5191.selkie.ui.theme.SelkieShapes
+import app.brokoli5191.selkie.ui.theme.forDrawings
 import app.brokoli5191.selkie.ui.theme.isDark
+import app.brokoli5191.selkie.ui.theme.nextColors
+import app.brokoli5191.selkie.ui.theme.turnedInto
 
 /** The animal of the app icon in the colors of the theme, looking out of round water. */
 @Composable
 fun Emblem(modifier: Modifier = Modifier) {
-    val colors = MaterialTheme.colorScheme
-    val sky = colors.primaryContainer
-    val fur = if (colors.isDark) colors.onPrimaryContainer else colors.surfaceContainerLowest
-    val ink = if (colors.isDark) colors.primaryContainer else colors.onPrimaryContainer
-    val water =
-        if (colors.isDark) lerp(colors.primaryContainer, colors.primary, 0.5f) else colors.primary
-    val picture = remember(sky, fur, ink, water) { draw(sky, fur, ink, water) }
+    val colors = nextColors
+    val target = remember(colors) { colors.forDrawings().emblemColors() }
+    val look by turnedInto(target, mix = EmblemColors::mixedWith)
+    val picture = remember(look) { draw(look) }
     Image(picture, contentDescription = null, modifier = modifier.clip(SelkieShapes.Pill))
 }
 
-private fun draw(sky: Color, fur: Color, ink: Color, water: Color): ImageVector =
+internal class EmblemColors(val sky: Color, val fur: Color, val ink: Color, val water: Color) {
+    fun mixedWith(other: EmblemColors, share: Float) =
+        EmblemColors(
+            sky = lerp(sky, other.sky, share),
+            fur = lerp(fur, other.fur, share),
+            ink = lerp(ink, other.ink, share),
+            water = lerp(water, other.water, share),
+        )
+}
+
+internal fun ColorScheme.emblemColors() =
+    EmblemColors(
+        sky = primaryContainer,
+        fur = if (isDark) onPrimaryContainer else surfaceContainerLowest,
+        ink = if (isDark) primaryContainer else onPrimaryContainer,
+        water = if (isDark) lerp(primaryContainer, primary, 0.5f) else primary,
+    )
+
+private fun draw(colors: EmblemColors): ImageVector =
     ImageVector.Builder(
             defaultWidth = 128.dp,
             defaultHeight = 128.dp,
@@ -41,12 +60,12 @@ private fun draw(sky: Color, fur: Color, ink: Color, water: Color): ImageVector 
             viewportHeight = 76f,
         )
         .addGroup(translationX = -16f, translationY = -14f)
-        .addPath(addPathNodes("M0,0 H108 V108 H0 Z"), fill = SolidColor(sky))
-        .addPath(addPathNodes("$HEAD Z"), fill = SolidColor(lerp(fur, sky, 0.12f)))
-        .addPath(addPathNodes(WHISKERS), fill = SolidColor(lerp(fur, ink, 0.4f)))
-        .addPath(addPathNodes(MUZZLE), fill = SolidColor(fur))
-        .addPath(addPathNodes("$EYES $NOSE"), fill = SolidColor(ink))
-        .addPath(addPathNodes("M0,66 H108 V108 H0 Z"), fill = SolidColor(water))
+        .addPath(addPathNodes("M0,0 H108 V108 H0 Z"), fill = SolidColor(colors.sky))
+        .addPath(addPathNodes("$HEAD Z"), fill = SolidColor(lerp(colors.fur, colors.sky, 0.12f)))
+        .addPath(addPathNodes(WHISKERS), fill = SolidColor(lerp(colors.fur, colors.ink, 0.4f)))
+        .addPath(addPathNodes(MUZZLE), fill = SolidColor(colors.fur))
+        .addPath(addPathNodes("$EYES $NOSE"), fill = SolidColor(colors.ink))
+        .addPath(addPathNodes("M0,66 H108 V108 H0 Z"), fill = SolidColor(colors.water))
         .clearGroup()
         .build()
 

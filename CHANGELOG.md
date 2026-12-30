@@ -9,6 +9,8 @@ All notable changes to Selkie are documented here. The format is based on
 ### Fixed
 
 - With a gray color palette on a Samsung phone, Selkie is gray too. It used to be blue or turquoise.
+- With a gray palette or more contrast in Android's settings, the pictures show day in the light
+  theme and night in the dark one, and you can see the check mark on a switch.
 
 ## [1.0.0] - 2026-12-30
 

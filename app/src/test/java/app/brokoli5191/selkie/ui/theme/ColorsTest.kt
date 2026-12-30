@@ -1,6 +1,8 @@
 package app.brokoli5191.selkie.ui.theme
 
 import androidx.compose.material3.ColorScheme
+import androidx.compose.material3.darkColorScheme
+import androidx.compose.material3.lightColorScheme
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.graphics.luminance
@@ -9,9 +11,11 @@ import app.brokoli5191.selkie.color.withContrast
 import app.brokoli5191.selkie.color.withPureBlack
 import app.brokoli5191.selkie.settings.ColorStyle
 import app.brokoli5191.selkie.settings.SeedColor
+import app.brokoli5191.selkie.ui.component.emblemColors
 import io.material.hct.Hct
 import kotlin.math.roundToInt
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertSame
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -103,5 +107,42 @@ class ColorsTest {
     private fun contrast(a: Color, b: Color): Double {
         val (dark, light) = listOf(a.luminance(), b.luminance()).sorted()
         return (light + 0.05) / (dark + 0.05)
+    }
+
+    /** What Android has for these roles if somebody chooses gray. */
+    private val grayDay =
+        lightColorScheme(
+            primary = Color.Black,
+            primaryContainer = Color(0xFF3B3B3B),
+            onPrimaryContainer = Color.White,
+            tertiary = Color(0xFF3B3B3B),
+            tertiaryContainer = Color(0xFF747474),
+        )
+
+    private val grayNight =
+        darkColorScheme(
+            primary = Color.White,
+            primaryContainer = Color(0xFFD4D4D4),
+            onPrimaryContainer = Color.Black,
+            tertiary = Color(0xFFE2E2E2),
+            tertiaryContainer = Color(0xFF919191),
+        )
+
+    @Test
+    fun `in a drawing it is day in the light theme and night in the dark one`() {
+        for (theme in listOf(grayDay, grayNight)) {
+            val colors = theme.forDrawings()
+            assertEquals(theme.isDark, colors.primaryContainer.luminance() < 0.1f)
+            assertEquals(theme.isDark, colors.tertiaryContainer.luminance() < 0.1f)
+            val seal = colors.emblemColors()
+            assertTrue("its eyes cannot be seen", contrast(seal.ink, seal.fur) > 4.5)
+        }
+    }
+
+    @Test
+    fun `most colors fit into a drawing as they are`() {
+        for (look in looks(contrast = 0f) + looks(contrast = 1f)) {
+            assertSame(look.name, look.colors, look.colors.forDrawings())
+        }
     }
 }

@@ -18,6 +18,7 @@ import androidx.core.content.getSystemService
 import app.brokoli5191.selkie.color.seedColorScheme
 import app.brokoli5191.selkie.color.withContrast
 import app.brokoli5191.selkie.color.withPureBlack
+import app.brokoli5191.selkie.color.withTone
 import app.brokoli5191.selkie.settings.Appearance
 import app.brokoli5191.selkie.settings.ColorStyle
 import app.brokoli5191.selkie.settings.ContrastLevel
@@ -72,6 +73,28 @@ internal val ColorScheme.isDark: Boolean
 
 /** What the eye takes for the middle between black and white. */
 private const val MIDDLE_GRAY = 0.18f
+
+/**
+ * Whether the containers are dark by day or light at night. Android has such ones for a gray
+ * palette and for more contrast. They only fit together with the color that belongs on them.
+ */
+internal val ColorScheme.hasTurnedContainers: Boolean
+    get() = isDark == (primaryContainer.luminance() > onPrimaryContainer.luminance())
+
+/**
+ * The same colors for a drawing, where it is day in the light theme and night in the dark one. If
+ * the containers do not fit in there, it gets the tones of all other palettes.
+ */
+internal fun ColorScheme.forDrawings(): ColorScheme {
+    if (!hasTurnedContainers) return this
+    fun Color.at(byDay: Int, byNight: Int) = withTone(if (isDark) byNight else byDay)
+    return copy(
+        primary = primary.at(byDay = 40, byNight = 80),
+        primaryContainer = primary.at(byDay = 90, byNight = 30),
+        onPrimaryContainer = primary.at(byDay = 30, byNight = 90),
+        tertiaryContainer = tertiary.at(byDay = 90, byNight = 30),
+    )
+}
 
 val hasDynamicColor: Boolean
     @ChecksSdkIntAtLeast(api = Build.VERSION_CODES.S)

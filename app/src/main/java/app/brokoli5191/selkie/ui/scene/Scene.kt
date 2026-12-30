@@ -28,6 +28,7 @@ import androidx.compose.ui.platform.LocalResources
 import app.brokoli5191.selkie.ui.theme.LocalMotion
 import app.brokoli5191.selkie.ui.theme.Motion
 import app.brokoli5191.selkie.ui.theme.SelkieShapes
+import app.brokoli5191.selkie.ui.theme.forDrawings
 import app.brokoli5191.selkie.ui.theme.nextColors
 import app.brokoli5191.selkie.ui.theme.turnedInto
 import kotlinx.coroutines.launch
@@ -86,7 +87,7 @@ fun Scene(
 @Composable
 private fun rememberSceneColors(): State<SceneColors> {
     val scheme = nextColors
-    val target = remember(scheme) { scheme.sceneColors() }
+    val target = remember(scheme) { scheme.forDrawings().sceneColors() }
     return turnedInto(target, tween(FADE_MILLIS, easing = EaseInOut), SceneColors::fadeTo)
 }
 

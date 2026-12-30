@@ -97,6 +97,7 @@ One line per decision, with its reason. What was decided later stands next to th
 - Without dynamic color the app is water blue. Seven other colors can be chosen, among them the amber of the app icon.
 - Contrast "Same as Android" reads Android's own setting on Android 14 and later. The colors of the phone contain it already, so nothing is added to them.
 - The colors of the phone go into the app the way Material reads them, and nothing is calculated from them. Since Android 14 these are the roles (`system_primary_light`) and not the palettes (`system_accent1_500`). If somebody chooses gray on One UI 9, the roles are gray and the palettes are blue or turquoise. Selkie 1.0.0 trusted the palettes.
+- With a gray palette or more contrast, Android's containers may be dark by day and light at night. That is right for a button, which takes the color for its text from the same pair. Whatever mixes them with other colors asks `hasTurnedContainers` first: a drawing gets the tones of all other palettes, and the check mark of a switch gets the main color.
 - Animations "Fewer" fades things instead of moving them, and a sheet is there or gone at once. "Off" also stops animations inside of components that know nothing of the setting.
 - Icons are single Material Symbols (Rounded, weight 500, Apache 2.0) instead of `material-icons-extended`, which is not maintained any more.
 - `LoadingIndicator`, bottom sheets and tooltips are still experimental in Material 3 1.5.0. Each has one wrapper in `ui/component/experimental`. `MaterialShapes` is not used.
