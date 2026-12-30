@@ -143,7 +143,7 @@ class Backups(
         }
         backup.history?.let {
             history.addAll(it.entries.newTo(before.history?.entries.orEmpty()))
-            archive.add(it.archive.map(::ArchiveEntry))
+            archive.add(it.archive.orEmpty().map(::ArchiveEntry))
         }
     }
 
@@ -203,7 +203,7 @@ class Backups(
         }
         val refused = backup.logins?.let { cookies.replaceWith(it.cookies.validAt(now())) }
         // Only this can fail because the phone is full, so nothing comes after it.
-        backup.history?.let { archive.replaceWith(it.archive.map(::ArchiveEntry)) }
+        backup.history?.archive?.let { archive.replaceWith(it.map(::ArchiveEntry)) }
         return refused.orEmpty()
     }
 

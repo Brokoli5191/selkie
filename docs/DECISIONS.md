@@ -271,7 +271,7 @@ Technology
 - The login for a proxy only gets into a backup with a password. The page says so, and restoring asks for the login again.
 - Passwords are kept nowhere. If Android ends Selkie while the file picker is open, a backup without one is saved all the same. For one with a password, Selkie says what has happened and asks for it again.
 - A backup is not read again after saving, because a cloud may not have it yet.
-- Restoring adds unless somebody chooses otherwise: commands, saved links and the history come on top, settings and logins stay as they are. "Replace" takes over everything that is in the backup. On a new phone there is no question.
+- Restoring adds unless somebody chooses otherwise: commands, saved links and the history come on top, settings and logins stay as they are. "Replace" takes over everything that is in the backup, and leaves alone what it knows nothing about, such as the download archive if it is an export of Seal. On a new phone there is no question.
 - If restoring fails, Selkie puts back everything that was there before. There is no protection against Android ending Selkie in exactly this moment.
 - Folders that do not work on this phone are named before anything is restored. If nobody chooses others, the usual folders take their place. A folder that is only missing is no problem, because Selkie creates it.
 - Logins that are restored without the settings turn on the use of cookies, because otherwise nobody would notice that they are there.

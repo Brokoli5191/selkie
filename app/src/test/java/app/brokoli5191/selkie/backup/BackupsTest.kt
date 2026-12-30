@@ -99,7 +99,7 @@ class BackupsTest : BackupTest() {
             setOf("Kestrel", "Harbour in fog", "Lanterns"),
             after.history!!.entries.map { it.title }.toSet(),
         )
-        assertEquals(setOf("youtube own", "vimeo 77", "youtube 1"), after.history.archive.toSet())
+        assertEquals(setOf("youtube own", "vimeo 77", "youtube 1"), after.history.archive!!.toSet())
         assertEquals(LooseEnds(), looseEnds)
     }
 
@@ -287,6 +287,21 @@ class BackupsTest : BackupTest() {
         backups.restore(Backup(history = SavedHistory(entries)), RestoreMode.Replace)
 
         assertEquals(listOf("1", "2", "3", "4", "5"), history.entries.first().map { it.title })
-        assertEquals(emptyList<ArchiveEntry>(), archive.entries())
     }
+
+    @Test
+    fun `an export of Seal does not touch the archive because it knows nothing about it`() =
+        runTest {
+            fillPhone()
+            val before = archive.entries()
+            val download = SealDownload(1, "Kestrel", "", "https://example.com/1", "", "")
+            val export = SealBackup(downloadHistory = listOf(download)).toBackup()
+
+            backups.restore(export, RestoreMode.Replace)
+            assertEquals(before, archive.entries())
+
+            val ofSelkie = export.copy(history = export.history!!.copy(archive = emptyList()))
+            backups.restore(ofSelkie, RestoreMode.Replace)
+            assertEquals(emptyList<ArchiveEntry>(), archive.entries())
+        }
 }

@@ -170,11 +170,14 @@ private val PASSWORD_OPTION =
 data class SavedHistory(
     /** The latest first. */
     val entries: List<HistoryEntry>,
-    /** What yt-dlp has noted, so that it downloads nothing twice. The latest first. */
-    val archive: List<String> = emptyList(),
+    /**
+     * What yt-dlp has noted, so that it downloads nothing twice. The latest first. Null if the
+     * backup knows nothing about it, like an export of Seal.
+     */
+    val archive: List<String>? = null,
 ) {
     val isEmpty: Boolean
-        get() = entries.isEmpty() && archive.isEmpty()
+        get() = entries.isEmpty() && archive.isNullOrEmpty()
 }
 
 private fun HistoryEntry.withoutLogins() =
@@ -231,7 +234,7 @@ internal fun Backup.checked(): Backup =
             history?.run {
                 copy(
                     entries = entries.map { it.checked() },
-                    archive = archive.filter { ARCHIVE_LINE.matches(it) },
+                    archive = archive?.filter { ARCHIVE_LINE.matches(it) },
                 )
             },
         logins =
