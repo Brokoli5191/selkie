@@ -15,9 +15,6 @@ safe place outside of this repository.
    keytool -genkeypair -keystore selkie.jks -alias selkie -keyalg RSA -keysize 4096 -validity 10000 -dname "CN=Selkie"
    ```
 
-   Everybody can read the name behind `-dname` out of every APK, and it stays the same for as long as the app
-   exists. So it should not contain an address.
-
 2. Turn the file into text. On Linux and macOS:
 
    ```sh
