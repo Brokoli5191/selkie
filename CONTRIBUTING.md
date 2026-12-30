@@ -32,6 +32,8 @@ code, and [docs/DECISIONS.md](docs/DECISIONS.md) says why something is the way i
 - `./gradlew ktfmtCheck :app:lintGenericDebug :app:verifyRoborazziGenericDebug` has to pass. The last
   one runs all tests and compares the screenshots. If a page is meant to look different now, take new
   ones with `./gradlew :app:recordRoborazziGenericDebug` and look at them before you commit them.
+- After a change in `buildSrc` or `scripts`, `./gradlew -p buildSrc test` and `shellcheck scripts/*.sh`
+  have to pass as well.
 
 ## Translations
 
