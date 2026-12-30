@@ -18,6 +18,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.cancelAndJoin
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.ensureActive
@@ -669,7 +670,10 @@ class Downloader(
 
     private suspend fun run(task: Task, updates: Updates): TaskRunner.Result =
         try {
-            runner.run(task, updates)
+            coroutineScope {
+                val watch = launch { updates.noticeSilence() }
+                runner.run(task, updates).also { watch.cancel() }
+            }
         } catch (e: Exception) {
             // Asking the job, because a timeout looks the same as being canceled.
             currentCoroutineContext().ensureActive()
@@ -719,13 +723,25 @@ class Downloader(
 
         @Volatile private var hasBegun = false
         private val numbers = SteadyNumbers()
+        private val news = MutableStateFlow(0)
 
         override fun progress(progress: Progress) {
             val shown = numbers.steady(progress)
             mutableProgress.update { it + (id to shown) }
+            news.update { it + 1 }
             if (hasBegun || !progress.hasBegun) return
             hasBegun = true
             update { it.afterGettingThrough(id) }
+        }
+
+        /** The programs only say something when something arrives. */
+        suspend fun noticeSilence() {
+            news.collectLatest {
+                delay(SILENCE)
+                mutableProgress.update { all ->
+                    all[id]?.let { all + (id to numbers.stalled(it)) } ?: all
+                }
+            }
         }
 
         override suspend fun awaitStop() {
@@ -801,6 +817,7 @@ class Downloader(
         private val NOTICE = 1.seconds
         private val SPACE_CHECK = 1.minutes
         private val ENDING = 10.seconds
+        private val SILENCE = 5.seconds
 
         /** How long a website that does not answer is left alone, every time that happens. */
         private val PAUSES = listOf(1.minutes, 5.minutes, 15.minutes)

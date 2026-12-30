@@ -171,6 +171,26 @@ class DownloaderTest {
     }
 
     @Test
+    fun `the speed does not stay if nothing arrives any more`() = runTest {
+        val queue = TestQueue(this)
+        queue.enqueue(1)
+        val updates = queue.runner.latest(1).updates
+        val running = Progress(fraction = 0.4f, bytesPerSecond = 4_000_000, secondsLeft = 20)
+
+        repeat(3) {
+            updates.progress(running)
+            advanceTimeBy(4.seconds)
+            assertEquals(running, queue.downloader.progress.value["1"])
+        }
+
+        advanceTimeBy(2.seconds)
+        assertEquals(
+            Progress(fraction = 0.4f, bytesPerSecond = 0),
+            queue.downloader.progress.value["1"],
+        )
+    }
+
+    @Test
     fun `a canceled task keeps its place until its programs have ended`() = runTest {
         val queue = TestQueue(this)
         queue.runner.timeToStop = 2.seconds

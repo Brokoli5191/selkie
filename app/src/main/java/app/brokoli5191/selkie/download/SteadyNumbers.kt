@@ -24,6 +24,8 @@ internal class SteadyNumbers(private val time: TimeSource = TimeSource.Monotonic
     private var shown = Numbers()
     private var lastChange: TimeMark? = null
 
+    /** A recording says from two sides how it is going. */
+    @Synchronized
     fun steady(progress: Progress): Progress {
         if (progress.stage != Progress.Stage.Downloading) {
             shown = Numbers()
@@ -45,6 +47,15 @@ internal class SteadyNumbers(private val time: TimeSource = TimeSource.Monotonic
             secondsLeft = numbers.secondsLeft,
             bytesRecorded = numbers.recorded,
         )
+    }
+
+    /** The same if nothing arrives any more. Then the last numbers are not true any longer. */
+    @Synchronized
+    fun stalled(progress: Progress): Progress {
+        if (progress.bytesPerSecond == null) return progress
+        shown = Numbers(speed = 0, recorded = shown.recorded)
+        lastChange = time.markNow()
+        return progress.copy(bytesPerSecond = 0, secondsLeft = null)
     }
 
     private fun speedAfter(shown: Long?, next: Long): Long =

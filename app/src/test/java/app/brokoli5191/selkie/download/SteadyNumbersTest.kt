@@ -92,6 +92,16 @@ class SteadyNumbersTest {
     }
 
     @Test
+    fun `the numbers begin anew if nothing arrives for a while`() {
+        val running = Progress(fraction = 0.4f, bytesPerSecond = M(4), secondsLeft = 20)
+
+        val stalled = numbers.stalled(numbers.steady(running))
+        assertEquals(Progress(fraction = 0.4f, bytesPerSecond = 0), stalled)
+        time += 3.seconds
+        assertEquals(running, numbers.steady(running))
+    }
+
+    @Test
     fun `nothing but words while the parts are put together`() {
         val processing = Progress(Progress.Stage.Processing)
         speeds(M(2))
