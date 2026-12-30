@@ -240,6 +240,8 @@ In an emulator with Android 8, also with the release build:
   said why nothing is saved and led to the settings.
 - A video and a song were saved, and an entry was removed together with its file.
 - The buttons of Android at the bottom could be read on every light page.
+- The app was ended in the middle of a download. After a script had started the job that looks for this,
+  a silent notification said "Interrupted". A tap on "Resume" in it brought the download back.
 
 On a computer, the code of the app has downloaded parts of videos and songs from X, SoundCloud, CNN,
 TED and Bluesky, a photo post with its music from TikTok, a post with a video and two pictures from X,
