@@ -287,6 +287,22 @@ class PlaylistScreenTest {
         assertEquals(listOf((3..60 step 8).toList()), downloads)
     }
 
+    // Somebody can search for one thing after the other and take something of each.
+    @Test
+    fun `what a search hides stays selected and is not forgotten`() {
+        show(playlist(60))
+        enter("Search in this playlist", "otters")
+        compose.onNodeWithText("0 of 8 selected").assertExists()
+        press("Select all results")
+        compose.onNodeWithText("8 of 8 selected").assertExists()
+
+        enter("otters", "lanterns")
+
+        compose.onNodeWithText("0 of 7 selected, 8 hidden").assertExists()
+        press("Download 8 videos")
+        assertEquals(listOf((3..60 step 8).toList()), downloads)
+    }
+
     @Test
     fun `says when nothing was found`() {
         show(playlist(60))

@@ -10,8 +10,9 @@
     <string name="playlist_search">In dieser Playlist suchen</string>
     <string name="playlist_empty">Diese Playlist ist leer.</string>
     <string name="playlist_select_found">Alle Treffer auswählen</string>
+    <!-- While somebody searches. %3$d are selected as well, but the search hides them. -->
+    <string name="playlist_selected">%1$d von %2$d ausgewählt, %3$d ausgeblendet</string>
     <string name="playlist_select_new">Nur neue auswählen</string>
-    <!-- Two numbers, for example "12 of 48 selected" -->
     <string name="playlist_private_video">Privates Video</string>
     <string name="playlist_deleted_video">Gelöschtes Video</string>
     <!-- Takes the place of a title, %d is the place of the video in the playlist -->

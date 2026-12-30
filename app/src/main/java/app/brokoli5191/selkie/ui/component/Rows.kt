@@ -247,6 +247,7 @@ fun RowPlace.CheckRow(
  *
  * @param chosen how many are chosen
  * @param count how many there are
+ * @param text says both, and what else there is to know about it
  */
 @Composable
 fun RowPlace.AllRow(
@@ -256,6 +257,7 @@ fun RowPlace.AllRow(
     onToggle: () -> Unit,
     modifier: Modifier = Modifier,
     @DrawableRes icon: Int? = null,
+    text: String = stringResource(R.string.selected_count, chosen, count),
 ) {
     val haptics = LocalHapticFeedback.current
     val state =
@@ -278,7 +280,7 @@ fun RowPlace.AllRow(
                 role = Role.Checkbox
                 toggleableState = state
             },
-        text = stringResource(R.string.selected_count, chosen, count),
+        text = text,
         icon = icon,
         enabled = count > 0,
         isCounting = true,

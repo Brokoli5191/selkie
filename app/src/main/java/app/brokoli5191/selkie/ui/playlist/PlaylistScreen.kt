@@ -116,16 +116,25 @@ fun PlaylistScreen(
         } else {
             group {
                 row(key = "all") {
+                    val count = positions.size
+                    val selected = positions.count { it in current }
+                    val hidden = current.size - selected
                     AllRow(
                         title =
                             stringResource(
                                 if (isSearching) R.string.playlist_select_found
                                 else R.string.select_all,
                             ),
-                        chosen = positions.count { it in current },
-                        count = positions.size,
+                        chosen = selected,
+                        count = count,
                         onToggle = { change { it.toggleAll(positions) } },
                         icon = R.drawable.ic_select_all,
+                        text =
+                            if (hidden == 0)
+                                stringResource(R.string.selected_count, selected, count)
+                            else {
+                                stringResource(R.string.playlist_selected, selected, count, hidden)
+                            },
                     )
                 }
                 if (!isSearching && newOnes != null) {

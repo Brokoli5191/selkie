@@ -135,6 +135,7 @@ Home and history
 - Removing an entry from the history also takes the task with the same files out of the queue.
 - Removing can be undone if the files were kept, but tasks do not come back into the queue.
 - The search in the history ignores accents, and finds what stands in the title, uploader, website, link and name of the file. Whatever it hides is no longer selected, so nobody removes something out of sight.
+- The search in a playlist is different: whatever it hides stays selected, because one can look for one thing after the other. The row above the results says how much is hidden.
 - Up to 100 files can be shared at once, because Android passes only about one megabyte between two apps.
 - A website that yt-dlp only calls "Generic" goes by its address.
 - The facts about a download are a quiet list below everything that can be tapped. On cards they looked like the buttons above them.
