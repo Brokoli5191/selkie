@@ -10,12 +10,12 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/Brokoli5191/selkie/releases"><img src="https://img.shields.io/badge/APK%20herunterladen-136682?style=for-the-badge&amp;logo=android&amp;logoColor=white" alt="APK herunterladen"></a>
+  <a href="https://github.com/Brokoli5191/selkie/releases/latest"><img src="https://img.shields.io/badge/APK%20herunterladen-136682?style=for-the-badge&amp;logo=android&amp;logoColor=white" alt="APK herunterladen"></a>
   <a href="README.md"><img src="https://img.shields.io/badge/Read%20this%20in%20English-23363F?style=for-the-badge&amp;logo=googletranslate&amp;logoColor=white" alt="Read this in English"></a>
 </p>
 
 <p align="center">
-  <a href="https://github.com/Brokoli5191/selkie/releases"><img src="https://img.shields.io/github/v/release/Brokoli5191/selkie?include_prereleases&amp;label=Release&amp;style=flat-square&amp;labelColor=23363F&amp;color=F0AE3A&amp;logo=github&amp;logoColor=white" alt="Release"></a>
+  <a href="https://github.com/Brokoli5191/selkie/releases/latest"><img src="https://img.shields.io/github/v/release/Brokoli5191/selkie?label=Release&amp;style=flat-square&amp;labelColor=23363F&amp;color=F0AE3A&amp;logo=github&amp;logoColor=white" alt="Release"></a>
   <a href="https://github.com/Brokoli5191/selkie/releases"><img src="https://img.shields.io/github/downloads/Brokoli5191/selkie/total?label=Downloads&amp;style=flat-square&amp;labelColor=23363F&amp;color=F0AE3A&amp;logo=github&amp;logoColor=white" alt="Downloads"></a>
   <a href="https://github.com/Brokoli5191/selkie/actions/workflows/ci.yml"><img src="https://img.shields.io/github/actions/workflow/status/Brokoli5191/selkie/ci.yml?branch=main&amp;label=CI&amp;style=flat-square&amp;labelColor=23363F&amp;logo=githubactions&amp;logoColor=white" alt="CI"></a>
   <a href="https://github.com/Brokoli5191/selkie/commits/main"><img src="https://img.shields.io/github/last-commit/Brokoli5191/selkie?label=Letzter%20Commit&amp;style=flat-square&amp;labelColor=23363F&amp;color=F0AE3A&amp;logo=git&amp;logoColor=white" alt="Letzter Commit"></a>
@@ -59,27 +59,22 @@
   </tr>
 </table>
 
-> [!NOTE]
-> Bisher gibt es nur eine Vorschau. Die automatischen Tests laufen durch, und im Emulator hat die App
-> funktioniert. Die ganze [Checkliste für ein echtes Handy](docs/DEVICE_TEST.md) (auf Englisch) hat aber
-> noch niemand abgearbeitet. Die Vorschau heißt „Selkie Preview“. Das fertige Selkie lässt sich später
-> daneben installieren.
-
 ## Was Selkie kann
 
-- Videos und Audio holt [yt-dlp](https://github.com/yt-dlp/yt-dlp), und das kennt
-  [sehr viele Websites](https://github.com/yt-dlp/yt-dlp/blob/master/supportedsites.md). Auch ganze
-  Playlists, Ausschnitte und Untertitel sind möglich.
-- Bilder holt [gallery-dl](https://github.com/mikf/gallery-dl), zum Beispiel aus Beiträgen auf TikTok,
-  Instagram, X oder Reddit. Bevor Selkie es installiert, fragt es dich. Das sind rund 2 MB.
-- Downloads laufen weiter, wenn der Bildschirm aus ist. Bricht die Verbindung ab, warten sie. Mobile
+- Videos und Audio kommen über [yt-dlp](https://github.com/yt-dlp/yt-dlp), und das kennt
+  [sehr viele Websites](https://github.com/yt-dlp/yt-dlp/blob/master/supportedsites.md). Ganze Playlists,
+  Ausschnitte und Untertitel gehen auch.
+- Bilder kommen über [gallery-dl](https://github.com/mikf/gallery-dl), zum Beispiel aus Beiträgen auf
+  TikTok, Instagram, X oder Reddit. Das ist ein eigener Download von rund 2 MB, und Selkie fragt dich vorher.
+- Downloads laufen weiter, wenn der Bildschirm aus ist, und warten, wenn die Verbindung abbricht. Mobile
   Daten verwenden sie nur, wenn du das erlaubst.
 - Hat sich eine Website geändert und yt-dlp kommt nicht mehr mit, holt Selkie die neueste Version und
-  versucht es noch einmal.
-- Über eine Kachel in den Schnelleinstellungen lädst du den Link, den du gerade kopiert hast.
+  probiert es noch einmal.
+- Eine Kachel in den Schnelleinstellungen lädt den Link herunter, den du gerade kopiert hast.
 - Hast du eine Datei schon, sagt dir Selkie das vorher.
-- Eigene yt-dlp-Befehle, SponsorBlock, aria2c, Proxys und ein Download-Archiv sind für alle da, die
-  damit etwas anfangen können.
+- Wer sich auskennt, kann eigene yt-dlp-Befehle, SponsorBlock, aria2c, Proxys und ein Download-Archiv
+  verwenden.
+- Werbung und Tracking gibt es nicht.
 
 An Kopierschutz (DRM) kommt Selkie nicht vorbei, von Netflix oder Spotify lässt sich also nichts
 speichern. Was du sonst herunterladen darfst, hängt vom Gesetz in deinem Land ab und davon, was der
@@ -88,15 +83,16 @@ Urheber erlaubt.
 <details>
 <summary>Mit welchen Servern sich Selkie verbindet</summary>
 
-Mit den Websites deiner Links, für Updates mit GitHub, für gallery-dl mit pypi.org und
+Mit den Websites hinter deinen Links, für Updates mit GitHub, für gallery-dl mit pypi.org und
 files.pythonhosted.org, und mit sponsor.ajay.app, falls du SponsorBlock einschaltest.
 </details>
 
 ## Installation
 
-Lade dir die APK von den [Releases](https://github.com/Brokoli5191/selkie/releases) herunter und öffne
-sie. Für fast alle Handys passt die Datei mit `arm64-v8a` im Namen. `universal` läuft überall, ist aber
-mehr als dreimal so groß. Neue Versionen findet Selkie danach selbst.
+Lade die APK vom [neuesten Release](https://github.com/Brokoli5191/selkie/releases/latest) herunter und
+öffne sie. Für fast alle Handys ist das die Datei mit `arm64-v8a` im Namen. `universal` läuft überall, ist
+aber mehr als dreimal so groß. Vielleicht fragt Android, ob dein Browser Apps installieren darf. Neue
+Versionen findet Selkie danach selbst.
 
 Du brauchst Android 7.0 oder neuer. Farben aus dem Hintergrundbild gibt es ab Android 12, den
 Fortschritt in der Statusleiste ab Android 16.
@@ -113,9 +109,12 @@ solche Speicherseiten in den Entwickleroptionen einschalten.
 
 Selkie ist ein unabhängiger Fork von [Seal](https://github.com/JunkFood02/Seal) und steht in keiner
 Verbindung zu Seal oder dessen Autor. Es ist aus Seals Code vom Dezember 2026 entstanden, samt der ganzen
-History. Seither sind alle Seiten neu gestaltet. Dazugekommen sind Bilder aus Beiträgen, Aufnahmen von
-Livestreams, verständliche Fehlermeldungen, die Kachel und Backups, in die auch Einstellungen und Logins
-passen. Außerdem bringt die App die JavaScript-Engine mit, die yt-dlp mittlerweile für YouTube braucht.
+History.
+
+Seither wurden alle Seiten neu gestaltet. Neu sind auch Bilder aus Beiträgen, Aufnahmen von Livestreams,
+verständliche Fehlermeldungen, die Kachel und Backups mit Einstellungen und Logins. Außerdem bringt die
+App die JavaScript-Engine mit, die yt-dlp mittlerweile für YouTube braucht.
+
 Selkie spricht Deutsch und Englisch. Seals andere Sprachen kommen wieder dazu, sobald sie zur Hälfte
 übersetzt sind.
 
@@ -126,11 +125,11 @@ Du kannst beide Apps nebeneinander installieren.
 
 - Liste der Downloads: in Seal als „Vollständiges Backup“ in eine Datei exportieren und in Selkie unter
   „Einstellungen > Backup“ wiederherstellen
-- Befehle und Shortcuts: in Seal in die Zwischenablage exportieren, in Selkie unter „Einstellungen >
-  Befehle“ die Option „Eigene Befehle für yt-dlp“ einschalten und auf „Aus Zwischenablage importieren“
-  tippen
-- Download-Archiv: in Seal den Text kopieren und in Selkie unter „Einstellungen > Downloads >
-  Download-Archiv“ importieren
+- Befehlsvorlagen und Verknüpfungen (in Selkie heißen sie Bausteine): in Seal in die Zwischenablage
+  exportieren, in Selkie unter „Einstellungen > Befehle“ die Option „Eigene Befehle für yt-dlp“ einschalten
+  und auf „Aus Zwischenablage importieren“ tippen
+- Download-Archiv: in Seal, wo es auf Deutsch „Archiv herunterladen“ heißt, den Text kopieren und in Selkie
+  unter „Einstellungen > Downloads > Download-Archiv“ importieren
 </details>
 
 ## Mithelfen
@@ -141,16 +140,16 @@ du eine Sprache hinzufügst, in [docs/TRANSLATING.md](docs/TRANSLATING.md). Beid
 ## Dank und Lizenz
 
 Selkie ist von [Brokoli5191](https://github.com/Brokoli5191). Ohne
-[Seal](https://github.com/JunkFood02/Seal) von [JunkFood02](https://github.com/JunkFood02) und allen,
-die daran mitgearbeitet haben, gäbe es die App nicht. Das Herunterladen übernehmen
+[Seal](https://github.com/JunkFood02/Seal) von [JunkFood02](https://github.com/JunkFood02) und allen, die
+daran mitgearbeitet haben, gäbe es die App nicht. Das Herunterladen übernehmen
 [yt-dlp](https://github.com/yt-dlp/yt-dlp) und [gallery-dl](https://github.com/mikf/gallery-dl).
 [youtubedl-android](https://github.com/yausername/youtubedl-android) bringt Python,
 [FFmpeg](https://ffmpeg.org/), [aria2](https://aria2.github.io/) und
 [QuickJS](https://bellard.org/quickjs/) auf Android. Die Farben stammen von
 [Monet](https://github.com/Kyant0/Monet) von Kyant, die Icons aus den
-[Material Symbols](https://fonts.google.com/icons). Die vollständige Liste mit allen Lizenzen zeigt die
+[Material Symbols](https://fonts.google.com/icons). Die vollständige Liste mit allen Lizenzen steht in der
 App unter „Einstellungen > Über Selkie“.
 
-Selkie steht wie Seal unter der [GNU General Public License v3.0](LICENSE). gallery-dl hat die Lizenz
-GPL-2.0-only, und die beiden vertragen sich nicht. Deshalb ist es in Selkie nicht enthalten. Die App lädt
-gallery-dl herunter, wenn du das willst, und startet es als eigenes Programm.
+Selkie steht wie Seal unter der [GNU General Public License v3.0](LICENSE). gallery-dl ist GPL-2.0-only,
+und die beiden Lizenzen vertragen sich nicht. Deshalb steckt gallery-dl nicht in Selkie: Die App lädt es
+herunter, wenn du es willst, und startet es als eigenes Programm.
