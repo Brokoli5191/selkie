@@ -95,8 +95,8 @@ One line per decision, with its reason. What was decided later stands next to th
 - All corners are tokens in `SelkieShapes`. The shapes are a class of our own, because the ones in Compose do not know what fits into them, and a spring that swings too far breaks them.
 - Text has no extra space between the letters. Material Design adds some, One UI does not.
 - Without dynamic color the app is water blue. Seven other colors can be chosen, among them the amber of the app icon.
-- Contrast "Same as Android" reads Android's own setting on Android 14 and later. The colors that Android has for each role contain it already, so nothing is added to them. Its palettes do not, so Selkie adds it if it makes the roles out of those.
-- One UI sometimes leaves its own blue in the roles that Material reads (`system_primary_light`) although somebody has chosen another color palette. The palettes themselves (`system_accent1_500`) are right even then, so they win if the two do not fit together (`PhoneColors`).
+- Contrast "Same as Android" reads Android's own setting on Android 14 and later. The colors of the phone contain it already, so nothing is added to them.
+- The colors of the phone go into the app the way Material reads them, and nothing is calculated from them. Since Android 14 these are the roles (`system_primary_light`) and not the palettes (`system_accent1_500`). If somebody chooses gray on One UI 9, the roles are gray and the palettes are blue or turquoise. Selkie 1.0.0 trusted the palettes.
 - Animations "Fewer" fades things instead of moving them, and a sheet is there or gone at once. "Off" also stops animations inside of components that know nothing of the setting.
 - Icons are single Material Symbols (Rounded, weight 500, Apache 2.0) instead of `material-icons-extended`, which is not maintained any more.
 - `LoadingIndicator`, bottom sheets and tooltips are still experimental in Material 3 1.5.0. Each has one wrapper in `ui/component/experimental`. `MaterialShapes` is not used.

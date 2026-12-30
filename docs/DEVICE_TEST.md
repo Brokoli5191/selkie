@@ -138,7 +138,7 @@ This needs a phone with an older release. Previews can't be updated.
       the other. The old look fades into the new one, nothing jumps or flashes, and you can read everything
       on the way.
 - [ ] Turn on "Colors from your wallpaper" there and choose another color palette in Android's settings.
-      Selkie has its colors as well.
+      Selkie has its colors as well. With a gray one, nothing in Selkie is blue, in both themes.
 - [ ] Choose the theme that your phone does not have, close Selkie in the list of recent apps and open it
       again. It starts in the chosen theme, without a flash. The same with "Pure Black".
 - [ ] Tap a few buttons and switches and watch their icons. Only the part moves that would move on the

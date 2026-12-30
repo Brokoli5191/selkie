@@ -6,6 +6,10 @@ All notable changes to Selkie are documented here. The format is based on
 
 ## [Unreleased]
 
+### Fixed
+
+- With a gray color palette on a Samsung phone, Selkie is gray too. It used to be blue or turquoise.
+
 ## [1.0.0] - 2026-12-30
 
 The first release of Selkie, an Android app that downloads videos, music and pictures. It is a fork

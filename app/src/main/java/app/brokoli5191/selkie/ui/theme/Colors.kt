@@ -89,12 +89,13 @@ internal fun Settings.colors(isDark: Boolean): ColorScheme {
         }
     val seed = this[Appearance.Seed]
     val style = this[Appearance.Style]
-    val base = phone?.scheme ?: remember(seed, style, isDark) { selkieColors(isDark, seed, style) }
+    val base = phone ?: remember(seed, style, isDark) { selkieColors(isDark, seed, style) }
     val chosen = this[Appearance.Contrast]
     val contrast =
         when {
             chosen != ContrastLevel.System -> chosen.value
-            phone?.hasContrast == true -> 0f
+            // Android has put its own contrast into its colors already.
+            phone != null -> 0f
             else -> systemContrast()
         }
     val isPureBlack = this[Appearance.PureBlack] && isDark

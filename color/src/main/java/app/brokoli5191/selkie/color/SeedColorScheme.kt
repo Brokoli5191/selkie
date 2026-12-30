@@ -9,32 +9,10 @@ import com.kyant.monet.PaletteStyle
 import com.kyant.monet.TonalPalettes
 import com.kyant.monet.TonalPalettes.Companion.toTonalPalettes
 import io.material.hct.Hct
-import kotlin.math.abs
 
 /** The colors of Material Design, made from one color. */
 fun seedColorScheme(seed: Color, style: PaletteStyle, isDark: Boolean): ColorScheme {
     val palettes = seed.toTonalPalettes(style)
-    return (if (isDark) palettes.dark() else palettes.light()).withFixedColors(palettes)
-}
-
-/** The colors of Material Design, made from the five palettes of Android, each given by one color. */
-fun paletteColorScheme(
-    accent1: Color,
-    accent2: Color,
-    accent3: Color,
-    neutral1: Color,
-    neutral2: Color,
-    isDark: Boolean,
-): ColorScheme {
-    val palettes =
-        lightColorScheme(
-                primary = accent1,
-                secondary = accent2,
-                tertiary = accent3,
-                surface = neutral1,
-                surfaceVariant = neutral2,
-            )
-            .toTonalPalettes()
     return (if (isDark) palettes.dark() else palettes.light()).withFixedColors(palettes)
 }
 
@@ -166,22 +144,6 @@ fun Color.withTone(tone: Int): Color {
     val hct = Hct.fromInt(toArgb())
     return Color(Hct.from(hct.hue, hct.chroma, tone.toDouble()).toInt())
 }
-
-/** Whether two colors differ only in how light or how strong they are. */
-fun Color.isShadeOf(other: Color): Boolean {
-    val one = Hct.fromInt(toArgb())
-    val two = Hct.fromInt(other.toArgb())
-    // Of a gray, nobody can say which color it is.
-    if (minOf(one.chroma, two.chroma) < GRAY) return maxOf(one.chroma, two.chroma) < 2 * GRAY
-    val distance = abs(one.hue - two.hue)
-    return minOf(distance, 360 - distance) < SAME_HUE
-}
-
-/** Colors with less chroma look gray. */
-private const val GRAY = 6.0
-
-/** In degrees, of 360 around all colors. */
-private const val SAME_HUE = 15.0
 
 /** Black behind everything, for screens that turn such pixels off. */
 fun ColorScheme.withPureBlack(): ColorScheme =
