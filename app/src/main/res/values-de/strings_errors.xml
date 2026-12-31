@@ -32,6 +32,12 @@
     <string name="problem_storage_msg">Mach Platz und probier es noch einmal.</string>
     <string name="problem_folder">Datei lässt sich nicht speichern</string>
     <string name="problem_folder_msg">Den Ordner gibt es nicht mehr, oder er nimmt diese Datei nicht an.</string>
+    <string name="problem_too_large">Die Datei ist zu groß für den Ordner</string>
+    <string name="problem_too_large_msg">Viele SD-Karten nehmen keine Dateien über 4 GB.</string>
+    <string name="problem_name_too_long">Der Dateiname ist zu lang</string>
+    <string name="problem_name_too_long_msg" formatted="false">Im Befehl kürzt %(title).150B den Titel.</string>
+    <string name="problem_lacks_program">Geht in Selkie nicht</string>
+    <string name="problem_lacks_program_msg">yt-dlp braucht für diese Website etwas, das Selkie nicht hat.</string>
     <string name="problem_no_video">Nichts zum Herunterladen</string>
     <string name="problem_no_video_msg">Hinter diesem Link ist weder Video noch Ton.</string>
     <string name="problem_not_installed">gallery-dl ließ sich nicht installieren</string>
@@ -58,7 +64,6 @@
     <string name="choose_folder">Ordner wählen</string>
     <string name="download_selkie">Selkie herunterladen</string>
     <string name="download_anyway">Trotzdem herunterladen</string>
-    <string name="show_details">Details anzeigen</string>
     <string name="copy">Kopieren</string>
 
     <string name="state_updating_yt_dlp">yt-dlp wird aktualisiert</string>

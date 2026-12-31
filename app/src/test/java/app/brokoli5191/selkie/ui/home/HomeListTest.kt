@@ -300,7 +300,10 @@ class HomeListTest {
                 task("done", TaskState.Completed(listOf("/done"))),
             )
 
-        assertEquals(listOf("canceled", "interrupted", "offline", "proxy"), resumable(tasks))
+        assertEquals(
+            listOf("canceled", "interrupted", "offline", "proxy", "strange"),
+            resumable(tasks),
+        )
     }
 
     // Nobody can get it a second time, so it only goes by itself.

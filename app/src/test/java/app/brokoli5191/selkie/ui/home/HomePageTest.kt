@@ -311,6 +311,7 @@ class HomePageTest {
 
     @Test
     fun `a single download needs no second button`() {
+        queue.downloader.remove(stream.id)
         queue.add(video("Herons"))
         queue.downloader.cancelAll()
         show()

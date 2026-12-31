@@ -71,14 +71,14 @@ class FileErrorsTest {
 
     /** The file system of many SD cards has no room for more than 4 GB in one file. */
     @Test
-    fun `a file that is too large for the card is a problem of the folder`() {
+    fun `a file can be too large for the card`() {
         val cause = ErrnoException("write", OsConstants.EFBIG)
 
         assertCategory(
-            ErrorCategory.FolderProblem,
+            ErrorCategory.FileTooLarge,
             IOException("write failed: EFBIG (File too large)", cause),
         )
-        assertCategory(ErrorCategory.FolderProblem, IOException("File too large"))
+        assertCategory(ErrorCategory.FileTooLarge, IOException("File too large"))
     }
 
     @Test

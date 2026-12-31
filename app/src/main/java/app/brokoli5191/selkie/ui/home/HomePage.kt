@@ -282,7 +282,6 @@ private class Actions(
             Remedy.ChooseFolder -> navigator.open(Route.Folders)
             Remedy.DownloadSelkie -> openPage(ProjectLinks.RELEASES)
             Remedy.DownloadAnyway -> storage.use { viewModel.restartInSpiteOfArchive(task) }
-            Remedy.ShowDetails -> navigator.open(Route.Log(task.id))
         }
     }
 

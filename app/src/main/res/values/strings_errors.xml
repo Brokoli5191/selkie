@@ -34,6 +34,14 @@
     <string name="problem_storage_msg">Free up some space and try again.</string>
     <string name="problem_folder">Cannot save the file</string>
     <string name="problem_folder_msg">The folder is gone or does not accept this file.</string>
+    <string name="problem_too_large">The file is too large for the folder</string>
+    <string name="problem_too_large_msg">Many SD cards take no files over 4 GB.</string>
+    <!-- %(title).150B belongs to the command and stays as it is -->
+    <string name="problem_name_too_long">The file name is too long</string>
+    <string name="problem_name_too_long_msg" formatted="false">In the command, %(title).150B shortens the title.</string>
+    <!-- For example PhantomJS, which there is only for computers -->
+    <string name="problem_lacks_program">Not possible in Selkie</string>
+    <string name="problem_lacks_program_msg">For this website, yt-dlp needs something that Selkie does not have.</string>
     <string name="problem_no_video">Nothing to download</string>
     <string name="problem_no_video_msg">There is no video or sound behind this link.</string>
     <string name="problem_not_installed">gallery-dl could not be installed</string>
@@ -64,7 +72,6 @@
     <string name="choose_folder">Choose folder</string>
     <string name="download_selkie">Download Selkie</string>
     <string name="download_anyway">Download anyway</string>
-    <string name="show_details">Show details</string>
     <string name="copy">Copy</string>
 
     <string name="state_updating_yt_dlp">Updating yt-dlp</string>

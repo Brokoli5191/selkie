@@ -305,7 +305,7 @@ private fun TaskAction(task: Task, actions: LogActions, modifier: Modifier) {
 
 /** Otherwise something else has to be done first, or nothing helps. */
 private val TaskError.isWorthRetrying: Boolean
-    get() = remedy.let { it == Remedy.Retry || it == Remedy.ShowDetails }
+    get() = remedy == Remedy.Retry
 
 /** @param bottom what lies above the end of the list, for example the navigation bar */
 @Composable

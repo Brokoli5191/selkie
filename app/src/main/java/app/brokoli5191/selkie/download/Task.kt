@@ -73,10 +73,13 @@ data class Task(
     val pageUrl: String
         get() = info.webpageUrl.ifEmpty { url.lineSequence().first() }
 
-    /** What helps if it has failed. A command can only be changed where it was written. */
+    /**
+     * What helps if it has failed. A command can only be changed where it was written, and runs the
+     * new way with the next try.
+     */
     val remedy: Remedy?
         get() {
-            val remedy = (state as? TaskState.Failed)?.error?.remedy
+            val remedy = (state as? TaskState.Failed)?.error?.remedyWith(isNewest = wasRepaired)
             val isPossible =
                 when (remedy) {
                     Remedy.DownloadAnyway -> job !is Job.Post
@@ -85,7 +88,7 @@ data class Task(
 
                     else -> true
                 }
-            return if (isPossible) remedy else Remedy.ShowDetails
+            return if (isPossible) remedy else Remedy.Retry
         }
 
     /** What came of it, or else what will probably come of it. Nobody can tell for a command. */
@@ -408,6 +411,13 @@ data class TaskError(
                     }
             }
         }
+
+    /**
+     * The same as [remedy], but nobody can update what is the newest already. The next try looks
+     * for something newer by itself.
+     */
+    fun remedyWith(isNewest: Boolean): Remedy? =
+        if (isNewest && remedy == Remedy.UpdateAndRetry) Remedy.Retry else remedy
 
     /**
      * The same, or that the proxy is the reason. Without an answer, the programs blame the website,

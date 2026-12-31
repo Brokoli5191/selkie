@@ -240,9 +240,7 @@ fun TaskDetails(
         if (state is TaskState.WaitingForSpace) {
             action(sheet, R.string.try_now, R.drawable.ic_refresh) { actions.tryNow(task) }
         }
-        if (task.remedy != Remedy.ShowDetails) {
-            action(sheet, R.string.show_logs, R.drawable.ic_article) { actions.showLog(task) }
-        }
+        action(sheet, R.string.show_logs, R.drawable.ic_article) { actions.showLog(task) }
         if (state is TaskState.Failed) {
             action(sheet, R.string.copy_error_report, R.drawable.ic_content_copy) {
                 actions.copyReport(task)

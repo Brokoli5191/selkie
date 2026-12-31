@@ -41,6 +41,18 @@ enum class ErrorCategory {
     StorageFull,
     FolderProblem,
 
+    /** Many SD cards have no room for more than 4 GB in one file. */
+    FileTooLarge,
+
+    /** A command has given the file a name that Android does not take. */
+    NameTooLong,
+
+    /**
+     * yt-dlp needs something that Selkie does not have, for example PhantomJS. Some websites only
+     * want that now and then.
+     */
+    LacksProgram,
+
     /** A post that has only pictures, or only text. */
     NoVideoInPost,
 

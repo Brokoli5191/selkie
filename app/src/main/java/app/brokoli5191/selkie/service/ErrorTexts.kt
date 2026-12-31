@@ -54,6 +54,9 @@ private fun ErrorCategory.title(step: TaskError.Step): Int =
         ErrorCategory.ProxyUnreachable -> R.string.problem_proxy_unreachable
         ErrorCategory.StorageFull -> R.string.problem_storage
         ErrorCategory.FolderProblem -> R.string.problem_folder
+        ErrorCategory.FileTooLarge -> R.string.problem_too_large
+        ErrorCategory.NameTooLong -> R.string.problem_name_too_long
+        ErrorCategory.LacksProgram -> R.string.problem_lacks_program
         ErrorCategory.NoVideoInPost -> R.string.problem_no_video
         ErrorCategory.ComponentMissing -> R.string.gallery_dl_missing
         ErrorCategory.DoesNotStart -> R.string.problem_does_not_start
@@ -118,6 +121,9 @@ private fun TaskError.advice(isNewest: Boolean): Int? =
         ErrorCategory.ProxyUnreachable -> R.string.problem_proxy_unreachable_msg
         ErrorCategory.StorageFull -> R.string.problem_storage_msg
         ErrorCategory.FolderProblem -> R.string.problem_folder_msg
+        ErrorCategory.FileTooLarge -> R.string.problem_too_large_msg
+        ErrorCategory.NameTooLong -> R.string.problem_name_too_long_msg
+        ErrorCategory.LacksProgram -> R.string.problem_lacks_program_msg
         ErrorCategory.NoVideoInPost -> R.string.problem_no_video_msg
         ErrorCategory.ComponentMissing -> R.string.gallery_dl_missing_desc
         ErrorCategory.DoesNotStart -> R.string.problem_does_not_start_msg
@@ -146,5 +152,4 @@ val Remedy.label: Int
             Remedy.InstallComponent -> R.string.install
             Remedy.DownloadSelkie -> R.string.download_selkie
             Remedy.DownloadAnyway -> R.string.download_anyway
-            Remedy.ShowDetails -> R.string.show_details
         }

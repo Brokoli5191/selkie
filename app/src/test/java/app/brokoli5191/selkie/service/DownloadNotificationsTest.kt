@@ -387,6 +387,7 @@ class DownloadNotificationsTest {
                 ErrorCategory.ExtractorBroken to "Update and retry",
                 ErrorCategory.NotYetBegun to "Retry",
                 ErrorCategory.Network to "Retry",
+                ErrorCategory.NameTooLong to "Retry",
                 ErrorCategory.PythonDoesNotStart to "Retry",
                 ErrorCategory.Unknown to "Retry",
             ),
@@ -398,11 +399,15 @@ class DownloadNotificationsTest {
     fun `does not promise anything from an update that has not helped`() {
         val task = failed(ErrorCategory.ExtractorBroken)
 
-        val (before, after) =
-            listOf(task, task.copy(wasRepaired = true)).map { resultOf(it).bigText }
+        val results = listOf(task, task.copy(wasRepaired = true)).map { resultOf(it) }
+        val (before, after) = results.map { it.bigText }
 
         assertTrue(before, "An update usually helps" in before)
         assertTrue(after, "There is no update for this yet" in after)
+        assertEquals(
+            listOf("Update and retry", "Retry"),
+            results.map { it.buttons().single() },
+        )
     }
 
     @Test

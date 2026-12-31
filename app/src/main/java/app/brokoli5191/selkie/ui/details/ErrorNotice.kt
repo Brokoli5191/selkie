@@ -43,8 +43,8 @@ import app.brokoli5191.selkie.ui.theme.inset
  *
  * @param details everything that the program has written
  * @param isNewest whether this has happened with the newest version there is
- * @param onFix gets everything except [Remedy.ShowDetails]. Null if the main button of the screen
- *   does what helps, and then this only explains.
+ * @param onFix does what helps. Null if the main button of the screen does that, and then this only
+ *   explains.
  * @param missingConnection what the phone lacks for a connection, or null if it has one. The
  *   website is not to blame for that, and the download can wait.
  */
@@ -58,8 +58,7 @@ fun ErrorNotice(
     missingConnection: TaskState.Reason? = null,
 ) {
     var showsMessage by rememberSaveable { mutableStateOf(false) }
-    val remedy = error.remedy.takeIf { onFix != null }
-    val isUnknown = remedy == Remedy.ShowDetails
+    val remedy = error.remedyWith(isNewest).takeIf { onFix != null }
     val isOffline = missingConnection != null
     val (title, icon) =
         when (missingConnection) {
@@ -75,10 +74,9 @@ fun ErrorNotice(
         title = stringResource(title),
         kind = if (isOffline) NoticeKind.Hint else error.kind,
         action = remedy?.let { stringResource(it.label) },
-        onAction = { if (isUnknown) showsMessage = true else remedy?.let { onFix?.invoke(it) } },
-        // If nobody knows what is wrong, it can only be tried once more.
-        quietAction = stringResource(if (isUnknown) R.string.retry else R.string.details),
-        onQuietAction = { if (isUnknown) onFix?.invoke(Remedy.Retry) else showsMessage = true },
+        onAction = { remedy?.let { onFix?.invoke(it) } },
+        quietAction = stringResource(R.string.details),
+        onQuietAction = { showsMessage = true },
     )
     if (showsMessage) MessageDialog(details, onDismiss = { showsMessage = false })
 }
@@ -149,5 +147,4 @@ val Remedy.icon: Int
             Remedy.InstallComponent -> R.drawable.ic_download
             Remedy.DownloadSelkie -> R.drawable.ic_open_in_new
             Remedy.DownloadAnyway -> R.drawable.ic_download
-            Remedy.ShowDetails -> R.drawable.ic_article
         }

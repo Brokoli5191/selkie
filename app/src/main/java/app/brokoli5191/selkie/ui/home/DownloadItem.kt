@@ -266,7 +266,7 @@ private fun Suggestion(task: Task, actions: DownloadActions) {
             consent != null -> consent.label to { actions.allow(task, consent) }
             reason == TaskState.Reason.NoAnswer -> R.string.try_now to { actions.tryNow(task) }
 
-            remedy == null || remedy == Remedy.Retry || remedy == Remedy.ShowDetails -> return
+            remedy == null || remedy == Remedy.Retry -> return
             // They say what will be installed, and how large it is.
             remedy == Remedy.InstallComponent ->
                 remedy.label to { actions.showDetails(HomeItem.InQueue(task)) }
@@ -352,8 +352,7 @@ private val Task.wantsRetry: Boolean
             Remedy.ChangeProxy,
             Remedy.FreeSpace,
             Remedy.ChooseFolder,
-            Remedy.DownloadSelkie,
-            Remedy.ShowDetails -> true
+            Remedy.DownloadSelkie -> true
 
             else -> false
         }

@@ -224,12 +224,7 @@ sealed interface Answer {
          * another try, and null means that nothing does.
          */
         val nextStep: Remedy?
-            get() =
-                when {
-                    error.category.isFinal -> null
-                    error.remedy == Remedy.ShowDetails -> Remedy.Retry
-                    else -> error.remedy ?: Remedy.Retry
-                }
+            get() = error.remedyWith(isNewest) ?: Remedy.Retry.takeUnless { error.category.isFinal }
     }
 
     /** Whether there is more to come without any help. */

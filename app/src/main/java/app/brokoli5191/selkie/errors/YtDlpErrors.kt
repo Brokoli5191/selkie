@@ -28,7 +28,7 @@ object YtDlpErrors {
         val all = log.errors.map { classifyError(it, log) }
         // The device is full or the folder is unusable: true for the whole job, whatever else
         // failed.
-        all.firstOrNull { it == ErrorCategory.StorageFull || it == ErrorCategory.FolderProblem }
+        all.firstOrNull { it in ABOUT_THE_PLACE }
             ?.let {
                 return it
             }
@@ -121,6 +121,14 @@ object YtDlpErrors {
             get() = warnings.any(NO_BROWSER::containsMatchIn)
     }
 
+    private val ABOUT_THE_PLACE =
+        setOf(
+            ErrorCategory.StorageFull,
+            ErrorCategory.FolderProblem,
+            ErrorCategory.FileTooLarge,
+            ErrorCategory.NameTooLong,
+        )
+
     private val ANSI = Regex("\u001B\\[[0-9;]*[A-Za-z]")
 
     private fun normalize(s: String): String =
@@ -189,6 +197,7 @@ object YtDlpErrors {
         if (LOGIN_PAGE.containsMatchIn(e)) return ErrorCategory.LoginRequired
         if (UNSUPPORTED.containsMatchIn(e)) return ErrorCategory.UnsupportedSite
         if (NO_BROWSER.containsMatchIn(e)) return ErrorCategory.BrowserOnly
+        if (NO_PROGRAM.containsMatchIn(e)) return ErrorCategory.LacksProgram
         // 6. Known texts whose cause is open.
         if (AMBIGUOUS.containsMatchIn(e)) return ErrorCategory.Unknown
         if (RATE_LIMIT.containsMatchIn(e) && !LOGIN_HINT.containsMatchIn(e))
@@ -222,10 +231,9 @@ object YtDlpErrors {
         when (n) {
             28,
             122 -> ErrorCategory.StorageFull // ENOSPC, EDQUOT
-            // EFBIG (more than 4 GB do not fit into a file on many SD cards), EROFS, ENAMETOOLONG
-            27,
-            30,
-            36 -> ErrorCategory.FolderProblem
+            27 -> ErrorCategory.FileTooLarge // EFBIG
+            30 -> ErrorCategory.FolderProblem // EROFS
+            36 -> ErrorCategory.NameTooLong // ENAMETOOLONG
             1,
             13 ->
                 if (USER_PATH.containsMatchIn(e)) ErrorCategory.FolderProblem
@@ -254,7 +262,9 @@ object YtDlpErrors {
             // Without -v only the last ffmpeg line exists. With -v the whole ffmpeg output is in
             // the log.
             TOOL_NO_SPACE.containsMatchIn(log) -> ErrorCategory.StorageFull
-            TOOL_BAD_TARGET.containsMatchIn(log) -> ErrorCategory.FolderProblem
+            TOOL_TOO_LARGE.containsMatchIn(log) -> ErrorCategory.FileTooLarge
+            TOOL_NAME_TOO_LONG.containsMatchIn(log) -> ErrorCategory.NameTooLong
+            TOOL_READ_ONLY.containsMatchIn(log) -> ErrorCategory.FolderProblem
             SPONSORBLOCK_API.containsMatchIn(e) &&
                 (NET_TEXT.containsMatchIn(e) || HTTP_BUSY.containsMatchIn(e)) ->
                 ErrorCategory.Network
@@ -264,7 +274,9 @@ object YtDlpErrors {
     private fun byExitCode(tool: String, code: Int, log: Log): ErrorCategory =
         when {
             TOOL_NO_SPACE.containsMatchIn(log.text) -> ErrorCategory.StorageFull
-            TOOL_BAD_TARGET.containsMatchIn(log.text) -> ErrorCategory.FolderProblem
+            TOOL_TOO_LARGE.containsMatchIn(log.text) -> ErrorCategory.FileTooLarge
+            TOOL_NAME_TOO_LONG.containsMatchIn(log.text) -> ErrorCategory.NameTooLong
+            TOOL_READ_ONLY.containsMatchIn(log.text) -> ErrorCategory.FolderProblem
             tool != "aria2c" -> ErrorCategory.Unknown
             code == 9 -> ErrorCategory.StorageFull
             code == 16 || code == 18 -> ErrorCategory.FolderProblem
@@ -303,6 +315,9 @@ object YtDlpErrors {
 
     private fun rx(vararg alternatives: String) =
         Regex(alternatives.joinToString("|"), RegexOption.IGNORE_CASE)
+
+    /** The reason stands at the end of a line. Elsewhere, the words can come from a title. */
+    private fun reasonOfTool(text: String) = Regex(": $text\\.?$", RegexOption.MULTILINE)
 
     private val NOTHING_CAME = rx("^The downloaded file is empty", "^Did not get any data blocks")
 
@@ -411,13 +426,10 @@ object YtDlpErrors {
             "This website is (?:no longer supported|not supported)",
         )
 
-    // The reason stands at the end of a line. Elsewhere, the words can come from a title.
-    private val TOOL_NO_SPACE = Regex(": No space left on device\\.?$", RegexOption.MULTILINE)
-    private val TOOL_BAD_TARGET =
-        Regex(
-            ": (?:Read-only file system|File name too long|File too large)\\.?$",
-            RegexOption.MULTILINE,
-        )
+    private val TOOL_NO_SPACE = reasonOfTool("No space left on device")
+    private val TOOL_TOO_LARGE = reasonOfTool("File too large")
+    private val TOOL_NAME_TOO_LONG = reasonOfTool("File name too long")
+    private val TOOL_READ_ONLY = reasonOfTool("Read-only file system")
 
     // yt-dlp warns about files in a similar way. On YouTube, these are the subtitles, which says
     // nothing about the video.
@@ -427,6 +439,10 @@ object YtDlpErrors {
             "Cloudflare anti-bot challenge",
             "blocked due to its TLS fingerprint",
         )
+
+    // yt-dlp says how to install them, and that only works on a computer.
+    private val NO_PROGRAM =
+        rx("PhantomJS (?:executable )?not found", "This request requires WebSocket support")
 
     // A website can also have a page for all others, in which yt-dlp does not find what it needs.
     private val TURNED_AWAY =

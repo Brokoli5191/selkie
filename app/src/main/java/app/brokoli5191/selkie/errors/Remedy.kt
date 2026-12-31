@@ -22,7 +22,6 @@ enum class Remedy {
     DownloadSelkie,
     /** Although it was downloaded before. */
     DownloadAnyway,
-    ShowDetails,
 }
 
 /**
@@ -47,23 +46,28 @@ val ErrorCategory.remedy: Remedy?
             ErrorCategory.FormatUnavailable -> Remedy.ChooseFormat
             ErrorCategory.NotYetBegun,
             ErrorCategory.Network,
-            ErrorCategory.PythonDoesNotStart -> Remedy.Retry
+            ErrorCategory.PythonDoesNotStart,
+            // The command runs as it is saved by then.
+            ErrorCategory.NameTooLong,
+            // Nobody knows what is wrong, so it can only be tried once more.
+            ErrorCategory.Unknown -> Remedy.Retry
             ErrorCategory.LocalNetwork -> Remedy.AllowLocalNetwork
             ErrorCategory.ProxyRefused,
             ErrorCategory.ProxyUnreachable -> Remedy.ChangeProxy
             ErrorCategory.StorageFull -> Remedy.FreeSpace
-            ErrorCategory.FolderProblem -> Remedy.ChooseFolder
+            ErrorCategory.FolderProblem,
+            ErrorCategory.FileTooLarge -> Remedy.ChooseFolder
             ErrorCategory.ComponentMissing -> Remedy.InstallComponent
             ErrorCategory.PythonStillDoesNotStart -> Remedy.DownloadSelkie
             ErrorCategory.Playlist -> Remedy.ChooseVideos
             ErrorCategory.AlreadyInArchive,
             ErrorCategory.AlreadySaved -> Remedy.DownloadAnyway
-            ErrorCategory.Unknown -> Remedy.ShowDetails
             ErrorCategory.BrowserOnly,
             ErrorCategory.Unavailable,
             ErrorCategory.GeoBlocked,
             ErrorCategory.Drm,
             ErrorCategory.UnsupportedSite,
+            ErrorCategory.LacksProgram,
             ErrorCategory.NoVideoInPost,
             ErrorCategory.DoesNotStart -> null
         }
@@ -74,4 +78,4 @@ val ErrorCategory.isNoFailure: Boolean
 
 /** Whether it ends the same way every time. Everything else can go well with another try. */
 val ErrorCategory.isFinal: Boolean
-    get() = this == ErrorCategory.Drm
+    get() = this == ErrorCategory.Drm || isNoFailure

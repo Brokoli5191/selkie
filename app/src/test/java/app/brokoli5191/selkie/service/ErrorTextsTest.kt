@@ -53,6 +53,9 @@ class ErrorTextsTest {
                 ErrorCategory.ProxyUnreachable to Remedy.ChangeProxy,
                 ErrorCategory.StorageFull to Remedy.FreeSpace,
                 ErrorCategory.FolderProblem to Remedy.ChooseFolder,
+                ErrorCategory.FileTooLarge to Remedy.ChooseFolder,
+                ErrorCategory.NameTooLong to Remedy.Retry,
+                ErrorCategory.LacksProgram to null,
                 ErrorCategory.NoVideoInPost to null,
                 ErrorCategory.ComponentMissing to Remedy.InstallComponent,
                 ErrorCategory.DoesNotStart to null,
@@ -61,15 +64,32 @@ class ErrorTextsTest {
                 ErrorCategory.Playlist to Remedy.ChooseVideos,
                 ErrorCategory.AlreadyInArchive to Remedy.DownloadAnyway,
                 ErrorCategory.AlreadySaved to Remedy.DownloadAnyway,
-                ErrorCategory.Unknown to Remedy.ShowDetails,
+                ErrorCategory.Unknown to Remedy.Retry,
             ),
             ErrorCategory.entries.associateWith { it.remedy },
         )
     }
 
     @Test
-    fun `only against DRM another try is of no use`() {
-        assertEquals(listOf(ErrorCategory.Drm), ErrorCategory.entries.filter { it.isFinal })
+    fun `another try is only of no use if it ends the same way every time`() {
+        assertEquals(
+            listOf(
+                ErrorCategory.Drm,
+                ErrorCategory.AlreadyInArchive,
+                ErrorCategory.AlreadySaved,
+            ),
+            ErrorCategory.entries.filter { it.isFinal },
+        )
+    }
+
+    @Test
+    fun `nobody can update what is the newest already`() {
+        val broken = error(ErrorCategory.ExtractorBroken)
+        assertEquals(Remedy.UpdateAndRetry, broken.remedyWith(isNewest = false))
+        assertEquals(Remedy.Retry, broken.remedyWith(isNewest = true))
+        for (error in errors - broken) {
+            assertEquals(error.remedy, error.remedyWith(isNewest = true))
+        }
     }
 
     @Test

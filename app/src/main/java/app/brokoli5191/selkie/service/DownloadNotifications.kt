@@ -217,8 +217,7 @@ class DownloadNotifications(
                     .setStyle(NotificationCompat.BigTextStyle().bigText(all))
                     .setContentIntent(openApp())
                 when (task.remedy) {
-                    Remedy.Retry,
-                    Remedy.ShowDetails ->
+                    Remedy.Retry ->
                         builder.addAction(0, texts.getString(R.string.retry), retry(task))
 
                     Remedy.UpdateAndRetry ->

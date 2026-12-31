@@ -135,7 +135,7 @@ Home and history
 - The app says "All downloads", and "List of downloads" in a backup. For a while it also said "history", and nobody could know that this is the same. The word is only left in the code and here.
 - Order on Home: running, waiting, waiting for space, stopped (four of each of these three, then "more"), then the finished ones by day.
 - Home offers filters from eight downloads on, because fewer can be seen at a glance. They stay as long as one of them is chosen. Otherwise nobody could turn it off again after removing something.
-- "Resume all" stands beside "Stopped" as soon as two downloads need nothing but that: canceled and interrupted ones, and those that failed and only have to try again, also because the proxy was gone. It starts what is in view, so a filter counts.
+- "Resume all" stands beside "Stopped" as soon as two downloads need nothing but that: canceled and interrupted ones, and those that failed and only have to try again, also because the proxy was gone or nobody knows the reason. It starts what is in view, so a filter counts.
 - The time that is left is only shown if it is less than a day. "209 hours left" says nothing but that the connection is bad at the moment.
 - As soon as a download is done, its size is that of its files, even if it does not go into the history. What yt-dlp says before that is often only an estimate, and a command says nothing.
 - Removing an entry from the history also takes the task with the same files out of the queue.
@@ -215,10 +215,11 @@ Technology
 
 ## Errors in plain language, and what repairs itself
 
-- An error offers one button, the one that helps. Everything else, also trying again, is a row below it. Without anything that helps there is no button. With copy protection there is no other try either, also not on the page with the log, because that ends the same way.
+- An error offers one button, the one that helps. If nobody knows what does, that is another try. Everything else is a row below it. Without anything that helps there is no button. With copy protection, or if something is there already, there is no other try either, also not on the page with the log, because that ends the same way.
 - The patterns that recognize an error come from the sources of yt-dlp. If it reports several errors with different causes, the result is "unknown". Only a full storage or an unusable folder counts for the whole download, and a connection problem does, because trying again gets at least a part of it.
 - Some categories are not errors of a website: no access to the own network, a post without a video, a playlist, a program that does not start, and things that are on the phone or in the download archive already. Each of them would otherwise be unknown although Selkie knows better.
 - "Not available" does not say whether a video is private or deleted, because websites answer both with the same words.
+- Three errors have words of their own because "Cannot save the file" or an unknown error led nowhere: more than 4 GB on a card with FAT32, a name in a command that is too long for Android, and websites for which yt-dlp needs PhantomJS or WebSockets.
 - Self-healing also works for looking up a link, not only for downloads. Otherwise somebody would see an error in the sheet that the download would have repaired by itself.
 - Whether an update was tried is remembered for the whole app and not for each task, so ten failed downloads cause one update. All of them wait for it and then try once more. An automatic update that has failed does not count for that, because Android may only have stopped the app in the background.
 - Permission to use mobile data for a single download does not count for updates. They follow the setting.

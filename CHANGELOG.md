@@ -6,6 +6,14 @@ All notable changes to Selkie are documented here. The format is based on
 
 ## [Unreleased]
 
+### Changed
+
+- "Retry" is gone where it can't change anything, for example if you have downloaded something before.
+  If Selkie doesn't know an error, "Retry" is the main button, and yt-dlp's own words are under
+  "Details" as always.
+- Selkie names three more errors: a file that is too large for an SD card, a command whose file name is
+  too long, and websites for which yt-dlp needs a program that Selkie doesn't have.
+
 ### Fixed
 
 - Incognito downloads that failed or that you canceled are gone once you close Selkie. They came back at

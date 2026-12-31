@@ -20,9 +20,8 @@ object FileErrors {
             "Is a directory",
             "File name too long",
             "Invalid argument",
-            // More than 4 GB do not fit into a file on many SD cards.
-            "File too large",
         )
+    private val TOO_LARGE = reason("File too large")
 
     fun categoryOf(exception: Exception): ErrorCategory {
         val causes = exception.causes()
@@ -34,6 +33,7 @@ object FileErrors {
         val messages = causes.filterIsInstance<IOException>().mapNotNull { it.message }
         return when {
             messages.any(STORAGE_FULL::containsMatchIn) -> ErrorCategory.StorageFull
+            messages.any(TOO_LARGE::containsMatchIn) -> ErrorCategory.FileTooLarge
             messages.any(FOLDER_PROBLEM::containsMatchIn) -> ErrorCategory.FolderProblem
             // A card that was removed is reported in words that differ from phone to phone.
             causes.any { it is SecurityException || it is FileNotFoundException } ->
@@ -46,6 +46,7 @@ object FileErrors {
         when (errno) {
             OsConstants.ENOSPC,
             OsConstants.EDQUOT -> ErrorCategory.StorageFull
+            OsConstants.EFBIG -> ErrorCategory.FileTooLarge
             OsConstants.EACCES,
             OsConstants.EPERM,
             OsConstants.EROFS,
@@ -53,8 +54,7 @@ object FileErrors {
             OsConstants.ENOTDIR,
             OsConstants.EISDIR,
             OsConstants.ENAMETOOLONG,
-            OsConstants.EINVAL,
-            OsConstants.EFBIG -> ErrorCategory.FolderProblem
+            OsConstants.EINVAL -> ErrorCategory.FolderProblem
             else -> ErrorCategory.Unknown
         }
 
