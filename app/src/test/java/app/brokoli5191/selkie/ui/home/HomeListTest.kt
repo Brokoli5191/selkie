@@ -58,8 +58,9 @@ class HomeListTest {
         tasks: List<Task> = emptyList(),
         history: List<HistoryEntry> = emptyList(),
         filter: HomeFilter = HomeFilter(),
+        now: Long = Long.MAX_VALUE,
     ): List<Pair<Kind, List<String>>> =
-        homeSections(tasks, history, filter, vienna).map { section ->
+        homeSections(tasks, history, filter, vienna, now).map { section ->
             section.kind to section.items.map { it.key }
         }
 
@@ -183,6 +184,17 @@ class HomeListTest {
         assertEquals("secret", keys(secret).last())
         // As long as there is space, all of them have a place.
         assertEquals("earlier", keys(earlier, latest = history.drop(1)).last())
+    }
+
+    @Test
+    fun `what is done now is there even if the clock was ahead for a while`() {
+        val later = List(LATEST_DOWNLOADS) { entry(it, afterMidnight - it, taskId = "$it") }
+        val now = lateEvening
+        val done = task("now", TaskState.Completed(listOf("/now"))).copy(finishedAt = now)
+
+        val keys = sections(listOf(done), later, now = now).flatMap { it.second }
+
+        assertEquals(later.map { it.taskId } + "now", keys)
     }
 
     @Test

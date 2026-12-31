@@ -31,6 +31,8 @@ All notable changes to Selkie are documented here. The format is based on
 - Before you delete files, Selkie only counts those that still exist.
 - If a website is so slow that Selkie stops looking at a post, you see that some of it may be missing.
 - Downloads that were in the queue before you turned on Incognito still count for the download archive.
+- New downloads show up on Home even if the clock of your phone was ahead for a while.
+- "Today" turns into "Yesterday" at midnight, even while you are looking at it.
 
 ## [1.0.1] - 2026-12-30
 

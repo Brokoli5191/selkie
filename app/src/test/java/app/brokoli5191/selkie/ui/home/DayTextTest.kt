@@ -12,6 +12,7 @@ import androidx.lifecycle.Lifecycle
 import java.time.LocalDate
 import java.time.ZoneId
 import kotlin.time.Duration.Companion.days
+import kotlin.time.Duration.Companion.minutes
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -31,6 +32,22 @@ class DayTextTest {
         compose.activityRule.scenario.moveToState(Lifecycle.State.STARTED)
         now += 1.days.inWholeMilliseconds
         compose.activityRule.scenario.moveToState(Lifecycle.State.RESUMED)
+
+        compose.onNodeWithText("Yesterday").assertExists()
+    }
+
+    @Test
+    fun `today is over at midnight, also for whoever looks at it`() {
+        val tomorrow = LocalDate.of(2026, 7, 2).atStartOfDay(ZoneId.systemDefault())
+        val midnight = tomorrow.toInstant().toEpochMilli()
+        var now = midnight - 5.minutes.inWholeMilliseconds
+        val day = now.toDay()
+        compose.setContent { Text(dayText(day, now = { now })) }
+        compose.mainClock.advanceTimeBy(4.minutes.inWholeMilliseconds)
+        compose.onNodeWithText("Today").assertExists()
+
+        now = midnight
+        compose.mainClock.advanceTimeBy(1.minutes.inWholeMilliseconds)
 
         compose.onNodeWithText("Yesterday").assertExists()
     }

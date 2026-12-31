@@ -122,10 +122,12 @@ fun homeSections(
     history: List<HistoryEntry>,
     filter: HomeFilter = HomeFilter(),
     timeZone: TimeZone = TimeZone.getDefault(),
+    now: Long = System.currentTimeMillis(),
 ): List<HomeSection> {
     val remembered = history.mapNotNullTo(mutableSetOf(), HistoryEntry::taskId)
-    // What was done before that is only further down in the history.
-    val since = history.getOrNull(LATEST_DOWNLOADS - 1)?.finishedAt ?: 0
+    // What was done before that is only further down in the history. If the clock of the phone was
+    // ahead for a while, everything that is done now comes before that.
+    val since = history.getOrNull(LATEST_DOWNLOADS - 1)?.finishedAt?.takeIf { it <= now } ?: 0
     val unfinished = tasks.filterNot { it.state is TaskState.Completed }
     val unfinishedIds = unfinished.mapTo(mutableSetOf(), Task::id)
     val done = buildList {

@@ -5,6 +5,7 @@ import androidx.compose.foundation.lazy.LazyItemScope
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
@@ -50,8 +51,11 @@ import app.brokoli5191.selkie.ui.update.AppUpdateState
 import app.brokoli5191.selkie.ui.update.UpdateCard
 import java.util.Calendar
 import java.util.TimeZone
+import kotlin.time.Duration
 import kotlin.time.Duration.Companion.days
 import kotlin.time.Duration.Companion.hours
+import kotlin.time.Duration.Companion.milliseconds
+import kotlinx.coroutines.delay
 
 interface HomeActions : DownloadActions, AppUpdateActions {
     fun addLink()
@@ -374,13 +378,17 @@ private val Kind.title: String
 /** @param day see [toDay] */
 @Composable
 fun dayText(day: Long?, now: () -> Long = System::currentTimeMillis): String {
-    // Whoever comes back the next morning may find the same window.
-    var returns by remember { mutableIntStateOf(0) }
+    // Whoever comes back the next morning may find the same window, or looks at it at midnight.
+    var looks by remember { mutableIntStateOf(0) }
     LifecycleResumeEffect(Unit) {
-        returns++
+        looks++
         onPauseOrDispose {}
     }
-    val today = key(returns) { now().toDay() }
+    LaunchedEffect(looks) {
+        delay(untilMidnight(now()))
+        looks++
+    }
+    val today = key(looks) { now().toDay() }
     return when (day) {
         null -> stringResource(R.string.earlier)
         today -> stringResource(R.string.today)
@@ -392,6 +400,17 @@ fun dayText(day: Long?, now: () -> Long = System::currentTimeMillis): String {
             dateText(noon - TimeZone.getDefault().getOffset(noon), parts)
         }
     }
+}
+
+private fun untilMidnight(now: Long): Duration {
+    val midnight =
+        Calendar.getInstance().apply {
+            timeInMillis = now
+            add(Calendar.DAY_OF_YEAR, 1)
+            listOf(Calendar.HOUR_OF_DAY, Calendar.MINUTE, Calendar.SECOND, Calendar.MILLISECOND)
+                .forEach { set(it, 0) }
+        }
+    return (midnight.timeInMillis - now).milliseconds
 }
 
 private fun yearOf(day: Long): Int =
