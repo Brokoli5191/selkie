@@ -61,7 +61,8 @@
         <item quantity="one">%d Bild aus dem Beitrag dazunehmen</item>
         <item quantity="other">Die %d Bilder aus dem Beitrag dazunehmen</item>
     </plurals>
-    <string name="post_is_cut">Selkie zeigt nur die ersten %d Dateien dieses Beitrags.</string>
+    <!-- It has too many files, or the website took too long to name all of them. -->
+    <string name="post_only_beginning">Selkie zeigt nur den Anfang dieses Beitrags.</string>
 
     <!-- Formats -->
     <string name="video_format_for_all">Videoformat für alle Downloads</string>

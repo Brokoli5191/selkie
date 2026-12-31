@@ -41,12 +41,14 @@ class PostLookup(
                     }
                 }
                 val post = reader.result()
+                // What it had until then is there, but nobody knows whether that is all.
+                val isCut = output.exitCode == GalleryDlErrors.STALLED
                 // It reports most problems within its answer and calls that a success.
                 val errors = reader.errors.lines().filter(String::isNotEmpty)
                 errors.forEach(onLine)
                 val log = (output.stderr.lines() + errors).joinToString("\n")
                 when {
-                    post != null -> Result.Found(post)
+                    post != null -> Result.Found(if (isCut) post.copy(isCut = true) else post)
                     output.succeeded && !GalleryDlErrors.areIn(log) -> Result.Nothing
                     else ->
                         failed(

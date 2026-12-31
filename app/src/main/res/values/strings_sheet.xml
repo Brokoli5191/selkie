@@ -66,7 +66,8 @@
         <item quantity="one">Add %d image from this post</item>
         <item quantity="other">Add the %d images from this post</item>
     </plurals>
-    <string name="post_is_cut">Selkie only shows the first %d files of this post.</string>
+    <!-- It has too many files, or the website took too long to name all of them. -->
+    <string name="post_only_beginning">Selkie only shows the beginning of this post.</string>
 
     <!-- Formats -->
     <!-- Titles of dialogs. They are opened for one download, but change the setting. -->

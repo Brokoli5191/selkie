@@ -212,7 +212,7 @@ private fun LazyGridScope.parts(answer: Answer.Images, actions: SheetActions) {
     if (post.isCut) {
         wideItem("cut") {
             Text(
-                text = stringResource(R.string.post_is_cut, post.parts.size),
+                text = stringResource(R.string.post_only_beginning),
                 modifier = Modifier.padding(start = 8.dp, top = 12.dp, end = 8.dp),
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 style = MaterialTheme.typography.bodyMedium,

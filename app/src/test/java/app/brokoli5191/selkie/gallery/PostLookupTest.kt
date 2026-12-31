@@ -4,6 +4,7 @@ import app.brokoli5191.selkie.download.FakeConnections
 import app.brokoli5191.selkie.engine.ProcessOutput
 import app.brokoli5191.selkie.engine.Tool
 import app.brokoli5191.selkie.errors.ErrorCategory
+import app.brokoli5191.selkie.errors.GalleryDlErrors
 import app.brokoli5191.selkie.media.MediaType
 import java.io.File
 import java.io.IOException
@@ -43,8 +44,21 @@ class PostLookupTest {
         val post = (result as PostLookup.Result.Found).post
         assertEquals(2, post.count(MediaType.Image))
         assertEquals(1, post.count(MediaType.Audio))
+        assertFalse(post.isCut)
         assertEquals(listOf("[tiktok][info] Solving JavaScript challenge"), lines)
         assertEquals(0, connections.borrowed)
+    }
+
+    @Test
+    fun `what a slow website had said until then may not be all of it`() {
+        val result = lookUp {
+            answer(postJson("jpg", "jpg"))
+            end(GalleryDlErrors.STALLED)
+        }
+
+        val post = (result as PostLookup.Result.Found).post
+        assertEquals(2, post.count(MediaType.Image))
+        assertTrue(post.isCut)
     }
 
     @Test

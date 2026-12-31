@@ -23,6 +23,7 @@ All notable changes to Selkie are documented here. The format is based on
   the next start.
 - With a gray color palette and a higher contrast, texts and buttons are easy to read again.
 - You can cancel a recording that waits for free space.
+- If a website is so slow that Selkie stops looking at a post, you see that some of it may be missing.
 - Downloads that were in the queue before you turned on Incognito still count for the download archive.
 
 ## [1.0.1] - 2026-12-30
