@@ -6,6 +6,8 @@ All notable changes to Selkie are documented here. The format is based on
 
 ## [Unreleased]
 
+## [1.0.2] - 2026-12-31
+
 ### Changed
 
 - What is downloading comes first on Home, above the card about a new version.
@@ -15,7 +17,7 @@ All notable changes to Selkie are documented here. The format is based on
 - Selkie names three more errors: a file that is too large for an SD card, a command whose file name is
   too long, and websites for which yt-dlp needs a program that Selkie doesn't have.
 - A size that is only an estimate says so, for example "about 39 MB".
-- If you sort formats yourself and choose another format while downloading, the dialog says that this
+- If you sort formats yourself and choose another one in the download sheet, the dialog says that this
   turns off your own sorting.
 - Texts and icons line up on the page about folders and in hints.
 - The raincoat on the page about Selkie no longer looks like a person.
@@ -224,7 +226,8 @@ of Seal, and everything below is compared with Seal 2.0.0-alpha.5, the version i
 - Sponsor page and sponsor hints, links to Seal's Telegram channel, Matrix space and Weblate
   project, and the F-Droid build variant.
 
-[Unreleased]: https://github.com/Brokoli5191/selkie/compare/v1.0.1...main
+[Unreleased]: https://github.com/Brokoli5191/selkie/compare/v1.0.2...main
+[1.0.2]: https://github.com/Brokoli5191/selkie/releases/tag/v1.0.2
 [1.0.1]: https://github.com/Brokoli5191/selkie/releases/tag/v1.0.1
 [1.0.0]: https://github.com/Brokoli5191/selkie/releases/tag/v1.0.0
 
