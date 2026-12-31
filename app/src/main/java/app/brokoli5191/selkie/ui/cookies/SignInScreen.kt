@@ -120,7 +120,7 @@ private fun Bar(page: PageState, canFinish: Boolean, actions: SignInActions) {
             Button(
                 onClick = actions::finish,
                 shapes = ButtonDefaults.shapes(),
-                modifier = Modifier.padding(start = 4.dp, end = 8.dp),
+                modifier = Modifier.padding(start = 4.dp, end = 12.dp),
                 enabled = canFinish,
             ) {
                 Text(stringResource(R.string.done))

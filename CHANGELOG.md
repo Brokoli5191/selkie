@@ -17,6 +17,7 @@ All notable changes to Selkie are documented here. The format is based on
 - A size that is only an estimate says so, for example "about 39 MB".
 - If you sort formats yourself and choose another format while downloading, the dialog says that this
   turns off your own sorting.
+- Texts and icons line up on the page about folders and in hints.
 
 ### Fixed
 

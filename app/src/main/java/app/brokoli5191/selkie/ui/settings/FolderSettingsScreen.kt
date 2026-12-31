@@ -30,7 +30,6 @@ import app.brokoli5191.selkie.ui.component.RowGroupScope
 import app.brokoli5191.selkie.ui.component.Screen
 import app.brokoli5191.selkie.ui.component.SwitchRow
 import app.brokoli5191.selkie.ui.component.TextRow
-import app.brokoli5191.selkie.ui.component.Tint
 import app.brokoli5191.selkie.ui.component.animatedItem
 import app.brokoli5191.selkie.ui.component.group
 import app.brokoli5191.selkie.ui.component.heading
@@ -157,7 +156,6 @@ private fun RowGroupScope.typeRows(
         ActionRow(
             title = stringResource(use.label),
             icon = use.icon,
-            tint = Tint.entries[use.ordinal % Tint.entries.size],
             onClick = { actions.choose(use) },
             text = names(use),
             trailing =

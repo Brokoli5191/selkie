@@ -59,7 +59,7 @@ fun Notice(
     ) {
         Row(Modifier.padding(start = 20.dp, top = 18.dp, end = 20.dp, bottom = 14.dp)) {
             Icon(painterResource(icon), contentDescription = null)
-            Column(Modifier.padding(start = 16.dp)) {
+            Column(Modifier.padding(start = 12.dp)) {
                 if (title != null) {
                     DividingText(
                         text = title,
