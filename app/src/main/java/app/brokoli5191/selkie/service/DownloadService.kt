@@ -95,7 +95,7 @@ class DownloadService : LifecycleService() {
             downloader.tasks.collect { if (!hasActiveTasks) finish() }
         }
         lifecycleScope.launch {
-            combine(downloader.tasks, downloader.progress) { _, _ -> }
+            combine(downloader.tasks, downloader.progress, notifications.language) { _, _, _ -> }
                 .conflate()
                 .collect {
                     if (hasActiveTasks) {

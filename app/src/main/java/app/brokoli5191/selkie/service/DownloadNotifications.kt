@@ -8,6 +8,7 @@ import androidx.core.app.NotificationChannelCompat
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.net.toUri
+import androidx.core.os.ConfigurationCompat
 import app.brokoli5191.selkie.MainActivity
 import app.brokoli5191.selkie.R
 import app.brokoli5191.selkie.download.Consent
@@ -22,6 +23,10 @@ import app.brokoli5191.selkie.settings.inChosenLanguage
 import app.brokoli5191.selkie.storage.SavedFiles
 import app.brokoli5191.selkie.storage.storageSettings
 import app.brokoli5191.selkie.ui.settings.backgroundSettings
+import java.util.Locale
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 
 /**
  * What Selkie shows in the notification area: one notification for everything that is going on, and
@@ -38,12 +43,18 @@ class DownloadNotifications(
     private val texts: Context
         get() = context.inChosenLanguage()
 
+    private val mutableLanguage = MutableStateFlow<Locale?>(null)
+
+    /** That of the latest texts. What Android shows already keeps the one that it had. */
+    val language: StateFlow<Locale?> = mutableLanguage.asStateFlow()
+
     /**
      * Android keeps the names, so they are given again after the language has changed.
      *
      * @param texts has the language of the names
      */
     fun createChannels(texts: Context = this.texts) {
+        mutableLanguage.value = ConfigurationCompat.getLocales(texts.resources.configuration)[0]
         // Low means without a sound. Nobody wants to hear one for each video of a playlist.
         val low = NotificationManagerCompat.IMPORTANCE_LOW
         manager.createNotificationChannelsCompat(

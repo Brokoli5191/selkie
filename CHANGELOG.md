@@ -33,6 +33,7 @@ All notable changes to Selkie are documented here. The format is based on
 - Downloads that were in the queue before you turned on Incognito still count for the download archive.
 - New downloads show up on Home even if the clock of your phone was ahead for a while.
 - "Today" turns into "Yesterday" at midnight, even while you are looking at it.
+- The notification about running downloads changes its language as soon as Selkie does.
 
 ## [1.0.1] - 2026-12-30
 

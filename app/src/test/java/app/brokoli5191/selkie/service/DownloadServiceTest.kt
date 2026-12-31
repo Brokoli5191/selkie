@@ -4,6 +4,7 @@ import android.app.ActivityManager
 import android.app.ActivityManager.RunningAppProcessInfo
 import android.app.Application
 import android.app.ForegroundServiceStartNotAllowedException
+import android.app.LocaleManager
 import android.app.NotificationManager
 import android.app.Service
 import android.content.ComponentName
@@ -11,6 +12,7 @@ import android.content.Context
 import android.content.ContextWrapper
 import android.content.Intent
 import android.content.pm.ServiceInfo
+import android.os.LocaleList
 import android.os.Looper
 import android.os.Process
 import androidx.core.content.getSystemService
@@ -30,6 +32,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
+import org.koin.core.context.GlobalContext
 import org.koin.core.context.startKoin
 import org.koin.core.context.stopKoin
 import org.koin.dsl.module
@@ -256,6 +259,24 @@ class DownloadServiceTest {
         waitFor(Duration.ofSeconds(1))
 
         assertEquals(50, manager.getNotification(DownloadNotifications.ONGOING_ID).percent)
+    }
+
+    // Nothing else may happen for a long time, for example while everything waits for Wi-Fi.
+    @Test
+    fun `speaks another language as soon as Selkie does`() {
+        queue.add(video())
+        startService()
+        waitFor(Duration.ofSeconds(1))
+        fun button() =
+            manager.getNotification(DownloadNotifications.ONGOING_ID).actions.first().title
+        assertEquals("Cancel", button())
+
+        val locales = context.getSystemService<LocaleManager>()!!
+        locales.applicationLocales = LocaleList.forLanguageTags("de")
+        GlobalContext.get().get<DownloadNotifications>().createChannels()
+        waitFor(Duration.ofSeconds(1))
+
+        assertEquals("Abbrechen", button())
     }
 
     @Test
