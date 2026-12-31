@@ -99,7 +99,13 @@ class SavedFiles(private val context: Context) {
         when {
             !exists(path) -> null
             path.isLink -> path.toUri()
-            else -> FileProvider.getUriForFile(context, authority(context), File(path))
+            else ->
+                try {
+                    FileProvider.getUriForFile(context, authority(context), File(path))
+                } catch (_: IllegalArgumentException) {
+                    // A command can save anywhere, also where no other app gets to.
+                    null
+                }
         }
 
     private fun document(link: String) = runCatching {

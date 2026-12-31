@@ -251,7 +251,7 @@ class YtDlpArguments(private val certificates: String, private val decodesAv1: (
             connection.archive?.let { addAll(listOf("--download-archive", it.path)) }
             if (restrictFilenames) this += "--restrict-filenames"
         }
-        return defaults.joinToString(" ") { it.quoted() } + "\n" + template + "\n"
+        return defaults.joinToString(" ") { it.quoted() } + "\n" + template.withoutHome() + "\n"
     }
 
     private fun MutableList<String>.addConnection(
@@ -447,12 +447,24 @@ class YtDlpArguments(private val certificates: String, private val decodesAv1: (
         return "%(selkie_|)s$text:%($field)s"
     }
 
+    /**
+     * Nobody has a home on Android. In most examples for yt-dlp, `~/` stands in front of a folder,
+     * and here that would be the one with Python in it, where nobody finds anything again. Without
+     * it, the path leads to the folder for commands.
+     */
+    private fun String.withoutHome() =
+        replace(HOME) { if (getOrNull(it.range.last + 1) in ENDS_OF_PATHS) "." else "" }
+
     /** yt-dlp splits its configuration files like a shell does. */
     private fun String.quoted() = "'" + replace("'", "'\"'\"'") + "'"
 
     private companion object {
         /** In seconds. They get longer from one attempt to the next, all ten take 40 seconds. */
         const val PAUSES = "linear=1:5"
+
+        /** Only where a path begins. A `~` can also stand in a filter or in a title. */
+        val HOME = Regex("""(?<![^\s"'=:])~/+""")
+        val ENDS_OF_PATHS = setOf(null, ' ', '\n', '"', '\'')
 
         const val AS_MP4 = "-f mp4"
 

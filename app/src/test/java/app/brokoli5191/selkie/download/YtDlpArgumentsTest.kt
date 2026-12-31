@@ -629,6 +629,31 @@ class YtDlpArgumentsTest {
     }
 
     @Test
+    fun `whoever saves at home finds it in the folder for commands`() {
+        val paths =
+            mapOf(
+                """-o "~/MyVideos/%(title)s.%(ext)s"""" to """-o "MyVideos/%(title)s.%(ext)s"""",
+                "-P ~/MyVideos -x" to "-P MyVideos -x",
+                """-P 'home:~/a b' --paths="temp:~//c"""" to """-P 'home:a b' --paths="temp:c"""",
+                "--download-archive=~/done.txt" to "--download-archive=done.txt",
+                """--exec "cp {} ~/Music"""" to """--exec "cp {} Music"""",
+                "-P ~/" to "-P .",
+                """-P "~/" -x""" to """-P "." -x""",
+            )
+        for ((written, meant) in paths) {
+            assertEquals(meant, commandConfig(written).trim().lines().last())
+        }
+        val others =
+            listOf(
+                """--match-filters "title~='(?i)a~/b'"""",
+                "-S res~720,abr:~128",
+                """--replace-in-metadata title "~" "-"""",
+                "https://example.com/~me/video.mp4",
+            )
+        for (other in others) assertEquals(other, commandConfig(other).trim().lines().last())
+    }
+
+    @Test
     fun `a command uses aria2c as well`() {
         val connection = ConnectionSettings(useAria2c = true, concurrentFragments = 8)
 

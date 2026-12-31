@@ -22,6 +22,8 @@ All notable changes to Selkie are documented here. The format is based on
 - Incognito downloads that failed or that you canceled are gone once you close Selkie. They came back at
   the next start.
 - With a gray color palette and a higher contrast, texts and buttons are easy to read again.
+- `~/` in your own commands leads to the folder for commands. Those files ended up where no other app
+  can open them, and tapping one crashed Selkie.
 - You can cancel a recording that waits for free space.
 - If a website is so slow that Selkie stops looking at a post, you see that some of it may be missing.
 - Downloads that were in the queue before you turned on Incognito still count for the download archive.

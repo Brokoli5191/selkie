@@ -161,6 +161,7 @@ Commands and logs
 - Downloads by a command are not in the history, as in Seal, and the text next to the switch says so. A command can do anything, for example only list formats, and an entry needs a website, a title and files.
 - An export contains templates word for word and goes through the clipboard as in Seal. A password that somebody wrote into a template is in it too, so Android is told not to show a preview.
 - There is one example template, "Sound as WAV", because the app cannot do that by itself. It is offered and not created without asking.
+- `~/` in a command leads to the folder for commands. Most examples for yt-dlp save there, and here it would be a folder that no other app can open. `HOME` itself stays private, because yt-dlp loads plugins from it.
 - Copying a log takes at most 200,000 characters and sharing 100,000, because Android does not deliver more. The middle is left out.
 
 Folders

@@ -252,6 +252,15 @@ class SavedFilesTest {
         assertEquals(Intent.ACTION_SEND, files.shareIntent(listOf(path, other))?.action)
     }
 
+    @Test
+    fun `a file in a place that no other app can open crashes nobody`() {
+        val hidden = File(app.noBackupFilesDir, "hidden.mp4").apply { writeText("a") }
+
+        assertTrue(files.exists(hidden.path))
+        assertNull(files.viewIntent(hidden.path))
+        assertNull(files.shareIntent(listOf(hidden.path)))
+    }
+
     /** Since Android 11 the folder for downloads can be there without a detour. */
     @Test
     fun `another app can open files on an SD card that have a path`() {

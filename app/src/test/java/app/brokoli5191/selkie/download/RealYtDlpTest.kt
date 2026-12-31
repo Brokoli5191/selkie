@@ -1351,6 +1351,24 @@ class RealYtDlpTest {
         assertTrue("done.txt" in target.names())
     }
 
+    // The examples of yt-dlp all save at home, and that would be the folder with Python in it.
+    @Test
+    fun `a command that saves at home saves where the other files are`() {
+        val target = File(folder, "home")
+
+        val named = runTask(url("small.mp4"), """-o "~/My Videos/%(title)s.%(ext)s"""", target)
+        val placed = runTask(url("small.mp4"), "-P ~/Other", target)
+
+        assertEquals(
+            TaskRunner.Result.Completed(listOf("$target/My Videos/small.mp4")),
+            named,
+        )
+        assertEquals(
+            TaskRunner.Result.Completed(listOf("$target/Other/small [small].mp4")),
+            placed,
+        )
+    }
+
     @Test
     fun `a command that stops early has not failed`() {
         val target = File(folder, "early")
