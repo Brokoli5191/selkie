@@ -10,7 +10,7 @@
     <string name="about_license">Lizenz</string>
     <string name="about_license_name">GNU General Public License, Version 3</string>
     <string name="about_connections">Womit sich Selkie verbindet</string>
-    <string name="about_connections_desc">Mit den Websites hinter deinen Links, mit GitHub und PyPI für Updates und mit SponsorBlock, wenn es eingeschaltet ist</string>
+    <string name="about_connections_desc">Mit den Websites hinter deinen Links, mit GitHub und PyPI für Updates, mit SponsorBlock, wenn es eingeschaltet ist, und beim Anmelden mit Google Safe Browsing</string>
 
     <!-- Credits -->
     <string name="credits_origin">Basiert auf</string>

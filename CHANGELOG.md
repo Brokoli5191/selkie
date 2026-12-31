@@ -19,6 +19,8 @@ All notable changes to Selkie are documented here. The format is based on
   turns off your own sorting.
 - Texts and icons line up on the page about folders and in hints.
 - The raincoat on the page about Selkie no longer looks like a person.
+- The page about Selkie and the README mention Google Safe Browsing. Android's web view uses it when you
+  sign in to a website.
 
 ### Fixed
 

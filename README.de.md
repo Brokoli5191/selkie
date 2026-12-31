@@ -53,7 +53,8 @@ Urheber erlaubt.
 <summary>Mit welchen Servern sich Selkie verbindet</summary>
 
 Mit den Websites hinter deinen Links, für Updates mit GitHub, für gallery-dl mit pypi.org und
-files.pythonhosted.org, und mit sponsor.ajay.app, falls du SponsorBlock einschaltest.
+files.pythonhosted.org, und mit sponsor.ajay.app, falls du SponsorBlock einschaltest. Meldest du dich auf
+einer Website an, prüft die WebView von Android deren Seiten mit Google Safe Browsing.
 </details>
 
 ## Installation

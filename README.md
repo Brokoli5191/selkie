@@ -50,7 +50,8 @@ may download depends on the law in your country and on what the author allows.
 <summary>Which servers Selkie connects to</summary>
 
 The websites behind your links, GitHub for updates, pypi.org and files.pythonhosted.org for gallery-dl, and
-sponsor.ajay.app if you turn on SponsorBlock.
+sponsor.ajay.app if you turn on SponsorBlock. When you sign in to a website, Android's web view checks its
+pages with Google Safe Browsing.
 </details>
 
 ## Installation
