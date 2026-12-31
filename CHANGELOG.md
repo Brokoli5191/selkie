@@ -18,6 +18,7 @@ All notable changes to Selkie are documented here. The format is based on
 - If you sort formats yourself and choose another format while downloading, the dialog says that this
   turns off your own sorting.
 - Texts and icons line up on the page about folders and in hints.
+- The raincoat on the page about Selkie no longer looks like a person.
 
 ### Fixed
 
