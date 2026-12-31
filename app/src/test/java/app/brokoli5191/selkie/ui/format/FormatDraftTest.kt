@@ -116,8 +116,11 @@ class FormatDraftTest {
         val half = FormatDraft(clip = VideoClip(0, 377))
         assertEquals(184_200_000L, FormatDraft().sizeFrom(offer, info))
         assertEquals(92_100_000L, half.sizeFrom(offer, info))
-        assertFalse(FormatDraft().isEstimateFrom(offer))
-        assertTrue("The other half can need more", half.isEstimateFrom(offer))
+        assertFalse(FormatDraft().isEstimateFrom(offer, info))
+        assertTrue("The other half can need more", half.isEstimateFrom(offer, info))
+        val all = FormatDraft(clip = VideoClip(0, info.length))
+        assertEquals(184_200_000L, all.sizeFrom(offer, info))
+        assertFalse("It is the whole video", all.isEstimateFrom(offer, info))
     }
 
     @Test

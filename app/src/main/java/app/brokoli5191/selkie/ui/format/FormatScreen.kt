@@ -69,7 +69,7 @@ fun FormatScreen(
         mainAction = {
             val size = draft.sizeFrom(offer, info)
             val text =
-                if (draft.isEstimateFrom(offer)) R.string.format_download_about
+                if (draft.isEstimateFrom(offer, info)) R.string.format_download_about
                 else R.string.format_download_size
             MainButton(
                 text =

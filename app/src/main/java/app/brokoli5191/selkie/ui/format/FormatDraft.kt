@@ -67,7 +67,7 @@ data class FormatDraft(
                     chosen.ids == offer.suggestion?.ids -> info.suggestedFormats
                     else -> chosen.formats.map { it.format }
                 },
-            clips = listOfNotNull(clip?.takeIf { it.seconds < info.length }),
+            clips = listOfNotNull(partOf(info)),
             splitByChapter = splitsChapters,
             title = title,
             subtitles = written.map { it.pattern },
@@ -75,15 +75,19 @@ data class FormatDraft(
         )
     }
 
+    /** The part that somebody wants, or null if that is the whole video. */
+    private fun partOf(info: VideoInfo): VideoClip? = clip?.takeIf { it.seconds < info.length }
+
     /** What will be downloaded in bytes, or null if nobody knows. A clip needs only its share. */
     fun sizeFrom(offer: OfferedFormats, info: VideoInfo): Long? {
         val size = chosenFrom(offer)?.size ?: return null
-        return if (clip == null || info.length == 0) size else size * clip.seconds / info.length
+        val part = partOf(info) ?: return size
+        return size * part.seconds / info.length
     }
 
     /** Whether it can also be another size than [sizeFrom] says. */
-    fun isEstimateFrom(offer: OfferedFormats): Boolean =
-        clip != null || chosenFrom(offer)?.isEstimate == true
+    fun isEstimateFrom(offer: OfferedFormats, info: VideoInfo): Boolean =
+        partOf(info) != null || chosenFrom(offer)?.isEstimate == true
 
     companion object {
         val Saver: Saver<FormatDraft, String> =
