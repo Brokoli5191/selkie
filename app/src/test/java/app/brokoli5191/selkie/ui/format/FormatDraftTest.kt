@@ -5,7 +5,9 @@ import app.brokoli5191.selkie.download.FormatChoice
 import app.brokoli5191.selkie.download.VideoClip
 import app.brokoli5191.selkie.settings.DownloadKind
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class FormatDraftTest {
@@ -111,11 +113,11 @@ class FormatDraftTest {
 
     @Test
     fun `a clip needs its share of the size`() {
+        val half = FormatDraft(clip = VideoClip(0, 377))
         assertEquals(184_200_000L, FormatDraft().sizeFrom(offer, info))
-        assertEquals(
-            92_100_000L,
-            FormatDraft(clip = VideoClip(0, 377)).sizeFrom(offer, info),
-        )
+        assertEquals(92_100_000L, half.sizeFrom(offer, info))
+        assertFalse(FormatDraft().isEstimateFrom(offer))
+        assertTrue("The other half can need more", half.isEstimateFrom(offer))
     }
 
     @Test

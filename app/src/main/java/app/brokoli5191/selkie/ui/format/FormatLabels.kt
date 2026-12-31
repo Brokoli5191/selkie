@@ -47,7 +47,11 @@ class FormatLabels(private val context: Context, private val locale: Locale) {
     ): FormatLabel {
         val quality = qualityOf(combination.formats.first())
         val codecs = combination.formats.flatMap { it.codecs }
-        val details = detailsOf(quality, codecs + container + combination.size?.let(::sizeText))
+        val details =
+            detailsOf(
+                quality,
+                codecs + container + sizeText(combination.size, combination.isEstimate),
+            )
         return FormatLabel(quality, details.convertedBy(conversion))
     }
 
@@ -65,7 +69,7 @@ class FormatLabels(private val context: Context, private val locale: Locale) {
             listOf(
                 codecName(video.stream.audioCodec),
                 context.getString(R.string.format_from_video, qualityOf(video)),
-                video.stream.size?.let(::sizeText),
+                sizeText(video.stream.size, video.stream.isEstimate),
             )
         return FormatLabel(quality, detailsOf(quality, facts).convertedBy(conversion))
     }
@@ -80,7 +84,7 @@ class FormatLabels(private val context: Context, private val locale: Locale) {
         val quality =
             listOfNotNull(language?.let { option.withKind(it) }, qualityOf(option)).joined()
         val amount =
-            option.stream.size?.let(::sizeText)
+            sizeText(option.stream.size, option.stream.isEstimate)
                 ?: option.bitrate?.takeIf { option.resolution != null }?.let(::bitrateText)
         val frames = option.slowFrames?.let { context.getString(R.string.format_frames, it) }
         val notes = if (language == null) option.notes else option.notesWithoutLanguage
@@ -99,7 +103,11 @@ class FormatLabels(private val context: Context, private val locale: Locale) {
 
     private fun bitrateText(bitrate: Int) = context.getString(R.string.kbps, bitrate)
 
-    private fun sizeText(size: Long) = size.toSizeText(context)
+    private fun sizeText(size: Long?, isEstimate: Boolean): String? {
+        val text = size?.toSizeText(context)
+        return if (text != null && isEstimate) context.getString(R.string.about_size, text)
+        else text
+    }
 
     /** Leaves out what is empty and what has been said, such as the codec of an MP3 file. */
     private fun detailsOf(quality: String, facts: List<String?>): String =

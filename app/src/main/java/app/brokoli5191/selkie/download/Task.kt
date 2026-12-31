@@ -109,6 +109,10 @@ data class Task(
     val size: Long?
         get() = if (state is TaskState.Completed) state.size else info.size
 
+    /** Whether it can also become another [size]. */
+    val isSizeEstimate: Boolean
+        get() = state !is TaskState.Completed && info.streams.any(MediaStream::isEstimate)
+
     /** Whether this goes on until somebody stops it. */
     val isRecording: Boolean
         get() = recording == Recording.Running && state.isActive

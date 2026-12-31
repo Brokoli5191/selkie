@@ -21,6 +21,10 @@ data class Combination(val formats: List<FormatOption>) {
     val size: Long?
         get() = formats.map { it.stream.size ?: return null }.sum().takeIf { it > 0 }
 
+    /** Whether [size] is not what the website says, but only what follows from the bitrate. */
+    val isEstimate: Boolean
+        get() = formats.any { it.stream.isEstimate }
+
     val isSilent: Boolean
         get() = formats.isNotEmpty() && formats.none { it.stream.hasAudio }
 

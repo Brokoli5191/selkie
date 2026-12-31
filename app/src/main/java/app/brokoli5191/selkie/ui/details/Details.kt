@@ -219,7 +219,11 @@ fun TaskDetails(
                 R.string.website to task.websites.joined(),
                 R.string.duration to info.duration?.let { lengthText(it) },
                 R.string.format to info.streams.map { it.describe() }.joinToString("\n"),
-                R.string.size to task.size?.let { sizeText(it) },
+                R.string.size to
+                    task.size?.let {
+                        if (!task.isSizeEstimate) sizeText(it)
+                        else stringResource(R.string.about_size, sizeText(it))
+                    },
                 R.string.already_there to
                     sizeSoFar
                         .takeIf { it >= WORTH_MENTIONING && state.isStopped }

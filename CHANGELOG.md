@@ -13,6 +13,7 @@ All notable changes to Selkie are documented here. The format is based on
   "Details" as always.
 - Selkie names three more errors: a file that is too large for an SD card, a command whose file name is
   too long, and websites for which yt-dlp needs a program that Selkie doesn't have.
+- A size that is only an estimate says so, for example "about 39 MB".
 
 ### Fixed
 

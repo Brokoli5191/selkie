@@ -21,6 +21,8 @@
     <string name="format_frames">%d fps</string>
     <!-- %s is a size, for example "84 MB" -->
     <string name="format_download_size">Download %s</string>
+    <!-- The same if the website only gives an idea of the size -->
+    <string name="format_download_about">Download about %s</string>
 
     <!-- Subtitles and languages. %s is a language, for example "German" -->
     <string name="format_subtitles">Subtitles</string>

@@ -137,7 +137,7 @@ Home and history
 - Home offers filters from eight downloads on, because fewer can be seen at a glance. They stay as long as one of them is chosen. Otherwise nobody could turn it off again after removing something.
 - "Resume all" stands beside "Stopped" as soon as two downloads need nothing but that: canceled and interrupted ones, and those that failed and only have to try again, also because the proxy was gone or nobody knows the reason. It starts what is in view, so a filter counts.
 - The time that is left is only shown if it is less than a day. "209 hours left" says nothing but that the connection is bad at the moment.
-- As soon as a download is done, its size is that of its files, even if it does not go into the history. What yt-dlp says before that is often only an estimate, and a command says nothing.
+- As soon as a download is done, its size is that of its files, even if it does not go into the history. What yt-dlp says before that is often only an estimate, and then there is an "about" in front of it. A command says nothing.
 - Removing an entry from the history also takes the task with the same files out of the queue.
 - Removing can be undone if the files were kept, but tasks do not come back into the queue.
 - The search in the history ignores accents, and finds what stands in the title, uploader, website, link and name of the file. Whatever it hides is no longer selected, so nobody removes something out of sight.

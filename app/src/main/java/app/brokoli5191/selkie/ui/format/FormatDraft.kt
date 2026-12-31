@@ -81,6 +81,10 @@ data class FormatDraft(
         return if (clip == null || info.length == 0) size else size * clip.seconds / info.length
     }
 
+    /** Whether it can also be another size than [sizeFrom] says. */
+    fun isEstimateFrom(offer: OfferedFormats): Boolean =
+        clip != null || chosenFrom(offer)?.isEstimate == true
+
     companion object {
         val Saver: Saver<FormatDraft, String> =
             Saver(

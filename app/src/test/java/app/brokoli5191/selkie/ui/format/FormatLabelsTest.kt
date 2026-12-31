@@ -62,6 +62,13 @@ class FormatLabelsTest {
     }
 
     @Test
+    fun `a size that only follows from the bitrate is not an exact one`() {
+        val video = both("18", 360, note = "360p").copy(fileSizeApprox = 39e6)
+
+        assertEquals("360p" to "H.264, AAC, mp4, about 39 MB", labelOf(video))
+    }
+
+    @Test
     fun `a sound is known by its bitrate`() {
         assertEquals(
             "131 kbps" to "Opus, webm, 12 MB, medium",

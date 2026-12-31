@@ -68,10 +68,13 @@ fun FormatScreen(
         onBack = onBack,
         mainAction = {
             val size = draft.sizeFrom(offer, info)
+            val text =
+                if (draft.isEstimateFrom(offer)) R.string.format_download_about
+                else R.string.format_download_size
             MainButton(
                 text =
                     if (size == null) stringResource(R.string.download)
-                    else stringResource(R.string.format_download_size, sizeText(size)),
+                    else stringResource(text, sizeText(size)),
                 onClick = {
                     if (draft.remembersLanguages) {
                         val named = settings[Subtitles.Languages]
