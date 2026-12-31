@@ -6,6 +6,10 @@ All notable changes to Selkie are documented here. The format is based on
 
 ## [Unreleased]
 
+### Fixed
+
+- With a gray color palette and a higher contrast, texts and buttons are easy to read again.
+
 ## [1.0.1] - 2026-12-30
 
 ### Fixed

@@ -4,6 +4,7 @@ import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.toArgb
 import com.kyant.monet.PaletteStyle
 import com.kyant.monet.TonalPalettes
@@ -111,26 +112,29 @@ fun ColorScheme.withContrast(level: Float, isDark: Boolean): ColorScheme {
     if (share == 0.0) return this
     fun Color.toward(tone: Double): Color {
         val hct = Hct.fromInt(toArgb())
-        return Color(Hct.from(hct.hue, hct.chroma, hct.tone + (tone - hct.tone) * share).toInt())
+        // For a gray palette, Android has accents that are further away already.
+        val goal = if (tone > 50) maxOf(tone, hct.tone) else minOf(tone, hct.tone)
+        return Color(Hct.from(hct.hue, hct.chroma, hct.tone + (goal - hct.tone) * share).toInt())
     }
+    // It also has containers that are dark by day and light at night.
+    fun Color.on(container: Color) = toward(if (luminance() < container.luminance()) 5.0 else 98.0)
     val text = if (isDark) 100.0 else 0.0
     val quietText = if (isDark) 95.0 else 10.0
     val accent = if (isDark) 92.0 else 20.0
     val onAccent = if (isDark) 5.0 else 100.0
-    val onContainer = if (isDark) 98.0 else 5.0
     return copy(
         primary = primary.toward(accent),
         onPrimary = onPrimary.toward(onAccent),
-        onPrimaryContainer = onPrimaryContainer.toward(onContainer),
+        onPrimaryContainer = onPrimaryContainer.on(primaryContainer),
         secondary = secondary.toward(accent),
         onSecondary = onSecondary.toward(onAccent),
-        onSecondaryContainer = onSecondaryContainer.toward(onContainer),
+        onSecondaryContainer = onSecondaryContainer.on(secondaryContainer),
         tertiary = tertiary.toward(accent),
         onTertiary = onTertiary.toward(onAccent),
-        onTertiaryContainer = onTertiaryContainer.toward(onContainer),
+        onTertiaryContainer = onTertiaryContainer.on(tertiaryContainer),
         error = error.toward(accent),
         onError = onError.toward(onAccent),
-        onErrorContainer = onErrorContainer.toward(onContainer),
+        onErrorContainer = onErrorContainer.on(errorContainer),
         onBackground = onBackground.toward(text),
         onSurface = onSurface.toward(text),
         onSurfaceVariant = onSurfaceVariant.toward(quietText),

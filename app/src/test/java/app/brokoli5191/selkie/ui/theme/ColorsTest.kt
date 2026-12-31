@@ -53,6 +53,8 @@ class ColorsTest {
                 "error on card" to (error to card),
                 "error on sheet" to (error to sheet),
                 "main button" to (onPrimary to primary),
+                "busy main button" to (onPrimaryContainer to primaryContainer),
+                "third coin" to (onTertiaryContainer to tertiaryContainer),
                 "chosen button" to (onSecondary to secondary),
                 "chosen row" to (onSecondaryContainer to secondaryContainer),
                 "short message" to (inverseOnSurface to inverseSurface),
@@ -66,6 +68,28 @@ class ColorsTest {
 
     @Test
     fun `high contrast makes every text easy to read`() = looks(contrast = 1f).check(atLeast = 7.0)
+
+    @Test
+    fun `more contrast makes no text harder to read, whatever colors the phone has`() {
+        val phone = listOf(Look("gray day", grayDay), Look("gray night", grayNight))
+        val worse =
+            (phone + looks(contrast = 0f)).flatMap { look ->
+                val before = look.colors.pairs()
+                listOf(0.5f, 1f).flatMap { level ->
+                    val after = look.colors.withContrast(level, look.colors.isDark).pairs()
+                    after
+                        .filter { (name, pair) ->
+                            val (text, surface) = before.getValue(name)
+                            contrast(pair.first, pair.second) < contrast(text, surface) - 0.1
+                        }
+                        .map { (name, pair) ->
+                            val now = contrast(pair.first, pair.second)
+                            "${look.name}, $level: $name only $now"
+                        }
+                }
+            }
+        assertTrue(worse.joinToString("\n"), worse.isEmpty())
+    }
 
     private fun List<Look>.check(atLeast: Double) {
         val tooWeak = flatMap { look ->
@@ -109,28 +133,43 @@ class ColorsTest {
         return (light + 0.05) / (dark + 0.05)
     }
 
-    /** What Android has for these roles if somebody chooses gray. */
+    /** What Android has if somebody chooses gray. */
     private val grayDay =
         lightColorScheme(
             primary = Color.Black,
+            onPrimary = Color(0xFFE2E2E2),
             primaryContainer = Color(0xFF3B3B3B),
             onPrimaryContainer = Color.White,
+            secondary = Color(0xFF5E5E5E),
+            onSecondary = Color.White,
+            secondaryContainer = Color(0xFFD4D4D4),
+            onSecondaryContainer = Color(0xFF1B1B1B),
             tertiary = Color(0xFF3B3B3B),
+            onTertiary = Color(0xFFE2E2E2),
             tertiaryContainer = Color(0xFF747474),
+            onTertiaryContainer = Color.White,
         )
 
     private val grayNight =
         darkColorScheme(
             primary = Color.White,
+            onPrimary = Color(0xFF1B1B1B),
             primaryContainer = Color(0xFFD4D4D4),
             onPrimaryContainer = Color.Black,
+            secondary = Color(0xFFC6C6C6),
+            onSecondary = Color(0xFF1B1B1B),
+            secondaryContainer = Color(0xFF474747),
+            onSecondaryContainer = Color(0xFFE2E2E2),
             tertiary = Color(0xFFE2E2E2),
+            onTertiary = Color(0xFF1B1B1B),
             tertiaryContainer = Color(0xFF919191),
+            onTertiaryContainer = Color.Black,
         )
 
     @Test
     fun `in a drawing it is day in the light theme and night in the dark one`() {
-        for (theme in listOf(grayDay, grayNight)) {
+        val gray = listOf(grayDay, grayNight)
+        for (theme in gray + gray.map { it.withContrast(1f, it.isDark) }) {
             val colors = theme.forDrawings()
             assertEquals(theme.isDark, colors.primaryContainer.luminance() < 0.1f)
             assertEquals(theme.isDark, colors.tertiaryContainer.luminance() < 0.1f)
