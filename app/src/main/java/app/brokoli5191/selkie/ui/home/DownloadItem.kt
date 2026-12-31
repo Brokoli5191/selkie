@@ -67,7 +67,6 @@ import app.brokoli5191.selkie.ui.component.SmallPicture
 import app.brokoli5191.selkie.ui.component.StopAction
 import app.brokoli5191.selkie.ui.component.Succession
 import app.brokoli5191.selkie.ui.component.animatedShape
-import app.brokoli5191.selkie.ui.component.canBeStopped
 import app.brokoli5191.selkie.ui.component.paced
 import app.brokoli5191.selkie.ui.component.picture
 import app.brokoli5191.selkie.ui.component.smallPictureWidth

@@ -110,6 +110,14 @@ data class Task(
     val isRecording: Boolean
         get() = recording == Recording.Running && state.isActive
 
+    /** The live stream is over for us, and what there is of it waits until there is room. */
+    val waitsToBeSaved: Boolean
+        get() = recording == Recording.Stopped && state is TaskState.WaitingForSpace
+
+    /** Not while the recording of a live stream is being saved. */
+    val canBeStopped: Boolean
+        get() = recording != Recording.Stopped || waitsToBeSaved
+
     /** Whether there is something of a live stream that has not been saved yet. */
     val hasUnsavedRecording: Boolean
         get() = recording != null && state !is TaskState.Completed

@@ -106,7 +106,7 @@ class DownloadNotifications(
         }
         // The one that stands in the title, or else the only one there is.
         (running.singleOrNull() ?: active.singleOrNull())
-            ?.takeUnless { it.recording == Task.Recording.Stopped }
+            ?.takeIf { it.canBeStopped }
             ?.let {
                 val text = if (it.isRecording) R.string.stop_recording else R.string.cancel
                 builder.addAction(0, texts.getString(text), cancel(it))

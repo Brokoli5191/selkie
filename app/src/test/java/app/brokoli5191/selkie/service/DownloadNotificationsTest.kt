@@ -514,6 +514,9 @@ class DownloadNotificationsTest {
         assertEquals(listOf("Stop recording"), ongoing(recording, progress = waiting).buttons())
         assertEquals("Almost done", ongoing(saving).text)
         assertEquals(emptyList<String>(), ongoing(saving).buttons())
+        // It cannot be saved before there is room, and nobody has to wait for that.
+        val full = saving.copy(state = TaskState.WaitingForSpace(2_000))
+        assertEquals(listOf("Free up space", "Cancel"), ongoing(full).buttons())
     }
 
     @Test

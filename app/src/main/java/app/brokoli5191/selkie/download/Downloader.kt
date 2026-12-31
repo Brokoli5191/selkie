@@ -126,7 +126,7 @@ class Downloader(
         when {
             !state.isActive -> this
             // What there is of a stopped recording is about to be saved, as long as there is room.
-            recording == Task.Recording.Stopped && state !is TaskState.WaitingForSpace -> this
+            !canBeStopped -> this
             // The runner notices it. If there is none at the moment, it needs one.
             isRecording ->
                 copy(

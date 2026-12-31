@@ -11,6 +11,7 @@ All notable changes to Selkie are documented here. The format is based on
 - Incognito downloads that failed or that you canceled are gone once you close Selkie. They came back at
   the next start.
 - With a gray color palette and a higher contrast, texts and buttons are easy to read again.
+- You can cancel a recording that waits for free space.
 - Downloads that were in the queue before you turned on Incognito still count for the download archive.
 
 ## [1.0.1] - 2026-12-30
