@@ -133,7 +133,7 @@ General
 Home and history
 
 - The app says "All downloads", and "List of downloads" in a backup. For a while it also said "history", and nobody could know that this is the same. The word is only left in the code and here.
-- Order on Home: running, waiting, waiting for space, stopped (four of each of these three, then "more"), then the finished ones by day.
+- Order on Home: running, waiting, waiting for space, stopped (four of each of these three, then "more"), then the finished ones by day. The card about a new version comes after what is running, because that is what somebody opens Selkie for.
 - Home offers filters from eight downloads on, because fewer can be seen at a glance. They stay as long as one of them is chosen. Otherwise nobody could turn it off again after removing something.
 - "Resume all" stands beside "Stopped" as soon as two downloads need nothing but that: canceled and interrupted ones, and those that failed and only have to try again, also because the proxy was gone or nobody knows the reason. It starts what is in view, so a filter counts.
 - The time that is left is only shown if it is less than a day. "209 hours left" says nothing but that the connection is bad at the moment.

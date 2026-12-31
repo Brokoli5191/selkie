@@ -119,7 +119,8 @@ fun HomeScreen(
         snackbars = snackbars,
     ) {
         if (state == null) return@Screen
-        (app.status as? AppStatus.Outdated)?.let { offer ->
+        fun update() {
+            val offer = app.status as? AppStatus.Outdated ?: return
             item(key = "update") {
                 UpdateCard(
                     app = app,
@@ -132,6 +133,7 @@ fun HomeScreen(
             }
         }
         if (state.isEmpty) {
+            update()
             item(key = "empty") {
                 EmptyState(Picture.Home, stringResource(R.string.home_empty), animatedItem())
             }
@@ -142,6 +144,28 @@ fun HomeScreen(
                 Filters(state.filter, actions, animatedItem().padding(bottom = 20.dp))
             }
         }
+        fun downloads(rows: List<HomeRow>) =
+            items(count = rows.size, key = { rows[it].key }) { index ->
+                when (val row = rows[index]) {
+                    is HomeRow.Head -> Head(row.section, actions)
+                    is HomeRow.Break -> Break(row.status, actions)
+                    is HomeRow.More -> More(row) { openSections += row.kind.toString() }
+                    is HomeRow.Item ->
+                        Download(
+                            row = row,
+                            isFileGone = row.key in state.withoutFiles,
+                            progress = { progressOf(row.key) },
+                            actions = actions,
+                        )
+                }
+            }
+        // Whoever opens Selkie during a download wants to see that and not a new version.
+        val (running, others) =
+            state.sections
+                .toRows { state.filter.state != null || it.toString() in openSections }
+                .partition { it is HomeRow.Item && it.kind == Kind.Running }
+        downloads(running)
+        update()
         if (state.sections.isEmpty()) {
             item(key = "nothing") {
                 EmptyState(
@@ -151,22 +175,7 @@ fun HomeScreen(
                 )
             }
         }
-        val rows =
-            state.sections.toRows { state.filter.state != null || it.toString() in openSections }
-        items(count = rows.size, key = { rows[it].key }) { index ->
-            when (val row = rows[index]) {
-                is HomeRow.Head -> Head(row.section, actions)
-                is HomeRow.Break -> Break(row.status, actions)
-                is HomeRow.More -> More(row) { openSections += row.kind.toString() }
-                is HomeRow.Item ->
-                    Download(
-                        row = row,
-                        isFileGone = row.key in state.withoutFiles,
-                        progress = { progressOf(row.key) },
-                        actions = actions,
-                    )
-            }
-        }
+        downloads(others)
         if (state.filter.state != HomeFilter.StateFilter.Active) {
             group {
                 row(key = "all downloads") {

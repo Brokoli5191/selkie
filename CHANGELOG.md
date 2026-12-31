@@ -8,6 +8,7 @@ All notable changes to Selkie are documented here. The format is based on
 
 ### Changed
 
+- What is downloading comes first on Home, above the card about a new version.
 - "Retry" is gone where it can't change anything, for example if you have downloaded something before.
   If Selkie doesn't know an error, "Retry" is the main button, and yt-dlp's own words are under
   "Details" as always.
