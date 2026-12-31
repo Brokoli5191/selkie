@@ -43,6 +43,7 @@ import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.hasSetTextAction
+import androidx.compose.ui.test.junit4.StateRestorationTester
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
@@ -341,6 +342,31 @@ class ComponentTest {
     @Test
     fun `otherwise a sheet slides out`() {
         assertTrue(framesToClose(Motion.Full) in 10..40)
+    }
+
+    @Test
+    fun `whoever turns the phone finds the sheet where it was`() {
+        val window = StateRestorationTester(compose)
+        val tops = mutableListOf<Float>()
+        window.setContent {
+            SelkieTheme(motion = Motion.Full) {
+                Sheet(onClosed = {}) {
+                    Box(
+                        Modifier.height(300.dp).onGloballyPositioned {
+                            tops += it.positionInWindow().y
+                        },
+                    )
+                }
+            }
+        }
+        compose.waitForIdle()
+        val top = tops.last()
+
+        tops.clear()
+        window.emulateSavedInstanceStateRestore()
+        compose.waitForIdle()
+
+        assertEquals(setOf(top), tops.toSet())
     }
 
     /** What was changed before takes effect in it. */
