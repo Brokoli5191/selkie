@@ -116,13 +116,13 @@ class CommandRunner(
 
     /**
      * Whoever starts a command again may have corrected it before that, so it runs the way it is
-     * saved now. The name has to be the same, because after a backup was restored, the ID can
-     * belong to another one.
+     * saved now, whatever it is called by then. The database never gives an ID a second time. If
+     * the command is gone, it runs the way it was.
      */
     private suspend fun textOf(template: CommandTemplate, task: Task): String {
         val wasStartedAgain = task.queuedAt != task.createdAt
         val saved = if (wasStartedAgain) savedCommand(template.id) else null
-        return (saved?.takeIf { it.name == template.name } ?: template).template
+        return (saved ?: template).template
     }
 
     private suspend fun run(

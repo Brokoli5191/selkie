@@ -167,7 +167,7 @@ class CommandRunnerTest {
             ProcessOutput(0)
         }
         val again = task().let { it.copy(queuedAt = it.createdAt + 1) }
-        val corrected = CommandTemplate(1, "Song", "-x --audio-format m4a")
+        val corrected = CommandTemplate(1, "Song m4a", "-x --audio-format m4a")
 
         savedCommand = corrected
         runner.run(task(), updates)
@@ -176,11 +176,9 @@ class CommandRunnerTest {
         runner.run(again, updates)
         assertEquals("m4a", formats.last())
 
-        for (other in listOf(null, corrected.copy(name = "After a backup was restored"))) {
-            savedCommand = other
-            runner.run(again, updates)
-            assertEquals("mp3", formats.last())
-        }
+        savedCommand = null
+        runner.run(again, updates)
+        assertEquals("If it was deleted, it runs as it was", "mp3", formats.last())
     }
 
     // A command can name a file without its folder, for example with --download-archive.

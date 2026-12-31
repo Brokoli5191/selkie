@@ -54,6 +54,18 @@ class BackupsTest : BackupTest() {
         assertTrue(settings[Memory.WasWelcomed])
     }
 
+    // A download that is started again finds its command through this ID.
+    @Test
+    fun `no command gets the ID of an earlier one`() = runTest {
+        suspend fun ids() = database.commands().templates().first().map { it.id }.toSet()
+        fillPhone()
+        val before = ids()
+
+        backups.restore(everything, RestoreMode.Replace)
+
+        assertEquals(emptySet<Int>(), before intersect ids())
+    }
+
     private suspend fun chosenTemplate() =
         database.commands().templates().first().find { it.id == settings[Behavior.Template] }?.name
 
