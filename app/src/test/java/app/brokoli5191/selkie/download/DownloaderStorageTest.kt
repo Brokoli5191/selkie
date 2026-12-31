@@ -156,6 +156,49 @@ class DownloaderStorageTest {
     }
 
     @Test
+    fun `a private task is forgotten once it has ended, whatever the end was`() = runTest {
+        val store = FakeTaskStore()
+        val queue = TestQueue(this, store)
+        queue.downloader.enqueue((1..4).map { privateTask(it) })
+        advanceTimeBy(1.seconds)
+        assertEquals(4, store.writes.last().size)
+
+        queue.finish(1)
+        queue.finish(2, failure(ErrorCategory.Drm))
+        queue.downloader.cancel("3")
+        advanceTimeBy(1.seconds)
+
+        assertEquals(listOf("4"), store.writes.last().map { it.id })
+        // As long as Selkie is there, somebody can still try again.
+        assertEquals((1..4).map { "$it" }, queue.downloader.tasks.value.map { it.id })
+    }
+
+    @Test
+    fun `of the private tasks, only those are still there that nobody has ended`() = runTest {
+        val states =
+            listOf(
+                TaskState.Failed(failure(ErrorCategory.Drm).error),
+                TaskState.Canceled(),
+                TaskState.Canceled(isInterrupted = true),
+                TaskState.Downloading,
+                TaskState.WaitingForNetwork(TaskState.Reason.Offline),
+            )
+        // Nobody gets a live stream a second time.
+        val unsaved = privateTask(5, states.first()).copy(recording = Task.Recording.Stopped)
+        val tasks = states.mapIndexed { i, state -> privateTask(i, state) } + unsaved
+        val store = FakeTaskStore(tasks)
+
+        val queue = TestQueue(this, store)
+        advanceTimeBy(1.seconds)
+
+        assertEquals(listOf("2", "3", "4", "5"), queue.downloader.tasks.value.map { it.id })
+        assertEquals(listOf("2", "3", "4", "5"), store.writes.last().map { it.id })
+    }
+
+    private fun privateTask(number: Int, state: TaskState = TaskState.Queued) =
+        task(number, state).copy(job = Task.Job.Media(DownloadPreferences(incognito = true)))
+
+    @Test
     fun `tasks that ran when the app was closed do not start by themselves`() = runTest {
         val states = listOf(TaskState.Queued, TaskState.LookingUp, TaskState.Downloading)
         val store = FakeTaskStore(states.mapIndexed { i, state -> task(i, state) })

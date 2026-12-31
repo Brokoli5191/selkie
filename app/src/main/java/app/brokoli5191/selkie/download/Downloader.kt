@@ -318,7 +318,7 @@ class Downloader(
     private fun read(): List<Task> {
         val stored = store.load()
         synchronized(earlyChanges) {
-            val tasks = stored.map { it.afterRestart() }
+            val tasks = stored.unfinished().map { it.afterRestart() }
             mutableTasks.value = earlyChanges.fold(tasks) { all, change -> change(all) }
             earlyChanges.clear()
             hasRead.complete(
@@ -759,7 +759,7 @@ class Downloader(
             tasks.first { it.unfinished() != saved }
             // Changes often come together. But if there is no end to them, it does not wait for it.
             withTimeoutOrNull(MAX_SAVE_DELAY) {
-                tasks.debounce { if (it.hasDone(saved)) Duration.ZERO else SAVE_DELAY }.first()
+                tasks.debounce { if (it.hasEnded(saved)) Duration.ZERO else SAVE_DELAY }.first()
             }
             val latest = tasks.value.unfinished()
             if (runCatching { store.save(latest) }.isSuccess) {
@@ -771,16 +771,26 @@ class Downloader(
         }
     }
 
-    /** Those that are done are in the history. */
-    private fun List<Task>.unfinished() = filterNot { it.state is TaskState.Completed }
+    private fun List<Task>.unfinished() = filterNot { it.isOver }
 
     /**
-     * Whether one of the [saved] tasks is done by now. Android can end the app at any time once
+     * Whether nothing of it is needed at the next start. What is done is in the history, and what
+     * was private leaves no trace, also if it has failed or somebody has stopped it. Two things
+     * stay: what Android has ended in the middle, and a live stream that could not be saved yet,
+     * because nobody gets it a second time.
+     */
+    private val Task.isOver: Boolean
+        get() =
+            state is TaskState.Completed ||
+                isPrivate && state.isStopped && !state.wasInterrupted && !hasUnsavedRecording
+
+    /**
+     * Whether one of the [saved] tasks is over by now. Android can end the app at any time once
      * nothing is running any more, and nobody shall be asked to go on with what is there already.
      */
-    private fun List<Task>.hasDone(saved: List<Task>): Boolean {
+    private fun List<Task>.hasEnded(saved: List<Task>): Boolean {
         val unfinished = saved.mapTo(mutableSetOf(), Task::id)
-        return any { it.state is TaskState.Completed && it.id in unfinished }
+        return any { it.isOver && it.id in unfinished }
     }
 
     /**

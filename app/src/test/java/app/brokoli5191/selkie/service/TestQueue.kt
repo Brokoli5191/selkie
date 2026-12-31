@@ -57,6 +57,11 @@ class TestQueue(
             dispatcher = StandardTestDispatcher(scheduler),
         )
 
+    init {
+        // What is done is never stored, so it comes from this start of the app.
+        downloader.enqueue(stored.filter { it.state is TaskState.Completed })
+    }
+
     fun add(task: Task): Task {
         downloader.enqueue(task)
         settle()

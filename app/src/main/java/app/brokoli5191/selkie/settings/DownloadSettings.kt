@@ -81,8 +81,8 @@ class DownloadSettings(
                 useAria2c = settings.usesAria2c,
                 concurrentFragments = settings.parallelParts,
                 maxRate = settings[Connection.MaxRate].takeIf { settings[Connection.LimitRate] },
-                archive =
-                    archive.takeIf { settings[Behavior.Archive] && !settings[Behavior.Incognito] },
+                // What is private does not use it. That was decided when it was queued.
+                archive = archive.takeIf { settings[Behavior.Archive] },
                 verbose = settings[Behavior.Verbose],
             )
         return if (settings[Connection.Cookies])

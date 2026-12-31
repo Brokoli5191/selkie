@@ -175,12 +175,13 @@ class DownloadSettingsTest {
         assertReaches(Behavior.Verbose, true) { copy(verbose = true) }
     }
 
+    // Each task knows whether it is private.
     @Test
-    fun `incognito leaves the archive alone, whoever downloads`() {
+    fun `incognito does not take the archive from what is in the queue already`() {
         settings[Behavior.Archive] = true
         settings[Behavior.Incognito] = true
 
-        assertNull(connectionOf(settings).archive)
+        assertEquals(archive, connectionOf(settings).archive)
     }
 
     @Test

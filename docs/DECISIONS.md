@@ -448,6 +448,7 @@ Technology
 - Restoring goes on when somebody leaves the page, because half a backup is worse than none.
 - Links without encryption are opened with it, and some pages load themselves again without it. So the second time counts as refused, unless somebody has tapped the link.
 - Home shows the latest 40 downloads, also if more were finished since the start of the app. The rest is on the page for all of them. Private downloads and those of a command are on no other page, so they stay until the app is closed.
+- A private download that has ended is not there at the next start, also if it has failed or somebody has stopped it. Two things come back: what Android has ended in the middle, and a live stream that is not saved yet, because nobody gets it a second time.
 - Whether there is a new version of Selkie is also asked over mobile data, because the answer is small. The download of it is up to the one who taps on it.
 - The vivid style of the color library counted the hue of the seed twice for its second and third color. `:color` differs from the original there.
 - Whatever somebody touches lights up, and Material cuts that light to a rectangle if nobody gives it a shape. No picture shows it, so the picture tests also move a mouse over everything that can be tapped and compare the corners.

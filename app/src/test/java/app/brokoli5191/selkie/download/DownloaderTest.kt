@@ -366,7 +366,10 @@ class DownloaderTest {
                 TaskState.WaitingForNetwork(TaskState.Reason.Offline),
             )
         val tasks = states.mapIndexed { i, state -> task(i, state) }
-        val queue = TestQueue(this, FakeTaskStore(tasks), network = OFFLINE)
+        // What is done is never stored, so it comes from this start of the app.
+        val (done, stored) = tasks.partition { it.state is TaskState.Completed }
+        val queue = TestQueue(this, FakeTaskStore(stored), network = OFFLINE)
+        queue.downloader.enqueue(done)
 
         tasks.forEach { queue.downloader.remove(it.id) }
         runCurrent()
