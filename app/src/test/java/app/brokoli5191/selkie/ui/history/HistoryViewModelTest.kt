@@ -233,18 +233,6 @@ class HistoryViewModelTest {
     }
 
     @Test
-    fun `can bring something back before it is gone`() = runHistoryTest {
-        add("a")
-        val removed = listOf(entry("a"))
-
-        viewModel.remove(removed, withFiles = false)
-        viewModel.restore(removed)
-        runCurrent()
-
-        assertEquals(listOf("a"), titles)
-    }
-
-    @Test
     fun `notices files that were deleted in the meantime`() = runHistoryTest {
         listOf("a", "b").forEach { add(it) }
         assertEquals(emptySet<Int>(), state.withoutFiles)

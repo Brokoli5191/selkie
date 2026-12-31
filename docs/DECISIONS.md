@@ -139,6 +139,7 @@ Home and history
 - The time that is left is only shown if it is less than a day. "209 hours left" says nothing but that the connection is bad at the moment.
 - As soon as a download is done, its size is that of its files, even if it does not go into the history. What yt-dlp says before that is often only an estimate, and then there is an "about" in front of it. A command says nothing.
 - Removing an entry from the history also takes the task with the same files out of the queue.
+- Selkie says that something was removed when the database has done it, because on a full phone it cannot. The question before that only counts files that are still there.
 - Removing can be undone if the files were kept, but tasks do not come back into the queue.
 - The search in the history ignores accents, and finds what stands in the title, uploader, website, link and name of the file. Whatever it hides is no longer selected, so nobody removes something out of sight.
 - The search in a playlist is different: whatever it hides stays selected, because one can look for one thing after the other. The row above the results says how much is hidden.

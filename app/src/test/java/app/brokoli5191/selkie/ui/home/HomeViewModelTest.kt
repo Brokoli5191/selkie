@@ -1,11 +1,13 @@
 package app.brokoli5191.selkie.ui.home
 
 import android.app.Application
+import android.database.sqlite.SQLiteFullException
 import android.os.Looper
 import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
 import app.brokoli5191.selkie.crash.Reports
 import app.brokoli5191.selkie.database.AppDatabase
+import app.brokoli5191.selkie.database.HistoryDao
 import app.brokoli5191.selkie.download.MediaInfo
 import app.brokoli5191.selkie.download.Progress
 import app.brokoli5191.selkie.download.Task
@@ -46,7 +48,15 @@ class HomeViewModelTest {
     private val app: Application = ApplicationProvider.getApplicationContext()
     private val database = Room.inMemoryDatabaseBuilder(app, AppDatabase::class.java).build()
     private val savedFiles = SavedFiles(app)
-    private val history = History(database.history(), savedFiles)
+    private var isFull = false
+    private val entries =
+        object : HistoryDao by database.history() {
+            override suspend fun deleteAll(ids: List<Int>) {
+                if (isFull) throw SQLiteFullException("database or disk is full")
+                database.history().deleteAll(ids)
+            }
+        }
+    private val history = History(entries, savedFiles)
     private val logs by lazy { TaskLogs(File(folder.root, "logs")) }
     private val library by lazy { libraryIn(folder.root) }
     private val screen = CoroutineScope(Dispatchers.Main)
@@ -235,9 +245,9 @@ class HomeViewModelTest {
         open()
         val item = awaitState { it.items.size == 1 }.item("a.mp4") as HomeItem.InHistory
 
-        val removal = model.remove(item, withFiles = false)
+        model.remove(item, withFiles = false)
         awaitState { it.isEmpty }
-        model.restore(item.entry, removal)
+        model.restore(item.entry)
 
         assertEquals(item, awaitState { !it.isEmpty }.item("a.mp4"))
     }
@@ -279,7 +289,21 @@ class HomeViewModelTest {
         awaitState { it.items.size == 1 }
         assertFalse(file.exists())
         assertTrue(other.exists())
-        assertTrue(runBlocking { removal.await() })
+        assertEquals(true, runBlocking { removal.await() })
+    }
+
+    @Test
+    fun `nothing leaves the list if the phone is too full for that`() {
+        download("a.mp4")
+        open()
+        val item = awaitState { it.items.size == 1 }.item("a.mp4")
+
+        isFull = true
+        val removal = model.remove(item, withFiles = false)
+        awaitState { removal.isCompleted }
+
+        assertNull(runBlocking { removal.await() })
+        assertEquals(setOf("a.mp4"), model.state.value?.items?.keys)
     }
 
     @Test

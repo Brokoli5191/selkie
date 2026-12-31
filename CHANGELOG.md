@@ -26,6 +26,8 @@ All notable changes to Selkie are documented here. The format is based on
   can open them, and tapping one crashed Selkie.
 - A command that you have renamed runs with its new text when you start it again.
 - You can cancel a recording that waits for free space.
+- On a full phone, Selkie no longer says that a download was removed although it is still there.
+- Before you delete files, Selkie only counts those that still exist.
 - If a website is so slow that Selkie stops looking at a post, you see that some of it may be missing.
 - Downloads that were in the queue before you turned on Incognito still count for the download archive.
 

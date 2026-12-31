@@ -73,9 +73,11 @@ class HomePageTest {
     private val user = FakeUser()
     private val blocked = video("Otters", TaskState.Failed(TaskError.ofLocalNetwork()))
 
+    private val lanterns = File(app.filesDir, "Lanterns.mp4").apply { writeText("light") }
+
     /** Not in the history. What yt-dlp has said about its size is only an estimate. */
     private val secret =
-        video("Lanterns", TaskState.Completed(listOf("/Lanterns.mp4"), size = 84_000_000))
+        video("Lanterns", TaskState.Completed(listOf(lanterns.path), size = 84_000_000))
             .copy(info = MediaInfo(streams = listOf(MediaStream(size = 120_000_000))))
 
     /** An error has stopped it, and nobody has saved what there is of it. */

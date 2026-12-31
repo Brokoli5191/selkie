@@ -23,6 +23,7 @@ import app.brokoli5191.selkie.download.Task
 import app.brokoli5191.selkie.download.TaskState
 import app.brokoli5191.selkie.errors.Remedy
 import app.brokoli5191.selkie.history.HistoryEntry
+import app.brokoli5191.selkie.history.HistoryFile
 import app.brokoli5191.selkie.links.withoutLogin
 import app.brokoli5191.selkie.media.MediaType
 import app.brokoli5191.selkie.settings.Settings
@@ -139,21 +140,21 @@ fun HomePage(
     }
     // Both dialogs come when they have something to say, so that nothing in them moves later.
     state?.items?.get(keyToRemove)?.let { item ->
-        val isGone = item.key in state?.withoutFiles.orEmpty()
         val task = (item as? HomeItem.InQueue)?.task
         val recording = task?.takeIf { it.hasUnsavedRecording }
         val unfinished = listOfNotNull(task).filter { it.state !is TaskState.Completed }
-        val sizeSoFar by viewModel.sizeOf(unfinished)
-        sizeSoFar?.let { size ->
+        val sizeSoFar = viewModel.sizeOf(unfinished).value
+        val files = viewModel.filesLeftOf(item).value
+        if (sizeSoFar != null && files != null) {
             RemoveDialog(
-                fileCount = if (isGone) 0 else item.files.size,
-                size = item.size,
+                fileCount = files.size,
+                size = item.sizeOf(files),
                 onConfirm = { withFiles -> actions.remove(item, withFiles) },
                 onDismiss = { keyToRemove = null },
                 canUndo = item is HomeItem.InHistory,
                 losesRecording = recording != null,
-                recorded = recording?.let { Recorded(viewModel.lengthOf(it), size) },
-                sizeSoFar = size,
+                recorded = recording?.let { Recorded(viewModel.lengthOf(it), sizeSoFar) },
+                sizeSoFar = sizeSoFar,
             )
         }
     }
@@ -181,6 +182,11 @@ private fun HomeViewModel.sizeOf(tasks: List<Task>): State<Long?> =
         value = sizeSoFar(tasks)
     }
 
+/** The files of [item] that nobody has deleted. Null until somebody has looked. */
+@Composable
+private fun HomeViewModel.filesLeftOf(item: HomeItem): State<List<String>?> =
+    produceState<List<String>?>(null, item.key) { value = filesOf(item) }
+
 /** The card is gone at once, so this is the only way to take it back. */
 private suspend fun SnackbarHostState.saySkipped(
     version: String,
@@ -196,12 +202,13 @@ private suspend fun SnackbarHostState.saySkipped(
     if (answer == SnackbarResult.ActionPerformed) onUndo()
 }
 
-private val HomeItem.size: Long?
-    get() =
-        when (this) {
-            is HomeItem.InQueue -> task.size
-            is HomeItem.InHistory -> entry.size
-        }
+/** How large some of its [files] are together, or null if nobody knows. */
+private fun HomeItem.sizeOf(files: List<String>): Long? =
+    when (this) {
+        is HomeItem.InQueue -> task.size.takeIf { files.size == this.files.size }
+        is HomeItem.InHistory ->
+            entry.files.filter { it.path in files }.sumOf(HistoryFile::size).takeIf { it > 0 }
+    }
 
 private class Actions(
     private val viewModel: HomeViewModel,
@@ -294,10 +301,12 @@ private class Actions(
     /** What was in the history can come back as long as its files are still there. */
     fun remove(item: HomeItem, withFiles: Boolean) {
         val removal = viewModel.remove(item, withFiles)
-        if (item is HomeItem.InHistory && !withFiles) {
-            onRemoved { viewModel.restore(item.entry, removal) }
-        } else {
-            scope.launch { if (!removal.await()) apps.sayNotDeleted() }
+        scope.launch {
+            // On a full phone, it is still there.
+            val isGone = removal.await() ?: return@launch
+            if (!isGone) apps.sayNotDeleted()
+            else if (item is HomeItem.InHistory && !withFiles)
+                onRemoved { viewModel.restore(item.entry) }
         }
     }
 

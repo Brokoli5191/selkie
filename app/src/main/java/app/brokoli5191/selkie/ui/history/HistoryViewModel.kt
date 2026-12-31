@@ -13,7 +13,6 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
-import kotlinx.coroutines.Job
 import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -53,7 +52,6 @@ class HistoryViewModel(
     private val filter = MutableStateFlow(HistoryFilter())
     private val chosen = MutableStateFlow(emptySet<Int>())
     private val checks = MutableStateFlow(0)
-    private var removal: Job? = null
 
     private val index: Flow<HistoryIndex> =
         history.entries
@@ -117,26 +115,18 @@ class HistoryViewModel(
     /**
      * Takes entries out of the history. The user can be gone before the files are.
      *
-     * @return whether all of them are gone in the end
+     * @return whether all of them are gone in the end, or null if the phone is too full for that.
+     *   There is a message about it already.
      */
-    fun remove(entries: List<HistoryEntry>, withFiles: Boolean): Deferred<Boolean> {
+    fun remove(entries: List<HistoryEntry>, withFiles: Boolean): Deferred<Boolean?> {
         chooseNone()
         entries.mapNotNull { it.taskId }.forEach(downloader::remove)
-        return appScope
-            .async {
-                // If the phone is full, there is a message about that already.
-                writes.unlessFull { history.remove(entries, withFiles) } ?: true
-            }
-            .also { removal = it }
+        return appScope.async { writes.unlessFull { history.remove(entries, withFiles) } }
     }
 
     /** Brings back what [remove] has taken away without the files. */
     fun restore(entries: List<HistoryEntry>) {
-        val removal = removal
-        appScope.launch {
-            removal?.join()
-            writes.unlessFull { history.restore(entries) }
-        }
+        appScope.launch { writes.unlessFull { history.restore(entries) } }
     }
 
     private companion object {

@@ -8,8 +8,10 @@ import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -20,6 +22,7 @@ import androidx.lifecycle.compose.LifecycleStartEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.brokoli5191.selkie.R
 import app.brokoli5191.selkie.history.HistoryEntry
+import app.brokoli5191.selkie.history.HistoryFile
 import app.brokoli5191.selkie.links.withoutLogin
 import app.brokoli5191.selkie.media.MediaType
 import app.brokoli5191.selkie.ui.component.OtherApps
@@ -88,28 +91,41 @@ fun HistoryPage(navigator: Navigator, viewModel: HistoryViewModel = koinViewMode
     }
     val toRemove = idsToRemove.mapNotNull(entries::get)
     if (toRemove.isNotEmpty()) {
-        RemoveEntries(
-            entries = toRemove,
-            withoutFiles = state?.withoutFiles.orEmpty(),
-            onConfirm = { withFiles -> actions.remove(toRemove, withFiles) },
-            onDismiss = { idsToRemove = emptyList() },
-        )
+        viewModel.filesLeftOf(toRemove).value?.let { files ->
+            RemoveEntries(
+                entries = toRemove,
+                files = files,
+                onConfirm = { withFiles -> actions.remove(toRemove, withFiles) },
+                onDismiss = { idsToRemove = emptyList() },
+            )
+        }
     }
 }
 
-/** Asks before some entries leave the history. */
+/** The files of some entries that nobody has deleted. Null until somebody has looked. */
+@Composable
+private fun HistoryViewModel.filesLeftOf(entries: List<HistoryEntry>): State<List<HistoryFile>?> =
+    produceState<List<HistoryFile>?>(null, entries.map(HistoryEntry::id)) {
+        val left = filesOf(entries).toSet()
+        value = entries.flatMap(HistoryEntry::files).filter { it.path in left }
+    }
+
+/**
+ * Asks before some entries leave the history.
+ *
+ * @param files those that are still there
+ */
 @Composable
 internal fun RemoveEntries(
     entries: List<HistoryEntry>,
-    withoutFiles: Set<Int>,
+    files: List<HistoryFile>,
     onConfirm: (withFiles: Boolean) -> Unit,
     onDismiss: () -> Unit,
 ) {
-    val withFiles = entries.filter { it.id !in withoutFiles }
     RemoveDialog(
         count = entries.size,
-        fileCount = withFiles.sumOf { it.files.size },
-        size = withFiles.sumOf { it.size ?: 0 }.takeIf { it > 0 },
+        fileCount = files.size,
+        size = files.sumOf(HistoryFile::size).takeIf { it > 0 },
         onConfirm = onConfirm,
         onDismiss = onDismiss,
         canUndo = true,
@@ -219,9 +235,13 @@ private class Actions(
 
     /** Can be undone as long as the files are still there. */
     fun remove(entries: List<HistoryEntry>, withFiles: Boolean) {
-        val isDone = viewModel.remove(entries, withFiles)
-        if (withFiles) scope.launch { if (!isDone.await()) apps.sayNotDeleted() }
-        else messages.sayRemoved(entries.size) { viewModel.restore(entries) }
+        val removal = viewModel.remove(entries, withFiles)
+        scope.launch {
+            // On a full phone, they are still there.
+            val areGone = removal.await() ?: return@launch
+            if (!areGone) apps.sayNotDeleted()
+            else if (!withFiles) messages.sayRemoved(entries.size) { viewModel.restore(entries) }
+        }
     }
 
     override fun open(files: List<String>) = apps.open(files)

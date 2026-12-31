@@ -40,9 +40,10 @@ class HistoryScreenshots(look: Look) : ScreenshotTest(look) {
     @Test
     fun remove() =
         photograph("history/remove") {
+            val entries = HistorySamples.entries.take(3)
             RemoveEntries(
-                entries = HistorySamples.entries.take(3),
-                withoutFiles = setOf(11),
+                entries = entries,
+                files = entries.filter { it.id != 11 }.flatMap { it.files },
                 onConfirm = {},
                 onDismiss = {},
             )

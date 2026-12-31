@@ -3,6 +3,7 @@ package app.brokoli5191.selkie.ui.history
 import android.app.Application
 import android.content.ClipboardManager
 import android.content.Intent
+import android.database.sqlite.SQLiteFullException
 import android.net.Uri
 import android.os.Environment
 import androidx.activity.ComponentActivity
@@ -31,6 +32,7 @@ import androidx.core.content.FileProvider
 import androidx.core.content.IntentCompat
 import androidx.core.content.getSystemService
 import androidx.test.core.app.ApplicationProvider
+import app.brokoli5191.selkie.database.HistoryDao
 import app.brokoli5191.selkie.download.MediaInfo
 import app.brokoli5191.selkie.history.FakeHistoryDao
 import app.brokoli5191.selkie.history.History
@@ -61,7 +63,16 @@ class HistoryPageTest {
     private val application: Application = ApplicationProvider.getApplicationContext()
     private val queue = TestQueue()
     private val savedFiles = SavedFiles(application)
-    private val history = History(FakeHistoryDao(), savedFiles, Dispatchers.Unconfined)
+    private val stored = FakeHistoryDao()
+    private var isFull = false
+    private val entries =
+        object : HistoryDao by stored {
+            override suspend fun deleteAll(ids: List<Int>) {
+                if (isFull) throw SQLiteFullException("database or disk is full")
+                stored.deleteAll(ids)
+            }
+        }
+    private val history = History(entries, savedFiles, Dispatchers.Unconfined)
     private val navigator = RecordingNavigator()
 
     @Before
@@ -371,6 +382,31 @@ class HistoryPageTest {
 
         row("Rain").assertDoesNotExist()
         compose.onNodeWithText("1 download removed").assertIsDisplayed()
+    }
+
+    @Test
+    fun `nobody says that something was removed if the phone is too full for that`() {
+        isFull = true
+        choose("Rain")
+        button("Remove").performClick()
+        compose.onNodeWithText("Remove").performClick()
+
+        row("Rain").assertIsDisplayed()
+        compose.onNodeWithText("1 download removed").assertDoesNotExist()
+    }
+
+    @Test
+    fun `asks only for the files that are still there`() {
+        val files = listOf("Post 1", "Post 2").map { fileOf(it).apply { writeText(it) } }
+        runBlocking {
+            history.add(MediaInfo(title = "Post"), files.map { it.path }, linkTo("Post"), "Post")
+        }
+        files.first().delete()
+
+        button("More about Post").performClick()
+        compose.onNodeWithText("Remove").performClick()
+
+        compose.onNodeWithText("Delete the file as well").assertIsDisplayed()
     }
 
     @Test

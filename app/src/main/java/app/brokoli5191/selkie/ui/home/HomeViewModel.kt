@@ -144,9 +144,10 @@ class HomeViewModel(
     /**
      * Takes a download out of the list. The user can be gone before the files are.
      *
-     * @return whether everything is gone in the end
+     * @return whether everything is gone in the end, or null if the phone is too full for that.
+     *   There is a message about it already.
      */
-    fun remove(item: HomeItem, withFiles: Boolean): Deferred<Boolean> =
+    fun remove(item: HomeItem, withFiles: Boolean): Deferred<Boolean?> =
         when (item) {
             is HomeItem.InQueue -> {
                 downloader.remove(item.task.id)
@@ -157,22 +158,14 @@ class HomeViewModel(
             is HomeItem.InHistory -> {
                 item.entry.taskId?.let(downloader::remove)
                 appScope.async {
-                    // If the phone is full, there is a message about that already.
-                    writes.unlessFull { history.remove(listOf(item.entry), withFiles) } ?: true
+                    writes.unlessFull { history.remove(listOf(item.entry), withFiles) }
                 }
             }
         }
 
-    /**
-     * Brings back what [remove] has taken out of the history without its files.
-     *
-     * @param removal what [remove] has returned
-     */
-    fun restore(entry: HistoryEntry, removal: Deferred<Boolean>) {
-        appScope.launch {
-            removal.join()
-            writes.unlessFull { history.restore(listOf(entry)) }
-        }
+    /** Brings back what [remove] has taken out of the history without its files. */
+    fun restore(entry: HistoryEntry) {
+        appScope.launch { writes.unlessFull { history.restore(listOf(entry)) } }
     }
 
     /** Of a live stream that has not been saved yet, in seconds. Null if nobody knows. */
