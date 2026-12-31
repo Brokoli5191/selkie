@@ -60,6 +60,7 @@ sealed interface RestoreState {
 /**
  * @param appScope for work that has to be finished even if the user is gone already
  * @param foldersIn tries the folders in the settings of a backup
+ * @param tellLater says on the main thread how it went if the page is gone by then
  */
 class RestoreViewModel(
     file: Uri,
@@ -68,6 +69,7 @@ class RestoreViewModel(
     private val documents: BackupDocuments,
     private val foldersIn: (Settings, CoroutineScope) -> FolderChoices,
     private val dispatcher: CoroutineDispatcher = Dispatchers.Default,
+    private val tellLater: (wasRestored: Boolean) -> Unit = {},
 ) : ViewModel() {
     private val mutableState = MutableStateFlow<RestoreState>(RestoreState.Reading)
     val state: StateFlow<RestoreState> = mutableState.asStateFlow()
@@ -146,17 +148,25 @@ class RestoreViewModel(
         val backup = backup ?: return
         if (ready.isRestoring) return
         mutableState.value = ready.copy(isRestoring = true, hasFailed = false)
-        val restoring = appScope.async { restore(backup, ready.mode) }
-        viewModelScope.launch {
+        val restoring = appScope.async {
+            try {
+                restore(backup, ready.mode)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Log.w("RestoreViewModel", "Could not restore the backup", e)
+                null
+            }
+        }
+        val showing = viewModelScope.launch {
+            val looseEnds = restoring.await()
             mutableState.value =
-                try {
-                    RestoreState.Done(ready.mode, restoring.await())
-                } catch (e: CancellationException) {
-                    throw e
-                } catch (e: Exception) {
-                    Log.w("RestoreViewModel", "Could not restore the backup", e)
-                    ready.copy(hasFailed = true)
-                }
+                if (looseEnds == null) ready.copy(hasFailed = true)
+                else RestoreState.Done(ready.mode, looseEnds)
+        }
+        showing.invokeOnCompletion { reason ->
+            if (reason != null)
+                appScope.launch(Dispatchers.Main) { tellLater(restoring.await() != null) }
         }
     }
 

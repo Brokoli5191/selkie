@@ -448,7 +448,7 @@ Technology
 - A pasted command loses the link at its end like the `yt-dlp` at its beginning, otherwise that video would come along with every download. A link that follows an option stays, unless Selkie knows that this option takes no value. `RealYtDlpTest` asks yt-dlp whether that is still true.
 - A backup without a password has the links without the names and passwords in them. When it is added to a phone that still has the history, both sides are compared without them, or everything would be there twice.
 - On a full phone, the file with the logins stays as it was. Only if it still holds one that somebody has signed out of, it goes away as a whole, because no login is better than one that should be gone.
-- Restoring goes on when somebody leaves the page, because half a backup is worse than none.
+- Restoring goes on when somebody leaves the page, because half a backup is worse than none. A message says how it went.
 - Links without encryption are opened with it, and some pages load themselves again without it. So the second time counts as refused, unless somebody has tapped the link.
 - Home shows the latest 40 downloads, also if more were finished since the start of the app. The rest is on the page for all of them. Private downloads and those of a command are on no other page, so they stay until the app is closed.
 - A private download that has ended is not there at the next start, also if it has failed or somebody has stopped it. Two things come back: what Android has ended in the middle, and a live stream that is not saved yet, because nobody gets it a second time.

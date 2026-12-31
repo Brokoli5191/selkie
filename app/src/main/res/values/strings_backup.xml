@@ -67,6 +67,8 @@
     <string name="restore_folders_desc">Choose others, or Selkie uses its usual ones.</string>
     <string name="restore_failed">That did not work</string>
     <string name="restore_failed_desc">Nothing has changed. Check your free space and try again.</string>
+    <!-- If somebody has left the page before that -->
+    <string name="restore_failed_unseen">The backup could not be restored, nothing has changed</string>
 
     <string name="restore_done">Backup restored</string>
     <string name="restore_done_almost">Only this is left:</string>

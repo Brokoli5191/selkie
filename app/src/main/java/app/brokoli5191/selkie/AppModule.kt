@@ -411,6 +411,11 @@ fun appModule(context: Context, scope: CoroutineScope): Module = module {
                     scope = scope,
                 )
             },
+            tellLater = { wasRestored ->
+                val text =
+                    if (wasRestored) R.string.restore_done else R.string.restore_failed_unseen
+                Toast.makeText(context.inChosenLanguage(), text, Toast.LENGTH_LONG).show()
+            },
         )
     }
     viewModel { CookiesViewModel(get(), get(), get(), get(), get()) }

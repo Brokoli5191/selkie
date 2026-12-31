@@ -25,11 +25,14 @@ import app.brokoli5191.selkie.ui.settings.sampleDownloadSettings
 import java.io.File
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.job
 import kotlinx.coroutines.joinAll
+import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
@@ -38,6 +41,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.robolectric.annotation.Config
 
+@OptIn(ExperimentalCoroutinesApi::class)
 @Config(shadows = [ShadowDocumentsProvider::class])
 class RestoreViewModelTest : BackupTest() {
     private val format = BackupFile(iterations = 10)
@@ -45,6 +49,7 @@ class RestoreViewModelTest : BackupTest() {
     private val place by lazy { FakeSdCard.insert(folder.newFolder("place")) }
 
     private val appScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+    private val toldLater = mutableListOf<Boolean>()
 
     private fun open(content: ByteArray) =
         RestoreViewModel(
@@ -61,6 +66,7 @@ class RestoreViewModelTest : BackupTest() {
                     scope,
                 )
             },
+            tellLater = toldLater::add,
         )
 
     private fun open(backup: Backup, password: String? = null) =
@@ -110,6 +116,7 @@ class RestoreViewModelTest : BackupTest() {
         assertEquals(ThemeMode.Light, settings[Appearance.Theme])
         // One of them was here already.
         assertEquals(3, settings[Memory.SavedLinks].size)
+        assertEquals("The page says it", emptyList<Boolean>(), toldLater)
     }
 
     @Test
@@ -187,11 +194,30 @@ class RestoreViewModelTest : BackupTest() {
         viewModel.await<RestoreState.Ready>()
 
         viewModel.restore()
-        ViewModelStore().apply { put("restore", viewModel) }.clear()
-        appScope.coroutineContext.job.children.toList().joinAll()
+        leave(viewModel)
 
         assertEquals("/storage/emulated/0/Music/Songs", settings[Storage.AudioFolder])
         assertEquals("", settings[Storage.VideoFolder])
+        assertEquals(listOf(true), toldLater)
+    }
+
+    private suspend fun TestScope.leave(viewModel: RestoreViewModel) {
+        ViewModelStore().apply { put("restore", viewModel) }.clear()
+        runCurrent()
+        appScope.coroutineContext.job.children.toList().joinAll()
+    }
+
+    @Test
+    fun `whoever has left the page hears that it did not work`() = runTest {
+        archiveName = "missing/archive.txt"
+        fillPhone()
+        val viewModel = open(everything.copy(logins = null))
+        viewModel.await<RestoreState.Ready>()
+
+        viewModel.restore()
+        leave(viewModel)
+
+        assertEquals(listOf(false), toldLater)
     }
 
     @Test

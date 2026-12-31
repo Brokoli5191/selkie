@@ -58,6 +58,7 @@
     <string name="restore_folders_desc">Wähl andere aus, sonst nimmt Selkie die üblichen.</string>
     <string name="restore_failed">Das hat nicht geklappt</string>
     <string name="restore_failed_desc">Es hat sich nichts geändert. Schau, ob genug Platz frei ist, und probier es noch einmal.</string>
+    <string name="restore_failed_unseen">Das Backup ließ sich nicht wiederherstellen, es hat sich nichts geändert</string>
 
     <string name="restore_done">Backup wiederhergestellt</string>
     <string name="restore_done_almost">Nur das fehlt noch:</string>

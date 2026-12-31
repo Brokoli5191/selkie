@@ -29,6 +29,7 @@ All notable changes to Selkie are documented here. The format is based on
 - You can cancel a recording that waits for free space.
 - On a full phone, Selkie no longer says that a download was removed although it is still there.
 - Before you delete files, Selkie only counts those that still exist.
+- If you leave the page while a backup is being restored, a message tells you how it went.
 - If a website is so slow that Selkie stops looking at a post, you see that some of it may be missing.
 - Downloads that were in the queue before you turned on Incognito still count for the download archive.
 - New downloads show up on Home even if the clock of your phone was ahead for a while.
