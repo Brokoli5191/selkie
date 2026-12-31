@@ -88,6 +88,8 @@
     <string name="lowest">Lowest</string>
     <string name="lowest_resolution">Lowest resolution</string>
     <string name="own_sorting">Your own sorting</string>
+    <!-- What it does to the setting "Your own sorting" if somebody saves this -->
+    <string name="turns_off_own_sorting">Turns off your own sorting</string>
     <string name="as_on_website">As on the website</string>
     <!-- Below "As on the website", "M4A", "Opus", "Convert to MP3" and "Convert to M4A" -->
     <string name="audio_original_desc">Nothing is converted</string>

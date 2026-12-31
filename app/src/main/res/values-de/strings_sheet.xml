@@ -78,6 +78,8 @@
     <string name="lowest">Niedrigste</string>
     <string name="lowest_resolution">Niedrigste Auflösung</string>
     <string name="own_sorting">Eigene Sortierung</string>
+    <!-- What it does to the setting "Your own sorting" if somebody saves this -->
+    <string name="turns_off_own_sorting">Schaltet deine eigene Sortierung aus</string>
     <string name="as_on_website">Wie auf der Website</string>
     <string name="audio_original_desc">Wird nicht umgewandelt</string>
     <string name="audio_m4a_desc">Läuft fast überall, wenn die Website es anbietet</string>

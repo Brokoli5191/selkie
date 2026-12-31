@@ -45,6 +45,7 @@ import app.brokoli5191.selkie.history.SavedCopy
 import app.brokoli5191.selkie.history.Wanted
 import app.brokoli5191.selkie.media.MediaType
 import app.brokoli5191.selkie.settings.DownloadKind
+import app.brokoli5191.selkie.settings.Formats
 import app.brokoli5191.selkie.settings.Memory
 import app.brokoli5191.selkie.ui.Samples
 import app.brokoli5191.selkie.ui.fakeSettings
@@ -54,6 +55,8 @@ import app.brokoli5191.selkie.ui.sheet.SheetState.Step
 import app.brokoli5191.selkie.ui.theme.SelkieTheme
 import java.io.File
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -470,6 +473,23 @@ class SheetTest {
         state = state.copy(kind = DownloadKind.Audio)
         press("Format")
         compose.onNodeWithText("Audio format for all downloads").assertIsDisplayed()
+    }
+
+    @Test
+    fun `whoever has an own sorting knows what another format does to it`() {
+        val note = "Turns off your own sorting"
+        settings[Formats.HasOwnSorting] = true
+        show(SheetState(Step.Options, listOf(link)))
+        press("Format")
+        compose.onNodeWithText(note).assertExists()
+        press("Cancel")
+        assertTrue(settings[Formats.HasOwnSorting])
+
+        press("Format")
+        press("Save")
+        assertFalse(settings[Formats.HasOwnSorting])
+        press("Format")
+        compose.onNodeWithText(note).assertDoesNotExist()
     }
 
     private var timesLeft = 0

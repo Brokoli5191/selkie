@@ -39,10 +39,10 @@ internal fun VideoFormatDialog(settings: Settings, onDismiss: () -> Unit) {
     var resolution by rememberSaveable { mutableStateOf(settings[Formats.MaxResolution]) }
     FormatDialog(
         title = stringResource(R.string.video_format_for_all),
+        settings = settings,
         onSave = {
             settings[Formats.Video] = format
             settings[Formats.MaxResolution] = resolution
-            settings[Formats.HasOwnSorting] = false
         },
         onDismiss = onDismiss,
     ) {
@@ -70,10 +70,10 @@ internal fun AudioFormatDialog(settings: Settings, onDismiss: () -> Unit) {
     var quality by rememberSaveable { mutableStateOf(settings[Formats.Quality]) }
     FormatDialog(
         title = stringResource(R.string.audio_format_for_all),
+        settings = settings,
         onSave = {
             settings[Formats.Audio] = format
             settings[Formats.Quality] = quality
-            settings[Formats.HasOwnSorting] = false
         },
         onDismiss = onDismiss,
     ) {
@@ -100,6 +100,7 @@ internal fun AudioFormatDialog(settings: Settings, onDismiss: () -> Unit) {
 @Composable
 private fun FormatDialog(
     title: String,
+    settings: Settings,
     onSave: () -> Unit,
     onDismiss: () -> Unit,
     content: @Composable ColumnScope.() -> Unit,
@@ -112,11 +113,22 @@ private fun FormatDialog(
                 text = stringResource(R.string.save),
                 onClick = {
                     onSave()
+                    // Otherwise the choice would not count.
+                    settings[Formats.HasOwnSorting] = false
                     onDismiss()
                 },
             ),
     ) {
-        Column(Modifier.verticalScroll(rememberScrollState()), content = content)
+        Column(Modifier.verticalScroll(rememberScrollState())) {
+            if (settings[Formats.HasOwnSorting]) {
+                Text(
+                    text = stringResource(R.string.turns_off_own_sorting),
+                    modifier = Modifier.padding(bottom = 16.dp),
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+            content()
+        }
     }
 }
 
